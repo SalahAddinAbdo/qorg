@@ -25,6 +25,12 @@ def get_opportunities_context(context):
         limit_start=frappe.form_dict.get("start") or 0,
         limit_page_length=24,
     )
+    context.closed_opportunities = get_public_opportunities(
+        filters=frappe.form_dict,
+        limit_start=0,
+        limit_page_length=6,
+        closed_only=True,
+    )
     context.filters = frappe.form_dict
     context.is_guest = frappe.session.user == "Guest"
     context.page_is_rtl = _is_rtl_language()

@@ -165,7 +165,9 @@ def ensure_public_route(doc):
     return candidate
 
 
-def get_public_opportunities(filters=None, limit_start=0, limit_page_length=None):
+def get_public_opportunities(
+    filters=None, limit_start=0, limit_page_length=None, include_closed=False, closed_only=False
+):
     settings = get_opportunity_portal_settings()
     if not settings.enabled:
         return []
@@ -175,8 +177,8 @@ def get_public_opportunities(filters=None, limit_start=0, limit_page_length=None
     )
     limit_start = max(cint(limit_start), 0)
 
-    allowed_statuses = ["Published"]
-    if settings.show_closed:
+    allowed_statuses = ["Closed"] if closed_only else ["Published"]
+    if include_closed and not closed_only:
         allowed_statuses.append("Closed")
     query_filters = {
         "status": ["in", allowed_statuses],
@@ -199,14 +201,22 @@ def get_public_opportunities(filters=None, limit_start=0, limit_page_length=None
         "External Opportunity",
         filters=query_filters,
         fields=fields,
-        order_by="is_featured desc, closing_date asc, opening_date desc"
-        if _meta_has_field("External Opportunity", "is_featured")
-        else "closing_date asc, opening_date desc",
+        order_by=(
+            "closing_date desc, opening_date desc"
+            if closed_only
+            else (
+                "is_featured desc, closing_date asc, opening_date desc"
+                if _meta_has_field("External Opportunity", "is_featured")
+                else "closing_date asc, opening_date desc"
+            )
+        ),
         limit_start=limit_start,
         limit_page_length=limit_page_length,
     )
     normalized = [_normalize_public_opportunity(row) for row in opportunities]
-    if not settings.show_closed:
+    if closed_only:
+        normalized = [row for row in normalized if not row.get("is_open")]
+    elif not settings.show_closed and not include_closed:
         normalized = [row for row in normalized if row.get("is_open")]
     if not settings.show_upcoming:
         normalized = [

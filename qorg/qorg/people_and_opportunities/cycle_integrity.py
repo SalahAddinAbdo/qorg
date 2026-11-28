@@ -18,8 +18,10 @@ def validate_external_opportunity_links(doc, method=None):
         project_company = frappe.db.get_value("Project", doc.project, "company")
         if doc.company and project_company and doc.company != project_company:
             frappe.throw(_("External Opportunity Company must match the linked Project company."))
-    if doc.start_date and doc.end_date and getdate(doc.end_date) < getdate(doc.start_date):
-        frappe.throw(_("End Date cannot be before Start Date."))
+    expected_start = doc.get("expected_start_date") or doc.get("start_date")
+    expected_end = doc.get("expected_end_date") or doc.get("end_date")
+    if expected_start and expected_end and getdate(expected_end) < getdate(expected_start):
+        frappe.throw(_("Expected End Date cannot be before Expected Start Date."))
     if doc.opening_date and doc.closing_date and getdate(doc.closing_date) < getdate(doc.opening_date):
         frappe.throw(_("Closing Date cannot be before Opening Date."))
 

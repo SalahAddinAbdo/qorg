@@ -77,3 +77,18 @@ def test_project_notification_rules_are_audited_after_provisioning():
  assert 'def audit_project_notification_configuration' in source
  assert 'audit_project_notification_configuration()' in source
  assert 'notification_record' in source
+
+
+def test_project_form_layout_is_balanced_and_idempotent():
+ import json
+ definitions=json.loads((ROOT/'qorg/qorg/project_management/project_issue_custom_fields.json').read_text())['Project']
+ fields={row['fieldname']:row for row in definitions}
+ assert fields['qorg_project_governance_section']['insert_after']=='company'
+ assert fields['custom_project_stage']['insert_after']=='qorg_project_governance_section'
+ assert fields['custom_implementation_status']['insert_after']=='custom_funding_status'
+ assert fields['qorg_project_governance_column']['insert_after']=='custom_implementation_status'
+ assert fields['custom_implementation_modality']['insert_after']=='qorg_project_governance_column'
+ assert fields['custom_project_manager']['insert_after']=='qorg_project_owner_column'
+ reconciliation=(ROOT/'qorg/qorg/layout_closure/runtime_reconciliation.py').read_text()
+ for marker in ('qorg_project_governance_section','qorg_project_governance_column','qorg_project_owner_column'):
+  assert marker in reconciliation

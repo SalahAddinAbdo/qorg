@@ -978,3 +978,30 @@ html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .filter-action-buttons
   --qorg-workspace-widget-hover-lift:2px;
   --qorg-workspace-widget-radius:10px;
 }
+
+
+/* Frappe 16 Combobox fields: the combobox wrapper is structural, while its
+   actual input owns the field surface. This prevents the two-layer pill effect
+   when Enable Combobox Fields or Allow Clearing Link Fields is enabled. */
+html[data-qorg-theme-runtime="1"] .frappe-control:is([data-fieldtype="Link"], [data-fieldtype="Dynamic Link"], [data-fieldtype="Autocomplete"], [data-fieldtype="MultiSelect"]) :is(.es-combo-box, .es-combobox) {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: auto !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+html[data-qorg-theme-runtime="1"] .frappe-control:is([data-fieldtype="Link"], [data-fieldtype="Dynamic Link"], [data-fieldtype="Autocomplete"], [data-fieldtype="MultiSelect"]) :is(.es-combo-box, .es-combobox) > input {
+    width: 100% !important;
+    min-height: var(--qorg-desk-field-height) !important;
+    height: var(--qorg-desk-field-height) !important;
+    background: var(--qorg-field-bg) !important;
+    color: var(--qorg-field-text) !important;
+    border: 1px solid var(--qorg-field-border) !important;
+    border-radius: var(--qorg-desk-field-radius) !important;
+    box-shadow: none !important;
+}
+html[data-qorg-theme-runtime="1"] .frappe-control:is([data-fieldtype="Link"], [data-fieldtype="Dynamic Link"], [data-fieldtype="Autocomplete"], [data-fieldtype="MultiSelect"]) :is(.es-combo-box, .es-combobox):focus-within > input {
+    border-color: var(--qorg-field-focus) !important;
+}

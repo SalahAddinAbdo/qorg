@@ -47,6 +47,7 @@ def start_participation_application(
         frappe.local.response["location"] = "/external-profile-form"
         return
     person = get_external_person_for_user(required=True, active_only=True)
+    person_names = [person.name]
     validate_profile_for_opportunity(person, opportunity_doc)
     existing = frappe.db.get_value(
         "Participation Application",

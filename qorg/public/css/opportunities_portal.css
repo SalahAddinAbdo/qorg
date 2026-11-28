@@ -531,3 +531,18 @@ html[dir="rtl"] .web-form-container { text-align: start; }
     .qorg-card-topline { align-items: flex-start; flex-direction: column; }
     .qorg-opportunity-card > .btn { width: 100%; }
 }
+
+
+/* Unified acceptance: closed opportunities remain discoverable without
+   competing visually with active calls. */
+.qorg-archive-heading {
+  margin-top: clamp(28px, 4vw, 44px);
+}
+.qorg-opportunity-card.is-closed {
+  opacity: .9;
+  border-style: dashed;
+}
+.qorg-opportunity-card.is-closed .qorg-status-badge {
+  background: var(--gray-100, #f3f3f3);
+  color: var(--text-muted, #6b7280);
+}

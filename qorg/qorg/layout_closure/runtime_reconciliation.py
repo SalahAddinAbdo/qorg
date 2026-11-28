@@ -10,6 +10,39 @@ from qorg.qorg.enterprise_foundation.idempotent_provisioning import (
 # DocTypes after their JSON metadata is loaded. Existing business fields are
 # updated only for layout/list properties. New records are layout breaks only.
 LAYOUT_FIELDS = {
+    "Project": [
+        {
+            "fieldname": "qorg_project_governance_section",
+            "label": "Project Governance and Status",
+            "fieldtype": "Section Break",
+            "insert_after": "company",
+            "module": "QOrg",
+            "is_system_generated": 1,
+        },
+        {"fieldname": "custom_project_stage", "insert_after": "qorg_project_governance_section"},
+        {"fieldname": "custom_project_health", "insert_after": "custom_project_stage"},
+        {"fieldname": "custom_funding_status", "insert_after": "custom_project_health"},
+        {"fieldname": "custom_implementation_status", "insert_after": "custom_funding_status"},
+        {
+            "fieldname": "qorg_project_governance_column",
+            "fieldtype": "Column Break",
+            "insert_after": "custom_implementation_status",
+            "module": "QOrg",
+            "is_system_generated": 1,
+        },
+        {"fieldname": "custom_implementation_modality", "insert_after": "qorg_project_governance_column"},
+        {"fieldname": "custom_proposal_submission_date", "insert_after": "custom_implementation_modality"},
+        {"fieldname": "custom_donor_decision_date", "insert_after": "custom_proposal_submission_date"},
+        {"fieldname": "custom_donor_reference_number", "insert_after": "custom_donor_decision_date"},
+        {
+            "fieldname": "qorg_project_owner_column",
+            "fieldtype": "Column Break",
+            "insert_after": "percent_complete",
+            "module": "QOrg",
+            "is_system_generated": 1,
+        },
+        {"fieldname": "custom_project_manager", "insert_after": "qorg_project_owner_column"},
+    ],
     "Budget Line": [
         {
             "fieldname": "qorg_budget_tree_section",

@@ -263,7 +263,7 @@ def test_desk_permissions_remain_configuration_driven_and_portal_only():
  permissions=(ROOT/'qorg/qorg/people_and_opportunities/portal_permissions.py').read_text()
  ownership=(ROOT/'qorg/qorg/people_and_opportunities/portal_ownership.py').read_text()
  assert 'if not is_website_user(user):\n        return ""' in permissions
- assert permissions.count('if not is_website_user(user):\n        # Continue with standard Role Permission Manager and User Permission checks.\n        return True') >= 2
+ assert permissions.count('if not is_website_user(user):\n        # None means no QOrg override; Frappe continues with standard permissions.\n        return None') >= 2
  assert 'if not is_website_user(user):\n        # Frappe v16 requires an explicit truthy result from has_permission hooks.' in ownership
  assert '"System Manager" in frappe.get_roles' not in permissions
  assert '"System Manager" in frappe.get_roles' not in ownership

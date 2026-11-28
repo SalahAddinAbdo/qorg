@@ -92,6 +92,10 @@ def portal_owned_reference(doctype: str, name: str, user: str | None = None) -> 
         return name == person.name
     meta = frappe.get_meta(doctype)
     for fieldname in ("external_person", "qorg_external_person"):
-        if meta.has_field(fieldname):
-            return frappe.db.get_value(doctype, name, fieldname) == person.name
-    return False
+        if meta.has_field(fieldname) and frappe.db.get_value(doctype, name, fieldname) == person.name:
+            return True
+
+    # Older or migrated portal records can be owned by the same website user
+    # before their External Person link was populated. Keep this fallback
+    # deliberately narrow: it never grants access to another user's record.
+    return frappe.db.get_value(doctype, name, "owner") == user

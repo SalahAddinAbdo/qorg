@@ -1,5 +1,6 @@
 (() => {
   const CONFIG = {
+    "Candidate Reference Check": [["Reference Check Request", "Recruitment - Candidate Reference Check Request - Bilingual"]],
     "Job Applicant": [["Application Not Selected", "Recruitment - Application Not Selected - Bilingual"], ["Reserve Candidate", "Recruitment - Reserve Candidate - Bilingual"]],
     "Interview": [["Interview Invitation", "Recruitment - Interview Invitation - Bilingual"], ["Interview Rescheduled", "Recruitment - Interview Rescheduled - Bilingual"], ["Missing Feedback Request", "Recruitment - Missing Feedback Request - Bilingual"]],
     "Interview Feedback": [["Missing Feedback Request", "Recruitment - Missing Feedback Request - Bilingual"]],

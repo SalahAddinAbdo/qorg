@@ -1583,7 +1583,7 @@
    "fieldname": "custom_implementation_modality",
    "label": "Implementation Modality",
    "fieldtype": "Select",
-   "insert_after": "custom_implementation_status",
+   "insert_after": "qorg_project_governance_column",
    "options": "Not Yet Determined\nDirect Implementation\nThrough Implementing Partner\nConsortium\nMixed Implementation",
    "default": "Not Yet Determined",
    "reqd": 0,
@@ -1643,7 +1643,7 @@
    "fieldname": "custom_project_stage",
    "label": "Project Stage",
    "fieldtype": "Select",
-   "insert_after": "project_type",
+   "insert_after": "qorg_project_governance_section",
    "options": "Idea\nConcept Development\nInternal Review\nProposal Development\nReady for Submission\nSubmitted to Donor\nUnder Donor Review\nApproved\nPre-Implementation\nUnder Implementation\nOperationally Completed\nUnder Closure\nClosed\nPost-Project Monitoring\nDeferred\nRejected\nCancelled",
    "default": "Idea",
    "reqd": 1,
@@ -1789,7 +1789,7 @@
    "fieldname": "custom_project_manager",
    "label": "Project Owner / Manager",
    "fieldtype": "Link",
-   "insert_after": "percent_complete",
+   "insert_after": "qorg_project_owner_column",
    "options": "Employee",
    "reqd": 1,
    "read_only": 0,
@@ -1820,6 +1820,30 @@
    "in_standard_filter": 0,
    "bold": 0,
    "non_negative": 0,
+   "is_system_generated": 1
+  },
+  {
+   "fieldname": "qorg_project_governance_section",
+   "label": "Project Governance and Status",
+   "fieldtype": "Section Break",
+   "insert_after": "company",
+   "module": "QOrg",
+   "is_system_generated": 1
+  },
+  {
+   "fieldname": "qorg_project_governance_column",
+   "label": "",
+   "fieldtype": "Column Break",
+   "insert_after": "custom_implementation_status",
+   "module": "QOrg",
+   "is_system_generated": 1
+  },
+  {
+   "fieldname": "qorg_project_owner_column",
+   "label": "",
+   "fieldtype": "Column Break",
+   "insert_after": "percent_complete",
+   "module": "QOrg",
    "is_system_generated": 1
   }
  ],

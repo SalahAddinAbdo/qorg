@@ -134,7 +134,14 @@
             label.textContent = option.textContent.trim();
             item.append(check, label);
             item.addEventListener('pointermove', () => setActive(list, item));
-            item.addEventListener('click', () => choose(item.closest('.qorg-web-select'), item));
+            item.addEventListener('click', (event) => {
+                // The enhanced select commonly lives inside a <label>. Cancel
+                // label activation or the browser re-opens the hidden native
+                // select immediately after a custom option is chosen.
+                event.preventDefault();
+                event.stopPropagation();
+                choose(item.closest('.qorg-web-select'), item);
+            });
             list.append(item);
         });
     }
