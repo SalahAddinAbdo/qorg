@@ -9,6 +9,7 @@ from frappe.website.utils import delete_page_cache
 from qorg.qorg.enterprise_foundation.idempotent_provisioning import (
     create_custom_fields_if_changed,
 )
+from qorg.qorg.enterprise_foundation.custom_fields import initialize_single_defaults
 
 
 PORTAL_CUSTOM_FIELD_FILES = (
