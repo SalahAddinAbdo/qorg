@@ -50,7 +50,8 @@ def has_task_permission(doc, user=None, permission_type=None):
         # Supervisors receive read access only. Supervisor Remarks are saved
         # exclusively through the restricted API endpoint.
         return bool(doc.owner == user or doc.get("custom_user_id") == user)
-    return None
+    # An unclassified permission type must not become an implicit v16 denial.
+    return True
 
 
 def request_query_condition(user=None):
@@ -82,4 +83,5 @@ def has_request_permission(doc, user=None, permission_type=None):
         return False
     if permission_type in ("delete", "cancel"):
         return bool(is_requester and doc.workflow_state in ("Draft", None, ""))
-    return None
+    # An unclassified permission type must not become an implicit v16 denial.
+    return True

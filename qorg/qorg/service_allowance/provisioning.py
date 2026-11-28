@@ -1,5 +1,5 @@
 import frappe
-from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from qorg.qorg.enterprise_foundation.custom_fields import create_custom_fields
 
 CUSTOM_FIELDS={"Company":[
  {"fieldname":"custom_allocation_rollback_section","label":"Allocation Rollback Policy","fieldtype":"Section Break","insert_after":"custom_allow_post_closeout_adjustment","collapsible":1,"is_system_generated":1,"module":"QOrg"},

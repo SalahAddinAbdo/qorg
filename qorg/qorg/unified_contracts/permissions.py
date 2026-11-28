@@ -18,9 +18,9 @@ def contract_query_condition(user=None):
 def contract_has_permission(doc, user=None, permission_type=None):
     user = user or frappe.session.user
     if user == "Administrator" or PRIVILEGED.intersection(frappe.get_roles(user)):
-        return None
+        return True
     if not doc.get("qorg_confidential"):
-        return None
+        return True
     if user in {doc.get("qorg_contract_manager"), doc.get("qorg_legal_owner"), doc.get("party_user")}:
         return True
     employee = frappe.db.get_value("Employee", {"user_id": user}, "name")

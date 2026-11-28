@@ -1,5 +1,5 @@
 import frappe
-from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from qorg.qorg.enterprise_foundation.custom_fields import create_custom_fields
 
 CUSTOM_FIELDS = {'Company': [{'fieldname': 'custom_payroll_allocation_section',
               'label': 'Payroll Cost Allocation',

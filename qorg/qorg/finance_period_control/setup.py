@@ -1,5 +1,5 @@
 import frappe
-from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from qorg.qorg.enterprise_foundation.custom_fields import create_custom_fields
 from qorg.qorg.finance_period_control.permissions import ensure_finance_permissions
 
 

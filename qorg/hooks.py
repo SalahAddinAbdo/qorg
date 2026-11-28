@@ -968,3 +968,11 @@ _accountability_private_file_validator = "qorg.qorg.governance_accountability.pr
 if _accountability_private_file_validator not in _accountability_file_validate:
     _accountability_file_validate.append(_accountability_private_file_validator)
 
+
+
+# Final layout closure: keep this after all dynamic hook extensions.
+_qorg_final_layout_reconciliation = "qorg.qorg.layout_closure.runtime_reconciliation.reconcile_runtime_layouts"
+for _qorg_lifecycle_hooks in (after_install, after_migrate):
+    while _qorg_final_layout_reconciliation in _qorg_lifecycle_hooks:
+        _qorg_lifecycle_hooks.remove(_qorg_final_layout_reconciliation)
+    _qorg_lifecycle_hooks.append(_qorg_final_layout_reconciliation)

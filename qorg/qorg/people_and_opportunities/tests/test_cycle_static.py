@@ -153,7 +153,8 @@ def test_portal_ownership_permissions_and_private_files_are_centralized():
  assert 'portal_permissions.job_applicant_query' in hooks
  assert 'people_and_opportunities.private_files.has_file_permission' in hooks
  assert 'PROTECTED_DOCTYPES' in private_files
- assert 'return None' in permissions
+ assert 'return None' not in permissions
+ assert permissions.count('return True') >= 3
 
 
 def test_portal_profile_and_application_services_use_central_ownership():
@@ -263,7 +264,8 @@ def test_desk_permissions_remain_configuration_driven_and_portal_only():
  permissions=(ROOT/'qorg/qorg/people_and_opportunities/portal_permissions.py').read_text()
  ownership=(ROOT/'qorg/qorg/people_and_opportunities/portal_ownership.py').read_text()
  assert 'if not is_website_user(user):\n        return ""' in permissions
- assert permissions.count('if not is_website_user(user):\n        # None means no QOrg override; Frappe continues with standard permissions.\n        return None') >= 2
+ assert permissions.count('if not is_website_user(user):') >= 3
+ assert permissions.count('return True') >= 3
  assert 'if not is_website_user(user):\n        # Frappe v16 requires an explicit truthy result from has_permission hooks.' in ownership
  assert '"System Manager" in frappe.get_roles' not in permissions
  assert '"System Manager" in frappe.get_roles' not in ownership
@@ -277,3 +279,23 @@ def test_portal_provisioning_backfills_only_required_blank_settings():
  assert 'qorg_opportunity_portal_page_size' in source
  assert 'settings.get(fieldname) in (None, "", 0, "0")' in source
  assert 'Check fields are not' in source
+
+
+def test_application_owner_and_desk_permissions_are_supported():
+ ownership=(ROOT/'qorg/qorg/people_and_opportunities/portal_ownership.py').read_text()
+ permissions=(ROOT/'qorg/qorg/people_and_opportunities/portal_permissions.py').read_text()
+ assert 'frappe.db.get_value(doctype, name, "owner") == user' in ownership
+ assert 'frappe.has_permission(doctype, ptype="read", doc=name, user=user)' in ownership
+ assert '`tabParticipation Application`.`owner`' in permissions
+ assert 'doc.get("owner") == user' in permissions
+
+
+def test_closed_opportunities_include_expired_published_records():
+ portal=(ROOT/'qorg/qorg/people_and_opportunities/portal.py').read_text()
+ assert '["Published", "Closed"] if (closed_only or include_closed)' in portal
+ assert 'query_filters["closing_date"] = ["<", today()]' in portal
+ assert 'query_filters["closing_date"] = [">=", today()]' in portal
+ procurement=(ROOT/'qorg/www/procurement/index.py').read_text()
+ assert 'closed_filters["deadline"] = ["<=", now]' in procurement
+ assert 'closed_filters = dict(common_filters)' in procurement
+ assert 'dict(common_filters, published=1)' in procurement

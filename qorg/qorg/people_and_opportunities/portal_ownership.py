@@ -81,21 +81,28 @@ def assert_owned_external_person(name: str | None, *, active_only: bool = False)
 
 def portal_owned_reference(doctype: str, name: str, user: str | None = None) -> bool:
     user = user or frappe.session.user
+    if not user or user == "Guest" or not frappe.db.exists(doctype, name):
+        return False
     if user == "Administrator":
         return True
+
+    # Ownership is authoritative for both Desk and Website users, including
+    # records created before the External Person link was populated.
+    if frappe.db.get_value(doctype, name, "owner") == user:
+        return True
+
+    # Desk users continue through Frappe's configured role/user permissions.
     if not is_website_user(user):
-        return False
+        return bool(frappe.has_permission(doctype, ptype="read", doc=name, user=user))
+
     person = get_external_person_for_user(user=user)
     if not person:
         return False
     if doctype == "External Person":
         return name == person.name
     meta = frappe.get_meta(doctype)
-    for fieldname in ("external_person", "qorg_external_person"):
-        if meta.has_field(fieldname) and frappe.db.get_value(doctype, name, fieldname) == person.name:
-            return True
-
-    # Older or migrated portal records can be owned by the same website user
-    # before their External Person link was populated. Keep this fallback
-    # deliberately narrow: it never grants access to another user's record.
-    return frappe.db.get_value(doctype, name, "owner") == user
+    return any(
+        meta.has_field(fieldname)
+        and frappe.db.get_value(doctype, name, fieldname) == person.name
+        for fieldname in ("external_person", "qorg_external_person")
+    )

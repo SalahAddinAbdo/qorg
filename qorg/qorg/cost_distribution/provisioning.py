@@ -1,6 +1,6 @@
 from __future__ import annotations
 import frappe
-from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from qorg.qorg.enterprise_foundation.custom_fields import create_custom_fields
 TRANSACTIONS={"Material Request":("items","Planned Cost Distribution"),"Supplier Quotation":("items","Planned Cost Distribution"),"Purchase Order":("items","Committed Cost Distribution"),"Purchase Invoice":("items","Final Cost Distribution"),"Expense Claim":("expenses","Cost Distribution"),"Stock Entry":("items","Quantity Distribution")}
 SOURCE_CHILDREN=("Material Request Item","Supplier Quotation Item","Purchase Order Item","Purchase Invoice Item","Expense Claim Detail","Stock Entry Detail","Service Allowance Line")
 def provision_cost_distribution():

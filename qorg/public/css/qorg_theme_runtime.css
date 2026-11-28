@@ -980,20 +980,19 @@ html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .filter-action-buttons
 }
 
 
-/* Frappe 16 Combobox fields: the combobox wrapper is structural, while its
-   actual input owns the field surface. This prevents the two-layer pill effect
-   when Enable Combobox Fields or Allow Clearing Link Fields is enabled. */
-html[data-qorg-theme-runtime="1"] .frappe-control:is([data-fieldtype="Link"], [data-fieldtype="Dynamic Link"], [data-fieldtype="Autocomplete"], [data-fieldtype="MultiSelect"]) :is(.es-combo-box, .es-combobox) {
+/* Frappe 16 optional Combobox fields. The new outer combobox is the themed
+   control surface. Its inner input is deliberately neutral. If the setting is
+   disabled, the existing Awesomplete/native rules above remain unchanged. */
+html[data-qorg-theme-runtime="1"] .frappe-control:is(
+    [data-fieldtype="Link"],
+    [data-fieldtype="Dynamic Link"],
+    [data-fieldtype="Autocomplete"],
+    [data-fieldtype="MultiSelect"]
+) :is(.es-combo-box, .es-combobox) {
+    display: flex !important;
+    align-items: center !important;
     width: 100% !important;
     min-width: 0 !important;
-    min-height: auto !important;
-    background: transparent !important;
-    border: 0 !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-}
-html[data-qorg-theme-runtime="1"] .frappe-control:is([data-fieldtype="Link"], [data-fieldtype="Dynamic Link"], [data-fieldtype="Autocomplete"], [data-fieldtype="MultiSelect"]) :is(.es-combo-box, .es-combobox) > input {
-    width: 100% !important;
     min-height: var(--qorg-desk-field-height) !important;
     height: var(--qorg-desk-field-height) !important;
     background: var(--qorg-field-bg) !important;
@@ -1001,7 +1000,46 @@ html[data-qorg-theme-runtime="1"] .frappe-control:is([data-fieldtype="Link"], [d
     border: 1px solid var(--qorg-field-border) !important;
     border-radius: var(--qorg-desk-field-radius) !important;
     box-shadow: none !important;
+    overflow: visible !important;
 }
-html[data-qorg-theme-runtime="1"] .frappe-control:is([data-fieldtype="Link"], [data-fieldtype="Dynamic Link"], [data-fieldtype="Autocomplete"], [data-fieldtype="MultiSelect"]) :is(.es-combo-box, .es-combobox):focus-within > input {
+
+html[data-qorg-theme-runtime="1"] .frappe-control:is(
+    [data-fieldtype="Link"],
+    [data-fieldtype="Dynamic Link"],
+    [data-fieldtype="Autocomplete"],
+    [data-fieldtype="MultiSelect"]
+) :is(.es-combo-box, .es-combobox):focus-within {
     border-color: var(--qorg-field-focus) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--qorg-field-focus) 18%, transparent) !important;
+}
+
+html[data-qorg-theme-runtime="1"] .frappe-control:is(
+    [data-fieldtype="Link"],
+    [data-fieldtype="Dynamic Link"],
+    [data-fieldtype="Autocomplete"],
+    [data-fieldtype="MultiSelect"]
+) :is(.es-combo-box, .es-combobox) :is(input, .form-control, .input-with-feedback) {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: calc(var(--qorg-desk-field-height) - 2px) !important;
+    height: calc(var(--qorg-desk-field-height) - 2px) !important;
+    background: transparent !important;
+    color: inherit !important;
+    border: 0 !important;
+    border-radius: inherit !important;
+    box-shadow: none !important;
+    outline: 0 !important;
+}
+
+html[data-qorg-theme-runtime="1"] .frappe-control:is(
+    [data-fieldtype="Link"],
+    [data-fieldtype="Dynamic Link"],
+    [data-fieldtype="Autocomplete"],
+    [data-fieldtype="MultiSelect"]
+) :is(.es-combo-box, .es-combobox) :is(.es-button, .btn) {
+    min-height: calc(var(--qorg-desk-field-height) - 2px) !important;
+    height: calc(var(--qorg-desk-field-height) - 2px) !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
 }

@@ -16,7 +16,7 @@ def training_need_query(user=None):
 def training_need_has_permission(doc, user=None, permission_type=None):
     user = user or frappe.session.user
     if user == "Administrator" or HR_ROLES.intersection(frappe.get_roles(user)):
-        return None
+        return True
     employee = frappe.db.get_value("Employee", {"user_id": user}, "name")
     own = doc.requested_by == user or (employee and doc.requested_for_employee == employee) or any(row.employee == employee and row.include for row in doc.participants)
     if not own:
@@ -38,7 +38,7 @@ def development_action_query(user=None):
 def development_action_has_permission(doc, user=None, permission_type=None):
     user = user or frappe.session.user
     if user == "Administrator" or HR_ROLES.intersection(frappe.get_roles(user)):
-        return None
+        return True
     employee = frappe.db.get_value("Employee", {"user_id": user}, "name")
     if doc.employee != employee and doc.responsible_person != user:
         return False

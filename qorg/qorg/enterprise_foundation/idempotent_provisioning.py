@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 import frappe
-from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+from qorg.qorg.enterprise_foundation.custom_fields import create_custom_fields
 
 IGNORED_DEFINITION_KEYS = {"doctype", "name", "creation", "modified", "modified_by", "owner", "idx"}
 
@@ -46,9 +46,12 @@ def create_custom_fields_if_changed(definitions: dict, update: bool = True):
     Unchanged definitions never call Frappe's writer, so modified/modified_by remain stable.
     Returns a compact audit result for acceptance tests and migration logs.
     """
+    from qorg.qorg.enterprise_foundation.custom_fields import mark_app_owned
+
+    definitions = mark_app_owned(definitions)
     pending = {}
     unchanged = []
-    for doctype, fields in (definitions or {}).items():
+    for doctype, fields in definitions.items():
         if not frappe.db.exists("DocType", doctype):
             continue
         for definition in fields or []:

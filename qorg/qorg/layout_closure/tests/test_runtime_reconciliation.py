@@ -47,3 +47,11 @@ def test_runtime_audit_is_packaged_with_reconciliation():
  source=read('qorg/qorg/layout_closure/runtime_reconciliation.py')
  assert 'def audit_runtime_layouts' in source
  assert 'checked_doctypes' in source and 'error_count' in source
+
+
+def test_layout_reconciliation_runs_last_after_all_provisioners():
+ hooks=(ROOT/'qorg/hooks.py').read_text()
+ marker='_qorg_final_layout_reconciliation'
+ assert marker in hooks
+ assert 'for _qorg_lifecycle_hooks in (after_install, after_migrate)' in hooks
+ assert '_qorg_lifecycle_hooks.append(_qorg_final_layout_reconciliation)' in hooks

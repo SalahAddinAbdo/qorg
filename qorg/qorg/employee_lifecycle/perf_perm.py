@@ -10,7 +10,7 @@ def assignment_query(user=None):
 
 def assignment_has_permission(doc,user=None,permission_type=None):
     user=user or frappe.session.user
-    if user=="Administrator" or HR.intersection(frappe.get_roles(user)):return None
+    if user=="Administrator" or HR.intersection(frappe.get_roles(user)):return True
     employee=frappe.db.get_value("Employee",{"user_id":user},"name")
     if doc.reviewer==employee:
         return True if permission_type in (None,"read","select","write","print","email") and doc.status not in {"Submitted","Replaced","Cancelled"} else permission_type in (None,"read","select","print","email")

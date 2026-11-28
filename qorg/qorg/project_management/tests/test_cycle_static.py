@@ -92,3 +92,14 @@ def test_project_form_layout_is_balanced_and_idempotent():
  reconciliation=(ROOT/'qorg/qorg/layout_closure/runtime_reconciliation.py').read_text()
  for marker in ('qorg_project_governance_section','qorg_project_governance_column','qorg_project_owner_column'):
   assert marker in reconciliation
+
+
+def test_all_project_standard_doctype_extensions_are_app_owned():
+ import json
+ rows=json.loads((ROOT/'qorg/qorg/project_management/project_issue_custom_fields.json').read_text())['Project']
+ assert rows
+ assert all(row.get('module')=='QOrg' for row in rows)
+ assert all(row.get('is_system_generated')==1 for row in rows)
+ wrapper=(ROOT/'qorg/qorg/enterprise_foundation/custom_fields.py').read_text()
+ assert 'row["module"] = "QOrg"' in wrapper
+ assert 'row["is_system_generated"] = 1' in wrapper

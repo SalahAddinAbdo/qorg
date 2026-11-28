@@ -14,7 +14,7 @@ def query_condition(user=None):
 def has_permission(doc,user=None,permission_type=None):
     user=user or frappe.session.user
     roles=set(frappe.get_roles(user))
-    if user=="Administrator" or roles.intersection(PRIVILEGED): return None
+    if user=="Administrator" or roles.intersection(PRIVILEGED): return True
     employee=frappe.db.get_value("Employee",{"user_id":user},"name")
     if doc.subject_doctype=="Employee" and doc.subject_name==employee and doc.confidentiality_level not in SENSITIVE:
         return permission_type in (None,"read","select","print")

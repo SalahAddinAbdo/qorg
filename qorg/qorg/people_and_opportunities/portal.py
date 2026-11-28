@@ -177,13 +177,18 @@ def get_public_opportunities(
     )
     limit_start = max(cint(limit_start), 0)
 
-    allowed_statuses = ["Closed"] if closed_only else ["Published"]
-    if include_closed and not closed_only:
-        allowed_statuses.append("Closed")
+    # Expired opportunities often remain Published until a scheduled status
+    # reconciliation runs. Closed listings must therefore include Published
+    # rows and classify them by the effective closing date.
+    allowed_statuses = ["Published", "Closed"] if (closed_only or include_closed) else ["Published"]
     query_filters = {
         "status": ["in", allowed_statuses],
         "publish_on_website": 1,
     }
+    if closed_only:
+        query_filters["closing_date"] = ["<", today()]
+    elif not include_closed:
+        query_filters["closing_date"] = [">=", today()]
     if not settings.show_upcoming:
         query_filters["opening_date"] = ["<=", today()]
     if _meta_has_field("External Opportunity", "portal_visibility"):

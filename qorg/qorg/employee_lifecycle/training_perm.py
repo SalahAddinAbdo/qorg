@@ -9,7 +9,7 @@ def assessment_query(user=None):
 
 def assessment_has_permission(doc,user=None,permission_type=None):
     user=user or frappe.session.user
-    if user=="Administrator" or HR.intersection(frappe.get_roles(user)): return None
+    if user=="Administrator" or HR.intersection(frappe.get_roles(user)): return True
     employee=frappe.db.get_value("Employee",{"user_id":user},"name")
     if doc.assessor!=user and doc.employee!=employee:return False
     if permission_type in (None,"read","select","print","email"):return True
@@ -25,7 +25,7 @@ def follow_up_query(user=None):
 
 def follow_up_has_permission(doc,user=None,permission_type=None):
     user=user or frappe.session.user
-    if user=="Administrator" or HR.intersection(frappe.get_roles(user)): return None
+    if user=="Administrator" or HR.intersection(frappe.get_roles(user)): return True
     employee=frappe.db.get_value("Employee",{"user_id":user},"name")
     if doc.responsible_user!=user and doc.employee!=employee:return False
     if permission_type in (None,"read","select","print","email"):return True

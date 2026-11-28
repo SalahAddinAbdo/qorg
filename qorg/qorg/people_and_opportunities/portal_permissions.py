@@ -17,6 +17,9 @@ def external_person_query(user=None):
 
 
 def external_person_permission(doc, user=None, permission_type=None):
+    user = user or frappe.session.user
+    if not is_website_user(user):
+        return True
     return can_access_external_person(doc, user=user, permission_type=permission_type or "read")
 
 
@@ -27,20 +30,27 @@ def participation_application_query(user=None):
     person = get_external_person_for_user(user=user)
     if not person:
         return "1=0"
-    return "`tabParticipation Application`.`external_person` = {0}".format(
-        frappe.db.escape(person.name)
+    escaped_person = frappe.db.escape(person.name)
+    escaped_user = frappe.db.escape(user)
+    return (
+        f"(`tabParticipation Application`.`external_person` = {escaped_person} "
+        f"OR `tabParticipation Application`.`owner` = {escaped_user})"
     )
 
 
 def participation_application_permission(doc, user=None, permission_type=None):
     user = user or frappe.session.user
     if not is_website_user(user):
-        # None means no QOrg override; Frappe continues with standard permissions.
-        return None
+        # Frappe v16 requires an explicit truthy result to continue its standard
+        # Role Permission Manager, owner and User Permission checks.
+        return True
     person = get_external_person_for_user(user=user)
     if permission_type == "create":
         return bool(person and person.person_status == "Active")
-    return bool(person and doc.get("external_person") == person.name)
+    return bool(
+        doc.get("owner") == user
+        or (person and doc.get("external_person") == person.name)
+    )
 
 
 def job_applicant_query(user=None):
@@ -58,9 +68,13 @@ def job_applicant_query(user=None):
 def job_applicant_permission(doc, user=None, permission_type=None):
     user = user or frappe.session.user
     if not is_website_user(user):
-        # None means no QOrg override; Frappe continues with standard permissions.
-        return None
+        # Frappe v16 requires an explicit truthy result to continue its standard
+        # Role Permission Manager, owner and User Permission checks.
+        return True
     person = get_external_person_for_user(user=user)
     if permission_type == "create":
         return bool(person and person.person_status == "Active")
-    return bool(person and doc.get("qorg_external_person") == person.name)
+    return bool(
+        doc.get("owner") == user
+        or (person and doc.get("qorg_external_person") == person.name)
+    )
