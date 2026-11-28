@@ -5,6 +5,8 @@ from urllib.parse import quote, urlencode
 import frappe
 from frappe import _
 
+from qorg.qorg.people_and_opportunities.portal_settings import get_opportunity_portal_settings
+
 from qorg.qorg.people_and_opportunities.portal import (
     _get_external_person_for_user,
     _get_external_person_names_for_user,
@@ -25,11 +27,18 @@ def get_opportunities_context(context):
         limit_start=frappe.form_dict.get("start") or 0,
         limit_page_length=24,
     )
-    context.closed_opportunities = get_public_opportunities(
-        filters=frappe.form_dict,
-        limit_start=0,
-        limit_page_length=6,
-        closed_only=True,
+    portal_settings = get_opportunity_portal_settings()
+    context.show_closed_section = bool(portal_settings.show_closed)
+    context.show_closed_empty_state = bool(portal_settings.show_closed_empty_state)
+    context.closed_opportunities = (
+        get_public_opportunities(
+            filters=frappe.form_dict,
+            limit_start=0,
+            limit_page_length=portal_settings.closed_limit,
+            closed_only=True,
+        )
+        if context.show_closed_section
+        else []
     )
     context.filters = frappe.form_dict
     context.is_guest = frappe.session.user == "Guest"

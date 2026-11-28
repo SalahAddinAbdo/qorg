@@ -86,11 +86,12 @@
   </div>
   {% endif %}
 
-  {% if closed_opportunities %}
+  {% if show_closed_section and (closed_opportunities or show_closed_empty_state) %}
   <div class="qorg-results-heading qorg-archive-heading">
     <h2>{{ _("Recently Closed Opportunities") }}</h2>
     <span>{{ closed_opportunities|length }} {{ _("recent result(s)") }}</span>
   </div>
+  {% if closed_opportunities %}
   <div class="qorg-card-grid qorg-archive-grid">
     {% for item in closed_opportunities %}
     <article class="qorg-opportunity-card is-closed">
@@ -108,6 +109,9 @@
     </article>
     {% endfor %}
   </div>
+  {% else %}
+  <div class="qorg-empty-state"><h3>{{ _("No recently closed opportunities") }}</h3><p>{{ _("Closed opportunities will appear here when available.") }}</p></div>
+  {% endif %}
   {% endif %}
 </div>
 {% endblock %}

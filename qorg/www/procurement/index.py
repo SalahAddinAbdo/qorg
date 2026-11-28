@@ -4,6 +4,16 @@ from frappe.utils import get_datetime, now_datetime
 
 def get_context(context):
     context.no_cache = 1
+    portal_enabled = bool(frappe.db.get_single_value("Buying Settings", "qorg_enable_procurement_portal"))
+    context.show_closed_section = portal_enabled and bool(
+        frappe.db.get_single_value("Buying Settings", "qorg_show_closed_procurement_notices")
+    )
+    context.show_closed_empty_state = bool(
+        frappe.db.get_single_value("Buying Settings", "qorg_show_closed_procurement_empty_state")
+    )
+    closed_limit = max(1, min(int(
+        frappe.db.get_single_value("Buying Settings", "qorg_closed_procurement_limit") or 6
+    ), 50))
     search = (frappe.form_dict.get("search") or "").strip()
     notice_type = (frappe.form_dict.get("notice_type") or "").strip()
     procurement_type = (frappe.form_dict.get("procurement_type") or "").strip()
@@ -49,7 +59,7 @@ def get_context(context):
         closed_notices = [row for row in closed_notices if row.procurement_type == procurement_type]
 
     context.notices = open_notices
-    context.closed_notices = closed_notices[:6]
+    context.closed_notices = closed_notices[:closed_limit] if context.show_closed_section else []
     context.filters = {"search": search, "notice_type": notice_type, "procurement_type": procurement_type}
     context.notice_types = sorted(set(frappe.get_all(
         "Procurement Notice", filters={"docstatus": 1}, pluck="notice_type", limit_page_length=0

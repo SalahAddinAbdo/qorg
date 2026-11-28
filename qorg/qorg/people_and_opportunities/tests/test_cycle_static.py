@@ -299,3 +299,19 @@ def test_closed_opportunities_include_expired_published_records():
  assert 'closed_filters["deadline"] = ["<=", now]' in procurement
  assert 'closed_filters = dict(common_filters)' in procurement
  assert 'dict(common_filters, published=1)' in procurement
+
+
+def test_website_settings_control_closed_archive_and_authenticated_public_visibility():
+ import json
+ rows=json.loads((ROOT/'qorg/qorg/people_and_opportunities/data/website_settings_custom_fields.json').read_text())['Website Settings']
+ fields={row['fieldname']:row for row in rows}
+ for fieldname in ('qorg_closed_opportunity_limit','qorg_show_closed_opportunity_empty_state','qorg_public_visible_to_authenticated'):
+  assert fieldname in fields
+  assert fields[fieldname]['module']=='QOrg'
+  assert fields[fieldname]['is_system_generated']==1
+ settings=(ROOT/'qorg/qorg/people_and_opportunities/portal_settings.py').read_text()
+ portal=(ROOT/'qorg/qorg/people_and_opportunities/portal.py').read_text()
+ pages=(ROOT/'qorg/qorg/people_and_opportunities/portal_pages.py').read_text()
+ assert 'closed_limit' in settings and 'show_closed_empty_state' in settings
+ assert 'settings.public_visible_to_authenticated' in portal
+ assert 'portal_settings.closed_limit' in pages

@@ -6,7 +6,7 @@ from frappe.utils import cint, flt
 PREFIX = "qorg_"
 
 def _f(fieldname, label, fieldtype, insert_after, **kwargs):
-    return {"fieldname": PREFIX + fieldname, "label": label, "fieldtype": fieldtype, "insert_after": insert_after, **kwargs}
+    return {"fieldname": PREFIX + fieldname, "label": label, "fieldtype": fieldtype, "insert_after": insert_after, "module": "QOrg", "is_system_generated": 1, **kwargs}
 
 FIELDS = {"Buying Settings": [
     _f("procurement_tab", "QOrg Procurement", "Tab Break", "document_naming_tab"),
@@ -32,6 +32,9 @@ FIELDS = {"Buying Settings": [
     _f("prevent_duplicate_submission", "Prevent Duplicate Submission", "Check", "qorg_profile_validity_days", default="1"),
     _f("enforce_submission_deadline", "Enforce Submission Deadline", "Check", "qorg_prevent_duplicate_submission", default="1"),
     _f("allow_submission_update_before_deadline", "Allow Submission Update Before Deadline", "Check", "qorg_enforce_submission_deadline", default="1"),
+    _f("show_closed_procurement_notices", "Show Closed Procurement Opportunities", "Check", "qorg_allow_submission_update_before_deadline", default="1"),
+    _f("closed_procurement_limit", "Closed Procurement Opportunities to Show", "Int", "qorg_show_closed_procurement_notices", default="6", depends_on="eval:doc.qorg_show_closed_procurement_notices"),
+    _f("show_closed_procurement_empty_state", "Show Closed Procurement Section When Empty", "Check", "qorg_closed_procurement_limit", default="1", depends_on="eval:doc.qorg_show_closed_procurement_notices"),
     _f("evaluation_section", "Submission and Evaluation Defaults", "Section Break", "qorg_allow_submission_update_before_deadline"),
     _f("default_two_envelope", "Two Envelope by Default", "Check", "qorg_evaluation_section", default="1"),
     _f("default_technical_weight", "Default Technical Weight", "Percent", "qorg_default_two_envelope", default="70"),

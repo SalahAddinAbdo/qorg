@@ -104,11 +104,44 @@
       "is_system_generated": 1
     },
     {
+      "fieldname": "qorg_closed_opportunity_limit",
+      "label": "Closed Opportunities to Show",
+      "fieldtype": "Int",
+      "default": "6",
+      "insert_after": "qorg_show_closed_opportunities",
+      "depends_on": "eval:doc.qorg_show_closed_opportunities",
+      "description": "Maximum number of recently closed opportunities shown in the archive section.",
+      "module": "QOrg",
+      "is_system_generated": 1
+    },
+    {
+      "fieldname": "qorg_show_closed_opportunity_empty_state",
+      "label": "Show Closed Opportunities Section When Empty",
+      "fieldtype": "Check",
+      "default": "1",
+      "insert_after": "qorg_closed_opportunity_limit",
+      "depends_on": "eval:doc.qorg_show_closed_opportunities",
+      "description": "Keeps the closed opportunities section visible with an empty-state message when no records match.",
+      "module": "QOrg",
+      "is_system_generated": 1
+    },
+    {
+      "fieldname": "qorg_public_visible_to_authenticated",
+      "label": "Show Public Opportunities to Signed-in Users",
+      "fieldtype": "Check",
+      "default": "1",
+      "insert_after": "qorg_show_closed_opportunity_empty_state",
+      "depends_on": "eval:doc.qorg_public_opportunity_listing",
+      "description": "Allows signed-in portal users to see opportunities marked Public as well as Authenticated Users.",
+      "module": "QOrg",
+      "is_system_generated": 1
+    },
+    {
       "fieldname": "qorg_opportunity_portal_page_size",
       "label": "Opportunities per Page",
       "fieldtype": "Int",
       "default": "24",
-      "insert_after": "qorg_show_closed_opportunities",
+      "insert_after": "qorg_public_visible_to_authenticated",
       "description": "Maximum number of opportunities loaded per page. Values are limited to 6–50.",
       "module": "QOrg",
       "is_system_generated": 1

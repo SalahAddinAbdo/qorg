@@ -193,10 +193,13 @@ def get_public_opportunities(
         query_filters["opening_date"] = ["<=", today()]
     if _meta_has_field("External Opportunity", "portal_visibility"):
         allowed = []
-        if settings.public_listing:
+        if settings.public_listing and (
+            frappe.session.user == "Guest" or settings.public_visible_to_authenticated
+        ):
             allowed.append("Public")
         if frappe.session.user != "Guest":
             allowed.append("Authenticated Users")
+        allowed = list(dict.fromkeys(allowed))
         if not allowed:
             return []
         query_filters["portal_visibility"] = ["in", allowed]

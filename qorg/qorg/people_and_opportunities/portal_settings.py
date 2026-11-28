@@ -18,6 +18,9 @@ SETTING_FIELD_MAP = {
     "default_visibility": "qorg_default_opportunity_visibility",
     "show_upcoming": "qorg_show_upcoming_opportunities",
     "show_closed": "qorg_show_closed_opportunities",
+    "closed_limit": "qorg_closed_opportunity_limit",
+    "show_closed_empty_state": "qorg_show_closed_opportunity_empty_state",
+    "public_visible_to_authenticated": "qorg_public_visible_to_authenticated",
     "page_size": "qorg_opportunity_portal_page_size",
 }
 
@@ -25,6 +28,7 @@ PAGE_SIZE_MIN = 6
 PAGE_SIZE_MAX = 50
 SAFE_DEFAULT_VISIBILITY = "Internal Only"
 SAFE_DEFAULT_PAGE_SIZE = 24
+SAFE_DEFAULT_CLOSED_LIMIT = 6
 
 
 def get_opportunity_portal_settings():
@@ -52,6 +56,9 @@ def get_opportunity_portal_settings():
     values.applications_enabled = cint(values.applications_enabled)
     values.show_upcoming = cint(values.show_upcoming)
     values.show_closed = cint(values.show_closed)
+    values.closed_limit = max(1, min(cint(values.closed_limit or SAFE_DEFAULT_CLOSED_LIMIT), 50))
+    values.show_closed_empty_state = cint(values.show_closed_empty_state)
+    values.public_visible_to_authenticated = cint(values.public_visible_to_authenticated)
     values.default_visibility = (
         values.default_visibility or SAFE_DEFAULT_VISIBILITY
     ).strip()

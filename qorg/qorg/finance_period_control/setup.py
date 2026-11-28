@@ -4,7 +4,7 @@ from qorg.qorg.finance_period_control.permissions import ensure_finance_permissi
 
 
 def _layout_and_control_fields():
-    return {
+    definitions = {
         "Accounts Settings": [
             {"fieldname":"budget_control_tab","label":"Budget Control","fieldtype":"Tab Break","insert_after":"accounts_settings"},
             {"fieldname":"period_commitment_control_section","label":"Period and Commitment Control","fieldtype":"Section Break","insert_after":"budget_control_tab"},
@@ -40,7 +40,11 @@ def _layout_and_control_fields():
         "Purchase Order": _procurement_route_fields(),
         "Purchase Invoice": _procurement_route_fields(),
     }
-
+    for rows in definitions.values():
+        for row in rows:
+            row["module"] = "QOrg"
+            row["is_system_generated"] = 1
+    return definitions
 
 
 def _procurement_route_fields():
