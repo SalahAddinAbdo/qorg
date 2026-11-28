@@ -277,7 +277,7 @@ def test_portal_provisioning_backfills_only_required_blank_settings():
  assert 'def _reconcile_required_website_settings' in source
  assert 'website_settings_custom_fields.json' in source
  assert 'initialize_single_defaults' in source
- assert 'if existing is not None:' in defaults
+ assert 'if existing_rows:' in defaults
  assert 'administrator-saved zero' in defaults
 
 def test_application_owner_and_desk_permissions_are_supported():

@@ -53,10 +53,22 @@ def initialize_single_defaults(doctype: str, definitions: list[dict]) -> dict:
         ):
             continue
 
-        existing = frappe.db.get_value(
-            "Singles", {"doctype": doctype, "field": fieldname}, "value"
+        # `tabSingles` is a key/value table without standard Document columns
+        # such as `creation`. The generic ORM lookup for this special table in
+        # Frappe v16 adds an ORDER BY creation clause and fails on MariaDB.
+        # Query the physical table directly and distinguish row absence from an
+        # administrator-saved blank/zero value.
+        existing_rows = frappe.db.sql(
+            """
+            select `value`
+            from `tabSingles`
+            where `doctype` = %s and `field` = %s
+            limit 1
+            """,
+            (doctype, fieldname),
+            as_dict=True,
         )
-        if existing is not None:
+        if existing_rows:
             continue
 
         frappe.db.set_single_value(doctype, fieldname, default)

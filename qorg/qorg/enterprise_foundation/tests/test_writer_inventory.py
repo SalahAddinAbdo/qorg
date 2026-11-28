@@ -62,7 +62,9 @@ def test_qorg_single_defaults_are_initialized_without_overwriting_saved_values()
  source=(root/'qorg/qorg/enterprise_foundation/custom_fields.py').read_text()
  hooks=(root/'qorg/hooks.py').read_text()
  assert 'def initialize_single_defaults' in source
- assert '"Singles", {"doctype": doctype, "field": fieldname}' in source
+ assert 'from `tabSingles`' in source
+ assert 'where `doctype` = %s and `field` = %s' in source
+ assert 'if existing_rows:' in source
  assert 'if existing is not None:' in source
  assert 'def initialize_all_qorg_single_defaults' in source
  assert 'filters={"module": "QOrg", "is_system_generated": 1}' in source
