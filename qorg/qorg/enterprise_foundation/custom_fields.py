@@ -103,3 +103,58 @@ def initialize_all_qorg_single_defaults() -> dict:
             if result["updated"]:
                 results[doctype] = result["fields"]
     return {"ok": True, "updated": results}
+
+
+def bootstrap_single_defaults_once(
+    doctype: str,
+    definitions: list[dict],
+    *,
+    marker_field: str,
+    version: int = 1,
+    uninitialized_fields: tuple[str, ...] = (),
+) -> dict:
+    """Apply declared defaults once to a legacy, wholly uninitialized Single.
+
+    New fields are handled by ``initialize_single_defaults``. This bootstrap is
+    only for legacy sites where Custom Fields already created zero/blank rows
+    before QOrg persisted operational defaults. It never rewrites a site after
+    the version marker is stored. A site is considered legacy-uninitialized
+    only when every supplied master field is false/zero.
+    """
+    import frappe
+    from frappe.utils import cint
+
+    initialize_single_defaults(doctype, definitions)
+    current_version = cint(frappe.db.get_single_value(doctype, marker_field) or 0)
+    if current_version >= version:
+        return {"updated": False, "bootstrapped": False, "fields": []}
+
+    should_bootstrap = bool(uninitialized_fields) and all(
+        not cint(frappe.db.get_single_value(doctype, fieldname) or 0)
+        for fieldname in uninitialized_fields
+    )
+    changed = []
+    if should_bootstrap:
+        meta = frappe.get_meta(doctype)
+        for definition in definitions or []:
+            fieldname = definition.get("fieldname")
+            default = definition.get("default")
+            if (
+                not fieldname
+                or fieldname == marker_field
+                or default in (None, "")
+                or definition.get("fieldtype") in {"Section Break", "Column Break", "Tab Break", "HTML"}
+                or not meta.has_field(fieldname)
+            ):
+                continue
+            frappe.db.set_single_value(doctype, fieldname, default)
+            changed.append(fieldname)
+
+    frappe.db.set_single_value(doctype, marker_field, version)
+    frappe.clear_cache(doctype=doctype)
+    return {
+        "updated": bool(changed),
+        "bootstrapped": should_bootstrap,
+        "fields": changed,
+        "version": version,
+    }

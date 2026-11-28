@@ -9,7 +9,10 @@ from frappe.website.utils import delete_page_cache
 from qorg.qorg.enterprise_foundation.idempotent_provisioning import (
     create_custom_fields_if_changed,
 )
-from qorg.qorg.enterprise_foundation.custom_fields import initialize_single_defaults
+from qorg.qorg.enterprise_foundation.custom_fields import (
+    bootstrap_single_defaults_once,
+    initialize_single_defaults,
+)
 
 
 PORTAL_CUSTOM_FIELD_FILES = (
@@ -39,8 +42,16 @@ def _reconcile_required_website_settings():
     payload = json.loads(
         (data_folder / "website_settings_custom_fields.json").read_text(encoding="utf-8")
     )
-    return initialize_single_defaults(
-        "Website Settings", payload.get("Website Settings", [])
+    return bootstrap_single_defaults_once(
+        "Website Settings",
+        payload.get("Website Settings", []),
+        marker_field="qorg_opportunity_defaults_version",
+        version=1,
+        uninitialized_fields=(
+            "qorg_opportunity_portal_enabled",
+            "qorg_public_opportunity_listing",
+            "qorg_external_applications_enabled",
+        ),
     )
 
 def _create_custom_fields_if_changed():

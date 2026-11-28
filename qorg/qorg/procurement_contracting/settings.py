@@ -1,7 +1,10 @@
 import frappe
 from frappe import _
 from qorg.qorg.enterprise_foundation.idempotent_provisioning import create_custom_fields_if_changed
-from qorg.qorg.enterprise_foundation.custom_fields import initialize_single_defaults
+from qorg.qorg.enterprise_foundation.custom_fields import (
+    bootstrap_single_defaults_once,
+    initialize_single_defaults,
+)
 from frappe.utils import cint, flt
 
 PREFIX = "qorg_"
@@ -61,11 +64,24 @@ FIELDS = {"Buying Settings": [
     _f("guarantee_expiry_alert_days", "Guarantee Expiry Alert Days", "Int", "qorg_notifications_column", default="30"),
     _f("notification_sender", "Notification Sender", "Link", "qorg_guarantee_expiry_alert_days", options="Email Account"),
     _f("default_cc_recipients", "Default CC Recipients", "Small Text", "qorg_notification_sender"),
+    _f("settings_defaults_version", "QOrg Procurement Defaults Version", "Int", "qorg_default_cc_recipients", default="0", hidden=1),
 ]}
 
 def provision_buying_settings_extension():
     field_result = create_custom_fields_if_changed(FIELDS, update=True)
-    default_result = initialize_single_defaults("Buying Settings", FIELDS["Buying Settings"])
+    default_result = bootstrap_single_defaults_once(
+        "Buying Settings",
+        FIELDS["Buying Settings"],
+        marker_field="qorg_settings_defaults_version",
+        version=1,
+        uninitialized_fields=(
+            "qorg_enable_extended_procurement",
+            "qorg_enable_procurement_portal",
+            "qorg_enable_supplier_registration",
+            "qorg_enable_two_envelope",
+            "qorg_enable_contract_management",
+        ),
+    )
     return {"custom_fields": field_result, "defaults": default_result}
 
 def get_setting(fieldname, default=None):

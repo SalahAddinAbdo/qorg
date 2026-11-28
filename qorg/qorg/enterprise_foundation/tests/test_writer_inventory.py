@@ -69,3 +69,13 @@ def test_qorg_single_defaults_are_initialized_without_overwriting_saved_values()
  assert 'def initialize_all_qorg_single_defaults' in source
  assert 'filters={"module": "QOrg", "is_system_generated": 1}' in source
  assert 'initialize_all_qorg_single_defaults' in hooks
+
+
+def test_legacy_single_settings_bootstrap_is_versioned_and_one_time():
+ from pathlib import Path
+ root=Path(__file__).resolve().parents[4]
+ source=(root/'qorg/qorg/enterprise_foundation/custom_fields.py').read_text()
+ assert 'def bootstrap_single_defaults_once' in source
+ assert 'current_version >= version' in source
+ assert 'should_bootstrap = bool(uninitialized_fields) and all(' in source
+ assert 'frappe.db.set_single_value(doctype, marker_field, version)' in source

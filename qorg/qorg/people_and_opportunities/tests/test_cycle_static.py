@@ -332,3 +332,12 @@ def test_website_settings_defaults_are_persisted_from_managed_definitions():
  assert 'initialize_single_defaults' in source
  assert 'website_settings_custom_fields.json' in source
  assert 'payload.get("Website Settings", [])' in source
+
+
+def test_opportunity_settings_legacy_zero_state_gets_one_time_defaults():
+ source=(ROOT/'qorg/qorg/people_and_opportunities/portal_provisioning.py').read_text()
+ definitions=(ROOT/'qorg/qorg/people_and_opportunities/data/website_settings_custom_fields.json').read_text()
+ assert 'qorg_opportunity_defaults_version' in definitions
+ assert 'bootstrap_single_defaults_once(' in source
+ for fieldname in ('qorg_opportunity_portal_enabled','qorg_public_opportunity_listing','qorg_external_applications_enabled'):
+  assert fieldname in source
