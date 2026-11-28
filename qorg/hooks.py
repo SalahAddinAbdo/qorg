@@ -976,3 +976,16 @@ for _qorg_lifecycle_hooks in (after_install, after_migrate):
     while _qorg_final_layout_reconciliation in _qorg_lifecycle_hooks:
         _qorg_lifecycle_hooks.remove(_qorg_final_layout_reconciliation)
     _qorg_lifecycle_hooks.append(_qorg_final_layout_reconciliation)
+
+_qorg_single_defaults_hook = "qorg.qorg.enterprise_foundation.custom_fields.initialize_all_qorg_single_defaults"
+for _qorg_lifecycle_hooks in (after_install, after_migrate):
+    if _qorg_single_defaults_hook in _qorg_lifecycle_hooks:
+        _qorg_lifecycle_hooks.remove(_qorg_single_defaults_hook)
+    _qorg_lifecycle_hooks.append(_qorg_single_defaults_hook)
+
+# Keep layout reconciliation as the final structural writer after defaults.
+if "_qorg_final_layout_reconciliation" in globals():
+    for _qorg_lifecycle_hooks in (after_install, after_migrate):
+        while _qorg_final_layout_reconciliation in _qorg_lifecycle_hooks:
+            _qorg_lifecycle_hooks.remove(_qorg_final_layout_reconciliation)
+        _qorg_lifecycle_hooks.append(_qorg_final_layout_reconciliation)

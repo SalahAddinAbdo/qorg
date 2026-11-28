@@ -273,13 +273,12 @@ def test_desk_permissions_remain_configuration_driven_and_portal_only():
 
 def test_portal_provisioning_backfills_only_required_blank_settings():
  source=(ROOT/'qorg/qorg/people_and_opportunities/portal_provisioning.py').read_text()
+ defaults=(ROOT/'qorg/qorg/enterprise_foundation/custom_fields.py').read_text()
  assert 'def _reconcile_required_website_settings' in source
- assert 'qorg_default_opportunity_visibility' in source
- assert 'Internal Only' in source
- assert 'qorg_opportunity_portal_page_size' in source
- assert 'settings.get(fieldname) in (None, "", 0, "0")' in source
- assert 'Check fields are not' in source
-
+ assert 'website_settings_custom_fields.json' in source
+ assert 'initialize_single_defaults' in source
+ assert 'if existing is not None:' in defaults
+ assert 'administrator-saved zero' in defaults
 
 def test_application_owner_and_desk_permissions_are_supported():
  ownership=(ROOT/'qorg/qorg/people_and_opportunities/portal_ownership.py').read_text()
@@ -315,3 +314,21 @@ def test_website_settings_control_closed_archive_and_authenticated_public_visibi
  assert 'closed_limit' in settings and 'show_closed_empty_state' in settings
  assert 'settings.public_visible_to_authenticated' in portal
  assert 'portal_settings.closed_limit' in pages
+
+
+def test_people_portal_master_switch_controls_listing_and_field_dependencies():
+ import json
+ rows=json.loads((ROOT/'qorg/qorg/people_and_opportunities/data/website_settings_custom_fields.json').read_text())['Website Settings']
+ fields={row['fieldname']:row for row in rows}
+ assert fields['qorg_opportunity_portal_display_section']['depends_on']=='eval:doc.qorg_opportunity_portal_enabled'
+ assert 'doc.qorg_opportunity_portal_enabled' in fields['qorg_closed_opportunity_limit']['depends_on']
+ pages=(ROOT/'qorg/qorg/people_and_opportunities/portal_pages.py').read_text()
+ assert 'context.portal_enabled = bool(portal_settings.enabled)' in pages
+ assert 'context.portal_enabled and bool(portal_settings.show_closed)' in pages
+
+
+def test_website_settings_defaults_are_persisted_from_managed_definitions():
+ source=(ROOT/'qorg/qorg/people_and_opportunities/portal_provisioning.py').read_text()
+ assert 'initialize_single_defaults' in source
+ assert 'website_settings_custom_fields.json' in source
+ assert 'payload.get("Website Settings", [])' in source

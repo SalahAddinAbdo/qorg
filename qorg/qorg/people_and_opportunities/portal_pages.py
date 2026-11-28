@@ -22,13 +22,18 @@ def _is_rtl_language() -> bool:
 def get_opportunities_context(context):
     context.no_cache = 1
     context.title = _("Opportunities")
-    context.opportunities = get_public_opportunities(
-        filters=frappe.form_dict,
-        limit_start=frappe.form_dict.get("start") or 0,
-        limit_page_length=24,
-    )
     portal_settings = get_opportunity_portal_settings()
-    context.show_closed_section = bool(portal_settings.show_closed)
+    context.portal_enabled = bool(portal_settings.enabled)
+    context.opportunities = (
+        get_public_opportunities(
+            filters=frappe.form_dict,
+            limit_start=frappe.form_dict.get("start") or 0,
+            limit_page_length=portal_settings.page_size,
+        )
+        if context.portal_enabled
+        else []
+    )
+    context.show_closed_section = context.portal_enabled and bool(portal_settings.show_closed)
     context.show_closed_empty_state = bool(portal_settings.show_closed_empty_state)
     context.closed_opportunities = (
         get_public_opportunities(

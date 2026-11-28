@@ -1,16 +1,18 @@
 import frappe
-from frappe.utils import get_datetime, now_datetime
+from frappe.utils import cint, get_datetime, now_datetime
 
 
 def get_context(context):
     context.no_cache = 1
-    portal_enabled = bool(frappe.db.get_single_value("Buying Settings", "qorg_enable_procurement_portal"))
-    context.show_closed_section = portal_enabled and bool(
+    context.portal_enabled = bool(cint(
+        frappe.db.get_single_value("Buying Settings", "qorg_enable_procurement_portal")
+    ))
+    context.show_closed_section = context.portal_enabled and bool(cint(
         frappe.db.get_single_value("Buying Settings", "qorg_show_closed_procurement_notices")
-    )
-    context.show_closed_empty_state = bool(
+    ))
+    context.show_closed_empty_state = bool(cint(
         frappe.db.get_single_value("Buying Settings", "qorg_show_closed_procurement_empty_state")
-    )
+    ))
     closed_limit = max(1, min(int(
         frappe.db.get_single_value("Buying Settings", "qorg_closed_procurement_limit") or 6
     ), 50))
@@ -32,6 +34,14 @@ def get_context(context):
     open_filters["deadline"] = [">", now]
     closed_filters = dict(common_filters)
     closed_filters["deadline"] = ["<=", now]
+
+    if not context.portal_enabled:
+        context.notices = []
+        context.closed_notices = []
+        context.filters = {"search": search, "notice_type": notice_type, "procurement_type": procurement_type}
+        context.notice_types = []
+        context.procurement_types = ["Goods", "Services", "Works", "Consultancy", "Mixed"]
+        return context
 
     open_notices = frappe.get_all(
         "Procurement Notice", filters=open_filters, or_filters=or_filters,

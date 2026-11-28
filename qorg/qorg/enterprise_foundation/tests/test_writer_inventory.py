@@ -54,3 +54,16 @@ class TestManagedStateWriterInventory(FrappeTestCase):
         self.assertIn("with managed_state_write():", inspect.getsource(model_policy_engine._save))
         self.assertIn("with managed_state_write():", inspect.getsource(interface_policy_engine._save_state))
         self.assertIn("with managed_state_write():", inspect.getsource(workflow_manager._save_state))
+
+
+def test_qorg_single_defaults_are_initialized_without_overwriting_saved_values():
+ from pathlib import Path
+ root=Path(__file__).resolve().parents[4]
+ source=(root/'qorg/qorg/enterprise_foundation/custom_fields.py').read_text()
+ hooks=(root/'qorg/hooks.py').read_text()
+ assert 'def initialize_single_defaults' in source
+ assert '"Singles", {"doctype": doctype, "field": fieldname}' in source
+ assert 'if existing is not None:' in source
+ assert 'def initialize_all_qorg_single_defaults' in source
+ assert 'filters={"module": "QOrg", "is_system_generated": 1}' in source
+ assert 'initialize_all_qorg_single_defaults' in hooks

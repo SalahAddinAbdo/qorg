@@ -32,9 +32,10 @@
       "fieldtype": "Check",
       "default": "1",
       "insert_after": "qorg_opportunity_portal_enabled",
-      "description": "Allows opportunities with Public visibility to appear to guests.",
+      "description": "Allows opportunities with Public visibility to appear in the portal according to the guest and signed-in visibility settings.",
       "module": "QOrg",
-      "is_system_generated": 1
+      "is_system_generated": 1,
+      "depends_on": "eval:doc.qorg_opportunity_portal_enabled"
     },
     {
       "fieldname": "qorg_external_applications_enabled",
@@ -44,7 +45,8 @@
       "insert_after": "qorg_public_opportunity_listing",
       "description": "Allows signed-in website users with an external profile to submit applications.",
       "module": "QOrg",
-      "is_system_generated": 1
+      "is_system_generated": 1,
+      "depends_on": "eval:doc.qorg_opportunity_portal_enabled"
     },
     {
       "fieldname": "qorg_opportunity_portal_general_cb",
@@ -62,7 +64,8 @@
       "default": "Public",
       "insert_after": "qorg_opportunity_portal_general_cb",
       "module": "QOrg",
-      "is_system_generated": 1
+      "is_system_generated": 1,
+      "depends_on": "eval:doc.qorg_opportunity_portal_enabled"
     },
     {
       "fieldname": "qorg_require_external_profile",
@@ -73,7 +76,8 @@
       "insert_after": "qorg_default_opportunity_visibility",
       "description": "Applications use the authenticated user's External Person profile as the person master record.",
       "module": "QOrg",
-      "is_system_generated": 1
+      "is_system_generated": 1,
+      "depends_on": "eval:doc.qorg_opportunity_portal_enabled && doc.qorg_external_applications_enabled"
     },
     {
       "fieldname": "qorg_opportunity_portal_display_section",
@@ -81,7 +85,8 @@
       "fieldtype": "Section Break",
       "insert_after": "qorg_require_external_profile",
       "module": "QOrg",
-      "is_system_generated": 1
+      "is_system_generated": 1,
+      "depends_on": "eval:doc.qorg_opportunity_portal_enabled"
     },
     {
       "fieldname": "qorg_show_upcoming_opportunities",
@@ -91,7 +96,8 @@
       "insert_after": "qorg_opportunity_portal_display_section",
       "description": "Shows published opportunities before their Opening Date, without allowing application submission.",
       "module": "QOrg",
-      "is_system_generated": 1
+      "is_system_generated": 1,
+      "depends_on": "eval:doc.qorg_opportunity_portal_enabled"
     },
     {
       "fieldname": "qorg_show_closed_opportunities",
@@ -101,7 +107,8 @@
       "insert_after": "qorg_show_upcoming_opportunities",
       "description": "Keeps closed opportunity details visible while preventing new applications.",
       "module": "QOrg",
-      "is_system_generated": 1
+      "is_system_generated": 1,
+      "depends_on": "eval:doc.qorg_opportunity_portal_enabled"
     },
     {
       "fieldname": "qorg_closed_opportunity_limit",
@@ -109,7 +116,7 @@
       "fieldtype": "Int",
       "default": "6",
       "insert_after": "qorg_show_closed_opportunities",
-      "depends_on": "eval:doc.qorg_show_closed_opportunities",
+      "depends_on": "eval:doc.qorg_opportunity_portal_enabled && doc.qorg_show_closed_opportunities",
       "description": "Maximum number of recently closed opportunities shown in the archive section.",
       "module": "QOrg",
       "is_system_generated": 1
@@ -120,7 +127,7 @@
       "fieldtype": "Check",
       "default": "1",
       "insert_after": "qorg_closed_opportunity_limit",
-      "depends_on": "eval:doc.qorg_show_closed_opportunities",
+      "depends_on": "eval:doc.qorg_opportunity_portal_enabled && doc.qorg_show_closed_opportunities",
       "description": "Keeps the closed opportunities section visible with an empty-state message when no records match.",
       "module": "QOrg",
       "is_system_generated": 1
@@ -131,7 +138,7 @@
       "fieldtype": "Check",
       "default": "1",
       "insert_after": "qorg_show_closed_opportunity_empty_state",
-      "depends_on": "eval:doc.qorg_public_opportunity_listing",
+      "depends_on": "eval:doc.qorg_opportunity_portal_enabled && doc.qorg_public_opportunity_listing",
       "description": "Allows signed-in portal users to see opportunities marked Public as well as Authenticated Users.",
       "module": "QOrg",
       "is_system_generated": 1
@@ -144,7 +151,8 @@
       "insert_after": "qorg_public_visible_to_authenticated",
       "description": "Maximum number of opportunities loaded per page. Values are limited to 6–50.",
       "module": "QOrg",
-      "is_system_generated": 1
+      "is_system_generated": 1,
+      "depends_on": "eval:doc.qorg_opportunity_portal_enabled"
     },
     {
       "fieldname": "qorg_opportunity_portal_display_cb",

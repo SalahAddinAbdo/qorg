@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
 from qorg.qorg.enterprise_foundation.idempotent_provisioning import create_custom_fields_if_changed
+from qorg.qorg.enterprise_foundation.custom_fields import initialize_single_defaults
 from frappe.utils import cint, flt
 
 PREFIX = "qorg_"
@@ -21,7 +22,7 @@ FIELDS = {"Buying Settings": [
     _f("require_acceptance_before_service_invoice", "Require Acceptance Before Service Invoice", "Check", "qorg_require_receipt_before_goods_invoice", default="1"),
     _f("require_certification_before_works_invoice", "Require Certification Before Works Invoice", "Check", "qorg_require_acceptance_before_service_invoice", default="1"),
     _f("portal_section", "Supplier Portal", "Section Break", "qorg_require_certification_before_works_invoice"),
-    _f("allow_supplier_profile_creation", "Allow Supplier Profile Creation", "Check", "qorg_portal_section", default="1"),
+    _f("allow_supplier_profile_creation", "Allow Supplier Profile Creation", "Check", "qorg_portal_section", default="1", depends_on="eval:doc.qorg_enable_procurement_portal"),
     _f("allow_supplier_profile_editing", "Allow Supplier Profile Editing", "Check", "qorg_allow_supplier_profile_creation", default="1"),
     _f("lock_profile_during_review", "Lock Profile During Review", "Check", "qorg_allow_supplier_profile_editing", default="1"),
     _f("lock_profile_after_approval", "Lock Profile After Approval", "Check", "qorg_lock_profile_during_review", default="1"),
@@ -32,10 +33,12 @@ FIELDS = {"Buying Settings": [
     _f("prevent_duplicate_submission", "Prevent Duplicate Submission", "Check", "qorg_profile_validity_days", default="1"),
     _f("enforce_submission_deadline", "Enforce Submission Deadline", "Check", "qorg_prevent_duplicate_submission", default="1"),
     _f("allow_submission_update_before_deadline", "Allow Submission Update Before Deadline", "Check", "qorg_enforce_submission_deadline", default="1"),
-    _f("show_closed_procurement_notices", "Show Closed Procurement Opportunities", "Check", "qorg_allow_submission_update_before_deadline", default="1"),
-    _f("closed_procurement_limit", "Closed Procurement Opportunities to Show", "Int", "qorg_show_closed_procurement_notices", default="6", depends_on="eval:doc.qorg_show_closed_procurement_notices"),
-    _f("show_closed_procurement_empty_state", "Show Closed Procurement Section When Empty", "Check", "qorg_closed_procurement_limit", default="1", depends_on="eval:doc.qorg_show_closed_procurement_notices"),
-    _f("evaluation_section", "Submission and Evaluation Defaults", "Section Break", "qorg_allow_submission_update_before_deadline"),
+    _f("procurement_listing_section", "Opportunity Listing and Archive", "Section Break", "qorg_allow_submission_update_before_deadline", depends_on="eval:doc.qorg_enable_procurement_portal"),
+    _f("show_closed_procurement_notices", "Show Closed Procurement Opportunities", "Check", "qorg_procurement_listing_section", default="1", depends_on="eval:doc.qorg_enable_procurement_portal"),
+    _f("closed_procurement_limit", "Closed Procurement Opportunities to Show", "Int", "qorg_show_closed_procurement_notices", default="6", depends_on="eval:doc.qorg_enable_procurement_portal && doc.qorg_show_closed_procurement_notices"),
+    _f("procurement_listing_column", "", "Column Break", "qorg_closed_procurement_limit", depends_on="eval:doc.qorg_enable_procurement_portal"),
+    _f("show_closed_procurement_empty_state", "Show Closed Procurement Section When Empty", "Check", "qorg_procurement_listing_column", default="1", depends_on="eval:doc.qorg_enable_procurement_portal && doc.qorg_show_closed_procurement_notices"),
+    _f("evaluation_section", "Submission and Evaluation Defaults", "Section Break", "qorg_show_closed_procurement_empty_state"),
     _f("default_two_envelope", "Two Envelope by Default", "Check", "qorg_evaluation_section", default="1"),
     _f("default_technical_weight", "Default Technical Weight", "Percent", "qorg_default_two_envelope", default="70"),
     _f("default_financial_weight", "Default Financial Weight", "Percent", "qorg_default_technical_weight", default="30"),
@@ -61,7 +64,9 @@ FIELDS = {"Buying Settings": [
 ]}
 
 def provision_buying_settings_extension():
-    create_custom_fields_if_changed(FIELDS, update=True)
+    field_result = create_custom_fields_if_changed(FIELDS, update=True)
+    default_result = initialize_single_defaults("Buying Settings", FIELDS["Buying Settings"])
+    return {"custom_fields": field_result, "defaults": default_result}
 
 def get_setting(fieldname, default=None):
     value = frappe.db.get_single_value("Buying Settings", PREFIX + fieldname)

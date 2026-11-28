@@ -25,3 +25,69 @@ def mark_app_owned(definitions: dict | None) -> dict:
 
 def create_custom_fields(definitions: dict | None, update: bool = True):
     return frappe_create_custom_fields(mark_app_owned(definitions), update=update)
+
+
+def initialize_single_defaults(doctype: str, definitions: list[dict]) -> dict:
+    """Persist declared defaults for missing Single values without overwriting choices.
+
+    `tabSingles` row existence distinguishes an uninitialized Check from an
+    administrator-saved zero. Only fields with a declared non-empty default are
+    considered. Existing rows, including 0/false and intentionally blank fields
+    without defaults, are never changed.
+    """
+    import frappe
+
+    if not frappe.db.exists("DocType", doctype) or not frappe.get_meta(doctype).issingle:
+        return {"updated": False, "fields": []}
+
+    meta = frappe.get_meta(doctype)
+    changed = []
+    for definition in definitions or []:
+        fieldname = definition.get("fieldname")
+        default = definition.get("default")
+        if (
+            not fieldname
+            or default in (None, "")
+            or definition.get("fieldtype") in {"Section Break", "Column Break", "Tab Break", "HTML"}
+            or not meta.has_field(fieldname)
+        ):
+            continue
+
+        existing = frappe.db.get_value(
+            "Singles", {"doctype": doctype, "field": fieldname}, "value"
+        )
+        if existing is not None:
+            continue
+
+        frappe.db.set_single_value(doctype, fieldname, default)
+        changed.append(fieldname)
+
+    if changed:
+        frappe.clear_cache(doctype=doctype)
+    return {"updated": bool(changed), "fields": changed}
+
+
+def initialize_all_qorg_single_defaults() -> dict:
+    """Initialize missing defaults for every QOrg-owned field on Single DocTypes."""
+    import frappe
+
+    rows = frappe.get_all(
+        "Custom Field",
+        filters={"module": "QOrg", "is_system_generated": 1},
+        fields=["dt", "fieldname", "fieldtype", "default"],
+        order_by="dt asc, idx asc",
+        limit_page_length=0,
+    )
+    grouped = {}
+    for row in rows:
+        if row.default in (None, ""):
+            continue
+        grouped.setdefault(row.dt, []).append(dict(row))
+
+    results = {}
+    for doctype, definitions in grouped.items():
+        if frappe.db.exists("DocType", doctype) and frappe.get_meta(doctype).issingle:
+            result = initialize_single_defaults(doctype, definitions)
+            if result["updated"]:
+                results[doctype] = result["fields"]
+    return {"ok": True, "updated": results}
