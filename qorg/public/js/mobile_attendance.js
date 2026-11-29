@@ -220,7 +220,24 @@
         find("[data-next-action]").textContent = data.next_log_type === "OUT" ? __("Check out") : __("Check in");
         find("[data-last-activity]").textContent = last ? frappe.datetime.str_to_user(last.time) : __("No activity today");
         find("[data-location]").textContent = (last && last.qorg_attendance_location) || __("Verified when submitting");
-        find("[data-avatar]").textContent = (employee.employee_name || "A").trim().charAt(0).toUpperCase();
+        const avatarFallback = find("[data-avatar-fallback]");
+        const avatarImage = find("[data-avatar-image]");
+        avatarFallback.textContent = (employee.employee_name || "A").trim().charAt(0).toUpperCase();
+        avatarImage.hidden = true;
+        avatarFallback.hidden = false;
+        avatarImage.removeAttribute("src");
+        if (employee.image) {
+            avatarImage.onload = () => {
+                avatarImage.hidden = false;
+                avatarFallback.hidden = true;
+            };
+            avatarImage.onerror = () => {
+                avatarImage.hidden = true;
+                avatarFallback.hidden = false;
+                avatarImage.removeAttribute("src");
+            };
+            avatarImage.src = employee.image;
+        }
         find("[data-count]").textContent = logs.length;
         find("[data-logs]").innerHTML = logs.length
             ? logs.map((log) => `<article class="qa-log"><strong class="qa-badge">${escapeHtml(log.log_type || "")}</strong><span>${escapeHtml(log.qorg_attendance_location || log.shift || __("Attendance"))}</span><time>${escapeHtml(frappe.datetime.str_to_user(log.time))}</time></article>`).join("")

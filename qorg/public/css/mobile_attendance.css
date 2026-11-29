@@ -18,3 +18,5 @@
 @media (max-width: 520px){.qa-topbar{align-items:center}.qa-title{flex:1}.qa-title h1{white-space:nowrap}.qa-clock{font-size:1.15rem}}
 
 .qa-status[hidden],.qa-secondary[hidden]{display:none}.qa-status-warning{border-color:var(--orange-400,#e9a23b);background:var(--orange-50,#fff8eb)}.qa-status-error{border-color:var(--red-400,#d77);background:var(--red-50,#fff2f2)}.qa-status-info{border-color:var(--blue-300,#9cc5df);background:var(--blue-50,#f1f8fc)}
+
+.qa-avatar{position:relative;overflow:hidden}.qa-avatar img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;border-radius:inherit}.qa-avatar img[hidden],.qa-avatar span[hidden]{display:none}

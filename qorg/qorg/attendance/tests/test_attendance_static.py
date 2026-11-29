@@ -348,3 +348,16 @@ def test_checkout_confirmation_has_safe_public_page_fallback():
     js = (ROOT / "qorg/public/js/mobile_attendance.js").read_text()
     assert 'typeof window.frappe?.confirm === "function"' in js
     assert "resolve(window.confirm(message))" in js
+
+
+def test_employee_image_is_rendered_with_initial_fallback():
+    service = (ROOT / "qorg/qorg/attendance/services.py").read_text()
+    page = (ROOT / "qorg/www/mobile-attendance/index.html").read_text()
+    js = (ROOT / "qorg/public/js/mobile_attendance.js").read_text()
+    css = (ROOT / "qorg/public/css/mobile_attendance.css").read_text()
+    assert '"image"' in service
+    assert "data-avatar-image" in page and "data-avatar-fallback" in page
+    assert "if (employee.image)" in js
+    assert "avatarImage.src = employee.image" in js
+    assert "avatarImage.onload" in js and "avatarImage.onerror" in js
+    assert "object-fit:cover" in css
