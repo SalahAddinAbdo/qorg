@@ -150,3 +150,41 @@ def test_location_permission_is_required_before_attendance_submission():
     assert 'const coordinates = await position()' in js
     assert 'await call("qorg.qorg.attendance.api.submit"' in js
     assert js.index('const coordinates = await position()') < js.index('await call("qorg.qorg.attendance.api.submit"')
+
+
+def test_mobile_countdown_uses_server_clock_and_updates_without_refresh():
+    api = (ROOT / "qorg/qorg/attendance/api.py").read_text()
+    js = (ROOT / "qorg/public/js/mobile_attendance.js").read_text()
+    assert '"server_epoch_ms": int(time.time() * 1000)' in api
+    assert "cooldownEndsAtMs" in js
+    assert "setInterval(updateLiveState, 1000)" in js
+    assert 'document.addEventListener("visibilitychange"' in js
+
+def test_mobile_dashboard_exposes_operational_employee_details_and_out_style():
+    html = (ROOT / "qorg/www/mobile-attendance/index.html").read_text()
+    css = (ROOT / "qorg/public/css/mobile_attendance.css").read_text()
+    js = (ROOT / "qorg/public/js/mobile_attendance.js").read_text()
+    for marker in ("data-branch", "data-shift", "data-current-status", "data-next-action", "data-last-activity", "data-location"):
+        assert marker in html and marker in js
+    assert ".qa-primary.qa-check-out" in css
+    assert "--red-500" in css
+
+
+def test_web_attendance_setting_is_fail_closed_and_gates_endpoint_and_employee_ui():
+    services = (ROOT / "qorg/qorg/attendance/services.py").read_text()
+    api = (ROOT / "qorg/qorg/attendance/api.py").read_text()
+    employee_js = (ROOT / "qorg/public/js/employee_attendance_locations.js").read_text()
+    assert '_hr_setting("qorg_enable_web_attendance", 0)' in services
+    assert "if not web_attendance_enabled():" in api
+    assert "qorg_enable_web_attendance" in employee_js
+    assert 'frm.toggle_display("qorg_attendance_locations_section", enabled)' in employee_js
+
+def test_attendance_hooks_are_additive_and_standard_hrms_fields_are_not_written():
+    hooks = (ROOT / "qorg/hooks.py").read_text()
+    api = (ROOT / "qorg/qorg/attendance/api.py").read_text()
+    mixin = (ROOT / "qorg/qorg/attendance/employee_checkin.py").read_text()
+    assert 'extend_doctype_class.setdefault("Employee Checkin", [])' in hooks
+    assert 'super().validate_distance_from_shift_location()' in mixin
+    combined = api + mixin
+    for assignment in ("doc.shift =", "doc.attendance =", "doc.skip_auto_attendance ="):
+        assert assignment not in combined

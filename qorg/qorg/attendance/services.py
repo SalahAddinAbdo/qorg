@@ -13,7 +13,7 @@ def _hr_setting(fieldname, default=None):
 
 
 def web_attendance_enabled():
-    return bool(cint(_hr_setting("qorg_enable_web_attendance", 1)))
+    return bool(cint(_hr_setting("qorg_enable_web_attendance", 0)))
 
 
 def cooldown_seconds():

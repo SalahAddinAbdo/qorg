@@ -1,4 +1,5 @@
 from __future__ import annotations
+import time
 
 import frappe
 from frappe import _
@@ -33,6 +34,7 @@ def dashboard():
         "next_log_type": next_log_type(employee.name, now_datetime()),
         "logs": logs,
         "remaining_cooldown_seconds": remaining,
+        "server_epoch_ms": int(time.time() * 1000),
     }
 
 
