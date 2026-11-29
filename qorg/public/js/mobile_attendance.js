@@ -1,0 +1,227 @@
+(() => {
+    const root = document.querySelector("#qorg-attendance");
+    if (!root) return;
+    const find = (selector) => root.querySelector(selector);
+    let busy = false;
+    let permissionState = "unknown";
+    const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[character]);
+    const call = (method, args = {}, type = "GET") => frappe.call({ method, args, type }).then((response) => response.message);
+
+    function browserFamily() {
+        const agent = navigator.userAgent;
+        if (/Edg\//.test(agent)) return "edge";
+        if (/Firefox\//.test(agent)) return "firefox";
+        if (/CriOS\//.test(agent)) return "chrome-ios";
+        if (/Chrome\//.test(agent)) return /Android/.test(agent) ? "chrome-android" : "chrome";
+        if (/Safari\//.test(agent) && /Mobile\//.test(agent)) return "safari-ios";
+        if (/Safari\//.test(agent)) return "safari-macos";
+        return /Android/.test(agent) ? "android" : "other";
+    }
+
+    function browserInstructions() {
+        const origin = escapeHtml(window.location.host);
+        const instructions = {
+            "safari-ios": [
+                __("Open Settings → Privacy & Security → Location Services and turn Location Services on."),
+                __("In Location Services, open Safari Websites and choose While Using the App with Precise Location enabled."),
+                __("Return to Safari, reload {0}, then select Try location again.", [origin]),
+            ],
+            "chrome-ios": [
+                __("Open Settings → Privacy & Security → Location Services and turn Location Services on."),
+                __("Open Chrome in the Location Services list and choose While Using the App with Precise Location enabled."),
+                __("Return to Chrome, reload {0}, then select Try location again.", [origin]),
+            ],
+            "safari-macos": [
+                __("In Safari, open Safari → Settings → Websites → Location and set {0} to Allow.", [origin]),
+                __("If Safari is not listed or location still fails, open System Settings → Privacy & Security → Location Services and enable Safari."),
+                __("Reload this page, then select Try location again."),
+            ],
+            chrome: [
+                __("Select the site controls icon beside the address bar → Site settings → Location → Allow."),
+                __("Reload {0}, then select Try location again.", [origin]),
+                __("If Location is unavailable, enable location access for the browser in the operating-system Privacy settings."),
+            ],
+            edge: [
+                __("Select the site controls icon beside the address bar → Permissions for this site → Location → Allow."),
+                __("Reload {0}, then select Try location again.", [origin]),
+                __("If Location is unavailable, enable location access for Microsoft Edge in the operating-system Privacy settings."),
+            ],
+            firefox: [
+                __("Select the padlock beside the address bar and clear the blocked Location permission, or open Page Info → Permissions → Access Your Location → Allow."),
+                __("Reload {0}, then select Try location again.", [origin]),
+                __("If no prompt appears, enable location access for Firefox in the operating-system Privacy settings."),
+            ],
+            "chrome-android": [
+                __("Select the site controls icon beside the address bar → Permissions → Location → Allow."),
+                __("Open Android Settings → Location and turn Use location on. Also allow Location for Chrome in Settings → Apps → Chrome → Permissions."),
+                __("Return to Chrome, reload {0}, then select Try location again.", [origin]),
+            ],
+            android: [
+                __("Open the browser site permissions and set Location to Allow."),
+                __("Open Android Settings → Location and turn Use location on, then allow Location for this browser under App permissions."),
+                __("Reload {0}, then select Try location again.", [origin]),
+            ],
+            other: [
+                __("Open this site's permissions from the address bar and set Location to Allow."),
+                __("Enable Location Services for the browser in the device privacy settings."),
+                __("Reload {0}, then select Try location again.", [origin]),
+            ],
+        };
+        return instructions[browserFamily()] || instructions.other;
+    }
+
+    function showLocationHelp(kind, detail = "") {
+        const panel = find("[data-location-help]");
+        const title = find("[data-location-title]");
+        const summary = find("[data-location-summary]");
+        const steps = find("[data-location-steps]");
+        const secure = window.isSecureContext;
+        const messages = {
+            denied: __("Location access is blocked"),
+            unavailable: __("The device could not determine a location"),
+            timeout: __("Location request timed out"),
+            insecure: __("A secure HTTPS connection is required"),
+            unsupported: __("This browser does not provide geolocation"),
+            prompt: __("Location permission is required"),
+        };
+        title.textContent = messages[kind] || messages.prompt;
+        summary.textContent = detail || (secure
+            ? __("Attendance cannot be recorded until the browser can provide an accurate location.")
+            : __("Open the secure HTTPS version of this page. Browsers block location access on non-secure pages."));
+        steps.innerHTML = browserInstructions().map((step) => `<li>${escapeHtml(step)}</li>`).join("");
+        panel.hidden = false;
+        panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function hideLocationHelp() {
+        find("[data-location-help]").hidden = true;
+    }
+
+    async function inspectPermission() {
+        if (!window.isSecureContext) {
+            permissionState = "insecure";
+            showLocationHelp("insecure");
+            return;
+        }
+        if (!navigator.geolocation) {
+            permissionState = "unsupported";
+            showLocationHelp("unsupported");
+            return;
+        }
+        if (!navigator.permissions?.query) return;
+        try {
+            const status = await navigator.permissions.query({ name: "geolocation" });
+            permissionState = status.state;
+            status.addEventListener("change", () => {
+                permissionState = status.state;
+                if (status.state === "granted") hideLocationHelp();
+                if (status.state === "denied") showLocationHelp("denied");
+            });
+            if (status.state === "denied") showLocationHelp("denied");
+        } catch (_) {
+            // Safari versions that do not expose geolocation through Permissions API
+            // still show the native prompt when getCurrentPosition is called by a click.
+        }
+    }
+
+    function render(data) {
+        const employee = data.employee;
+        find("[data-name]").textContent = employee.employee_name || employee.name;
+        find("[data-role]").textContent = employee.designation || "";
+        find("[data-department]").textContent = employee.department || "";
+        find("[data-avatar]").textContent = (employee.employee_name || "A").trim().charAt(0).toUpperCase();
+        const button = find("[data-submit]");
+        button.textContent = data.next_log_type === "OUT" ? __("Check out") : __("Check in");
+        button.disabled = Boolean(data.remaining_cooldown_seconds) || ["denied", "insecure", "unsupported"].includes(permissionState);
+        find("[data-status]").textContent = data.remaining_cooldown_seconds
+            ? __("Please wait {0} seconds.", [data.remaining_cooldown_seconds])
+            : __("Ready. Select the attendance button to verify location and server time.");
+        find("[data-count]").textContent = data.logs.length;
+        find("[data-logs]").innerHTML = data.logs.length
+            ? data.logs.map((log) => `<article class="qa-log"><strong class="qa-badge">${escapeHtml(log.log_type || "")}</strong><span>${escapeHtml(log.qorg_attendance_location || log.shift || __("Attendance"))}</span><time>${escapeHtml(frappe.datetime.str_to_user(log.time))}</time></article>`).join("")
+            : `<p class="qa-empty">${__("No attendance activity yet.")}</p>`;
+        root.setAttribute("aria-busy", "false");
+    }
+
+    async function load() {
+        root.setAttribute("aria-busy", "true");
+        try {
+            render(await call("qorg.qorg.attendance.api.dashboard"));
+        } catch (error) {
+            find("[data-status]").textContent = error.message || __("Unable to load attendance.");
+            root.setAttribute("aria-busy", "false");
+        }
+    }
+
+    function position() {
+        return new Promise((resolve, reject) => {
+            if (!window.isSecureContext) return reject({ code: "INSECURE" });
+            if (!navigator.geolocation) return reject({ code: "UNSUPPORTED" });
+            navigator.geolocation.getCurrentPosition(resolve, reject, {
+                enableHighAccuracy: true,
+                timeout: 25000,
+                maximumAge: 0,
+            });
+        });
+    }
+
+    function explainLocationError(error) {
+        if (error?.code === "INSECURE") return showLocationHelp("insecure");
+        if (error?.code === "UNSUPPORTED") return showLocationHelp("unsupported");
+        if (error?.code === error?.PERMISSION_DENIED || error?.code === 1) {
+            permissionState = "denied";
+            return showLocationHelp("denied", __("The browser denied this site's location request. Change the site permission, then retry."));
+        }
+        if (error?.code === error?.POSITION_UNAVAILABLE || error?.code === 2) {
+            return showLocationHelp("unavailable", __("Move to an area with a clearer GPS, Wi-Fi, or mobile signal, confirm device Location Services are on, then retry."));
+        }
+        if (error?.code === error?.TIMEOUT || error?.code === 3) {
+            return showLocationHelp("timeout", __("Keep Location Services on, move near a window or outdoors if possible, and retry."));
+        }
+        showLocationHelp("prompt", error?.message || "");
+    }
+
+    async function submit() {
+        if (busy) return;
+        busy = true;
+        const button = find("[data-submit]");
+        button.disabled = true;
+        find("[data-status]").textContent = __("Requesting accurate location…");
+        try {
+            const coordinates = await position();
+            permissionState = "granted";
+            hideLocationHelp();
+            find("[data-status]").textContent = __("Verifying location…");
+            const requestId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+            await call("qorg.qorg.attendance.api.submit", {
+                latitude: coordinates.coords.latitude,
+                longitude: coordinates.coords.longitude,
+                accuracy: coordinates.coords.accuracy,
+                client_request_id: requestId,
+                client_platform: navigator.userAgent,
+            }, "POST");
+            await load();
+        } catch (error) {
+            explainLocationError(error);
+            find("[data-status]").textContent = error?.message || __("Attendance could not be recorded. Follow the location instructions and retry.");
+            button.disabled = ["denied", "insecure", "unsupported"].includes(permissionState);
+        } finally {
+            busy = false;
+        }
+    }
+
+    find("[data-submit]").addEventListener("click", submit);
+    find("[data-refresh]").addEventListener("click", load);
+    find("[data-location-retry]").addEventListener("click", async () => {
+        permissionState = "unknown";
+        await inspectPermission();
+        await submit();
+    });
+    find("[data-location-dismiss]").addEventListener("click", hideLocationHelp);
+    setInterval(() => {
+        find("[data-clock]").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }, 1000);
+    inspectPermission().finally(load);
+})();

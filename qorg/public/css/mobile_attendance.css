@@ -1,0 +1,31 @@
+/* Secure attendance page. All visual decisions derive from Frappe and QOrg theme tokens. */
+.qa-shell { display: grid; gap: var(--qorg-web-section-gap, 1.25rem); padding-block: clamp(1rem, 3vw, 2rem); }
+.qa-shell .qorg-card { background: var(--qorg-surface-bg, var(--card-bg)); border: 1px solid var(--qorg-border, var(--border-color)); border-radius: var(--qorg-web-card-radius, var(--card-border-radius, var(--border-radius))); box-shadow: var(--qorg-web-soft-shadow, 0 8px 24px rgb(15 23 42 / 5%)); }
+.qa-hero { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; padding: clamp(1.5rem, 4vw, 3rem); background: var(--qorg-hero-bg, var(--card-bg)); color: var(--text-color); }
+.qa-hero h1 { margin: .5rem 0; font-size: clamp(2rem, 5vw, 3.5rem); }
+.qa-hero p { max-width: 44rem; margin: 0; color: var(--text-muted, var(--text-light)); font-size: clamp(1rem, 1.7vw, 1.15rem); }
+.qa-clock { font-size: clamp(2rem, 5vw, 4rem); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primary-color); white-space: nowrap; }
+.qa-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(18rem, .8fr); gap: var(--qorg-web-section-gap, 1.25rem); }
+.qa-profile, .qa-action, .qa-history { padding: clamp(1.25rem, 3vw, 2rem); }
+.qa-profile { display: flex; align-items: center; gap: 1rem; }
+.qa-avatar { width: 4.5rem; height: 4.5rem; border-radius: var(--qorg-web-card-radius, var(--border-radius)); display: grid; place-items: center; background: var(--primary-color); color: var(--fg-color, #fff); font-size: 2rem; font-weight: 700; }
+.qa-profile h2, .qa-heading h2 { margin: 0; }
+.qa-profile p { margin: .25rem 0 0; color: var(--text-muted, var(--text-light)); }
+.qa-action { display: grid; gap: .75rem; align-content: start; }
+.qa-status { min-height: 3.25rem; padding: .875rem; border-radius: var(--qorg-web-field-radius, var(--border-radius)); background: var(--subtle-fg); border: 1px solid var(--border-color); }
+.qa-primary, .qa-secondary { width: 100%; min-height: var(--qorg-web-button-height, 2.75rem); border-radius: var(--qorg-web-button-radius, var(--border-radius)); }
+.qa-help, .qa-empty { margin: 0; color: var(--text-muted, var(--text-light)); }
+.qa-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.qa-log-list { display: grid; gap: .625rem; margin-top: 1rem; }
+.qa-log { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; gap: .75rem; align-items: center; padding: .75rem; border: 1px solid var(--border-color); border-radius: var(--qorg-web-card-radius, var(--border-radius)); background: var(--subtle-fg); }
+.qa-badge { color: var(--primary-color); }
+.qa-empty { text-align: center; padding: 1.5rem; }
+@media (max-width: 760px) { .qa-hero { align-items: flex-start; flex-direction: column; } .qa-grid { grid-template-columns: 1fr; } .qa-clock { font-size: 2.25rem; } .qa-log { grid-template-columns: 3.5rem 1fr; } .qa-log time { grid-column: 2; } }
+.qa-location-help { padding: 1rem; border: 1px solid color-mix(in srgb, var(--orange-500, #f59e0b) 55%, var(--border-color)); border-radius: var(--qorg-web-field-radius, var(--border-radius)); background: color-mix(in srgb, var(--orange-100, #fef3c7) 50%, var(--card-bg)); color: var(--text-color); }
+.qa-location-help[hidden] { display: none; }
+.qa-location-help-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.qa-location-help-heading p { margin: .25rem 0 0; }
+.qa-location-help ol { margin: .75rem 0; padding-inline-start: 1.4rem; }
+.qa-location-help li + li { margin-top: .4rem; }
+.qa-location-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.qa-location-actions span { color: var(--text-muted, var(--text-light)); font-size: .9rem; }

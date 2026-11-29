@@ -989,3 +989,64 @@ if "_qorg_final_layout_reconciliation" in globals():
         while _qorg_final_layout_reconciliation in _qorg_lifecycle_hooks:
             _qorg_lifecycle_hooks.remove(_qorg_final_layout_reconciliation)
         _qorg_lifecycle_hooks.append(_qorg_final_layout_reconciliation)
+
+## QOrg secure attendance and humanitarian timesheet extensions.
+_qorg_attendance_provisioner = "qorg.qorg.attendance.provisioning.provision_attendance_and_timesheet"
+_qorg_attendance_cleanup = "qorg.qorg.attendance.migration.remove_legacy_ui_artifacts"
+for _qorg_lifecycle_hooks in (after_install, after_migrate):
+    for _qorg_hook in (_qorg_attendance_provisioner, _qorg_attendance_cleanup):
+        if _qorg_hook not in _qorg_lifecycle_hooks:
+            _qorg_lifecycle_hooks.append(_qorg_hook)
+
+
+def _qorg_attendance_add_event(doctype, event, handler):
+    _events = doc_events.setdefault(doctype, {})
+    _current = _events.get(event)
+    if not _current:
+        _events[event] = handler
+    elif isinstance(_current, list):
+        if handler not in _current:
+            _current.append(handler)
+    elif _current != handler:
+        _events[event] = [_current, handler]
+
+
+_qorg_attendance_add_event("Employee", "validate", "qorg.qorg.attendance.services.validate_employee_locations")
+_qorg_attendance_add_event("Timesheet", "validate", "qorg.qorg.timesheet_extensions.services.validate_timesheet")
+_qorg_attendance_add_event("Timesheet", "before_submit", "qorg.qorg.timesheet_extensions.services.before_submit_timesheet")
+
+_qorg_timesheet_js = "public/js/timesheet_humanitarian.js"
+_qorg_current_timesheet_js = doctype_js.get("Timesheet")
+if not _qorg_current_timesheet_js:
+    doctype_js["Timesheet"] = _qorg_timesheet_js
+elif isinstance(_qorg_current_timesheet_js, list):
+    if _qorg_timesheet_js not in _qorg_current_timesheet_js:
+        _qorg_current_timesheet_js.append(_qorg_timesheet_js)
+elif _qorg_current_timesheet_js != _qorg_timesheet_js:
+    doctype_js["Timesheet"] = [_qorg_current_timesheet_js, _qorg_timesheet_js]
+
+# Structural layout reconciliation remains the last writer after this extension.
+if "_qorg_final_layout_reconciliation" in globals():
+    for _qorg_lifecycle_hooks in (after_install, after_migrate):
+        while _qorg_final_layout_reconciliation in _qorg_lifecycle_hooks:
+            _qorg_lifecycle_hooks.remove(_qorg_final_layout_reconciliation)
+        _qorg_lifecycle_hooks.append(_qorg_final_layout_reconciliation)
+
+_qorg_attendance_add_event("HR Settings", "validate", "qorg.qorg.attendance.services.validate_hr_settings")
+_qorg_attendance_add_event("Shift Location", "validate", "qorg.qorg.attendance.services.validate_shift_location")
+_qorg_employee_attendance_js = "public/js/employee_attendance_locations.js"
+_qorg_current_employee_js = doctype_js.get("Employee")
+if not _qorg_current_employee_js:
+    doctype_js["Employee"] = _qorg_employee_attendance_js
+elif isinstance(_qorg_current_employee_js, list):
+    if _qorg_employee_attendance_js not in _qorg_current_employee_js:
+        _qorg_current_employee_js.append(_qorg_employee_attendance_js)
+elif _qorg_current_employee_js != _qorg_employee_attendance_js:
+    doctype_js["Employee"] = [_qorg_current_employee_js, _qorg_employee_attendance_js]
+
+# Extend only Secure Web Attendance geofencing. Standard HRMS behavior remains
+# active for biometric, Desk, mobile, import, and manual Employee Checkin logs.
+_qorg_employee_checkin_mixin = "qorg.qorg.attendance.employee_checkin.AttendanceLocationValidationMixin"
+_qorg_employee_checkin_extensions = extend_doctype_class.setdefault("Employee Checkin", [])
+if _qorg_employee_checkin_mixin not in _qorg_employee_checkin_extensions:
+    _qorg_employee_checkin_extensions.append(_qorg_employee_checkin_mixin)

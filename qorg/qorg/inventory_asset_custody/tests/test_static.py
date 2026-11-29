@@ -67,7 +67,7 @@ def test_quality_transaction_custom_fields_declared():
 def test_email_templates_are_raw_html_safe():
  source=(ROOT/'qorg/qorg/procurement_contracting/communications.py').read_text()
  assert 'frappe.db.set_value("Email Template"' in source
- assert 'QORG-MANAGED-COMMUNICATION-v3.0' in source
+ assert 'QORG-MANAGED-COMMUNICATION-v3.1' in source
  assert 'background-color:{{{{ primary }}}}' in source
  assert 'border-bottom:4px solid {{{{ accent }}}}' in source
  assert 'from html import unescape' in source
@@ -107,8 +107,9 @@ def test_runtime_fieldnames_match_managed_custom_fields():
 def test_notifications_preserve_managed_raw_html():
  for relative in ('qorg/qorg/procurement_contracting/notifications.py','qorg/qorg/inventory_asset_custody/notifications.py'):
   source=(ROOT/relative).read_text()
-  assert 'frappe.db.set_value("Notification"' in source
-  assert '"message": template_doc.get(body_field)' in source
+  assert 'doc.save(ignore_permissions=True)' in source
+  assert 'body = _template_body(template_doc)' in source
+  assert 'doc.message = body' in source
 
 def test_stock_handover_costs_and_totals_are_complete():
  parent=json.loads((ROOT/'qorg/qorg/doctype/stock_handover/stock_handover.json').read_text())

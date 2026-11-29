@@ -293,7 +293,7 @@
       "default": "0"
     },
     {
-      "fieldname": "qorg_financial_section_0_column",
+      "fieldname": "financial_column",
       "fieldtype": "Column Break"
     },
     {
@@ -315,7 +315,7 @@
       "default": "0"
     },
     {
-      "fieldname": "qorg_financial_section_0_column_2",
+      "fieldname": "financial_column_2",
       "fieldtype": "Column Break"
     },
     {
@@ -440,7 +440,7 @@
       "depends_on": "eval:['Employment','Volunteer','Internship','Consultancy'].includes(doc.category)"
     },
     {
-      "fieldname": "qorg_hr_section_0_column",
+      "fieldname": "hr_column",
       "fieldtype": "Column Break"
     },
     {
@@ -465,7 +465,7 @@
       "depends_on": "eval:['Employment','Volunteer','Internship','Consultancy'].includes(doc.category)"
     },
     {
-      "fieldname": "qorg_hr_section_0_column_2",
+      "fieldname": "hr_column_2",
       "fieldtype": "Column Break"
     },
     {
