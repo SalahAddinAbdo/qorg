@@ -12,7 +12,7 @@ DEFAULTS = {
     "font_size_h6": 14, "font_size_h5": 16, "font_size_h4": 18, "font_size_h3": 20,
     "font_size_h2": 24, "font_size_h1": 32, "font_size_display": 48,
     "body_line_height": 1.35, "paragraph_line_height": 1.55, "heading_line_height": 1.25,
-    "show_language_action": 1, "enable_login_experience": 1, "show_login_language_switcher": 1,
+    "show_language_action": 1, "show_checkin_action": 0, "enable_login_experience": 1, "show_login_language_switcher": 1,
     "login_background_position": "Center", "login_overlay_strength": "Medium", "login_text_color": "Light",
     "login_visual_title": "Q Org", "login_visual_subtitle": "Integrated enterprise management for your organization.",
     "login_form_title": "Welcome", "login_form_subtitle": "Sign in to continue",

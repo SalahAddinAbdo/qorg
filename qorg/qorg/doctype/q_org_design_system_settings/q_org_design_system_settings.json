@@ -18,6 +18,7 @@
     "quick_actions_tab",
     "quick_actions_preferences_section",
     "show_language_action",
+    "show_checkin_action",
     "quick_actions_preferences_col",
     "open_action_help_section",
     "open_action_help",
@@ -413,6 +414,13 @@
       "fieldtype": "Check",
       "label": "Show Desk Language Action",
       "default": "1"
+    },
+    {
+      "fieldname": "show_checkin_action",
+      "fieldtype": "Check",
+      "label": "Show Web Check-in Action",
+      "description": "Show a Checkin action in the Desk action rail. The attendance page opens in a separate browser tab.",
+      "default": "0"
     },
     {
       "fieldname": "quick_actions_preferences_col",

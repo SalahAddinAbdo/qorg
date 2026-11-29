@@ -74,3 +74,15 @@ html[dir="rtl"] .qorg-action-rail.is-collapsed .qorg-action-rail__toggle svg { t
     background: color-mix(in srgb, var(--qorg-brand-secondary, var(--secondary)) 78%, var(--qorg-control-bg, transparent));
     border-color: var(--qorg-brand-secondary, var(--secondary));
 }
+
+/* Web attendance uses a calm success accent while retaining the shared action-rail geometry. */
+.qorg-action-rail__action.is-checkin {
+    color: var(--qorg-green-700, #176b52);
+    background: color-mix(in srgb, var(--qorg-green-100, #dff3ea) 82%, var(--qorg-control-bg, transparent));
+    border-color: var(--qorg-green-500, #2f9e78);
+}
+.qorg-action-rail__action.is-checkin:is(:hover, :focus-visible) {
+    color: var(--qorg-green-800, #0f513d);
+    background: color-mix(in srgb, var(--qorg-green-200, #bfe7d7) 88%, var(--qorg-control-bg, transparent));
+    border-color: var(--qorg-green-600, #238463);
+}

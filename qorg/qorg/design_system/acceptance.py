@@ -49,5 +49,6 @@ def audit_design_system_settings():
         "color_count": len(theme.get("colors") or {}),
         "size_count": len(theme.get("sizes") or {}),
         "show_language_action": bool(doc.show_language_action),
+        "show_checkin_action": bool(doc.show_checkin_action),
         "quick_create_rows": len(doc.quick_create_items or []),
     }

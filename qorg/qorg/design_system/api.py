@@ -49,6 +49,7 @@ def get_available_languages():
     return {
         "current": frappe.local.lang,
         "show_language_action": bool(settings.show_language_action),
+        "show_checkin_action": bool(settings.show_checkin_action),
         "languages": frappe.get_all(
             "Language",
             filters={"enabled": 1},
