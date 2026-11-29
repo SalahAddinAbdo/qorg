@@ -252,12 +252,22 @@ def validate_location(employee, latitude, longitude, accuracy, at_datetime=None)
     accurate = [item for item in configured if accuracy <= item[2]]
     if not accurate:
         strictest = min(item[2] for item in configured)
-        _throw_policy(_("GPS accuracy is {0} m; {1} m or better is required.").format(round(accuracy, 1), round(strictest, 1), LocationValidationError))
+        _throw_policy(
+            _("GPS accuracy is {0} m; {1} m or better is required.").format(
+                round(accuracy, 1), round(strictest, 1)
+            ),
+            LocationValidationError,
+        )
     valid = [item for item in accurate if item[0] <= item[3]]
     if not valid:
         nearest = min(accurate, key=lambda item: item[0])
         distance, location, maximum, radius = nearest
-        _throw_policy(_("No authorized attendance location is within range. Nearest is {0} at {1} m (allowed {2} m).").format(location.location_name or location.name, round(distance), round(radius), LocationValidationError))
+        _throw_policy(
+            _("No authorized attendance location is within range. Nearest is {0} at {1} m (allowed {2} m).").format(
+                location.location_name or location.name, round(distance), round(radius)
+            ),
+            LocationValidationError,
+        )
     distance, location, maximum, radius = min(valid, key=lambda item: item[0])
     return frappe._dict(
         location=location.name,

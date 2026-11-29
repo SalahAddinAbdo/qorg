@@ -252,3 +252,10 @@ def test_attendance_status_labels_are_neutral_and_unbranded():
         assert visible not in sources
     assert 'Active shift required' in sources
     assert 'Attendance location not authorized' in sources
+
+
+def test_location_policy_throw_receives_error_type_outside_format_arguments():
+    source=(ROOT/'qorg/qorg/attendance/services.py').read_text()
+    assert 'round(strictest, 1), LocationValidationError' not in source
+    assert 'round(radius), LocationValidationError' not in source
+    assert source.count('LocationValidationError,\n        )') >= 2
