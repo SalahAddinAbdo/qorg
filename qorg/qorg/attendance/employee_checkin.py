@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from qorg.qorg.attendance.services import validate_location
+from qorg.qorg.attendance.services import validate_active_shift_for_checkin, validate_location
 
 
 class AttendanceLocationValidationMixin:
@@ -11,6 +11,12 @@ class AttendanceLocationValidationMixin:
     Employee Checkin behavior. Other check-in sources use the untouched HRMS
     shift-location validation through ``super()``.
     """
+
+    def validate(self):
+        # Preserve the complete HRMS Employee Checkin lifecycle first, then
+        # apply QOrg's optional organization-wide shift-assignment policy.
+        super().validate()
+        validate_active_shift_for_checkin(self)
 
     def validate_distance_from_shift_location(self):
         if self.get("qorg_source") != "Web Attendance":

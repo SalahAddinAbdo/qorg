@@ -188,3 +188,34 @@ def test_attendance_hooks_are_additive_and_standard_hrms_fields_are_not_written(
     combined = api + mixin
     for assignment in ("doc.shift =", "doc.attendance =", "doc.skip_auto_attendance ="):
         assert assignment not in combined
+
+
+def test_active_shift_requirement_is_provisioned_enabled_by_default():
+    fields = (ROOT / "qorg/qorg/attendance/provisioning.py").read_text()
+    assert '"qorg_require_active_shift_for_checkin"' in fields
+    assert '"Require Active Shift for Employee Checkin"' in fields
+    assert 'default="1"' in fields
+    assert "submitted active Shift Assignment" in fields
+
+
+def test_active_shift_requirement_covers_all_employee_checkin_sources_additively():
+    services = (ROOT / "qorg/qorg/attendance/services.py").read_text()
+    mixin = (ROOT / "qorg/qorg/attendance/employee_checkin.py").read_text()
+    assert 'super().validate()' in mixin
+    assert 'validate_active_shift_for_checkin(self)' in mixin
+    assert 'self.get("qorg_source")' not in mixin.split("def validate(self):", 1)[1].split("def validate_distance", 1)[0]
+    assert '"docstatus": 1' in services
+    assert '"start_date": ["<=", attendance_date]' in services
+    assert 'getdate(end_date) < attendance_date' in services
+    assert 'meta.has_field("status")' in services
+    assert 'meta.has_field("disabled")' in services
+    assert '"cancelled", "canceled"' in services
+
+
+def test_active_shift_requirement_accepts_any_matching_assignment_and_can_be_disabled():
+    services = (ROOT / "qorg/qorg/attendance/services.py").read_text()
+    assert '_hr_setting("qorg_require_active_shift_for_checkin", 1)' in services
+    assert 'if not require_active_shift_for_checkin()' in services
+    assert 'for assignment in assignments:' in services
+    assert 'return assignment' in services
+    assert 'return None' in services

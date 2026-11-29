@@ -20,6 +20,83 @@ def cooldown_seconds():
     return max(0, min(cint(_hr_setting("qorg_attendance_cooldown_seconds", 180)), 3600))
 
 
+def require_active_shift_for_checkin():
+    # Fail closed to the declared HR Settings default when migration has not
+    # yet created the Custom Field or the Single value is still blank.
+    return bool(cint(_hr_setting("qorg_require_active_shift_for_checkin", 1)))
+
+
+def _shift_type_is_active(shift_type):
+    meta = frappe.get_meta("Shift Type")
+    fields = ["name"]
+    if meta.has_field("disabled"):
+        fields.append("disabled")
+    if meta.has_field("status"):
+        fields.append("status")
+    row = frappe.db.get_value("Shift Type", shift_type, fields, as_dict=True)
+    if not row:
+        return False
+    if "disabled" in fields and cint(row.get("disabled")):
+        return False
+    if "status" in fields and (row.get("status") or "").strip().lower() in {
+        "disabled", "inactive", "cancelled", "canceled",
+    }:
+        return False
+    return True
+
+
+def active_shift_assignment(employee, at_datetime):
+    at_datetime = get_datetime(at_datetime or now_datetime())
+    attendance_date = getdate(at_datetime)
+    meta = frappe.get_meta("Shift Assignment")
+    # Fetch submitted assignments starting on/before the attendance date.
+    # Apply the open-ended end-date condition in Python because this remains
+    # compatible across supported Frappe query-builder releases.
+    filters = {
+        "employee": employee,
+        "docstatus": 1,
+        "start_date": ["<=", attendance_date],
+    }
+    fields = ["name", "shift_type", "start_date", "end_date"]
+    if meta.has_field("status"):
+        fields.append("status")
+    assignments = frappe.get_all(
+        "Shift Assignment",
+        filters=filters,
+        fields=fields,
+        order_by="start_date desc, creation desc",
+    )
+    for assignment in assignments:
+        end_date = assignment.get("end_date")
+        if end_date and getdate(end_date) < attendance_date:
+            continue
+        if "status" in fields and (assignment.get("status") or "").strip().lower() in {
+            "cancelled", "canceled",
+        }:
+            continue
+        if assignment.get("shift_type") and _shift_type_is_active(assignment.shift_type):
+            return assignment
+    return None
+
+
+def validate_active_shift_for_checkin(doc):
+    if not require_active_shift_for_checkin():
+        return
+    if not doc.get("employee") or not doc.get("time"):
+        return
+    if active_shift_assignment(doc.employee, doc.time):
+        return
+    frappe.throw(
+        _("Employee {0} has no submitted active Shift Assignment covering {1}.").format(
+            frappe.bold(doc.employee), frappe.bold(frappe.format_value(doc.time, {"fieldtype": "Datetime"}))
+        ),
+        frappe.ValidationError,
+        title=_("Active Shift Required"),
+    )
+
+
+
+
 def employee_for_user(user=None):
     user = user or frappe.session.user
     if not user or user == "Guest":
