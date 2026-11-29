@@ -1,18 +1,33 @@
-/* Compact secure attendance dashboard. Uses only Frappe and QOrg theme tokens. */
-.qa-shell{display:grid;gap:var(--qorg-web-section-gap,clamp(.65rem,1.4vw,1rem));padding-block:clamp(.65rem,1.6vw,1.25rem);min-height:calc(100dvh - var(--navbar-height,60px) - 1rem)}
-.qa-shell .qorg-card{background:var(--qorg-surface-bg,var(--card-bg));border:1px solid var(--qorg-border,var(--border-color));border-radius:var(--qorg-web-card-radius,var(--card-border-radius,var(--border-radius)));box-shadow:var(--qorg-web-soft-shadow,0 8px 24px rgb(15 23 42/5%))}
-.qa-topbar{display:flex;justify-content:space-between;align-items:center;gap:clamp(.75rem,1.4vw,1.25rem);padding:clamp(.7rem,1vw,1rem) clamp(.85rem,1.5vw,1.35rem);min-height:0}
-.qa-title{display:flex;align-items:center;gap:.7rem;min-width:0}.qa-title h1{font-size:clamp(1.2rem,2vw,1.65rem);line-height:1.15;margin:0}.qa-title p{margin:.08rem 0 0;color:var(--text-muted,var(--text-light));font-size:.88rem}.qa-kicker{white-space:nowrap}.qa-clock{font-size:clamp(1.45rem,2.8vw,2.15rem);line-height:1;font-weight:750;font-variant-numeric:tabular-nums;color:var(--primary-color);white-space:nowrap}
-.qa-dashboard{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(18rem,.88fr);grid-template-areas:"profile action" "history history";gap:clamp(.65rem,1.4vw,1rem);min-height:0}.qa-profile{grid-area:profile}.qa-action{grid-area:action}.qa-history{grid-area:history}
-.qa-profile,.qa-action,.qa-history{padding:clamp(.85rem,1.8vw,1.25rem)}.qa-profile{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.75rem 1rem;align-items:center}.qa-avatar{width:3.6rem;height:3.6rem;border-radius:var(--qorg-web-card-radius,var(--border-radius));display:grid;place-items:center;background:var(--primary-color);color:#fff;font-size:1.45rem;font-weight:750}.qa-identity h2{margin:0;font-size:clamp(1.05rem,2vw,1.35rem)}.qa-identity p{margin:.2rem 0 0;color:var(--text-muted,var(--text-light))}
-.qa-facts{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;margin:0}.qa-facts div{min-width:0;padding:.55rem .65rem;border:1px solid var(--border-color);border-radius:var(--qorg-web-field-radius,var(--border-radius));background:var(--subtle-fg)}.qa-facts dt{font-size:.72rem;color:var(--text-muted,var(--text-light));margin-bottom:.12rem}.qa-facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
-.qa-action{display:grid;gap:.55rem;align-content:start}.qa-location-summary,.qa-status{padding:.65rem .75rem;border-radius:var(--qorg-web-field-radius,var(--border-radius));border:1px solid var(--border-color);background:var(--subtle-fg)}.qa-location-summary{display:flex;justify-content:space-between;gap:.75rem;font-size:.86rem}.qa-location-summary span{color:var(--text-muted,var(--text-light))}.qa-status{min-height:2.65rem}.qa-primary,.qa-secondary{width:100%;min-height:3.5rem;border-radius:var(--qorg-web-button-radius,var(--border-radius));font-weight:700;font-size:1rem}.qa-primary.qa-check-in{background:var(--primary-color);border-color:var(--primary-color);color:#fff}.qa-primary.qa-check-out{background:var(--red-500,#c95a5a);border-color:var(--red-500,#c95a5a);color:#fff}.qa-primary:disabled{opacity:.62;cursor:not-allowed}.qa-secondary{min-height:2.6rem}.qa-help,.qa-empty,.qa-heading p{margin:0;color:var(--text-muted,var(--text-light));font-size:.84rem}
-.qa-heading{display:flex;justify-content:space-between;align-items:center;gap:1rem}.qa-heading h2{margin:0;font-size:1.1rem}.qa-log-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin-top:.65rem;max-height:11.5rem;overflow:auto}.qa-log{display:grid;grid-template-columns:3.2rem minmax(0,1fr) auto;gap:.55rem;align-items:center;padding:.58rem .65rem;border:1px solid var(--border-color);border-radius:var(--qorg-web-card-radius,var(--border-radius));background:var(--subtle-fg)}.qa-badge{color:var(--primary-color)}.qa-empty{text-align:center;padding:1rem;grid-column:1/-1}
-.qa-location-help{padding:.8rem;border:1px solid color-mix(in srgb,var(--orange-500,#f59e0b) 55%,var(--border-color));border-radius:var(--qorg-web-field-radius,var(--border-radius));background:color-mix(in srgb,var(--orange-100,#fef3c7) 50%,var(--card-bg));color:var(--text-color);max-height:16rem;overflow:auto}.qa-location-help[hidden]{display:none}.qa-location-help-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}.qa-location-help-heading p{margin:.2rem 0 0}.qa-location-help ol{margin:.55rem 0;padding-inline-start:1.4rem}.qa-location-help li+li{margin-top:.3rem}.qa-location-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem}.qa-location-actions span{color:var(--text-muted,var(--text-light));font-size:.82rem}
-@media (max-width: 760px){.qa-shell{gap:.55rem;padding-block:.5rem}.qa-topbar{padding:.55rem .7rem;gap:.55rem}.qa-kicker,.qa-title p{display:none}.qa-clock{font-size:1.25rem}.qa-dashboard{grid-template-columns:1fr;grid-template-areas:"profile" "action" "history";gap:.55rem}.qa-profile,.qa-action,.qa-history{padding:.7rem}.qa-avatar{width:3rem;height:3rem}.qa-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}.qa-facts div{padding:.42rem .5rem}.qa-primary{min-height:3.65rem}.qa-help{display:none}.qa-log-list{grid-template-columns:1fr;max-height:8.5rem}.qa-log{padding:.5rem}.qa-secondary{min-height:2.45rem}}
-@media (max-width: 380px){.qa-facts{grid-template-columns:1fr 1fr}.qa-facts dt{font-size:.66rem}.qa-facts dd{font-size:.82rem}.qa-location-summary{font-size:.78rem}.qa-title h1{font-size:1rem}}
-@media (max-height: 720px) and (max-width: 760px){.qa-facts div:nth-child(2),.qa-facts div:nth-child(3){display:none}.qa-log-list{max-height:5.8rem}.qa-heading p{display:none}}
+/* Secure attendance page. All visual decisions derive from Frappe and QOrg theme tokens. */
+.qa-shell { display: grid; gap: var(--qorg-web-section-gap, 1.25rem); padding-block: clamp(1rem, 3vw, 2rem); }
+.qa-shell .qorg-card { background: var(--qorg-surface-bg, var(--card-bg)); border: 1px solid var(--qorg-border, var(--border-color)); border-radius: var(--qorg-web-card-radius, var(--card-border-radius, var(--border-radius))); box-shadow: var(--qorg-web-soft-shadow, 0 8px 24px rgb(15 23 42 / 5%)); }
+.qa-hero { display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; padding: clamp(1.5rem, 4vw, 3rem); background: var(--qorg-hero-bg, var(--card-bg)); color: var(--text-color); }
+.qa-hero h1 { margin: .5rem 0; font-size: clamp(2rem, 5vw, 3.5rem); }
+.qa-hero p { max-width: 44rem; margin: 0; color: var(--text-muted, var(--text-light)); font-size: clamp(1rem, 1.7vw, 1.15rem); }
+.qa-clock { font-size: clamp(2rem, 5vw, 4rem); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primary-color); white-space: nowrap; }
+.qa-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(18rem, .8fr); gap: var(--qorg-web-section-gap, 1.25rem); }
+.qa-profile, .qa-action, .qa-history { padding: clamp(1.25rem, 3vw, 2rem); }
+.qa-profile { display: flex; align-items: center; gap: 1rem; }
+.qa-avatar { width: 4.5rem; height: 4.5rem; border-radius: var(--qorg-web-card-radius, var(--border-radius)); display: grid; place-items: center; background: var(--primary-color); color: var(--fg-color, #fff); font-size: 2rem; font-weight: 700; }
+.qa-profile h2, .qa-heading h2 { margin: 0; }
+.qa-profile p { margin: .25rem 0 0; color: var(--text-muted, var(--text-light)); }
+.qa-action { display: grid; gap: .75rem; align-content: start; }
+.qa-status { min-height: 3.25rem; padding: .875rem; border-radius: var(--qorg-web-field-radius, var(--border-radius)); background: var(--subtle-fg); border: 1px solid var(--border-color); }
+.qa-primary, .qa-secondary { width: 100%; min-height: var(--qorg-web-button-height, 2.75rem); border-radius: var(--qorg-web-button-radius, var(--border-radius)); }
+.qa-help, .qa-empty { margin: 0; color: var(--text-muted, var(--text-light)); }
+.qa-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.qa-log-list { display: grid; gap: .625rem; margin-top: 1rem; }
+.qa-log { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; gap: .75rem; align-items: center; padding: .75rem; border: 1px solid var(--border-color); border-radius: var(--qorg-web-card-radius, var(--border-radius)); background: var(--subtle-fg); }
+.qa-badge { color: var(--primary-color); }
+.qa-empty { text-align: center; padding: 1.5rem; }
+@media (max-width: 760px) { .qa-hero { align-items: flex-start; flex-direction: column; } .qa-grid { grid-template-columns: 1fr; } .qa-clock { font-size: 2.25rem; } .qa-log { grid-template-columns: 3.5rem 1fr; } .qa-log time { grid-column: 2; } }
+.qa-location-help { padding: 1rem; border: 1px solid color-mix(in srgb, var(--orange-500, #f59e0b) 55%, var(--border-color)); border-radius: var(--qorg-web-field-radius, var(--border-radius)); background: color-mix(in srgb, var(--orange-100, #fef3c7) 50%, var(--card-bg)); color: var(--text-color); }
+.qa-location-help[hidden] { display: none; }
+.qa-location-help-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.qa-location-help-heading p { margin: .25rem 0 0; }
+.qa-location-help ol { margin: .75rem 0; padding-inline-start: 1.4rem; }
+.qa-location-help li + li { margin-top: .4rem; }
+.qa-location-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.qa-location-actions span { color: var(--text-muted, var(--text-light)); font-size: .9rem; }
 
-/* The attendance hero is intentionally compact: it is a status row, not a marketing banner. */
-@media (min-width: 761px){.qa-topbar{position:relative;flex-direction:row;}.qa-title{flex:1}.qa-clock{margin-inline-start:auto}}
-@media (max-width: 520px){.qa-topbar{align-items:center}.qa-title{flex:1}.qa-title h1{white-space:nowrap}.qa-clock{font-size:1.15rem}}
+.qa-status[hidden]{display:none}.qa-status-warning{border-color:var(--orange-400,#f3a847);background:var(--orange-50,#fff8ed)}

@@ -28,11 +28,11 @@ const TIME_ALLOCATION_ROW_FIELDS = [
 ];
 
 async function apply_time_allocation_visibility(frm) {
-    // Re-read the Single on every form refresh so a setting changed by an
-    // administrator takes effect without a stale per-form cache.
-    frm.__time_allocation_enabled = Boolean(
-        await frappe.db.get_single_value("HR Settings", "qorg_enable_time_allocation"),
-    );
+    if (frm.__time_allocation_enabled === undefined) {
+        frm.__time_allocation_enabled = Boolean(
+            await frappe.db.get_single_value("HR Settings", "qorg_enable_time_allocation"),
+        );
+    }
     const featureEnabled = frm.__time_allocation_enabled;
     frm.toggle_display("qorg_humanitarian_time_section", featureEnabled);
     TIME_ALLOCATION_HEADER_FIELDS.forEach((fieldname) => frm.toggle_display(fieldname, featureEnabled));

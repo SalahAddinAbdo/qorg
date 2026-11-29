@@ -2,44 +2,50 @@
 {% block page_content %}
 <link rel="stylesheet" href="/assets/qorg/css/mobile_attendance.css">
 <main id="qorg-attendance" class="qorg-page-shell qa-shell" aria-busy="true">
-  <section class="qorg-card qa-hero qa-topbar">
-    <div class="qa-title"><span class="qorg-badge qa-kicker">{{ _("Secure attendance") }}</span><div><h1>{{ _("Check in or out") }}</h1><p>{{ _("Server-verified time and location") }}</p></div></div>
-    <time class="qa-clock" data-clock aria-label="{{ _('Official server time') }}">--:--:--</time>
+  <section class="qorg-card qa-hero">
+    <div>
+      <span class="qorg-badge qa-kicker">{{ _("Secure attendance") }}</span>
+      <h1>{{ _("Check in or out") }}</h1>
+      <p>{{ _("Official time, GPS accuracy, and the assigned attendance location are verified by the server.") }}</p>
+    </div>
+    <time class="qa-clock" data-clock aria-label="{{ _('Current device time') }}">--:--</time>
   </section>
 
-  <div class="qa-dashboard">
+  <div class="qa-grid">
     <section class="qorg-card qa-profile" aria-labelledby="qa-employee-name">
       <div class="qa-avatar" data-avatar aria-hidden="true">Q</div>
-      <div class="qa-identity"><h2 id="qa-employee-name" data-name>{{ _("Loading employee…") }}</h2><p data-role></p></div>
-      <dl class="qa-facts">
-        <div><dt>{{ _("Department") }}</dt><dd data-department>—</dd></div>
-        <div><dt>{{ _("Branch") }}</dt><dd data-branch>—</dd></div>
-        <div><dt>{{ _("Default shift") }}</dt><dd data-shift>—</dd></div>
-        <div><dt>{{ _("Current status") }}</dt><dd data-current-status>—</dd></div>
-        <div><dt>{{ _("Next action") }}</dt><dd data-next-action>—</dd></div>
-        <div><dt>{{ _("Last activity") }}</dt><dd data-last-activity>—</dd></div>
-      </dl>
+      <div>
+        <h2 id="qa-employee-name" data-name>{{ _("Loading employee…") }}</h2>
+        <p data-role></p>
+        <p data-department></p>
+      </div>
     </section>
-
     <section class="qorg-card qa-action" aria-labelledby="qa-action-title">
       <h2 id="qa-action-title" class="sr-only">{{ _("Attendance action") }}</h2>
-      <div class="qa-location-summary"><span>{{ _("Authorized location") }}</span><strong data-location>{{ _("Verified when submitting") }}</strong></div>
-      <div class="qa-status" data-status aria-live="polite">{{ _("Preparing attendance…") }}</div>
-      <button type="button" class="btn qa-primary" data-submit disabled>{{ _("Get location") }}</button>
-      <button type="button" class="btn btn-default qa-secondary" data-refresh>{{ _("Refresh data") }}</button>
-      <p class="qa-help">{{ _("Location permission is requested only when recording attendance.") }}</p>
+      <div class="qa-status" data-status aria-live="polite" hidden>{{ _("Preparing attendance…") }}</div>
+      <button type="button" class="btn btn-primary qa-primary" data-submit disabled>{{ _("Get location") }}</button>
+      <p class="qa-help">{{ _("Location access is required. The attendance button triggers the browser permission prompt.") }}</p>
       <aside class="qa-location-help" data-location-help hidden role="alert" aria-live="assertive">
-        <div class="qa-location-help-heading"><div><strong data-location-title>{{ _("Location permission is required") }}</strong><p data-location-summary></p></div><button type="button" class="btn btn-link" data-location-dismiss aria-label="{{ _('Close location help') }}">{{ _("Close") }}</button></div>
+        <div class="qa-location-help-heading">
+          <div><strong data-location-title>{{ _("Location permission is required") }}</strong><p data-location-summary></p></div>
+          <button type="button" class="btn btn-link" data-location-dismiss aria-label="{{ _('Close location help') }}">{{ _("Close") }}</button>
+        </div>
         <ol data-location-steps></ol>
-        <div class="qa-location-actions"><button type="button" class="btn btn-primary" data-location-retry>{{ _("Try location again") }}</button><span>{{ _("Reload the page after changing device settings if the prompt does not return.") }}</span></div>
+        <div class="qa-location-actions">
+          <button type="button" class="btn btn-primary" data-location-retry>{{ _("Try location again") }}</button>
+          <span>{{ _("After changing browser or device settings, reload the page if the prompt does not return.") }}</span>
+        </div>
       </aside>
     </section>
-
-    <section class="qorg-card qa-history" aria-labelledby="qa-history-title">
-      <div class="qa-heading"><div><h2 id="qa-history-title">{{ _("Recent activity") }}</h2><p>{{ _("Latest verified attendance records") }}</p></div><span class="qorg-badge" data-count>0</span></div>
-      <div class="qa-log-list" data-logs><p class="qa-empty">{{ _("No attendance activity loaded.") }}</p></div>
-    </section>
   </div>
+
+  <section class="qorg-card qa-history" aria-labelledby="qa-history-title">
+    <div class="qa-heading">
+      <h2 id="qa-history-title">{{ _("Recent activity") }}</h2>
+      <span class="qorg-badge" data-count>0</span>
+    </div>
+    <div data-logs class="qa-log-list"><p class="qa-empty">{{ _("No attendance activity loaded.") }}</p></div>
+  </section>
 </main>
 <script src="/assets/qorg/js/mobile_attendance.js"></script>
 {% endblock %}

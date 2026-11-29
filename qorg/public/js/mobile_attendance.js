@@ -4,9 +4,6 @@
     const find = (selector) => root.querySelector(selector);
     let busy = false;
     let permissionState = "unknown";
-    let serverOffsetMs = 0;
-    let cooldownEndsAtMs = 0;
-    let dashboardData = null;
     const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
     })[character]);
@@ -129,53 +126,31 @@
         }
     }
 
-    function restrictedByPermission() {
-        return ["denied", "insecure", "unsupported"].includes(permissionState);
-    }
-
-    function updateLiveState() {
-        if (!dashboardData) return;
-        const now = Date.now() + serverOffsetMs;
-        const remaining = Math.max(0, Math.ceil((cooldownEndsAtMs - now) / 1000));
-        find("[data-clock]").textContent = new Date(now).toLocaleTimeString([], {
-            hour: "2-digit", minute: "2-digit", second: "2-digit",
-        });
-        const button = find("[data-submit]");
-        const isOut = dashboardData.next_log_type === "OUT";
-        button.classList.toggle("qa-check-out", isOut);
-        button.classList.toggle("qa-check-in", !isOut);
-        button.textContent = remaining
-            ? (isOut ? __("Check out in {0}s", [remaining]) : __("Check in in {0}s", [remaining]))
-            : (isOut ? __("Check out") : __("Check in"));
-        button.disabled = busy || remaining > 0 || restrictedByPermission();
-        find("[data-status]").textContent = remaining
-            ? __("Please wait {0} seconds.", [remaining])
-            : __("Ready. Location and official server time will be verified.");
-        if (!remaining && dashboardData.remaining_cooldown_seconds) dashboardData.remaining_cooldown_seconds = 0;
-    }
-
     function render(data) {
-        dashboardData = data;
-        serverOffsetMs = Number(data.server_epoch_ms || Date.now()) - Date.now();
-        cooldownEndsAtMs = Number(data.server_epoch_ms || Date.now()) + (Number(data.remaining_cooldown_seconds) || 0) * 1000;
         const employee = data.employee;
-        const logs = data.logs || [];
-        const last = logs[0];
         find("[data-name]").textContent = employee.employee_name || employee.name;
-        find("[data-role]").textContent = employee.designation || __("No designation");
-        find("[data-department]").textContent = employee.department || "—";
-        find("[data-branch]").textContent = employee.branch || "—";
-        find("[data-shift]").textContent = employee.default_shift || (last && last.shift) || "—";
-        find("[data-current-status]").textContent = data.next_log_type === "OUT" ? __("Checked in") : __("Checked out");
-        find("[data-next-action]").textContent = data.next_log_type === "OUT" ? __("Check out") : __("Check in");
-        find("[data-last-activity]").textContent = last ? frappe.datetime.str_to_user(last.time) : __("No activity today");
-        find("[data-location]").textContent = (last && last.qorg_attendance_location) || __("Verified when submitting");
+        find("[data-role]").textContent = employee.designation || "";
+        find("[data-department]").textContent = employee.department || "";
         find("[data-avatar]").textContent = (employee.employee_name || "A").trim().charAt(0).toUpperCase();
-        find("[data-count]").textContent = logs.length;
-        find("[data-logs]").innerHTML = logs.length
-            ? logs.map((log) => `<article class="qa-log"><strong class="qa-badge">${escapeHtml(log.log_type || "")}</strong><span>${escapeHtml(log.qorg_attendance_location || log.shift || __("Attendance"))}</span><time>${escapeHtml(frappe.datetime.str_to_user(log.time))}</time></article>`).join("")
+        const button = find("[data-submit]");
+        button.textContent = data.next_log_type === "OUT" ? __("Check out") : __("Check in");
+        const readiness = data.readiness || { allowed: true };
+        const status = find("[data-status]");
+        hideLocationHelp();
+        if (!readiness.allowed) {
+            status.hidden = false;
+            status.className = "qa-status qa-status-warning";
+            status.innerHTML = `<strong>${escapeHtml(readiness.title || __("Attendance unavailable"))}</strong><br>${escapeHtml(readiness.message || "")}`;
+            button.textContent = readiness.title || __("Attendance unavailable");
+        } else if (data.remaining_cooldown_seconds) {
+            status.hidden = false; status.className = "qa-status";
+            status.textContent = __("Please wait {0} seconds.", [data.remaining_cooldown_seconds]);
+        } else { status.hidden = true; status.textContent = ""; }
+        button.disabled = !readiness.allowed || Boolean(data.remaining_cooldown_seconds) || ["denied", "insecure", "unsupported"].includes(permissionState);
+        find("[data-count]").textContent = data.logs.length;
+        find("[data-logs]").innerHTML = data.logs.length
+            ? data.logs.map((log) => `<article class="qa-log"><strong class="qa-badge">${escapeHtml(log.log_type || "")}</strong><span>${escapeHtml(log.qorg_attendance_location || log.shift || __("Attendance"))}</span><time>${escapeHtml(frappe.datetime.str_to_user(log.time))}</time></article>`).join("")
             : `<p class="qa-empty">${__("No attendance activity yet.")}</p>`;
-        updateLiveState();
         root.setAttribute("aria-busy", "false");
     }
 
@@ -229,17 +204,28 @@
             hideLocationHelp();
             find("[data-status]").textContent = __("Verifying location…");
             const requestId = crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
-            await call("qorg.qorg.attendance.api.submit", {
+            const result = await call("qorg.qorg.attendance.api.submit", {
                 latitude: coordinates.coords.latitude,
                 longitude: coordinates.coords.longitude,
                 accuracy: coordinates.coords.accuracy,
                 client_request_id: requestId,
                 client_platform: navigator.userAgent,
             }, "POST");
+            if (result && result.ok === false) {
+                hideLocationHelp();
+                const status = find("[data-status]");
+                status.hidden = false;
+                status.className = "qa-status qa-status-warning";
+                status.innerHTML = `<strong>${escapeHtml(result.error?.title || __("Attendance unavailable"))}</strong><br>${escapeHtml(result.error?.message || __("The current location is not authorized for attendance."))}`;
+                button.disabled = false;
+                return;
+            }
             await load();
         } catch (error) {
-            explainLocationError(error);
-            find("[data-status]").textContent = error?.message || __("Attendance could not be recorded. Follow the location instructions and retry.");
+            const isLocationError = typeof error?.code === "number" || ["denied", "insecure", "unsupported"].includes(permissionState);
+            if (isLocationError) explainLocationError(error); else hideLocationHelp();
+            const status = find("[data-status]"); status.hidden = false;
+            status.textContent = error?.message || __("Attendance could not be recorded.");
             button.disabled = ["denied", "insecure", "unsupported"].includes(permissionState);
         } finally {
             busy = false;
@@ -247,16 +233,14 @@
     }
 
     find("[data-submit]").addEventListener("click", submit);
-    find("[data-refresh]").addEventListener("click", load);
     find("[data-location-retry]").addEventListener("click", async () => {
         permissionState = "unknown";
         await inspectPermission();
         await submit();
     });
     find("[data-location-dismiss]").addEventListener("click", hideLocationHelp);
-    setInterval(updateLiveState, 1000);
-    document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && dashboardData) load();
-    });
+    setInterval(() => {
+        find("[data-clock]").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }, 1000);
     inspectPermission().finally(load);
 })();
