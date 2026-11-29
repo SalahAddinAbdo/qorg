@@ -9,18 +9,30 @@ from frappe.utils import cint, flt, get_datetime, getdate, now_datetime, today
 
 class AttendancePolicyError(frappe.ValidationError):
     code = "ATTENDANCE_POLICY_ERROR"
-    title = "Attendance unavailable"
+
+    @classmethod
+    def translated_title(cls):
+        return _("Attendance unavailable")
+
 
 class ActiveShiftRequiredError(AttendancePolicyError):
     code = "ACTIVE_SHIFT_REQUIRED"
-    title = "Active shift required"
+
+    @classmethod
+    def translated_title(cls):
+        return _("Active shift required")
+
 
 class LocationValidationError(AttendancePolicyError):
     code = "LOCATION_VALIDATION_FAILED"
-    title = "Attendance location not authorized"
+
+    @classmethod
+    def translated_title(cls):
+        return _("Attendance location not authorized")
+
 
 def _throw_policy(message, error_type):
-    frappe.throw(message, error_type, title=_(error_type.title))
+    frappe.throw(message, error_type, title=error_type.translated_title())
 
 
 def _hr_setting(fieldname, default=None):
@@ -101,7 +113,7 @@ def active_shift_readiness(employee, at_datetime=None):
     return {
         "allowed": False,
         "code": ActiveShiftRequiredError.code,
-        "title": _(ActiveShiftRequiredError.title),
+        "title": ActiveShiftRequiredError.translated_title(),
         "message": _("No submitted active Shift Assignment covers the current server date and time."),
     }
 

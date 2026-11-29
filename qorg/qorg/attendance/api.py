@@ -87,7 +87,7 @@ def submit(latitude=None, longitude=None, accuracy=None, client_request_id=None,
             "ok": False,
             "error": {
                 "code": exc.code,
-                "title": _(exc.title),
+                "title": exc.__class__.translated_title(),
                 "message": str(exc),
             },
         }

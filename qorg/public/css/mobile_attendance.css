@@ -1,5 +1,5 @@
 /* Compact secure attendance dashboard. Uses only Frappe and QOrg theme tokens. */
-.qa-shell{display:grid;gap:var(--qorg-web-section-gap,clamp(.65rem,1.4vw,1rem));padding-block:clamp(.65rem,1.6vw,1.25rem);min-height:calc(80dvh - var(--navbar-height,60px) - 1rem)}
+.qa-shell{display:grid;gap:var(--qorg-web-section-gap,clamp(.65rem,1.4vw,1rem));padding-block:clamp(.65rem,1.6vw,1.25rem);min-height:calc(85dvh - var(--navbar-height,60px) - 1rem)}
 .qa-shell .qorg-card{background:var(--qorg-surface-bg,var(--card-bg));border:1px solid var(--qorg-border,var(--border-color));border-radius:var(--qorg-web-card-radius,var(--card-border-radius,var(--border-radius)));box-shadow:var(--qorg-web-soft-shadow,0 8px 24px rgb(15 23 42/5%))}
 .qa-topbar{display:flex;justify-content:space-between;align-items:center;gap:clamp(.75rem,1.4vw,1.25rem);padding:clamp(.7rem,1vw,1rem) clamp(.85rem,1.5vw,1.35rem);min-height:0}
 .qa-title{display:flex;align-items:center;gap:.7rem;min-width:0}.qa-title h1{font-size:clamp(1.2rem,2vw,1.65rem);line-height:1.15;margin:0}.qa-title p{margin:.08rem 0 0;color:var(--text-muted,var(--text-light));font-size:.88rem}.qa-kicker{white-space:nowrap}.qa-clock{font-size:clamp(1.45rem,2.8vw,2.15rem);line-height:1;font-weight:750;font-variant-numeric:tabular-nums;color:var(--primary-color);white-space:nowrap}

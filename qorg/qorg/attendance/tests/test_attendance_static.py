@@ -259,3 +259,77 @@ def test_location_policy_throw_receives_error_type_outside_format_arguments():
     assert 'round(strictest, 1), LocationValidationError' not in source
     assert 'round(radius), LocationValidationError' not in source
     assert source.count('LocationValidationError,\n        )') >= 2
+
+def test_checkout_requires_confirmation_and_cancel_does_not_submit():
+    js = (ROOT / "qorg/public/js/mobile_attendance.js").read_text()
+    assert "function confirmCheckOut()" in js
+    assert 'dashboardData?.next_log_type !== "OUT"' in js
+    assert "frappe.confirm(" in js
+    assert "if (!(await confirmCheckOut())) return" in js
+    assert js.index("if (!(await confirmCheckOut())) return") < js.index("const coordinates = await position()")
+
+
+def test_dashboard_loading_is_not_blocked_by_permission_inspection():
+    js = (ROOT / "qorg/public/js/mobile_attendance.js").read_text()
+    assert "inspectPermission().finally(load)" not in js
+    assert "void load();" in js
+    assert "void inspectPermission();" in js
+    assert js.index("void load();") < js.index("void inspectPermission();")
+
+
+def test_success_updates_ui_before_background_reconciliation():
+    js = (ROOT / "qorg/public/js/mobile_attendance.js").read_text()
+    assert "function applySuccessfulSubmission(result)" in js
+    assert "applySuccessfulSubmission(result);" in js
+    assert "void load({ force: true, silent: true });" in js
+    assert js.index("applySuccessfulSubmission(result);") < js.index("void load({ force: true, silent: true });")
+    assert "loadPromise" in js and "loadGeneration" in js
+
+
+def test_location_request_reuses_recent_fix_with_bounded_timeout():
+    js = (ROOT / "qorg/public/js/mobile_attendance.js").read_text()
+    assert "timeout: 15000" in js
+    assert "maximumAge: 15000" in js
+
+
+def test_all_runtime_attendance_messages_use_literal_translation_markers():
+    services = (ROOT / "qorg/qorg/attendance/services.py").read_text()
+    api = (ROOT / "qorg/qorg/attendance/api.py").read_text()
+    markers = (ROOT / "qorg/qorg/attendance/translation_markers.py").read_text()
+    for title in (
+        "Attendance unavailable",
+        "Active shift required",
+        "Attendance location not authorized",
+    ):
+        assert f'_("{title}")' in services
+    assert "_(error_type.title)" not in services
+    assert "_(exc.title)" not in api
+    assert "def _attendance_metadata_translation_markers" in markers
+
+
+def test_dynamic_custom_field_labels_descriptions_and_options_are_extractable():
+    import ast
+
+    provisioning = ROOT / "qorg/qorg/attendance/provisioning.py"
+    marker_path = ROOT / "qorg/qorg/attendance/translation_markers.py"
+    tree = ast.parse(provisioning.read_text())
+    marker_tree = ast.parse(marker_path.read_text())
+    marked = {
+        call.args[0].value
+        for call in ast.walk(marker_tree)
+        if isinstance(call, ast.Call)
+        and isinstance(call.func, ast.Name)
+        and call.func.id == "_"
+        and call.args
+        and isinstance(call.args[0], ast.Constant)
+    }
+    required = set()
+    for call in ast.walk(tree):
+        if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "_field"):
+            continue
+        if len(call.args) >= 2 and isinstance(call.args[1], ast.Constant) and call.args[1].value:
+            required.add(call.args[1].value)
+        for keyword in call.keywords:
+            if keyword.arg in {"description", "options"} and isinstance(keyword.value, ast.Constant):
+                required.update(value for value in keyword.value.value.splitlines() if value)
+    assert required <= marked

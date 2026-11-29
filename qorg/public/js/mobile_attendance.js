@@ -8,6 +8,8 @@
     let cooldownEndsAtMs = 0;
     let dashboardData = null;
     let persistentStatus = null;
+    let loadPromise = null;
+    let loadGeneration = 0;
     const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
     })[character]);
@@ -207,16 +209,28 @@
         root.setAttribute("aria-busy", "false");
     }
 
-    async function load() {
-        root.setAttribute("aria-busy", "true");
-        try {
-            render(await call("qorg.qorg.attendance.api.dashboard"));
-        } catch (error) {
-            hideLocationHelp();
-            showStatus(__("Attendance data could not be loaded"), error?.message || __("Check the connection and try again."), "error", true);
-            find("[data-load-retry]").hidden = false;
-            root.setAttribute("aria-busy", "false");
-        }
+    async function load({ force = false, silent = false } = {}) {
+        if (loadPromise && !force) return loadPromise;
+        const generation = ++loadGeneration;
+        if (!silent) root.setAttribute("aria-busy", "true");
+        const request = call("qorg.qorg.attendance.api.dashboard")
+            .then((data) => {
+                if (generation === loadGeneration) render(data);
+                return data;
+            })
+            .catch((error) => {
+                if (generation !== loadGeneration || silent) return null;
+                hideLocationHelp();
+                showStatus(__("Attendance data could not be loaded"), error?.message || __("Check the connection and try again."), "error", true);
+                find("[data-load-retry]").hidden = false;
+                root.setAttribute("aria-busy", "false");
+                return null;
+            })
+            .finally(() => {
+                if (loadPromise === request) loadPromise = null;
+            });
+        loadPromise = request;
+        return request;
     }
 
     function position() {
@@ -225,8 +239,8 @@
             if (!navigator.geolocation) return reject({ code: "UNSUPPORTED" });
             navigator.geolocation.getCurrentPosition(resolve, reject, {
                 enableHighAccuracy: true,
-                timeout: 25000,
-                maximumAge: 0,
+                timeout: 15000,
+                maximumAge: 15000,
             });
         });
     }
@@ -247,8 +261,34 @@
         showLocationHelp("prompt", error?.message || "");
     }
 
+
+    function confirmCheckOut() {
+        if (dashboardData?.next_log_type !== "OUT") return Promise.resolve(true);
+        return new Promise((resolve) => {
+            frappe.confirm(
+                __("Do you want to record your check-out now?"),
+                () => resolve(true),
+                () => resolve(false),
+            );
+        });
+    }
+    function applySuccessfulSubmission(result) {
+        if (!dashboardData || !result?.checkin) return;
+        const recorded = result.checkin;
+        const logs = [recorded, ...(dashboardData.logs || []).filter((row) => row.name !== recorded.name)].slice(0, 20);
+        dashboardData = {
+            ...dashboardData,
+            logs,
+            next_log_type: recorded.log_type === "IN" ? "OUT" : "IN",
+            remaining_cooldown_seconds: Number(result.cooldown_seconds) || 0,
+            server_epoch_ms: Date.now() + serverOffsetMs,
+        };
+        render(dashboardData);
+        showStatus("", recorded.log_type === "OUT" ? __("Check-out recorded successfully.") : __("Check-in recorded successfully."), "info", false);
+    }
     async function submit() {
         if (busy || dashboardData?.readiness?.allowed === false) return;
+        if (!(await confirmCheckOut())) return;
         busy = true;
         const button = find("[data-submit]");
         button.disabled = true;
@@ -273,7 +313,8 @@
                 button.disabled = restrictedByPermission();
                 return;
             }
-            await load();
+            applySuccessfulSubmission(result);
+            void load({ force: true, silent: true });
         } catch (error) {
             const browserLocationError = typeof error?.code === "number" || ["INSECURE", "UNSUPPORTED"].includes(error?.code);
             if (browserLocationError) {
@@ -286,6 +327,7 @@
             button.disabled = restrictedByPermission();
         } finally {
             busy = false;
+            updateLiveState();
         }
     }
 
@@ -305,5 +347,8 @@
         if (event.persisted && dashboardData) load();
     });
     window.addEventListener("online", () => load());
-    inspectPermission().finally(load);
+    // Dashboard data must never wait for the Permissions API. Some browsers
+    // leave geolocation permission inspection pending until user interaction.
+    void load();
+    void inspectPermission();
 })();
