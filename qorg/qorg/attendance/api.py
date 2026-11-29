@@ -1,16 +1,18 @@
 from __future__ import annotations
+import time
 
 import frappe
 from frappe import _
 from frappe.utils import flt, now_datetime, time_diff_in_seconds
 
 from qorg.qorg.attendance.services import (
+    AttendancePolicyError,
+    active_shift_readiness,
     cooldown_seconds,
     employee_for_user,
     latest_logs,
     next_log_type,
     web_attendance_enabled,
-    active_shift_readiness,
 )
 
 
@@ -34,6 +36,7 @@ def dashboard():
         "next_log_type": next_log_type(employee.name, now_datetime()),
         "logs": logs,
         "remaining_cooldown_seconds": remaining,
+        "server_epoch_ms": int(time.time() * 1000),
         "readiness": active_shift_readiness(employee.name, now_datetime()),
     }
 
@@ -48,14 +51,14 @@ def submit(latitude=None, longitude=None, accuracy=None, client_request_id=None,
 
     existing = frappe.db.get_value("Employee Checkin", {"qorg_client_request_id": request_id}, "name")
     if existing:
-        return {"duplicate": True, "checkin": frappe.get_doc("Employee Checkin", existing).as_dict()}
+        return {"ok": True, "duplicate": True, "checkin": frappe.get_doc("Employee Checkin", existing).as_dict()}
 
     # Serialize a user's check-in decision to prevent two concurrent requests
     # from both choosing the same IN/OUT direction.
     frappe.db.sql("select `name` from `tabEmployee` where `name`=%s for update", (employee.name,))
     existing = frappe.db.get_value("Employee Checkin", {"qorg_client_request_id": request_id}, "name")
     if existing:
-        return {"duplicate": True, "checkin": frappe.get_doc("Employee Checkin", existing).as_dict()}
+        return {"ok": True, "duplicate": True, "checkin": frappe.get_doc("Employee Checkin", existing).as_dict()}
 
     official_time = now_datetime()
     cooldown = cooldown_seconds()
@@ -78,16 +81,14 @@ def submit(latitude=None, longitude=None, accuracy=None, client_request_id=None,
     # values server-side. Portal users do not receive blanket Desk create rights.
     try:
         doc.insert(ignore_permissions=True)
-    except frappe.ValidationError as exc:
-        message = str(exc)
+    except AttendancePolicyError as exc:
         frappe.clear_messages()
-        shift_error = "Shift Assignment" in message
         return {
             "ok": False,
             "error": {
-                "code": "ACTIVE_SHIFT_REQUIRED" if shift_error else "LOCATION_VALIDATION_FAILED",
-                "title": _("Active shift required") if shift_error else _("Attendance location not authorized"),
-                "message": message,
+                "code": exc.code,
+                "title": _(exc.title),
+                "message": str(exc),
             },
         }
     return {"ok": True, "duplicate": False, "checkin": doc.as_dict(), "cooldown_seconds": cooldown}

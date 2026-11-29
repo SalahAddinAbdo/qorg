@@ -7,6 +7,22 @@ from frappe import _
 from frappe.utils import cint, flt, get_datetime, getdate, now_datetime, today
 
 
+class AttendancePolicyError(frappe.ValidationError):
+    code = "ATTENDANCE_POLICY_ERROR"
+    title = "Attendance unavailable"
+
+class ActiveShiftRequiredError(AttendancePolicyError):
+    code = "ACTIVE_SHIFT_REQUIRED"
+    title = "Active shift required"
+
+class LocationValidationError(AttendancePolicyError):
+    code = "LOCATION_VALIDATION_FAILED"
+    title = "Attendance location not authorized"
+
+def _throw_policy(message, error_type):
+    frappe.throw(message, error_type, title=_(error_type.title))
+
+
 def _hr_setting(fieldname, default=None):
     value = frappe.db.get_single_value("HR Settings", fieldname)
     return default if value in (None, "") else value
@@ -21,34 +37,82 @@ def cooldown_seconds():
 
 
 def require_active_shift_for_checkin():
+    # Fail closed to the declared HR Settings default when migration has not
+    # yet created the Custom Field or the Single value is still blank.
     return bool(cint(_hr_setting("qorg_require_active_shift_for_checkin", 1)))
 
+
+def _shift_type_is_active(shift_type):
+    meta = frappe.get_meta("Shift Type")
+    fields = ["name"]
+    if meta.has_field("disabled"):
+        fields.append("disabled")
+    if meta.has_field("status"):
+        fields.append("status")
+    row = frappe.db.get_value("Shift Type", shift_type, fields, as_dict=True)
+    if not row:
+        return False
+    if "disabled" in fields and cint(row.get("disabled")):
+        return False
+    if "status" in fields and (row.get("status") or "").strip().lower() in {
+        "disabled", "inactive", "cancelled", "canceled",
+    }:
+        return False
+    return True
+
+
 def active_shift_assignment(employee, at_datetime):
-    attendance_date = getdate(at_datetime or now_datetime())
+    at_datetime = get_datetime(at_datetime or now_datetime())
+    attendance_date = getdate(at_datetime)
     meta = frappe.get_meta("Shift Assignment")
+    # Fetch submitted assignments starting on/before the attendance date.
+    # Apply the open-ended end-date condition in Python because this remains
+    # compatible across supported Frappe query-builder releases.
+    filters = {
+        "employee": employee,
+        "docstatus": 1,
+        "start_date": ["<=", attendance_date],
+    }
     fields = ["name", "shift_type", "start_date", "end_date"]
-    if meta.has_field("status"): fields.append("status")
-    rows = frappe.get_all("Shift Assignment", filters={"employee": employee, "docstatus": 1, "start_date": ["<=", attendance_date]}, fields=fields, order_by="start_date desc, creation desc")
-    shift_meta = frappe.get_meta("Shift Type")
-    for row in rows:
-        if row.get("end_date") and getdate(row.end_date) < attendance_date: continue
-        if row.get("status") and row.status.strip().lower() in {"cancelled", "canceled"}: continue
-        sf = ["name"] + (["disabled"] if shift_meta.has_field("disabled") else []) + (["status"] if shift_meta.has_field("status") else [])
-        shift = frappe.db.get_value("Shift Type", row.shift_type, sf, as_dict=True) if row.get("shift_type") else None
-        if not shift or cint(shift.get("disabled")): continue
-        if shift.get("status") and shift.status.strip().lower() in {"disabled", "inactive", "cancelled", "canceled"}: continue
-        return row
+    if meta.has_field("status"):
+        fields.append("status")
+    assignments = frappe.get_all(
+        "Shift Assignment",
+        filters=filters,
+        fields=fields,
+        order_by="start_date desc, creation desc",
+    )
+    for assignment in assignments:
+        end_date = assignment.get("end_date")
+        if end_date and getdate(end_date) < attendance_date:
+            continue
+        if "status" in fields and (assignment.get("status") or "").strip().lower() in {
+            "cancelled", "canceled",
+        }:
+            continue
+        if assignment.get("shift_type") and _shift_type_is_active(assignment.shift_type):
+            return assignment
     return None
 
-def active_shift_readiness(employee, at_datetime):
-    if not require_active_shift_for_checkin(): return {"allowed": True}
-    if active_shift_assignment(employee, at_datetime): return {"allowed": True}
-    return {"allowed": False, "code": "ACTIVE_SHIFT_REQUIRED", "title": _("Active shift required"), "message": _("No submitted active Shift Assignment covers the current server date and time.")}
+
+def active_shift_readiness(employee, at_datetime=None):
+    if not require_active_shift_for_checkin() or active_shift_assignment(employee, at_datetime or now_datetime()):
+        return {"allowed": True}
+    return {
+        "allowed": False,
+        "code": ActiveShiftRequiredError.code,
+        "title": _(ActiveShiftRequiredError.title),
+        "message": _("No submitted active Shift Assignment covers the current server date and time."),
+    }
 
 def validate_active_shift_for_checkin(doc):
+    if not doc.get("employee") or not doc.get("time"):
+        return
     readiness = active_shift_readiness(doc.employee, doc.time)
     if not readiness["allowed"]:
-        frappe.throw(readiness["message"], frappe.ValidationError, title=readiness["title"])
+        _throw_policy(readiness["message"], ActiveShiftRequiredError)
+
+
 
 
 def employee_for_user(user=None):
@@ -166,9 +230,9 @@ def active_locations(employee, at_date=None):
 def validate_location(employee, latitude, longitude, accuracy, at_datetime=None):
     latitude, longitude, accuracy = flt(latitude), flt(longitude), flt(accuracy)
     if not -90 <= latitude <= 90 or not -180 <= longitude <= 180 or (latitude == 0 and longitude == 0):
-        frappe.throw(_("A valid geographic location is required."))
+        _throw_policy(_("A valid geographic location is required."), LocationValidationError)
     if accuracy <= 0:
-        frappe.throw(_("Location accuracy could not be determined."))
+        _throw_policy(_("Location accuracy could not be determined."), LocationValidationError)
 
     at_datetime = get_datetime(at_datetime or now_datetime())
     candidates = []
@@ -181,19 +245,19 @@ def validate_location(employee, latitude, longitude, accuracy, at_datetime=None)
         candidates.append((distance, location, maximum, radius))
 
     if not candidates:
-        frappe.throw(_("No active attendance location with coordinates is configured for this employee."))
+        _throw_policy(_("No active attendance location with coordinates is configured for this employee."), LocationValidationError)
     configured = [item for item in candidates if item[2] > 0 and item[3] > 0]
     if not configured:
-        frappe.throw(_("No active attendance location has a valid radius and GPS accuracy policy."))
+        _throw_policy(_("No active attendance location has a valid radius and GPS accuracy policy."), LocationValidationError)
     accurate = [item for item in configured if accuracy <= item[2]]
     if not accurate:
         strictest = min(item[2] for item in configured)
-        frappe.throw(_("GPS accuracy is {0} m; {1} m or better is required.").format(round(accuracy, 1), round(strictest, 1)))
+        _throw_policy(_("GPS accuracy is {0} m; {1} m or better is required.").format(round(accuracy, 1), round(strictest, 1), LocationValidationError))
     valid = [item for item in accurate if item[0] <= item[3]]
     if not valid:
         nearest = min(accurate, key=lambda item: item[0])
         distance, location, maximum, radius = nearest
-        frappe.throw(_("No authorized attendance location is within range. Nearest is {0} at {1} m (allowed {2} m).").format(location.location_name or location.name, round(distance), round(radius)))
+        _throw_policy(_("No authorized attendance location is within range. Nearest is {0} at {1} m (allowed {2} m).").format(location.location_name or location.name, round(distance), round(radius), LocationValidationError))
     distance, location, maximum, radius = min(valid, key=lambda item: item[0])
     return frappe._dict(
         location=location.name,
