@@ -14,5 +14,5 @@
 @media (max-height: 720px) and (max-width: 760px){.qa-facts div:nth-child(2),.qa-facts div:nth-child(3){display:none}.qa-log-list{max-height:5.8rem}.qa-heading p{display:none}}
 
 /* The attendance hero is intentionally compact: it is a status row, not a marketing banner. */
-@media (min-width: 761px){.qa-topbar{position:relative}.qa-title{flex:1}.qa-clock{margin-inline-start:auto}}
+@media (min-width: 761px){.qa-topbar{position:relative;flex-direction:row;}.qa-title{flex:1}.qa-clock{margin-inline-start:auto}}
 @media (max-width: 520px){.qa-topbar{align-items:center}.qa-title{flex:1}.qa-title h1{white-space:nowrap}.qa-clock{font-size:1.15rem}}
