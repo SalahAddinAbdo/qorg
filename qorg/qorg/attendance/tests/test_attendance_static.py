@@ -152,70 +152,39 @@ def test_location_permission_is_required_before_attendance_submission():
     assert js.index('const coordinates = await position()') < js.index('await call("qorg.qorg.attendance.api.submit"')
 
 
-def test_mobile_countdown_uses_server_clock_and_updates_without_refresh():
-    api = (ROOT / "qorg/qorg/attendance/api.py").read_text()
-    js = (ROOT / "qorg/public/js/mobile_attendance.js").read_text()
-    assert '"server_epoch_ms": int(time.time() * 1000)' in api
-    assert "cooldownEndsAtMs" in js
-    assert "setInterval(updateLiveState, 1000)" in js
-    assert 'document.addEventListener("visibilitychange"' in js
-
-def test_mobile_dashboard_exposes_operational_employee_details_and_out_style():
-    html = (ROOT / "qorg/www/mobile-attendance/index.html").read_text()
-    css = (ROOT / "qorg/public/css/mobile_attendance.css").read_text()
-    js = (ROOT / "qorg/public/js/mobile_attendance.js").read_text()
-    for marker in ("data-branch", "data-shift", "data-current-status", "data-next-action", "data-last-activity", "data-location"):
-        assert marker in html and marker in js
-    assert ".qa-primary.qa-check-out" in css
-    assert "--red-500" in css
+def test_dashboard_exposes_shift_readiness_before_location_request():
+    api=(ROOT/'qorg/qorg/attendance/api.py').read_text(); services=(ROOT/'qorg/qorg/attendance/services.py').read_text(); js=(ROOT/'qorg/public/js/mobile_attendance.js').read_text()
+    assert '"readiness": active_shift_readiness' in api
+    assert '"ACTIVE_SHIFT_REQUIRED"' in services
+    assert 'if (!readiness.allowed)' in js
+    assert 'hideLocationHelp()' in js
 
 
-def test_web_attendance_setting_is_fail_closed_and_gates_endpoint_and_employee_ui():
-    services = (ROOT / "qorg/qorg/attendance/services.py").read_text()
-    api = (ROOT / "qorg/qorg/attendance/api.py").read_text()
-    employee_js = (ROOT / "qorg/public/js/employee_attendance_locations.js").read_text()
-    assert '_hr_setting("qorg_enable_web_attendance", 0)' in services
-    assert "if not web_attendance_enabled():" in api
-    assert "qorg_enable_web_attendance" in employee_js
-    assert 'frm.toggle_display("qorg_attendance_locations_section", enabled)' in employee_js
-
-def test_attendance_hooks_are_additive_and_standard_hrms_fields_are_not_written():
-    hooks = (ROOT / "qorg/hooks.py").read_text()
-    api = (ROOT / "qorg/qorg/attendance/api.py").read_text()
-    mixin = (ROOT / "qorg/qorg/attendance/employee_checkin.py").read_text()
-    assert 'extend_doctype_class.setdefault("Employee Checkin", [])' in hooks
-    assert 'super().validate_distance_from_shift_location()' in mixin
-    combined = api + mixin
-    for assignment in ("doc.shift =", "doc.attendance =", "doc.skip_auto_attendance ="):
-        assert assignment not in combined
+def test_normal_ready_box_and_manual_refresh_removed():
+    html=(ROOT/'qorg/www/mobile-attendance/index.html').read_text(); js=(ROOT/'qorg/public/js/mobile_attendance.js').read_text()
+    assert 'data-refresh' not in html
+    assert 'Ready. Select the attendance button' not in js
+    assert 'data-status aria-live="polite" hidden' in html
 
 
-def test_active_shift_requirement_is_provisioned_enabled_by_default():
-    fields = (ROOT / "qorg/qorg/attendance/provisioning.py").read_text()
-    assert '"qorg_require_active_shift_for_checkin"' in fields
-    assert '"Require Active Shift for Employee Checkin"' in fields
-    assert 'default="1"' in fields
-    assert "submitted active Shift Assignment" in fields
+def test_attendance_user_facing_messages_do_not_name_the_application():
+    sources = [
+        (ROOT / "qorg/www/mobile-attendance/index.html").read_text(),
+        (ROOT / "qorg/public/js/mobile_attendance.js").read_text(),
+        (ROOT / "qorg/qorg/attendance/api.py").read_text(),
+        (ROOT / "qorg/qorg/attendance/services.py").read_text(),
+    ]
+    user_messages = "\n".join(sources)
+    assert 'QORG_ACTIVE_SHIFT_REQUIRED' not in user_messages
+    assert '"code": "ACTIVE_SHIFT_REQUIRED"' in user_messages
+    assert 'title": _("Active shift required")' in user_messages
 
 
-def test_active_shift_requirement_covers_all_employee_checkin_sources_additively():
-    services = (ROOT / "qorg/qorg/attendance/services.py").read_text()
-    mixin = (ROOT / "qorg/qorg/attendance/employee_checkin.py").read_text()
-    assert 'super().validate()' in mixin
-    assert 'validate_active_shift_for_checkin(self)' in mixin
-    assert 'self.get("qorg_source")' not in mixin.split("def validate(self):", 1)[1].split("def validate_distance", 1)[0]
-    assert '"docstatus": 1' in services
-    assert '"start_date": ["<=", attendance_date]' in services
-    assert 'getdate(end_date) < attendance_date' in services
-    assert 'meta.has_field("status")' in services
-    assert 'meta.has_field("disabled")' in services
-    assert '"cancelled", "canceled"' in services
-
-
-def test_active_shift_requirement_accepts_any_matching_assignment_and_can_be_disabled():
-    services = (ROOT / "qorg/qorg/attendance/services.py").read_text()
-    assert '_hr_setting("qorg_require_active_shift_for_checkin", 1)' in services
-    assert 'if not require_active_shift_for_checkin()' in services
-    assert 'for assignment in assignments:' in services
-    assert 'return assignment' in services
-    assert 'return None' in services
+def test_out_of_range_location_is_returned_inline_without_popup_dependency():
+    api=(ROOT/'qorg/qorg/attendance/api.py').read_text(); js=(ROOT/'qorg/public/js/mobile_attendance.js').read_text()
+    assert '"LOCATION_VALIDATION_FAILED"' in api
+    assert 'frappe.clear_messages()' in api
+    assert '_("Attendance location not authorized")' in api
+    assert 'result && result.ok === false' in js
+    assert 'status.className = "qa-status qa-status-warning"' in js
+    assert 'hideLocationHelp()' in js

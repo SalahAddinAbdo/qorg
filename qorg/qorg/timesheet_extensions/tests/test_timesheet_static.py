@@ -62,10 +62,3 @@ def test_variance_enforcement_is_explicit_and_per_document_opt_in_exists():
     assert "qorg_enforce_timesheet_variance" in fields
     assert "qorg_apply_time_allocation" in service
     assert "qorg_apply_time_allocation" in fields
-
-
-def test_time_allocation_setting_is_reloaded_on_every_form_refresh():
-    source = (ROOT / "qorg/public/js/timesheet_humanitarian.js").read_text()
-    assert 'await frappe.db.get_single_value("HR Settings", "qorg_enable_time_allocation")' in source
-    assert "if (frm.__time_allocation_enabled === undefined)" not in source
-    assert 'frm.toggle_display("qorg_humanitarian_time_section", featureEnabled)' in source

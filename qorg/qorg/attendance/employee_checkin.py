@@ -13,8 +13,6 @@ class AttendanceLocationValidationMixin:
     """
 
     def validate(self):
-        # Preserve the complete HRMS Employee Checkin lifecycle first, then
-        # apply QOrg's optional organization-wide shift-assignment policy.
         super().validate()
         validate_active_shift_for_checkin(self)
 

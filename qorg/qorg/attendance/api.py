@@ -1,5 +1,4 @@
 from __future__ import annotations
-import time
 
 import frappe
 from frappe import _
@@ -11,6 +10,7 @@ from qorg.qorg.attendance.services import (
     latest_logs,
     next_log_type,
     web_attendance_enabled,
+    active_shift_readiness,
 )
 
 
@@ -34,7 +34,7 @@ def dashboard():
         "next_log_type": next_log_type(employee.name, now_datetime()),
         "logs": logs,
         "remaining_cooldown_seconds": remaining,
-        "server_epoch_ms": int(time.time() * 1000),
+        "readiness": active_shift_readiness(employee.name, now_datetime()),
     }
 
 
@@ -76,5 +76,18 @@ def submit(latitude=None, longitude=None, accuracy=None, client_request_id=None,
     doc.qorg_client_platform = (client_platform or "")[:140]
     # The endpoint authorizes the linked active employee and owns all sensitive
     # values server-side. Portal users do not receive blanket Desk create rights.
-    doc.insert(ignore_permissions=True)
-    return {"duplicate": False, "checkin": doc.as_dict(), "cooldown_seconds": cooldown}
+    try:
+        doc.insert(ignore_permissions=True)
+    except frappe.ValidationError as exc:
+        message = str(exc)
+        frappe.clear_messages()
+        shift_error = "Shift Assignment" in message
+        return {
+            "ok": False,
+            "error": {
+                "code": "ACTIVE_SHIFT_REQUIRED" if shift_error else "LOCATION_VALIDATION_FAILED",
+                "title": _("Active shift required") if shift_error else _("Attendance location not authorized"),
+                "message": message,
+            },
+        }
+    return {"ok": True, "duplicate": False, "checkin": doc.as_dict(), "cooldown_seconds": cooldown}
