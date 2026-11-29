@@ -13,7 +13,27 @@
     const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (character) => ({
         "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
     })[character]);
-    const call = (method, args = {}, type = "GET") => frappe.call({ method, args, type }).then((response) => response.message);
+    function waitForFrappeApi(timeoutMs = 10000) {
+        if (typeof window.frappe?.call === "function") return Promise.resolve();
+        return new Promise((resolve, reject) => {
+            const startedAt = Date.now();
+            const timer = window.setInterval(() => {
+                if (typeof window.frappe?.call === "function") {
+                    window.clearInterval(timer);
+                    resolve();
+                } else if (Date.now() - startedAt >= timeoutMs) {
+                    window.clearInterval(timer);
+                    reject(new Error(__("The application API did not finish loading. Reload the page and try again.")));
+                }
+            }, 50);
+        });
+    }
+
+    async function call(method, args = {}, type = "GET") {
+        await waitForFrappeApi();
+        const response = await window.frappe.call({ method, args, type });
+        return response.message;
+    }
 
     function browserFamily() {
         const agent = navigator.userAgent;
@@ -265,11 +285,12 @@
     function confirmCheckOut() {
         if (dashboardData?.next_log_type !== "OUT") return Promise.resolve(true);
         return new Promise((resolve) => {
-            frappe.confirm(
-                __("Do you want to record your check-out now?"),
-                () => resolve(true),
-                () => resolve(false),
-            );
+            const message = __("Do you want to record your check-out now?");
+            if (typeof window.frappe?.confirm === "function") {
+                window.frappe.confirm(message, () => resolve(true), () => resolve(false));
+                return;
+            }
+            resolve(window.confirm(message));
         });
     }
     function applySuccessfulSubmission(result) {

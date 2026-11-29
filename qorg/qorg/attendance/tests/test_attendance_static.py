@@ -333,3 +333,18 @@ def test_dynamic_custom_field_labels_descriptions_and_options_are_extractable():
             if keyword.arg in {"description", "options"} and isinstance(keyword.value, ast.Constant):
                 required.update(value for value in keyword.value.value.splitlines() if value)
     assert required <= marked
+
+
+def test_public_page_waits_for_frappe_call_api_before_initial_dashboard_request():
+    js = (ROOT / "qorg/public/js/mobile_attendance.js").read_text()
+    assert "function waitForFrappeApi(timeoutMs = 10000)" in js
+    assert 'typeof window.frappe?.call === "function"' in js
+    assert "await waitForFrappeApi();" in js
+    assert "await window.frappe.call" in js
+    assert "=> frappe.call({ method" not in js
+
+
+def test_checkout_confirmation_has_safe_public_page_fallback():
+    js = (ROOT / "qorg/public/js/mobile_attendance.js").read_text()
+    assert 'typeof window.frappe?.confirm === "function"' in js
+    assert "resolve(window.confirm(message))" in js
