@@ -1,15 +1,95 @@
 {
- "doctype":"DocType","name":"Employee Attendance Location Detail","module":"QOrg","istable":1,"editable_grid":1,"engine":"InnoDB","track_changes":1,
- "field_order":["shift_location","location_name","column_break_1","active","is_primary_location","effective_from","effective_to","notes"],
- "fields":[
-  {"fieldname":"shift_location","label":"Shift Location","fieldtype":"Link","options":"Shift Location","reqd":1,"in_list_view":1,"in_standard_filter":1},
-  {"fieldname":"location_name","label":"Location Name","fieldtype":"Data","fetch_from":"shift_location.location_name","read_only":1,"in_list_view":1},
-  {"fieldname":"column_break_1","fieldtype":"Column Break"},
-  {"fieldname":"active","label":"Active","fieldtype":"Check","default":"1","in_list_view":1},
-  {"fieldname":"is_primary_location","label":"Primary Location","fieldtype":"Check","default":"0","in_list_view":1},
-  {"fieldname":"effective_from","label":"Effective From","fieldtype":"Date"},
-  {"fieldname":"effective_to","label":"Effective To","fieldtype":"Date"},
-  {"fieldname":"notes","label":"Notes","fieldtype":"Small Text"}
+ "doctype": "DocType",
+ "name": "Employee Attendance Location Detail",
+ "module": "QOrg",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "track_changes": 1,
+ "field_order": [
+  "location_section",
+  "shift_location",
+  "location_name",
+  "location_column",
+  "active",
+  "is_primary_location",
+  "effective_period_section",
+  "effective_from",
+  "effective_period_column",
+  "effective_to",
+  "notes_section",
+  "notes"
  ],
- "permissions":[]
+ "fields": [
+  {
+   "fieldname": "location_section",
+   "label": "Attendance Location",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "shift_location",
+   "label": "Shift Location",
+   "fieldtype": "Link",
+   "options": "Shift Location",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "location_name",
+   "label": "Location Name",
+   "fieldtype": "Data",
+   "fetch_from": "shift_location.location_name",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "location_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "active",
+   "label": "Active",
+   "fieldtype": "Check",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "is_primary_location",
+   "label": "Primary Location",
+   "fieldtype": "Check",
+   "default": "0",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "effective_period_section",
+   "label": "Effective Period",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "effective_from",
+   "label": "Effective From",
+   "fieldtype": "Date"
+  },
+  {
+   "fieldname": "effective_period_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "effective_to",
+   "label": "Effective To",
+   "fieldtype": "Date"
+  },
+  {
+   "fieldname": "notes_section",
+   "label": "Notes",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "notes",
+   "label": "Notes",
+   "fieldtype": "Small Text"
+  }
+ ],
+ "permissions": []
 }
