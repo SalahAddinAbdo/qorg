@@ -40,10 +40,9 @@ def test_document_cycle_filters_use_three_column_grid():
     assert source.index('v-model="cycle"') < source.index('v-model="status"') < source.index('v-model="stage"')
 
 
-def test_task_extension_scopes_constructor_interception_and_restores_standard_class():
+def test_task_extension_never_replaces_embedded_list_constructor():
     source = (ROOT / "qorg/public/js/project_task_employee_extension.js").read_text()
-    assert "class QOrgProjectTaskList extends Base" in source
-    assert "finally" in source and "frappe.ui.EmbeddedList = Base" in source
-    assert "using the standard list" in source
-    assert "extendExistingList" in source
-
+    assert "frappe.ui.EmbeddedList =" not in source
+    assert "attachAfterStandardRender" in source
+    assert "if (frm.tasks_list)" in source
+    assert "list.__qorg_employee_extension" in source
