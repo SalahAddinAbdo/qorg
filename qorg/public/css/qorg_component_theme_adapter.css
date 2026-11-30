@@ -47,63 +47,9 @@ html[data-qorg-theme-runtime="1"] .awesomplete > ul > li[aria-selected="true"] {
     color: var(--qorg-option-hover-text) !important;
 }
 
-/* Desk list rows. */
-html[data-qorg-theme-runtime="1"] :is(
-    .list-row,
-    .report-list .list-row
-):hover {
-    background: var(--qorg-row-hover-background) !important;
-    color: var(--qorg-row-hover-text) !important;
-}
-html[data-qorg-theme-runtime="1"] :is(
-    .list-row,
-    .report-list .list-row
-):is(.active,.selected,[aria-selected="true"]) {
-    background: var(--qorg-row-selected-background) !important;
-    color: var(--qorg-row-selected-text) !important;
-}
-
-/* Child-table grids paint individual cells, so style cells as well as rows. */
-html[data-qorg-theme-runtime="1"] :is(
-    .grid-body .grid-row,
-    .form-grid .grid-row
-):hover :is(.grid-static-col,.row-index,.data-row),
-html[data-qorg-theme-runtime="1"] :is(
-    .grid-body .grid-row,
-    .form-grid .grid-row
-):focus-within :is(.grid-static-col,.row-index,.data-row) {
-    background: var(--qorg-row-hover-background) !important;
-    color: var(--qorg-row-hover-text) !important;
-}
-html[data-qorg-theme-runtime="1"] :is(
-    .grid-body .grid-row,
-    .form-grid .grid-row
-):is(.active,.selected,[aria-selected="true"]) :is(.grid-static-col,.row-index,.data-row) {
-    background: var(--qorg-row-selected-background) !important;
-    color: var(--qorg-row-selected-text) !important;
-}
-
-/* EmbeddedList tables paint td backgrounds. */
-html[data-qorg-theme-runtime="1"] table.embedded-list-table tbody tr[data-row-idx]:is(:hover,:focus-within) > td {
-    background: var(--qorg-row-hover-background) !important;
-    color: var(--qorg-row-hover-text) !important;
-}
-html[data-qorg-theme-runtime="1"] table.embedded-list-table tbody tr[data-row-idx]:is(.active,.selected,[aria-selected="true"]) > td {
-    background: var(--qorg-row-selected-background) !important;
-    color: var(--qorg-row-selected-text) !important;
-}
-
-/* Frappe DataTable reports paint .dt-cell separately. */
-html[data-qorg-theme-runtime="1"] .datatable .dt-row:is(:hover,:focus-within) > .dt-cell,
-html[data-qorg-theme-runtime="1"] .datatable .dt-row:is(:hover,:focus-within) > .dt-cell .dt-cell__content {
-    background: var(--qorg-row-hover-background) !important;
-    color: var(--qorg-row-hover-text) !important;
-}
-html[data-qorg-theme-runtime="1"] .datatable .dt-row:is(.dt-row--highlight,.active,.selected) > .dt-cell,
-html[data-qorg-theme-runtime="1"] .datatable .dt-row:is(.dt-row--highlight,.active,.selected) > .dt-cell .dt-cell__content {
-    background: var(--qorg-row-selected-background) !important;
-    color: var(--qorg-row-selected-text) !important;
-}
+/* Table and list rows intentionally keep their native Frappe backgrounds.
+   Q Org does not override row hover/selection for List, Grid, EmbeddedList or
+   DataTable surfaces. This preserves editable child-table and status behavior. */
 
 /* Common component surfaces. Do not force a background on semantic status
    cards or indicators; only inherit border and radius. */
@@ -116,4 +62,57 @@ html[data-qorg-theme-runtime="1"] :is(
 ) {
     border-color: var(--qorg-component-border) !important;
     border-radius: var(--qorg-component-radius) !important;
+}
+
+/* Workspace cards: retain configured motion but reduce the previous shadow to
+   less than half its visual weight. */
+html[data-qorg-theme-runtime="1"] :is(
+    .widget.shortcut-widget-box,
+    .shortcut-widget-box,
+    .shortcut-widget,
+    .widget.number-widget-box,
+    .number-widget-box,
+    .widget.links-widget-box,
+    .links-widget-box,
+    .widget.dashboard-widget-box,
+    .dashboard-widget-box
+):hover {
+    box-shadow: 0 5px 14px rgb(0 0 0 / .055) !important;
+}
+
+/* Sidebar active item: a quiet primary-secondary blend with a slim gradient
+   accent. No outer shadow, halo or floating-card border. */
+html[data-qorg-theme-runtime="1"] .body-sidebar .standard-sidebar-item:is(.selected,.active) {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--qorg-brand-primary) 12%, var(--qorg-sidebar-bg, var(--qorg-surface-bg))) 0%,
+        color-mix(in srgb, var(--qorg-secondary-color) 10%, var(--qorg-sidebar-bg, var(--qorg-surface-bg))) 100%
+    ) !important;
+    color: var(--qorg-brand-primary) !important;
+    border: 1px solid color-mix(in srgb, var(--qorg-brand-primary) 18%, var(--qorg-secondary-color)) !important;
+    box-shadow: none !important;
+}
+html[data-qorg-theme-runtime="1"] .body-sidebar .standard-sidebar-item:is(.selected,.active)::before {
+    content: "";
+    position: absolute;
+    inset-block: 7px;
+    inset-inline-start: 0;
+    width: 3px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--qorg-brand-primary), var(--qorg-secondary-color));
+    pointer-events: none;
+}
+html[data-qorg-theme-runtime="1"] .body-sidebar .standard-sidebar-item:is(.selected,.active) :is(.item-anchor,.sidebar-item-label,.icon,.es-icon,svg) {
+    color: var(--qorg-brand-primary) !important;
+}
+html[data-qorg-theme-runtime="1"] .body-sidebar .standard-sidebar-item:is(.selected,.active):hover {
+    background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--qorg-brand-primary) 16%, var(--qorg-sidebar-bg, var(--qorg-surface-bg))) 0%,
+        color-mix(in srgb, var(--qorg-secondary-color) 13%, var(--qorg-sidebar-bg, var(--qorg-surface-bg))) 100%
+    ) !important;
+    box-shadow: none !important;
 }

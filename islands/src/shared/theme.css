@@ -26,10 +26,8 @@
 :host .frappe-island-root :where([data-slot="trigger"][role="combobox"],[data-slot="input"],input,select){background:var(--qorg-island-control-bg)!important;border-color:var(--qorg-island-control-border)!important;border-radius:var(--qorg-island-control-radius)!important;color:var(--qorg-island-source-text)!important}
 :host .frappe-island-root :where([data-slot="trigger"][role="combobox"],[data-slot="input"],input,select):hover{background:var(--qorg-island-hover-bg)!important;color:var(--qorg-island-hover-text)!important}
 :host .frappe-island-root [data-slot="trigger"][role="combobox"][data-state="open"],:host .frappe-island-root :where([data-slot="trigger"][role="combobox"],[data-slot="input"],input,select):focus-visible{border-color:var(--qorg-island-source-primary)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--qorg-island-source-primary) 38%,transparent)!important;outline:none!important}
-/* All Frappe UI List rows. */
-:host .frappe-island-root [data-slot="list-row"][data-interactive]{border-radius:var(--qorg-island-control-radius);transition:background-color 120ms ease,color 120ms ease}
-:host .frappe-island-root [data-slot="list-row"][data-interactive]:hover,:host .frappe-island-root [data-slot="list-row"][data-state="active"]{background:var(--qorg-island-hover-bg)!important;color:var(--qorg-island-hover-text)!important}
-:host .frappe-island-root [data-slot="list-row"][aria-selected="true"],:host .frappe-island-root [data-slot="list-row"][data-state="checked"]{background:var(--qorg-island-selected-bg)!important;color:var(--qorg-island-selected-text)!important}
+/* Frappe UI table/list rows keep their native background and interaction
+   treatment. Q Org theme adaptation is limited to controls, options and cards. */
 /* Select/popover item state lives on item; item-list-row is a transparent child. */
 :host .frappe-island-root [data-slot="content"] [data-slot="item"][data-highlighted],:host .frappe-island-root [data-slot="content"] [data-slot="item"][data-state="checked"]{background:var(--qorg-island-hover-bg)!important;color:var(--qorg-island-hover-text)!important}
 :host .frappe-island-root [data-slot="content"] [data-slot="item"][data-highlighted] [data-slot="item-list-row"],:host .frappe-island-root [data-slot="content"] [data-slot="item"][data-state="checked"] [data-slot="item-list-row"]{background:transparent!important;color:inherit!important}
