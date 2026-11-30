@@ -1065,7 +1065,7 @@ html[data-qorg-theme-runtime="1"] .qorg-themed-kpi-card {
     border-radius: var(--qorg-themed-card-radius) !important;
 }
 html[data-qorg-theme-runtime="1"] .qorg-themed-filter-grid .form-control,
-html[data-qorg-theme-runtime="1"] .qorg-themed-filter .form-control,
+html[data-qorg-theme-runtime="1"] .qorg-themed-filter-search.form-control,
 html[data-qorg-theme-runtime="1"] .qorg-task-employee-filter .form-control,
 html[data-qorg-theme-runtime="1"] .qorg-themed-filter-grid :is(.control-input,.input-with-feedback,.select-input),
 html[data-qorg-theme-runtime="1"] .qorg-task-employee-filter :is(.control-input,.input-with-feedback,.select-input) {
@@ -1074,6 +1074,7 @@ html[data-qorg-theme-runtime="1"] .qorg-task-employee-filter :is(.control-input,
     border-radius: var(--qorg-themed-control-radius) !important;
 }
 html[data-qorg-theme-runtime="1"] .qorg-themed-filter-grid :is(.form-control,.control-input,.input-with-feedback,.select-input):focus,
+html[data-qorg-theme-runtime="1"] .qorg-themed-filter-search.form-control:focus,
 html[data-qorg-theme-runtime="1"] .qorg-task-employee-filter :is(.form-control,.control-input,.input-with-feedback,.select-input):focus {
     border-color: var(--qorg-brand-primary, var(--primary-color)) !important;
     box-shadow: 0 0 0 2px var(--qorg-themed-focus) !important;
