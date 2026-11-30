@@ -31,3 +31,17 @@
 /* Select/popover item state lives on item; item-list-row is a transparent child. */
 :host .frappe-island-root [data-slot="content"] [data-slot="item"][data-highlighted],:host .frappe-island-root [data-slot="content"] [data-slot="item"][data-state="checked"]{background:var(--qorg-island-hover-bg)!important;color:var(--qorg-island-hover-text)!important}
 :host .frappe-island-root [data-slot="content"] [data-slot="item"][data-highlighted] [data-slot="item-list-row"],:host .frappe-island-root [data-slot="content"] [data-slot="item"][data-state="checked"] [data-slot="item-list-row"]{background:transparent!important;color:inherit!important}
+
+/* StandardList geometry only: rows and headers span the complete scrollable
+   column width. Native Frappe hover/selection colors remain untouched. */
+:host .frappe-island-root .qorg-standard-list-scroll {
+  inline-size: 100%;
+}
+:host .frappe-island-root .qorg-standard-list-content {
+  inline-size: max-content;
+  min-inline-size: 100%;
+}
+:host .frappe-island-root .qorg-standard-list :where([data-slot="list-header"], [data-slot="list-row"]) {
+  inline-size: 100%;
+  min-inline-size: 100%;
+}

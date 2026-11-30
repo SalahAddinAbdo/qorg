@@ -20,3 +20,64 @@
 .qa-status[hidden],.qa-secondary[hidden]{display:none}.qa-status-warning{border-color:var(--orange-400,#e9a23b);background:var(--orange-50,#fff8eb)}.qa-status-error{border-color:var(--red-400,#d77);background:var(--red-50,#fff2f2)}.qa-status-info{border-color:var(--blue-300,#9cc5df);background:var(--blue-50,#f1f8fc)}
 
 .qa-avatar{position:relative;overflow:hidden}.qa-avatar img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;border-radius:inherit}.qa-avatar img[hidden],.qa-avatar span[hidden]{display:none}
+
+/* Theme-correct attendance surfaces. Values come from Web Design System tokens
+   with Frappe fallbacks; no light-only card colors are forced. */
+.qa-shell {
+    color: var(--qorg-web-text, var(--qorg-text, var(--text-color)));
+}
+.qa-shell .qorg-card {
+    background: var(--qorg-web-surface-bg, var(--qorg-surface-bg, var(--card-bg))) !important;
+    border-color: var(--qorg-web-border, var(--qorg-border, var(--border-color))) !important;
+    color: var(--qorg-web-text, var(--qorg-text, var(--text-color))) !important;
+}
+.qa-title h1,
+.qa-identity h2,
+.qa-heading h2 {
+    color: var(--qorg-web-text, var(--qorg-text, var(--text-color))) !important;
+}
+.qa-title p,
+.qa-identity p,
+.qa-heading p,
+.qa-help,
+.qa-location-actions span {
+    color: var(--qorg-web-muted-text, var(--qorg-muted-text, var(--text-muted))) !important;
+}
+.qa-facts div,
+.qa-location-summary,
+.qa-status,
+.qa-log-item {
+    background: var(--qorg-web-control-bg, var(--qorg-control-bg, var(--control-bg))) !important;
+    border-color: var(--qorg-web-field-border, var(--qorg-field-border, var(--qorg-border, var(--border-color)))) !important;
+    color: var(--qorg-web-field-text, var(--qorg-web-text, var(--qorg-text, var(--text-color)))) !important;
+    border-radius: var(--qorg-web-field-radius, var(--qorg-default-field-radius, var(--border-radius))) !important;
+}
+.qa-facts dt,
+.qa-location-summary span,
+.qa-log-location,
+.qa-log-time {
+    color: var(--qorg-web-muted-text, var(--qorg-muted-text, var(--text-muted))) !important;
+}
+.qa-facts dd,
+.qa-location-summary strong,
+.qa-log-type {
+    color: var(--qorg-web-field-text, var(--qorg-web-text, var(--qorg-text, var(--text-color)))) !important;
+}
+.qa-primary {
+    background: var(--qorg-button-bg, var(--primary-color)) !important;
+    border-color: var(--qorg-button-bg, var(--primary-color)) !important;
+    color: var(--qorg-button-text, #fff) !important;
+}
+.qa-primary:hover:not(:disabled) {
+    background: var(--qorg-button-hover, var(--qorg-web-button-hover, var(--primary-color))) !important;
+    border-color: var(--qorg-button-hover, var(--qorg-web-button-hover, var(--primary-color))) !important;
+}
+.qa-secondary {
+    background: var(--qorg-web-control-bg, var(--qorg-control-bg, var(--control-bg))) !important;
+    border-color: var(--qorg-web-field-border, var(--qorg-field-border, var(--border-color))) !important;
+    color: var(--qorg-web-field-text, var(--qorg-web-text, var(--text-color))) !important;
+}
+.qa-log-list {
+    max-height: min(28rem, 52dvh);
+    scrollbar-color: var(--qorg-web-border, var(--qorg-border, var(--border-color))) transparent;
+}

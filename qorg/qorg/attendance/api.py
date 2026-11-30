@@ -11,6 +11,7 @@ from qorg.qorg.attendance.services import (
     cooldown_seconds,
     employee_for_user,
     latest_logs,
+    recent_attendance_logs,
     next_log_type,
     web_attendance_enabled,
 )
@@ -27,7 +28,7 @@ def _ensure_enabled():
 def dashboard():
     _ensure_enabled()
     employee = employee_for_user()
-    logs = latest_logs(employee.name, 20)
+    logs = recent_attendance_logs(employee.name, days=7, limit=14)
     last = logs[0] if logs else None
     cooldown = cooldown_seconds()
     remaining = max(0, cooldown - int(time_diff_in_seconds(now_datetime(), last.time))) if last else 0
@@ -35,6 +36,8 @@ def dashboard():
         "employee": employee,
         "next_log_type": next_log_type(employee.name, now_datetime()),
         "logs": logs,
+        "history_days": 7,
+        "history_limit": 14,
         "remaining_cooldown_seconds": remaining,
         "server_epoch_ms": int(time.time() * 1000),
         "readiness": active_shift_readiness(employee.name, now_datetime()),

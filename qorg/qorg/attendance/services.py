@@ -4,7 +4,7 @@ from math import asin, cos, radians, sin, sqrt
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt, get_datetime, getdate, now_datetime, today
+from frappe.utils import add_days, cint, flt, get_datetime, getdate, now_datetime, today
 
 
 class AttendancePolicyError(frappe.ValidationError):
@@ -289,14 +289,23 @@ def validate_location(employee, latitude, longitude, accuracy, at_datetime=None)
     )
 
 
-def latest_logs(employee, limit=20):
+def latest_logs(employee, limit=20, from_date=None):
+    filters = {"employee": employee}
+    if from_date:
+        filters["time"] = [">=", get_datetime(f"{getdate(from_date)} 00:00:00")]
     return frappe.get_all(
         "Employee Checkin",
-        filters={"employee": employee},
+        filters=filters,
         fields=["name", "log_type", "time", "shift", "offshift", "qorg_attendance_location", "qorg_location_validation"],
         order_by="time desc",
         limit_page_length=max(1, min(cint(limit), 50)),
     )
+
+
+def recent_attendance_logs(employee, days=7, limit=14):
+    days = max(1, min(cint(days), 31))
+    limit = max(1, min(cint(limit), 50))
+    return latest_logs(employee, limit=limit, from_date=add_days(today(), -(days - 1)))
 
 
 def next_log_type(employee, at_datetime=None):
