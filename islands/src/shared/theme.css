@@ -32,16 +32,19 @@
 :host .frappe-island-root [data-slot="content"] [data-slot="item"][data-highlighted],:host .frappe-island-root [data-slot="content"] [data-slot="item"][data-state="checked"]{background:var(--qorg-island-hover-bg)!important;color:var(--qorg-island-hover-text)!important}
 :host .frappe-island-root [data-slot="content"] [data-slot="item"][data-highlighted] [data-slot="item-list-row"],:host .frappe-island-root [data-slot="content"] [data-slot="item"][data-state="checked"] [data-slot="item-list-row"]{background:transparent!important;color:inherit!important}
 
-/* StandardList geometry only: rows and headers span the complete scrollable
-   column width. Native Frappe hover/selection colors remain untouched. */
+
+/* StandardList geometry only. The List root is the intrinsic-width grid; the
+   scroll container clips it. Rows then resolve 100% against the complete grid
+   width, so native Frappe hover/active backgrounds cover every scrolled track. */
 :host .frappe-island-root .qorg-standard-list-scroll {
   inline-size: 100%;
+  max-inline-size: 100%;
 }
-:host .frappe-island-root .qorg-standard-list-content {
+:host .frappe-island-root .qorg-standard-list[data-slot="list"] {
   inline-size: max-content;
   min-inline-size: 100%;
 }
-:host .frappe-island-root .qorg-standard-list :where([data-slot="list-header"], [data-slot="list-row"]) {
+:host .frappe-island-root .qorg-standard-list[data-slot="list"] :where([data-slot="list-header"], [data-slot="list-row"]) {
   inline-size: 100%;
   min-inline-size: 100%;
 }

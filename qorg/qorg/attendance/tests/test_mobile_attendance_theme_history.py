@@ -35,8 +35,9 @@ def test_standard_list_geometry_spans_scrollable_content_without_color_override(
     vue = (ROOT / "islands/src/shared/StandardList.vue").read_text()
     css = (ROOT / "islands/src/shared/theme.css").read_text()
     assert "qorg-standard-list-scroll" in vue
-    assert "qorg-standard-list-content" in vue
-    assert "qorg-standard-list" in vue
+    assert "qorg-standard-list-content" not in vue
+    assert '<List class="qorg-standard-list' in vue
+    assert '.qorg-standard-list[data-slot="list"]' in css
     assert "inline-size: max-content" in css
     assert 'data-slot="list-header"' in css
     assert 'data-slot="list-row"' in css

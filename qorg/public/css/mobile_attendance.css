@@ -81,3 +81,41 @@
     max-height: min(28rem, 52dvh);
     scrollbar-color: var(--qorg-web-border, var(--qorg-border, var(--border-color))) transparent;
 }
+
+/* Compact attendance history: show roughly six entries and retain scrolling for
+   the remaining records in the seven-day server window. */
+.qa-log-list {
+    max-height: calc((3.45rem * 3) + (0.45rem * 2));
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: var(--qorg-web-border, var(--qorg-border, var(--border-color))) transparent;
+}
+.qa-log-list::-webkit-scrollbar { width: .55rem; }
+.qa-log-list::-webkit-scrollbar-track { background: transparent; }
+.qa-log-list::-webkit-scrollbar-thumb {
+    background: var(--qorg-web-border, var(--qorg-border, var(--border-color)));
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background-clip: padding-box;
+}
+.qa-log-item {
+    min-height: 3.45rem;
+    background: var(--qorg-web-control-bg, var(--qorg-control-bg, var(--control-bg))) !important;
+    border-color: var(--qorg-web-field-border, var(--qorg-field-border, var(--qorg-border, var(--border-color)))) !important;
+    color: var(--qorg-web-field-text, var(--qorg-web-text, var(--qorg-text, var(--text-color)))) !important;
+}
+.qa-log-item .qa-log-type {
+    color: var(--qorg-web-link, var(--qorg-brand-primary, var(--primary-color))) !important;
+}
+.qa-log-item .qa-log-location,
+.qa-log-item .qa-log-time {
+    color: var(--qorg-web-muted-text, var(--qorg-muted-text, var(--text-muted))) !important;
+}
+@media (max-width: 720px) {
+    .qa-log-list {
+        max-height: calc((3.45rem * 6) + (0.45rem * 5));
+    }
+}
