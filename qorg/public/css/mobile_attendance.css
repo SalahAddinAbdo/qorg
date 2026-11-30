@@ -64,9 +64,9 @@
     color: var(--qorg-web-field-text, var(--qorg-web-text, var(--qorg-text, var(--text-color)))) !important;
 }
 .qa-primary {
-    background: var(--qorg-button-bg, var(--primary-color)) !important;
-    border-color: var(--qorg-button-bg, var(--primary-color)) !important;
-    color: var(--qorg-button-text, #fff) !important;
+    background: var(--qorg-button-bg, var(--primary-color));
+    border-color: var(--qorg-button-bg, var(--primary-color));
+    color: var(--qorg-button-text, #fff);
 }
 .qa-primary:hover:not(:disabled) {
     background: var(--qorg-button-hover, var(--qorg-web-button-hover, var(--primary-color))) !important;
