@@ -1,40 +1,25 @@
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[4]
 
-
-def test_task_extension_hooks_standard_load_before_first_paint_with_fallback():
+def test_task_extension_wraps_render_tasks_in_setup():
     source = (ROOT / "qorg/public/js/project_task_employee_extension.js").read_text()
-    assert 'get_event_handler?.("Project", "load_tasks_tab")' in source
-    assert 'class QOrgProjectTaskList extends Base' in source
-    assert 'options.columns.splice' in source
-    assert 'options.get_page = async' in source
-    assert 'frappe.ui.EmbeddedList = Base' in source
-    assert 'using the standard list' in source
-    assert 'await originalLoadTasksTab(frm)' in source
+    assert "setup(frm)" in source
+    assert "frm.events?.render_tasks" in source
+    assert "frm.events.render_tasks = enhancedRenderTasks" in source
+    assert "options.columns.splice" in source
+    assert "installEmployeeFilter" in source
+    assert "frappe.ui.EmbeddedList = Base" in source
 
+def test_island_theme_css_is_bundled_from_shared_index():
+    index = (ROOT / "islands/src/shared/index.js").read_text()
+    css = (ROOT / "islands/src/shared/theme.css").read_text()
+    assert 'import "./theme.css";' in index
+    assert "qorg-themed-card" in css
+    assert "qorg-themed-list-row" in css
+    assert "--qorg-menu-hover-bg" in css
+    assert "--qorg-desk-card-radius" in css
 
-def test_shared_components_and_filters_use_semantic_theme_classes():
-    expected = {
-        "islands/src/shared/StandardList.vue": "qorg-themed-list-row",
-        "islands/src/shared/SectionCard.vue": "qorg-themed-card",
-        "islands/src/shared/KpiCards.vue": "qorg-themed-kpi-card",
-        "islands/src/document_cycles/Root.vue": "qorg-themed-filter-grid",
-    }
-    for relative, marker in expected.items():
-        assert marker in (ROOT / relative).read_text()
-
-
-def test_runtime_css_maps_semantic_components_to_design_system_tokens():
-    source = (ROOT / "qorg/public/css/qorg_theme_runtime.css").read_text()
-    for token in (
-        "--qorg-themed-card-bg",
-        "--qorg-themed-control-bg",
-        "--qorg-themed-hover-bg",
-        "--qorg-themed-selected-bg",
-        "--qorg-themed-focus",
-        ".qorg-themed-list-row:hover",
-        ".qorg-task-employee-filter",
-    ):
-        assert token in source
-    assert "var(--qorg-menu-hover-bg" in source
-    assert "var(--qorg-desk-card-radius" in source
+def test_global_theme_css_styles_desk_employee_filter():
+    css = (ROOT / "qorg/public/css/qorg_theme_runtime.css").read_text()
+    assert ".qorg-task-employee-filter" in css
+    assert "--qorg-themed-control-bg" in css

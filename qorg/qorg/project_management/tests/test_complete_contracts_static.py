@@ -33,12 +33,14 @@ def test_complete_api_uses_real_qorg_fields():
   for field in fields: assert f'"{field}"' in text
  assert '_authorized_child_rows' in text
 
-def test_task_extension_preserves_standard_render_and_attaches_safely():
+def test_task_extension_wraps_render_tasks_during_setup_for_first_paint():
  text=(ROOT/'public/js/project_task_employee_extension.js').read_text()
- assert 'attachAfterStandardRender' in text
- assert 'frappe.ui.EmbeddedList =' not in text
- assert 'list.__qorg_employee_extension' in text
- assert 'embedded-list-header-actions' in text and 'search_project_assignees' in text
+ assert 'setup(frm)' in text and 'frm.events?.render_tasks' in text
+ assert 'frm.events.render_tasks = enhancedRenderTasks' in text
+ assert 'class QOrgProjectTaskList extends Base' in text
+ assert 'options.columns.splice' in text and 'options.get_page = async' in text
+ assert 'finally' in text and 'frappe.ui.EmbeddedList = Base' in text
+ assert 'using the standard list' in text and 'extendExistingList' in text
 
 def test_all_island_reads_are_get_requests():
  for p in (APP/'islands/src').glob('*/Root.vue'):

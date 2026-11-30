@@ -1,6 +1,6 @@
 (() => {
   const profileCache = new Map();
-  const filterState = new WeakMap();
+  const enhancedLists = new WeakSet();
 
   function employeeColumn() {
     return {
@@ -32,11 +32,9 @@
     return rows.map((row) => ({ ...row, qorg_employee: profileCache.get(row.name) || null }));
   }
 
-  function installEmployeeFilter(frm, list) {
+  function installEmployeeFilter(frm, list, local) {
     const actions = list?.wrapper?.find?.(".embedded-list-header-actions");
     if (!actions?.length || actions.find(".qorg-task-employee-filter").length) return;
-    const local = { employee: "" };
-    filterState.set(list, local);
     const holder = $('<div class="qorg-task-employee-filter min-w-48"></div>').prependTo(actions);
     const control = frappe.ui.form.make_control({
       parent: holder[0],
@@ -59,18 +57,15 @@
     control.refresh();
   }
 
-  async function attachAfterStandardRender(frm) {
-    const pending = frm.tasks_list;
-    if (!pending) return;
-    const list = typeof pending.then === "function" ? await pending : pending;
-    if (!list || list.__qorg_employee_extension) return;
-    list.__qorg_employee_extension = true;
-
+  async function extendExistingList(frm) {
+    const list = typeof frm.tasks_list?.then === "function" ? await frm.tasks_list : frm.tasks_list;
+    if (!list || enhancedLists.has(list)) return list;
+    enhancedLists.add(list);
+    const local = { employee: "" };
     const originalGetPage = list.get_page.bind(list);
     list.get_page = async (args = {}) => {
-      const local = filterState.get(list);
       let rows;
-      if (local?.employee) {
+      if (local.employee) {
         const result = await frappe.xcall(
           "qorg.qorg.project_management.insights_api.get_project_task_rows",
           {
@@ -88,32 +83,92 @@
       }
       return enrich(rows || []);
     };
-
     if (!list.columns.some((column) => column.fieldname === "qorg_employee")) {
       const index = list.columns.findIndex((column) => column.label === __("Assigned To"));
       list.columns.splice(index >= 0 ? index : list.columns.length, 0, employeeColumn());
       if (typeof list.render === "function") await list.render();
     }
-    installEmployeeFilter(frm, list);
+    installEmployeeFilter(frm, list, local);
     await list.refresh();
+    return list;
   }
 
-  function scheduleAttach(frm, attempt = 0) {
-    setTimeout(async () => {
-      try {
-        if (frm.tasks_list) {
-          await attachAfterStandardRender(frm);
-        } else if (attempt < 8) {
-          scheduleAttach(frm, attempt + 1);
+  async function renderTasksWithEmployee(frm, standardRenderTasks) {
+    await frappe.require("embedded_list.bundle.js");
+    const Base = frappe.ui.EmbeddedList;
+    const local = { employee: "" };
+    let createdList = null;
+
+    frappe.ui.EmbeddedList = class QOrgProjectTaskList extends Base {
+      constructor(options) {
+        const isProjectTaskList = options?.wrapper?.is?.(frm.fields_dict.tasks_html.$wrapper);
+        if (isProjectTaskList && frappe.model.can_read("Employee")) {
+          const originalGetPage = options.get_page;
+          options.columns = [...(options.columns || [])];
+          if (!options.columns.some((column) => column.fieldname === "qorg_employee")) {
+            const index = options.columns.findIndex((column) => column.label === __("Assigned To"));
+            options.columns.splice(index >= 0 ? index : options.columns.length, 0, employeeColumn());
+          }
+          options.get_page = async (args = {}) => {
+            let rows;
+            if (local.employee) {
+              const result = await frappe.xcall(
+                "qorg.qorg.project_management.insights_api.get_project_task_rows",
+                {
+                  project: frm.doc.name,
+                  assigned_to: local.employee,
+                  start: args.start || 0,
+                  page_length: args.page_length || 50,
+                  txt: args.txt || "",
+                  ...(frm.tasks_sort || {}),
+                },
+              );
+              rows = result?.rows || [];
+            } else {
+              rows = await originalGetPage(args);
+            }
+            return enrich(rows || []);
+          };
         }
-      } catch (error) {
-        console.error("Unable to extend the Project task list", error);
+        super(options);
+        if (isProjectTaskList) createdList = this;
       }
-    }, attempt ? Math.min(attempt * 120, 600) : 0);
+    };
+
+    try {
+      await standardRenderTasks(frm);
+    } catch (error) {
+      console.error("Unable to initialize the enhanced Project task list; using the standard list.", error);
+      frappe.ui.EmbeddedList = Base;
+      frm.tasks_list = null;
+      await standardRenderTasks(frm);
+      return extendExistingList(frm);
+    } finally {
+      frappe.ui.EmbeddedList = Base;
+    }
+
+    const list = createdList || (typeof frm.tasks_list?.then === "function" ? await frm.tasks_list : frm.tasks_list);
+    if (list) {
+      enhancedLists.add(list);
+      installEmployeeFilter(frm, list, local);
+    }
+    return list;
   }
 
   frappe.ui.form.on("Project", {
-    refresh(frm) { scheduleAttach(frm); },
-    tasks_tab(frm) { scheduleAttach(frm); },
+    setup(frm) {
+      const standardRenderTasks = frm.events?.render_tasks;
+      if (!standardRenderTasks || standardRenderTasks.__qorg_employee_extension) return;
+      const enhancedRenderTasks = async (targetFrm) =>
+        renderTasksWithEmployee(targetFrm || frm, standardRenderTasks);
+      enhancedRenderTasks.__qorg_employee_extension = true;
+      frm.events.render_tasks = enhancedRenderTasks;
+    },
+    refresh(frm) {
+      if (frm.tasks_list) extendExistingList(frm).catch(console.error);
+    },
+    tasks_tab(frm) {
+      if (frm.tasks_list) extendExistingList(frm).catch(console.error);
+    },
   });
 })();

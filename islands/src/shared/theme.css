@@ -1,0 +1,32 @@
+:where(.qorg-themed-card, .qorg-themed-kpi-card) {
+  background: var(--qorg-surface-bg, var(--card-bg, var(--surface-white))) !important;
+  border-color: var(--qorg-border, var(--border-color, var(--outline-gray-1))) !important;
+  border-radius: var(--qorg-desk-card-radius, var(--qorg-default-card-radius, var(--card-border-radius, 10px))) !important;
+}
+.qorg-themed-filter-grid :where(.form-control, .control-input, .input-with-feedback, .select-input),
+.qorg-themed-filter-search:where(.form-control, .control-input, .input-with-feedback, .select-input),
+.qorg-themed-filter-search :where(.form-control, .control-input, .input-with-feedback, .select-input) {
+  background: var(--qorg-control-bg, var(--control-bg, var(--surface-gray-1))) !important;
+  border-color: var(--qorg-field-border, var(--qorg-border, var(--border-color))) !important;
+  border-radius: var(--qorg-desk-field-radius, var(--qorg-default-field-radius, var(--border-radius, 6px))) !important;
+}
+.qorg-themed-filter-grid :where(.form-control, .control-input, .input-with-feedback, .select-input):focus,
+.qorg-themed-filter-search:where(.form-control, .control-input, .input-with-feedback, .select-input):focus,
+.qorg-themed-filter-search :where(.form-control, .control-input, .input-with-feedback, .select-input):focus {
+  border-color: var(--qorg-brand-primary, var(--primary-color)) !important;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--qorg-brand-primary, var(--primary-color)) 38%, transparent) !important;
+}
+.qorg-themed-list-row {
+  border-radius: var(--qorg-desk-field-radius, var(--qorg-default-field-radius, var(--border-radius, 6px)));
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.qorg-themed-list-row:hover,
+.qorg-themed-list-row:focus-visible {
+  background: var(--qorg-menu-hover-bg, var(--qorg-sidebar-hover-bg, var(--qorg-control-bg, var(--surface-gray-1)))) !important;
+  color: var(--qorg-menu-hover-text, var(--qorg-text, var(--text-color))) !important;
+}
+.qorg-themed-list-row[aria-selected="true"],
+.qorg-themed-list-row.is-selected {
+  background: color-mix(in srgb, var(--qorg-brand-primary, var(--primary-color)) 12%, var(--qorg-surface-bg, var(--card-bg))) !important;
+  color: var(--qorg-brand-primary, var(--primary-color)) !important;
+}
