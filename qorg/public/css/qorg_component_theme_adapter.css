@@ -3,8 +3,7 @@
  * Visual values come only from the semantic tokens in qorg_ui_tokens.css.
  */
 
-/* Editable controls. Target the actual input surfaces, not generic wrapper
-   elements such as div.form-control. */
+/* Editable controls. Target actual input surfaces, not generic wrappers. */
 html[data-qorg-theme-runtime="1"] :is(
     .control-input input.form-control,
     .control-input textarea.form-control,
@@ -47,9 +46,8 @@ html[data-qorg-theme-runtime="1"] .awesomplete > ul > li[aria-selected="true"] {
     color: var(--qorg-option-hover-text) !important;
 }
 
-/* Table and list rows intentionally keep their native Frappe backgrounds.
-   Q Org does not override row hover/selection for List, Grid, EmbeddedList or
-   DataTable surfaces. This preserves editable child-table and status behavior. */
+/* Table and list rows deliberately keep native Frappe interaction colors.
+   No List, Grid, EmbeddedList or DataTable row background is overridden. */
 
 /* Common component surfaces. Do not force a background on semantic status
    cards or indicators; only inherit border and radius. */
@@ -64,8 +62,7 @@ html[data-qorg-theme-runtime="1"] :is(
     border-radius: var(--qorg-component-radius) !important;
 }
 
-/* Workspace cards: retain configured motion but reduce the previous shadow to
-   less than half its visual weight. */
+/* Workspace cards: retain configured motion but use a restrained shadow. */
 html[data-qorg-theme-runtime="1"] :is(
     .widget.shortcut-widget-box,
     .shortcut-widget-box,
@@ -80,9 +77,15 @@ html[data-qorg-theme-runtime="1"] :is(
     box-shadow: 0 5px 14px rgb(0 0 0 / .055) !important;
 }
 
-/* Sidebar active item: a quiet primary-secondary blend with a slim gradient
-   accent. No outer shadow, halo or floating-card border. */
-html[data-qorg-theme-runtime="1"] .body-sidebar .standard-sidebar-item:is(.selected,.active) {
+/* Active Desk sidebar item. The current shell marks the selected route with
+   .active-sidebar. Support the class both on the standard item and on an inner
+   anchor/container without changing any table or list-row behavior. */
+html[data-qorg-theme-runtime="1"] .body-sidebar :is(
+    .standard-sidebar-item.active-sidebar,
+    .standard-sidebar-item:has(.active-sidebar),
+    .active-sidebar.standard-sidebar-item,
+    .active-sidebar
+) {
     position: relative;
     isolation: isolate;
     overflow: hidden;
@@ -92,12 +95,22 @@ html[data-qorg-theme-runtime="1"] .body-sidebar .standard-sidebar-item:is(.selec
         color-mix(in srgb, var(--qorg-secondary-color) 10%, var(--qorg-sidebar-bg, var(--qorg-surface-bg))) 100%
     ) !important;
     color: var(--qorg-brand-primary) !important;
-    border: 1px solid color-mix(in srgb, var(--qorg-brand-primary) 18%, var(--qorg-secondary-color)) !important;
+    border: 1px solid color-mix(in srgb, var(--qorg-brand-primary) 16%, var(--qorg-secondary-color)) !important;
+    border-radius: var(--qorg-sidebar-item-radius) !important;
     box-shadow: none !important;
+    outline: none !important;
 }
-html[data-qorg-theme-runtime="1"] .body-sidebar .standard-sidebar-item:is(.selected,.active)::before {
+
+/* Logical-start accent automatically mirrors in RTL. */
+html[data-qorg-theme-runtime="1"] .body-sidebar :is(
+    .standard-sidebar-item.active-sidebar,
+    .standard-sidebar-item:has(.active-sidebar),
+    .active-sidebar.standard-sidebar-item,
+    .active-sidebar
+)::before {
     content: "";
     position: absolute;
+    z-index: 0;
     inset-block: 7px;
     inset-inline-start: 0;
     width: 3px;
@@ -105,14 +118,47 @@ html[data-qorg-theme-runtime="1"] .body-sidebar .standard-sidebar-item:is(.selec
     background: linear-gradient(180deg, var(--qorg-brand-primary), var(--qorg-secondary-color));
     pointer-events: none;
 }
-html[data-qorg-theme-runtime="1"] .body-sidebar .standard-sidebar-item:is(.selected,.active) :is(.item-anchor,.sidebar-item-label,.icon,.es-icon,svg) {
+
+html[data-qorg-theme-runtime="1"] .body-sidebar :is(
+    .standard-sidebar-item.active-sidebar,
+    .standard-sidebar-item:has(.active-sidebar),
+    .active-sidebar.standard-sidebar-item,
+    .active-sidebar
+) > *,
+html[data-qorg-theme-runtime="1"] .body-sidebar :is(
+    .standard-sidebar-item.active-sidebar,
+    .standard-sidebar-item:has(.active-sidebar),
+    .active-sidebar.standard-sidebar-item,
+    .active-sidebar
+) :is(.item-anchor,.sidebar-item-label,.icon,.es-icon,svg) {
+    position: relative;
+    z-index: 1;
     color: var(--qorg-brand-primary) !important;
 }
-html[data-qorg-theme-runtime="1"] .body-sidebar .standard-sidebar-item:is(.selected,.active):hover {
+
+html[data-qorg-theme-runtime="1"] .body-sidebar :is(
+    .standard-sidebar-item.active-sidebar,
+    .standard-sidebar-item:has(.active-sidebar),
+    .active-sidebar.standard-sidebar-item,
+    .active-sidebar
+):hover {
     background: linear-gradient(
         135deg,
         color-mix(in srgb, var(--qorg-brand-primary) 16%, var(--qorg-sidebar-bg, var(--qorg-surface-bg))) 0%,
         color-mix(in srgb, var(--qorg-secondary-color) 13%, var(--qorg-sidebar-bg, var(--qorg-surface-bg))) 100%
     ) !important;
+    box-shadow: none !important;
+}
+
+/* Accessible keyboard focus stays inside the item and does not recreate the
+   old floating-card halo. */
+html[data-qorg-theme-runtime="1"] .body-sidebar :is(
+    .standard-sidebar-item.active-sidebar,
+    .standard-sidebar-item:has(.active-sidebar),
+    .active-sidebar.standard-sidebar-item,
+    .active-sidebar
+):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--qorg-brand-primary) 42%, transparent) !important;
+    outline-offset: -2px !important;
     box-shadow: none !important;
 }
