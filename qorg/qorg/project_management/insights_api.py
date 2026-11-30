@@ -88,8 +88,7 @@ def get_project_task_rows(
         "progress", "custom_assign_to", "custom_user_id", "_assign", "is_group",
         "parent_task", "modified",
     ]
-    count_rows = frappe.get_list("Task", filters=filters, fields=["count(name) as count"])
-    total = cint(count_rows[0].get("count")) if count_rows else 0
+    total = len(frappe.get_list("Task", filters=filters, pluck="name", limit_page_length=100000))
     rows = frappe.get_list(
         "Task", filters=filters, fields=fields, order_by="creation desc",
         limit_start=start, limit_page_length=page_length,

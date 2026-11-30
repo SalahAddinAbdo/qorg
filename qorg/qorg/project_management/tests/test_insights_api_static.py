@@ -27,3 +27,10 @@ def test_finance_reuses_canonical_engines():
     assert 'commitment_snapshot' in text
     assert 'get_posted_actual' in text
     assert 'available_balance' in text
+
+
+def test_count_queries_follow_frappe_v16_select_rules():
+    api = SOURCE.read_text(encoding="utf-8")
+    overview = (SOURCE.parent / "overview_api.py").read_text(encoding="utf-8")
+    assert "count(name) as count" not in api
+    assert "count(name) as count" not in overview

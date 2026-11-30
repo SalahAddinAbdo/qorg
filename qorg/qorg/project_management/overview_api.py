@@ -21,8 +21,7 @@ def _readable(doctype):
 def _count(doctype, filters):
     if not _readable(doctype):
         return None
-    rows = frappe.get_list(doctype, filters=filters, fields=["count(name) as count"])
-    return cint(rows[0].get("count")) if rows else 0
+    return len(frappe.get_list(doctype, filters=filters, pluck="name", limit_page_length=100000))
 
 
 @frappe.whitelist()
