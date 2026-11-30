@@ -16,6 +16,7 @@ html[data-qorg-login-ready="1"] .qorg-login-shell .for-email-login,
 html[data-qorg-login-ready="1"] .qorg-login-shell .for-login-with-email-link,
 html[data-qorg-login-ready="1"] .qorg-login-shell .for-reset-password {
     visibility: visible !important;
+    justify-items: center;
 }
 
 html,
