@@ -1,0 +1,119 @@
+/*
+ * Q Org central adapter for Frappe Desk/Web component contracts.
+ * Visual values come only from the semantic tokens in qorg_ui_tokens.css.
+ */
+
+/* Editable controls. Target the actual input surfaces, not generic wrapper
+   elements such as div.form-control. */
+html[data-qorg-theme-runtime="1"] :is(
+    .control-input input.form-control,
+    .control-input textarea.form-control,
+    .control-input select.form-control,
+    .control-input .input-with-feedback,
+    .control-input .select-input,
+    .awesomplete > input,
+    input.form-control,
+    textarea.form-control,
+    select.form-control
+) {
+    background: var(--qorg-control-background) !important;
+    border-color: var(--qorg-control-border) !important;
+    border-radius: var(--qorg-control-radius) !important;
+    color: var(--qorg-component-text) !important;
+}
+html[data-qorg-theme-runtime="1"] :is(
+    .control-input input.form-control,
+    .control-input textarea.form-control,
+    .control-input select.form-control,
+    .control-input .input-with-feedback,
+    .control-input .select-input,
+    .awesomplete > input,
+    input.form-control,
+    textarea.form-control,
+    select.form-control
+):is(:focus,:focus-visible) {
+    border-color: var(--qorg-control-focus-border) !important;
+    box-shadow: 0 0 0 2px var(--qorg-control-focus-ring) !important;
+    outline: none !important;
+}
+
+/* Standard Desk dropdowns and autocomplete results. */
+html[data-qorg-theme-runtime="1"] :is(
+    .dropdown-menu .dropdown-item,
+    .awesomplete > ul > li
+):is(:hover,:focus),
+html[data-qorg-theme-runtime="1"] .awesomplete > ul > li[aria-selected="true"] {
+    background: var(--qorg-option-hover-background) !important;
+    color: var(--qorg-option-hover-text) !important;
+}
+
+/* Desk list rows. */
+html[data-qorg-theme-runtime="1"] :is(
+    .list-row,
+    .report-list .list-row
+):hover {
+    background: var(--qorg-row-hover-background) !important;
+    color: var(--qorg-row-hover-text) !important;
+}
+html[data-qorg-theme-runtime="1"] :is(
+    .list-row,
+    .report-list .list-row
+):is(.active,.selected,[aria-selected="true"]) {
+    background: var(--qorg-row-selected-background) !important;
+    color: var(--qorg-row-selected-text) !important;
+}
+
+/* Child-table grids paint individual cells, so style cells as well as rows. */
+html[data-qorg-theme-runtime="1"] :is(
+    .grid-body .grid-row,
+    .form-grid .grid-row
+):hover :is(.grid-static-col,.row-index,.data-row),
+html[data-qorg-theme-runtime="1"] :is(
+    .grid-body .grid-row,
+    .form-grid .grid-row
+):focus-within :is(.grid-static-col,.row-index,.data-row) {
+    background: var(--qorg-row-hover-background) !important;
+    color: var(--qorg-row-hover-text) !important;
+}
+html[data-qorg-theme-runtime="1"] :is(
+    .grid-body .grid-row,
+    .form-grid .grid-row
+):is(.active,.selected,[aria-selected="true"]) :is(.grid-static-col,.row-index,.data-row) {
+    background: var(--qorg-row-selected-background) !important;
+    color: var(--qorg-row-selected-text) !important;
+}
+
+/* EmbeddedList tables paint td backgrounds. */
+html[data-qorg-theme-runtime="1"] table.embedded-list-table tbody tr[data-row-idx]:is(:hover,:focus-within) > td {
+    background: var(--qorg-row-hover-background) !important;
+    color: var(--qorg-row-hover-text) !important;
+}
+html[data-qorg-theme-runtime="1"] table.embedded-list-table tbody tr[data-row-idx]:is(.active,.selected,[aria-selected="true"]) > td {
+    background: var(--qorg-row-selected-background) !important;
+    color: var(--qorg-row-selected-text) !important;
+}
+
+/* Frappe DataTable reports paint .dt-cell separately. */
+html[data-qorg-theme-runtime="1"] .datatable .dt-row:is(:hover,:focus-within) > .dt-cell,
+html[data-qorg-theme-runtime="1"] .datatable .dt-row:is(:hover,:focus-within) > .dt-cell .dt-cell__content {
+    background: var(--qorg-row-hover-background) !important;
+    color: var(--qorg-row-hover-text) !important;
+}
+html[data-qorg-theme-runtime="1"] .datatable .dt-row:is(.dt-row--highlight,.active,.selected) > .dt-cell,
+html[data-qorg-theme-runtime="1"] .datatable .dt-row:is(.dt-row--highlight,.active,.selected) > .dt-cell .dt-cell__content {
+    background: var(--qorg-row-selected-background) !important;
+    color: var(--qorg-row-selected-text) !important;
+}
+
+/* Common component surfaces. Do not force a background on semantic status
+   cards or indicators; only inherit border and radius. */
+html[data-qorg-theme-runtime="1"] :is(
+    .card,
+    .card-section,
+    .form-section.card-section,
+    .widget,
+    .number-card
+) {
+    border-color: var(--qorg-component-border) !important;
+    border-radius: var(--qorg-component-radius) !important;
+}

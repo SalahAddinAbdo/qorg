@@ -81,7 +81,8 @@ app_include_css = ['/assets/qorg/css/model_policy.css',
  '/assets/qorg/css/qorg_theme_runtime.css',
  '/assets/qorg/css/qorg_desk_controls.css',
  '/assets/qorg/css/procurement_reports.css',
- '/assets/qorg/css/governance_reports.css']
+ '/assets/qorg/css/governance_reports.css',
+ '/assets/qorg/css/qorg_component_theme_adapter.css']
 
 # ==============================================================================
 # WEBSITE ASSETS AND ROUTING
@@ -93,7 +94,8 @@ web_include_css = ['/assets/qorg/css/qorg_ui_tokens.css',
  'qorg_login_experience.bundle.css',
  '/assets/qorg/css/qorg_login_experience_hotfix.css',
  '/assets/qorg/css/qorg_field_controls.css',
- '/assets/qorg/css/procurement_portal.css']
+ '/assets/qorg/css/procurement_portal.css',
+ '/assets/qorg/css/qorg_component_theme_adapter.css']
 
 web_include_js = ['/assets/qorg/js/qorg_ui_tokens.js',
  '/assets/qorg/js/qorg_theme_runtime.js',

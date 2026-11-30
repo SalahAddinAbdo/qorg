@@ -40,12 +40,12 @@ def test_document_cycle_filters_use_three_column_grid():
     assert source.index('v-model="cycle"') < source.index('v-model="status"') < source.index('v-model="stage"')
 
 
-def test_task_extension_scopes_constructor_interception_to_standard_render():
+def test_task_extension_uses_exact_standard_render_contract():
     source = (ROOT / "qorg/public/js/project_task_employee_extension.js").read_text()
-    assert "setup(frm)" in source
-    assert "frm.events?.render_tasks" in source
-    assert "frm.events.render_tasks = enhancedRenderTasks" in source
-    assert "class QOrgProjectTaskList extends Base" in source
-    assert "finally" in source and "frappe.ui.EmbeddedList = Base" in source
-    assert "using the standard list" in source
+    assert "function renderTasks(frm)" in source
+    assert "const pending = Promise.all" in source
+    assert "if (frm.tasks_list !== pending) return" in source
+    assert "return pending" in source
+    assert "frm.events.render_tasks = renderTasks" in source
+    assert "frappe.ui.EmbeddedList =" not in source
 

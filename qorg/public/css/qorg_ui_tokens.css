@@ -165,3 +165,38 @@ html[data-qorg-theme-runtime="1"] .page-actions .icon {
 html[data-qorg-theme-runtime="1"] ::selection {
     background: color-mix(in srgb, var(--qorg-brand-secondary) 40%, transparent);
 }
+
+/* Q Org semantic component contract. These aliases are the only component-
+   level source of truth for Desk, Web and Island adapters. */
+:root {
+    --qorg-component-surface: var(--qorg-surface-bg, var(--card-bg));
+    --qorg-component-surface-subtle: var(--qorg-control-bg, var(--control-bg));
+    --qorg-component-border: var(--qorg-border, var(--border-color));
+    --qorg-component-text: var(--qorg-text, var(--text-color));
+    --qorg-component-muted: var(--qorg-muted-text, var(--text-muted));
+    --qorg-component-radius: var(--qorg-default-card-radius, var(--card-border-radius));
+    --qorg-control-background: var(--qorg-control-bg, var(--control-bg));
+    --qorg-control-border: var(--qorg-field-border, var(--qorg-border, var(--border-color)));
+    --qorg-control-radius: var(--qorg-default-field-radius, var(--border-radius));
+    --qorg-control-hover-background: var(--qorg-menu-hover-bg, var(--qorg-sidebar-hover-bg, var(--qorg-control-bg)));
+    --qorg-control-hover-text: var(--qorg-menu-hover-text, var(--qorg-sidebar-hover-text, var(--qorg-text)));
+    --qorg-control-focus-border: var(--qorg-brand-primary, var(--primary-color));
+    --qorg-control-focus-ring: color-mix(in srgb, var(--qorg-brand-primary, var(--primary-color)) 38%, transparent);
+    --qorg-row-hover-background: var(--qorg-menu-hover-bg, var(--qorg-sidebar-hover-bg, var(--qorg-control-bg)));
+    --qorg-row-hover-text: var(--qorg-menu-hover-text, var(--qorg-sidebar-hover-text, var(--qorg-text)));
+    --qorg-row-selected-background: color-mix(in srgb, var(--qorg-brand-primary, var(--primary-color)) 12%, var(--qorg-surface-bg));
+    --qorg-row-selected-text: var(--qorg-brand-primary, var(--primary-color));
+    --qorg-option-hover-background: var(--qorg-menu-hover-bg, var(--qorg-sidebar-hover-bg, var(--qorg-control-bg)));
+    --qorg-option-hover-text: var(--qorg-menu-hover-text, var(--qorg-sidebar-hover-text, var(--qorg-text)));
+    --qorg-option-selected-background: color-mix(in srgb, var(--qorg-brand-primary, var(--primary-color)) 12%, var(--qorg-surface-bg));
+    --qorg-option-selected-text: var(--qorg-brand-primary, var(--primary-color));
+}
+
+:root[data-qorg-scope="desk"] {
+    --qorg-component-radius: var(--qorg-desk-card-radius, var(--qorg-default-card-radius, var(--card-border-radius)));
+    --qorg-control-radius: var(--qorg-desk-field-radius, var(--qorg-default-field-radius, var(--border-radius)));
+}
+:root[data-qorg-scope="web"] {
+    --qorg-component-radius: var(--qorg-web-card-radius, var(--qorg-default-card-radius, var(--card-border-radius)));
+    --qorg-control-radius: var(--qorg-web-field-radius, var(--qorg-default-field-radius, var(--border-radius)));
+}
