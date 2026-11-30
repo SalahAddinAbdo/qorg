@@ -1,1 +1,108 @@
-:where(.qorg-themed-card,.qorg-themed-kpi-card){background:var(--qorg-surface-bg,var(--card-bg,var(--surface-white)))!important;border-color:var(--qorg-border,var(--border-color,var(--outline-gray-1)))!important;border-radius:var(--qorg-desk-card-radius,var(--qorg-default-card-radius,var(--card-border-radius,10px)))!important}.qorg-themed-filter-grid :where([data-slot="select-trigger"],[data-slot="input"],input,select),.qorg-themed-filter-search :where([data-slot="input"],input),.qorg-themed-filter-search:where([data-slot="input"],input){background:var(--qorg-control-bg,var(--control-bg,var(--surface-gray-1)))!important;border-color:var(--qorg-field-border,var(--qorg-border,var(--border-color)))!important;border-radius:var(--qorg-desk-field-radius,var(--qorg-default-field-radius,var(--border-radius,6px)))!important}.qorg-themed-list-row[data-slot="list-row"],.qorg-themed-list-row [data-slot="list-row"]{border-radius:var(--qorg-desk-field-radius,var(--qorg-default-field-radius,var(--border-radius,6px)));transition:background-color 120ms ease,color 120ms ease}.qorg-themed-list-row[data-slot="list-row"]:hover,.qorg-themed-list-row[data-slot="list-row"][data-state="active"],.qorg-themed-list-row [data-slot="list-row"]:hover,.qorg-themed-list-row [data-slot="list-row"][data-state="active"]{background:var(--qorg-menu-hover-bg,var(--qorg-sidebar-hover-bg,var(--qorg-control-bg,var(--surface-gray-1))))!important;color:var(--qorg-menu-hover-text,var(--qorg-text,var(--text-color)))!important}html[data-qorg-theme-runtime="1"] [data-slot="content"] [data-slot="item"][data-highlighted],html[data-qorg-theme-runtime="1"] [data-slot="content"] [data-slot="item"][data-state="checked"],html[data-qorg-theme-runtime="1"] [data-slot="content"] [data-slot="item-list-row"][data-highlighted],html[data-qorg-theme-runtime="1"] [data-slot="content"] [data-slot="item-list-row"][data-state="checked"]{background:var(--qorg-menu-hover-bg,var(--qorg-sidebar-hover-bg,var(--qorg-control-bg,var(--surface-gray-1))))!important;color:var(--qorg-menu-hover-text,var(--qorg-text,var(--text-color)))!important}
+/* Q Org Design System bridge for Frappe UI Islands (Shadow DOM). */
+
+/* Capture inherited Q Org values on the shadow host before Frappe UI remaps
+   its own tokens on .frappe-island-root[data-theme]. */
+:host {
+  --qorg-island-source-primary: var(--qorg-brand-primary, var(--primary-color, #137690));
+  --qorg-island-source-surface: var(--qorg-surface-bg, var(--card-bg, #ffffff));
+  --qorg-island-source-control: var(--qorg-control-bg, var(--control-bg, #f4f5f6));
+  --qorg-island-source-border: var(--qorg-border, var(--border-color, #dfe2e5));
+  --qorg-island-source-field-border: var(--qorg-field-border, var(--qorg-border, #dfe2e5));
+  --qorg-island-source-text: var(--qorg-text, var(--text-color, #1f272e));
+  --qorg-island-source-muted: var(--qorg-muted-text, var(--text-muted, #6b7280));
+  --qorg-island-source-hover-bg: var(--qorg-menu-hover-bg, var(--qorg-sidebar-hover-bg, #edf6f7));
+  --qorg-island-source-hover-text: var(--qorg-menu-hover-text, var(--qorg-sidebar-hover-text, var(--qorg-island-source-text)));
+  --qorg-island-source-field-radius: var(--qorg-desk-field-radius, var(--qorg-default-field-radius, 6px));
+  --qorg-island-source-card-radius: var(--qorg-desk-card-radius, var(--qorg-default-card-radius, 10px));
+}
+
+/* Frappe UI sets theme tokens on this exact node. Use the same node plus
+   data-theme specificity and !important so the Q Org mapping wins regardless
+   of constructed stylesheet order. */
+:host .frappe-island-root[data-theme="light"],
+:host .frappe-island-root[data-theme="dark"] {
+  --surface-white: var(--qorg-island-source-surface) !important;
+  --surface-gray-1: var(--qorg-island-source-control) !important;
+  --surface-gray-2: var(--qorg-island-source-control) !important;
+  --surface-gray-3: var(--qorg-island-source-hover-bg) !important;
+  --outline-gray-1: var(--qorg-island-source-border) !important;
+  --outline-gray-2: var(--qorg-island-source-field-border) !important;
+  --ink-gray-4: var(--qorg-island-source-muted) !important;
+  --ink-gray-5: var(--qorg-island-source-muted) !important;
+  --ink-gray-6: var(--qorg-island-source-muted) !important;
+  --ink-gray-8: var(--qorg-island-source-text) !important;
+  --ink-gray-9: var(--qorg-island-source-text) !important;
+
+  --qorg-island-card-bg: var(--qorg-island-source-surface);
+  --qorg-island-card-border: var(--qorg-island-source-border);
+  --qorg-island-card-radius: var(--qorg-island-source-card-radius);
+  --qorg-island-control-bg: var(--qorg-island-source-control);
+  --qorg-island-control-border: var(--qorg-island-source-field-border);
+  --qorg-island-control-radius: var(--qorg-island-source-field-radius);
+  --qorg-island-hover-bg: var(--qorg-island-source-hover-bg);
+  --qorg-island-hover-text: var(--qorg-island-source-hover-text);
+  --qorg-island-selected-bg: color-mix(in srgb, var(--qorg-island-source-primary) 12%, var(--qorg-island-source-surface));
+  --qorg-island-selected-text: var(--qorg-island-source-primary);
+  --qorg-island-focus-ring: color-mix(in srgb, var(--qorg-island-source-primary) 38%, transparent);
+}
+
+:host .frappe-island-root :where(.qorg-themed-card, .qorg-themed-kpi-card) {
+  background: var(--qorg-island-card-bg) !important;
+  border-color: var(--qorg-island-card-border) !important;
+  border-radius: var(--qorg-island-card-radius) !important;
+}
+
+/* SelectField uses button[data-slot="trigger"][role="combobox"]. */
+:host .frappe-island-root .qorg-themed-filter-grid :where([data-slot="trigger"][role="combobox"], [data-slot="input"], input, select),
+:host .frappe-island-root .qorg-themed-filter-search :where([data-slot="input"], input),
+:host .frappe-island-root .qorg-themed-filter-search:where([data-slot="input"], input) {
+  background: var(--qorg-island-control-bg) !important;
+  border-color: var(--qorg-island-control-border) !important;
+  border-radius: var(--qorg-island-control-radius) !important;
+}
+
+:host .frappe-island-root .qorg-themed-filter-grid :where([data-slot="trigger"][role="combobox"], [data-slot="input"], input, select):hover,
+:host .frappe-island-root .qorg-themed-filter-search :where([data-slot="input"], input):hover {
+  background: var(--qorg-island-hover-bg) !important;
+  color: var(--qorg-island-hover-text) !important;
+}
+
+:host .frappe-island-root .qorg-themed-filter-grid [data-slot="trigger"][role="combobox"][data-state="open"],
+:host .frappe-island-root .qorg-themed-filter-grid :where([data-slot="trigger"][role="combobox"], [data-slot="input"], input, select):focus-visible,
+:host .frappe-island-root .qorg-themed-filter-search :where([data-slot="input"], input):focus-visible {
+  border-color: var(--qorg-island-source-primary) !important;
+  box-shadow: 0 0 0 2px var(--qorg-island-focus-ring) !important;
+  outline: none !important;
+}
+
+/* List.vue puts data-slot and data-interactive on the row root. */
+:host .frappe-island-root .qorg-themed-list-row[data-slot="list-row"],
+:host .frappe-island-root .qorg-themed-list-row [data-slot="list-row"] {
+  border-radius: var(--qorg-island-control-radius) !important;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+:host .frappe-island-root .qorg-themed-list-row[data-slot="list-row"][data-interactive]:hover,
+:host .frappe-island-root .qorg-themed-list-row[data-slot="list-row"][data-state="active"],
+:host .frappe-island-root .qorg-themed-list-row [data-slot="list-row"][data-interactive]:hover,
+:host .frappe-island-root .qorg-themed-list-row [data-slot="list-row"][data-state="active"] {
+  background: var(--qorg-island-hover-bg) !important;
+  color: var(--qorg-island-hover-text) !important;
+}
+
+:host .frappe-island-root .qorg-themed-list-row[data-slot="list-row"][aria-selected="true"],
+:host .frappe-island-root .qorg-themed-list-row[data-slot="list-row"][data-state="checked"],
+:host .frappe-island-root .qorg-themed-list-row [data-slot="list-row"][aria-selected="true"],
+:host .frappe-island-root .qorg-themed-list-row [data-slot="list-row"][data-state="checked"] {
+  background: var(--qorg-island-selected-bg) !important;
+  color: var(--qorg-island-selected-text) !important;
+}
+
+/* Popover content is inside the same shadow root but outside filter wrappers. */
+:host .frappe-island-root [data-slot="content"] [data-slot="item"][data-highlighted],
+:host .frappe-island-root [data-slot="content"] [data-slot="item"][data-state="checked"],
+:host .frappe-island-root [data-slot="content"] [data-slot="item-list-row"][data-highlighted],
+:host .frappe-island-root [data-slot="content"] [data-slot="item-list-row"][data-state="checked"] {
+  background: var(--qorg-island-hover-bg) !important;
+  color: var(--qorg-island-hover-text) !important;
+}
