@@ -1,6 +1,6 @@
 """Provision Frappe UI islands into the standard Project and Employee layouts."""
 import frappe
-from qorg.qorg.enterprise_foundation.custom_fields import create_custom_fields_if_changed
+from qorg.qorg.enterprise_foundation.idempotent_provisioning import create_custom_fields_if_changed
 
 LEGACY_FIELDS = (
     "Project-budget_funding_tab",
@@ -10,6 +10,7 @@ LEGACY_FIELDS = (
     "Project-qorg_cycles_tab", "Project-qorg_cycles_html",
     "Employee-qorg_project_work_tab", "Employee-qorg_project_work_html",
 )
+
 
 def provision_island_views():
     create_custom_fields_if_changed({
