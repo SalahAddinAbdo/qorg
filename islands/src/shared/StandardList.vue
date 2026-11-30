@@ -8,7 +8,7 @@ const emit = defineEmits(["row-click"]);
     <div :style="{ minWidth: `max(100%, ${columns.length * 8}rem)` }">
       <List class="list-row-px-3" :columns="tracks" :row-height="rowHeight">
         <ListHeader><ListHeaderCell v-for="column in columns" :key="column.fieldname" :class="column.align === 'right' ? 'justify-end' : ''">{{ column.label }}</ListHeaderCell></ListHeader>
-        <ListRow v-for="row in rows" :key="row[rowKey]" role="button" tabindex="0" @click="emit('row-click', row)" @keydown.enter="emit('row-click', row)">
+        <ListRow v-for="row in rows" class="qorg-themed-list-row" :key="row[rowKey]" role="button" tabindex="0" @click="emit('row-click', row)" @keydown.enter="emit('row-click', row)">
           <ListCell v-for="column in columns" :key="column.fieldname" :class="column.align === 'right' ? 'justify-end' : ''"><slot :name="`cell-${column.fieldname}`" :row="row" :value="row[column.fieldname]"><span class="truncate text-sm text-ink-gray-8">{{ row[column.fieldname] ?? '—' }}</span></slot></ListCell>
         </ListRow>
       </List>

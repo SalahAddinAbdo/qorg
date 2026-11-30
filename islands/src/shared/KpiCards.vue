@@ -12,7 +12,7 @@ const COLUMNS = { 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 5: "lg:grid-cols-5",
     <NumberCard
       v-for="item in items"
       :key="item.key || item.label"
-      class="h-full"
+      class="qorg-themed-kpi-card h-full"
       :title="item.label"
       :value="item.value"
       :color="item.color"

@@ -1043,3 +1043,59 @@ html[data-qorg-theme-runtime="1"] .frappe-control:is(
     border: 0 !important;
     box-shadow: none !important;
 }
+
+/* Q Org semantic component tokens for Frappe UI islands and embedded lists. */
+html[data-qorg-theme-runtime="1"] {
+    --qorg-themed-card-bg: var(--qorg-surface-bg, var(--card-bg));
+    --qorg-themed-card-border: var(--qorg-border, var(--border-color));
+    --qorg-themed-card-radius: var(--qorg-desk-card-radius, var(--qorg-default-card-radius, var(--card-border-radius)));
+    --qorg-themed-control-bg: var(--qorg-control-bg, var(--control-bg));
+    --qorg-themed-control-border: var(--qorg-field-border, var(--qorg-border, var(--border-color)));
+    --qorg-themed-control-radius: var(--qorg-desk-field-radius, var(--qorg-default-field-radius, var(--border-radius)));
+    --qorg-themed-hover-bg: var(--qorg-menu-hover-bg, var(--qorg-sidebar-hover-bg, var(--qorg-control-bg, var(--surface-gray-1))));
+    --qorg-themed-hover-text: var(--qorg-menu-hover-text, var(--qorg-text, var(--text-color)));
+    --qorg-themed-selected-bg: color-mix(in srgb, var(--qorg-brand-primary, var(--primary-color)) 12%, var(--qorg-themed-card-bg));
+    --qorg-themed-selected-text: var(--qorg-brand-primary, var(--primary-color));
+    --qorg-themed-focus: color-mix(in srgb, var(--qorg-brand-primary, var(--primary-color)) 38%, transparent);
+}
+html[data-qorg-theme-runtime="1"] .qorg-themed-card,
+html[data-qorg-theme-runtime="1"] .qorg-themed-kpi-card {
+    background: var(--qorg-themed-card-bg) !important;
+    border-color: var(--qorg-themed-card-border) !important;
+    border-radius: var(--qorg-themed-card-radius) !important;
+}
+html[data-qorg-theme-runtime="1"] .qorg-themed-filter-grid .form-control,
+html[data-qorg-theme-runtime="1"] .qorg-themed-filter .form-control,
+html[data-qorg-theme-runtime="1"] .qorg-task-employee-filter .form-control,
+html[data-qorg-theme-runtime="1"] .qorg-themed-filter-grid :is(.control-input,.input-with-feedback,.select-input),
+html[data-qorg-theme-runtime="1"] .qorg-task-employee-filter :is(.control-input,.input-with-feedback,.select-input) {
+    background: var(--qorg-themed-control-bg) !important;
+    border-color: var(--qorg-themed-control-border) !important;
+    border-radius: var(--qorg-themed-control-radius) !important;
+}
+html[data-qorg-theme-runtime="1"] .qorg-themed-filter-grid :is(.form-control,.control-input,.input-with-feedback,.select-input):focus,
+html[data-qorg-theme-runtime="1"] .qorg-task-employee-filter :is(.form-control,.control-input,.input-with-feedback,.select-input):focus {
+    border-color: var(--qorg-brand-primary, var(--primary-color)) !important;
+    box-shadow: 0 0 0 2px var(--qorg-themed-focus) !important;
+}
+html[data-qorg-theme-runtime="1"] .qorg-themed-list-row {
+    border-radius: var(--qorg-themed-control-radius);
+    transition: background-color 120ms ease, color 120ms ease;
+}
+html[data-qorg-theme-runtime="1"] .qorg-themed-list-row:hover,
+html[data-qorg-theme-runtime="1"] .qorg-themed-list-row:focus-visible {
+    background: var(--qorg-themed-hover-bg) !important;
+    color: var(--qorg-themed-hover-text) !important;
+}
+html[data-qorg-theme-runtime="1"] .qorg-themed-list-row[aria-selected="true"],
+html[data-qorg-theme-runtime="1"] .qorg-themed-list-row.is-selected {
+    background: var(--qorg-themed-selected-bg) !important;
+    color: var(--qorg-themed-selected-text) !important;
+}
+html[data-qorg-theme-runtime="1"] .awesomplete > ul > li:hover,
+html[data-qorg-theme-runtime="1"] .awesomplete > ul > li[aria-selected="true"],
+html[data-qorg-theme-runtime="1"] .dropdown-menu .dropdown-item:hover,
+html[data-qorg-theme-runtime="1"] .dropdown-menu .dropdown-item:focus {
+    background: var(--qorg-themed-hover-bg) !important;
+    color: var(--qorg-themed-hover-text) !important;
+}
