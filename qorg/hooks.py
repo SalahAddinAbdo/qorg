@@ -1052,42 +1052,33 @@ _qorg_employee_checkin_extensions = extend_doctype_class.setdefault("Employee Ch
 if _qorg_employee_checkin_mixin not in _qorg_employee_checkin_extensions:
     _qorg_employee_checkin_extensions.append(_qorg_employee_checkin_mixin)
 
-# QOrg Project operational insights and document-cycle views.
-_qorg_project_insights_js = "public/js/project_insights.js"
-_qorg_project_assets = doctype_js.get("Project")
-if isinstance(_qorg_project_assets, str):
-    _qorg_project_assets = [_qorg_project_assets]
-elif not isinstance(_qorg_project_assets, list):
-    _qorg_project_assets = []
-if _qorg_project_insights_js not in _qorg_project_assets:
-    _qorg_project_assets.append(_qorg_project_insights_js)
-doctype_js["Project"] = _qorg_project_assets
-if "/assets/qorg/css/project_insights.css" not in app_include_css:
-    app_include_css.append("/assets/qorg/css/project_insights.css")
-_qorg_project_insights_provisioner = "qorg.qorg.project_management.insights_provisioning.provision_project_insights"
-for _qorg_lifecycle_hooks in (after_install, after_migrate):
-    if _qorg_project_insights_provisioner not in _qorg_lifecycle_hooks:
-        _qorg_lifecycle_hooks.append(_qorg_project_insights_provisioner)
-
-# Employee project/workload insights (append without replacing existing Employee scripts).
-_qorg_employee_project_js = "public/js/employee_project_insights.js"
-_qorg_employee_assets = doctype_js.get("Employee")
-if isinstance(_qorg_employee_assets, str):
-    _qorg_employee_assets = [_qorg_employee_assets]
-elif not isinstance(_qorg_employee_assets, list):
-    _qorg_employee_assets = []
-if _qorg_employee_project_js not in _qorg_employee_assets:
-    _qorg_employee_assets.append(_qorg_employee_project_js)
-doctype_js["Employee"] = _qorg_employee_assets
-_qorg_employee_insights_provisioner = "qorg.qorg.project_management.insights_provisioning.provision_employee_insights"
-for _qorg_lifecycle_hooks in (after_install, after_migrate):
-    if _qorg_employee_insights_provisioner not in _qorg_lifecycle_hooks:
-        _qorg_lifecycle_hooks.append(_qorg_employee_insights_provisioner)
-
-# Final ordering guard for Project/Employee insight metadata.
 # Layout reconciliation must remain the final structural writer.
 if "_qorg_final_layout_reconciliation" in globals():
     for _qorg_lifecycle_hooks in (after_install, after_migrate):
         while _qorg_final_layout_reconciliation in _qorg_lifecycle_hooks:
             _qorg_lifecycle_hooks.remove(_qorg_final_layout_reconciliation)
         _qorg_lifecycle_hooks.append(_qorg_final_layout_reconciliation)
+
+# QOrg Frappe UI Islands for Project and Employee views.
+_qorg_island_provisioner = "qorg.qorg.project_management.island_provisioning.provision_island_views"
+for _qorg_lifecycle_hooks in (after_install, after_migrate):
+    if _qorg_island_provisioner not in _qorg_lifecycle_hooks:
+        _qorg_lifecycle_hooks.append(_qorg_island_provisioner)
+
+# Layout reconciliation is always the final structural writer.
+if "_qorg_final_layout_reconciliation" in globals():
+    for _qorg_lifecycle_hooks in (after_install, after_migrate):
+        while _qorg_final_layout_reconciliation in _qorg_lifecycle_hooks:
+            _qorg_lifecycle_hooks.remove(_qorg_final_layout_reconciliation)
+        _qorg_lifecycle_hooks.append(_qorg_final_layout_reconciliation)
+
+# Additive Project task employee filter/column extension.
+_qorg_project_task_asset = "public/js/project_task_employee_extension.js"
+_qorg_project_assets = doctype_js.get("Project")
+if isinstance(_qorg_project_assets, str):
+    _qorg_project_assets = [_qorg_project_assets]
+elif not isinstance(_qorg_project_assets, list):
+    _qorg_project_assets = []
+if _qorg_project_task_asset not in _qorg_project_assets:
+    _qorg_project_assets.append(_qorg_project_task_asset)
+doctype_js["Project"] = _qorg_project_assets

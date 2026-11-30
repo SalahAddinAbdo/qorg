@@ -3,10 +3,11 @@ from __future__ import annotations
 import frappe
 
 REQUIRED_FIELDS = {
-    "Project": ("qorg_operations_tab", "qorg_operations_html", "qorg_finance_tab", "qorg_finance_html", "qorg_cycles_tab", "qorg_cycles_html"),
-    "Employee": ("qorg_project_work_tab", "qorg_project_work_html"),
+    "Project": ("qorg_project_overview", "qorg_budget_funding_tab", "qorg_project_finance", "qorg_document_cycles_tab", "qorg_document_cycles"),
+    "Employee": ("qorg_workload_tab", "qorg_employee_workload"),
     "Task": ("custom_assign_to", "custom_user_id"),
 }
+
 REQUIRED_DOCTYPES = (
     "Budget Line", "Budget Period", "Commitment Ledger", "Procurement Process",
     "Project Workplan Activity", "Project Risk", "Project Progress Update",

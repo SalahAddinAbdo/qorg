@@ -49,6 +49,9 @@ def get_project_task_rows(
     unassigned: int = 0,
     start: int = 0,
     page_length: int = 50,
+    txt: str | None = None,
+    sort_by: str = "creation",
+    sort_order: str = "asc",
 ):
     """Return Project tasks using QOrg's employee assignment as source of truth.
 
@@ -65,6 +68,9 @@ def get_project_task_rows(
         filters["status"] = status
     if priority:
         filters["priority"] = priority
+    or_filters = None
+    if txt:
+        or_filters = {"name": ["like", f"%{txt}%"], "subject": ["like", f"%{txt}%"]}
     if assigned_to:
         # The filter accepts the Employee id. For convenience, a User id is also
         # resolved to its active Employee record.
@@ -90,7 +96,8 @@ def get_project_task_rows(
     ]
     total = len(frappe.get_list("Task", filters=filters, pluck="name", limit_page_length=100000))
     rows = frappe.get_list(
-        "Task", filters=filters, fields=fields, order_by="creation desc",
+        "Task", filters=filters, or_filters=or_filters, fields=fields,
+        order_by=f"{sort_by if sort_by in {'creation','modified','subject','status','priority','exp_start_date','exp_end_date','progress'} else 'creation'} {sort_order if sort_order in {'asc','desc'} else 'asc'}",
         limit_start=start, limit_page_length=page_length,
     )
 
@@ -179,3 +186,40 @@ def get_project_finance_summary(project: str):
         result["currency"] = result["currency_groups"][0]["currency"]
         result["kpis"] = result["currency_groups"][0]["kpis"]
     return result
+
+@frappe.whitelist()
+@frappe.validate_and_sanitize_search_inputs
+def search_project_assignees(doctype, txt, searchfield, start, page_len, filters):
+    project = (filters or {}).get("project")
+    _require_project_read(project)
+    if not frappe.has_permission("Employee", "read") or not frappe.has_permission("Task", "read"):
+        return []
+    employee_names = frappe.get_list(
+        "Task", filters={"project": project, "custom_assign_to": ["is", "set"]},
+        pluck="custom_assign_to", limit_page_length=10000,
+    )
+    employee_names = list(dict.fromkeys(employee_names))
+    if not employee_names:
+        return []
+    rows = frappe.get_list(
+        "Employee",
+        filters={"name": ["in", employee_names], "status": "Active"},
+        or_filters={"name": ["like", f"%{txt or ''}%"], "employee_name": ["like", f"%{txt or ''}%"]},
+        fields=["name", "employee_name"], order_by="employee_name",
+        start=cint(start), page_length=min(max(cint(page_len), 1), 50),
+    )
+    return [[row.name, row.employee_name] for row in rows]
+
+
+@frappe.whitelist()
+def get_task_employee_profiles(task_names):
+    if isinstance(task_names,str):
+        task_names=frappe.parse_json(task_names)
+    task_names=list(dict.fromkeys(task_names or []))[:100]
+    if not task_names or not frappe.has_permission("Task","read"): return {}
+    tasks=frappe.get_list("Task",filters={"name":["in",task_names]},fields=["name","custom_assign_to"],limit_page_length=100)
+    employee_names=list({x.custom_assign_to for x in tasks if x.custom_assign_to})
+    employees={}
+    if employee_names and frappe.has_permission("Employee","read"):
+        employees={x.name:x for x in frappe.get_list("Employee",filters={"name":["in",employee_names]},fields=["name","employee_name","image","user_id"],limit_page_length=100)}
+    return {x.name:employees.get(x.custom_assign_to) for x in tasks}

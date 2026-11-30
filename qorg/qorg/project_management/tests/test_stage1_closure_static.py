@@ -4,9 +4,8 @@ ROOT=Path(__file__).parents[3]
 def test_layout_reconciliation_is_final():
     text=(ROOT/'hooks.py').read_text()
     end=text.rfind('_qorg_lifecycle_hooks.append(_qorg_final_layout_reconciliation)')
-    project=text.rfind('provision_project_insights')
-    employee=text.rfind('provision_employee_insights')
-    assert end > project and end > employee
+    islands=text.rfind('provision_island_views')
+    assert end > islands
 
 def test_runtime_readiness_script_is_present():
     script=Path(__file__).parents[1]/'runtime'/'readiness_check.py'
