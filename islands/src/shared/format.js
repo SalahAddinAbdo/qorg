@@ -1,0 +1,2 @@
+export function formatCurrency(value, currency) { if (value == null || value === "") return "—"; try { return new Intl.NumberFormat(undefined, { style:"currency", currency:currency || "USD", maximumFractionDigits:2 }).format(Number(value)); } catch { return `${Number(value).toLocaleString()} ${currency || ""}`.trim(); } }
+export function normalizedText(value) { return String(value ?? "").trim(); }

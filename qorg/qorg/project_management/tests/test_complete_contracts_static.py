@@ -33,13 +33,12 @@ def test_complete_api_uses_real_qorg_fields():
   for field in fields: assert f'"{field}"' in text
  assert '_authorized_child_rows' in text
 
-def test_task_extension_matches_current_embedded_list_contract():
+def test_task_extension_intercepts_embedded_list_before_construction():
  text=(ROOT/'public/js/project_task_employee_extension.js').read_text()
- assert 'typeof pending.then' in text and 'const list = await pending' in text
- assert 'list.get_page = async (args)' in text
- assert 'originalGetPage(args)' in text
- assert 'fieldtype: "Link"' in text
- assert 'search_project_assignees' in text and 'get_task_employee_profiles' in text
+ assert 'class QOrgProjectTaskList extends Base' in text
+ assert 'options.columns.splice' in text and 'options.get_page = async' in text
+ assert 'frappe.ui.EmbeddedList = Base' in text
+ assert 'embedded-list-header-actions' in text and 'search_project_assignees' in text
 
 def test_all_island_reads_are_get_requests():
  for p in (APP/'islands/src').glob('*/Root.vue'):

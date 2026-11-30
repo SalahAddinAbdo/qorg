@@ -1,0 +1,44 @@
+{
+  "contract_version": "1.0",
+  "embedded_project_tasks": {
+    "relative_path": "erpnext/erpnext/projects/doctype/project/project.js",
+    "markers": [
+      "frm.tasks_list = null",
+      "load_tasks_tab: function (frm)",
+      "render_tasks: function (frm)",
+      "frappe.require(\"embedded_list.bundle.js\")",
+      "new frappe.ui.EmbeddedList({",
+      "columns: [",
+      ".embedded-list-header-actions",
+      "new frappe.ui.SortSelector({",
+      "list.refresh();"
+    ]
+  },
+  "frappe_ui_list": {
+    "required_imports": [
+      "frappe-ui/list",
+      "@framework/ui/experimental/List"
+    ],
+    "required_components": [
+      "List",
+      "ListHeader",
+      "ListHeaderCell",
+      "ListRow",
+      "ListCell",
+      "ListFooter"
+    ]
+  },
+  "standard_tokens": [
+    "surface-",
+    "ink-",
+    "outline-",
+    "rounded-"
+  ],
+  "legacy_debt_limits": {
+    "project_finance_tables": 0,
+    "document_cycles_tables": 0,
+    "employee_workload_tables": 0,
+    "solid_tab_buttons_total": 0
+  },
+  "maximum_ui_page_length": 500
+}

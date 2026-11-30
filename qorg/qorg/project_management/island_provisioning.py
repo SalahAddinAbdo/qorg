@@ -2,7 +2,7 @@
 import frappe
 from qorg.qorg.enterprise_foundation.idempotent_provisioning import create_custom_fields_if_changed
 
-LEGACY_FIELDS = (
+TEMPORARY_FIELDS = (
     "Project-budget_funding_tab",
     "Project-qorg_budget_funding_tab",
     "Project-qorg_finance_tab", "Project-qorg_finance_html",
@@ -25,7 +25,7 @@ def provision_island_views():
             {"fieldname":"qorg_employee_workload","label":"Projects and Workload","fieldtype":"Vue Component","options":"qorg.employee_workload","depends_on":"eval:!doc.__islocal","insert_after":"qorg_workload_tab","is_system_generated":1,"module":"QOrg"},
         ],
     }, update=True)
-    for name in LEGACY_FIELDS:
+    for name in TEMPORARY_FIELDS:
         if frappe.db.exists("Custom Field", name):
             frappe.delete_doc("Custom Field", name, force=True, ignore_permissions=True)
     for fieldname, insert_after in (

@@ -5,7 +5,7 @@ def test_complete_scope_is_present():
  for token in ('Budget Period Allocation','Funding Agreement','Project Funding Source','Commitment Ledger','GL Entry','Workforce Funding Destination','Timesheet','Effort Certification'):
   assert token in api
  finance=(ROOT.parent/'islands/src/project_finance/Root.vue').read_text()
- for token in ('Budget vs Commitment vs Actual','Funding Agreements and Donors','commitments','actuals'):
+ for token in ('Budget and Funding','currency_groups','commitments','actuals'):
   assert token in finance
  cycles=(ROOT.parent/'islands/src/document_cycles/Root.vue').read_text()
  assert 'timeline' in cycles and 'flow' in cycles and 'findings' in cycles
