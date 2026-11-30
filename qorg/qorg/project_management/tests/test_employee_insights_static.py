@@ -21,3 +21,9 @@ def test_employee_client_and_hook_are_additive():
     assert "_qorg_employee_assets.append" in hooks
     assert 'doctype_js["Employee"] = _qorg_employee_assets' in hooks
     assert "provision_employee_insights" in hooks
+
+
+def test_core_team_child_rows_use_parent_permissions():
+    text = API.read_text(encoding="utf-8")
+    assert 'frappe.get_all(\n            "Project Core Team Assignment"' in text
+    assert 'frappe.has_permission("Project", "read", row.project)' in text

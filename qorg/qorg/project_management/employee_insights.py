@@ -33,7 +33,9 @@ def get_employee_project_insights(employee):
             "average_progress": flt(sum(flt(row.progress) for row in tasks) / len(tasks), 2) if tasks else 0,
         }
     if frappe.has_permission("Project", "read") and frappe.db.exists("DocType", "Project Core Team Assignment"):
-        assignments = frappe.get_list(
+        # Project Core Team Assignment is a child table. It has no standalone
+        # permissions, so query rows directly and authorize each Project parent.
+        assignments = frappe.get_all(
             "Project Core Team Assignment",
             filters={"employee": employee, "active": 1, "parenttype": "Project", "parentfield": "custom_project_core_team"},
             fields=["parent as project", "project_role", "assignment_start_date", "assignment_end_date"], limit_page_length=500,

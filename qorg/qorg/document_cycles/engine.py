@@ -57,8 +57,11 @@ def _seed_names(project):
         fields = _meta_fields(child)
         if "project" not in fields:
             continue
-        for name in frappe.get_list(child, filters={"project": project}, pluck="parent", limit_page_length=10000):
-            names[parent].add(name)
+        # Child DocTypes do not have independent read permissions in Frappe v16.
+        # Read child rows without permission expansion, then authorize every parent.
+        for name in frappe.get_all(child, filters={"project": project}, pluck="parent", limit_page_length=10000):
+            if name and can_read_document(parent, name):
+                names[parent].add(name)
     return names
 
 

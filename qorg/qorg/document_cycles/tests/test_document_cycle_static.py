@@ -63,3 +63,10 @@ def test_workforce_cycle_uses_child_table_project_seeds():
     assert '"Timesheet Detail", "project"' in registry
     assert 'cycle_spec.get("child_seeds"' in engine
     assert 'can_read_document(parent_dt, parent)' in engine
+
+
+def test_child_tables_never_use_permission_checked_get_list():
+    engine = text("engine.py")
+    assert 'frappe.get_list(child,' not in engine
+    assert 'frappe.get_all(child,' in engine
+    assert 'can_read_document(parent, name)' in engine
