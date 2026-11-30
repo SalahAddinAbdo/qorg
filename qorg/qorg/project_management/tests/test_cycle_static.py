@@ -109,5 +109,5 @@ def test_finance_period_project_fields_are_explicitly_app_owned():
  source=(ROOT/'qorg/qorg/finance_period_control/setup.py').read_text()
  assert 'row["module"] = "QOrg"' in source
  assert 'row["is_system_generated"] = 1' in source
- for fieldname in ('budget_funding_tab','budget_control_section','qorg_budget_control_policy','qorg_default_budget_period'):
+ for fieldname in ('budgets_tab','budget_control_section','qorg_budget_control_policy','qorg_default_budget_period'):
   assert fieldname in source

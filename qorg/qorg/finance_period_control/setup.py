@@ -22,8 +22,7 @@ def _layout_and_control_fields():
             {"fieldname":"qorg_commitment_control_action","label":"Commitment Control Action","fieldtype":"Select","options":"Inherit Accounts Settings\nWarn\nStop","default":"Inherit Accounts Settings","insert_after":"budget_control_column","depends_on":"eval:doc.qorg_enable_period_budget_control"},
         ],
         "Project": [
-            {"fieldname":"budget_funding_tab","label":"Budget and Funding","fieldtype":"Tab Break","insert_after":"project_details"},
-            {"fieldname":"budget_control_section","label":"Budget Control","fieldtype":"Section Break","insert_after":"budget_funding_tab"},
+            {"fieldname":"budget_control_section","label":"Budget Control","fieldtype":"Section Break","insert_after":"budgets_tab"},
             {"fieldname":"qorg_budget_control_policy","label":"Budget Control Policy","fieldtype":"Select","options":"Inherit Company\nWarn\nStop\nDisabled","default":"Inherit Company","insert_after":"budget_control_section"},
             {"fieldname":"budget_control_column","label":"","fieldtype":"Column Break","insert_after":"qorg_budget_control_policy"},
             {"fieldname":"qorg_default_budget_period","label":"Default Budget Period","fieldtype":"Link","options":"Budget Period","insert_after":"budget_control_column","depends_on":"eval:doc.qorg_budget_control_policy!='Disabled'"},
