@@ -21,7 +21,7 @@
 
 .qa-avatar{position:relative;overflow:hidden}.qa-avatar img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;border-radius:inherit}.qa-avatar img[hidden],.qa-avatar span[hidden]{display:none}
 
-.qa-primary.qa-check-out:hover {
+.qa-primary.qa-check-out:hover:not(:disabled) {
     background: var(--red-700, #c95a5a) !important;
     border-color: var(--red-700, #c95a5a) !important;
 }
@@ -73,8 +73,8 @@
     color: var(--qorg-button-text, #fff);
 }
 .qa-primary:hover:not(:disabled) {
-    background: var(--qorg-button-hover, var(--qorg-web-button-hover, var(--primary-color))) !important;
-    border-color: var(--qorg-button-hover, var(--qorg-web-button-hover, var(--primary-color))) !important;
+    background: var(--qorg-button-hover, var(--qorg-web-button-hover, var(--primary-color))) ;
+    border-color: var(--qorg-button-hover, var(--qorg-web-button-hover, var(--primary-color))) ;
 }
 .qa-secondary {
     background: var(--qorg-web-control-bg, var(--qorg-control-bg, var(--control-bg))) !important;
