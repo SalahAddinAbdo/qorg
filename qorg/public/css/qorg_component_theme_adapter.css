@@ -3,17 +3,6 @@
  * Visual values come only from the semantic tokens in qorg_ui_tokens.css.
  */
 
-html[data-qorg-theme-runtime="1"] :is(
-    .card,
-    .card-section,
-    .form-section.card-section,
-    .widget,
-    .number-card
-) {
-    border-color: var(--qorg-component-border) !important;
-    border-radius: var(--qorg-component-radius) !important;
-}
-
 /* Editable controls. Target actual input surfaces, not generic wrappers. */
 html[data-qorg-theme-runtime="1"] :is(
     .control-input input.form-control,
@@ -62,6 +51,16 @@ html[data-qorg-theme-runtime="1"] .awesomplete > ul > li[aria-selected="true"] {
 
 /* Common component surfaces. Do not force a background on semantic status
    cards or indicators; only inherit border and radius. */
+html[data-qorg-theme-runtime="1"] :is(
+    .card,
+    .card-section,
+    .form-section.card-section,
+    .widget,
+    .number-card
+) {
+    border-color: var(--qorg-component-border) !important;
+    border-radius: var(--qorg-component-radius) !important;
+}
 
 /* Workspace cards: retain configured motion but use a restrained shadow. */
 html[data-qorg-theme-runtime="1"] :is(
