@@ -3,6 +3,17 @@
  * Visual values come only from the semantic tokens in qorg_ui_tokens.css.
  */
 
+html[data-qorg-theme-runtime="1"] :is(
+    .card,
+    .card-section,
+    .form-section.card-section,
+    .widget,
+    .number-card
+) {
+    border-color: var(--qorg-component-border) !important;
+    border-radius: var(--qorg-component-radius) !important;
+}
+
 /* Editable controls. Target actual input surfaces, not generic wrappers. */
 html[data-qorg-theme-runtime="1"] :is(
     .control-input input.form-control,
