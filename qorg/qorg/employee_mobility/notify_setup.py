@@ -1,0 +1,74 @@
+from __future__ import annotations
+
+import frappe
+from frappe import _
+
+EVENT_FIELDS = {
+    "Value Change": ("value_changed",),
+    "Days Before": ("date_changed", "days_in_advance"),
+    "Days After": ("date_changed", "days_in_advance"),
+    "Minutes Before": ("datetime_changed", "minutes_offset"),
+    "Minutes After": ("datetime_changed", "minutes_offset"),
+}
+
+
+def provision_notifications(specs):
+    result = []
+    for spec in specs:
+        _validate_spec(spec)
+        existing = frappe.db.exists("Notification", spec["name"])
+        if existing:
+            result.append({"name": spec["name"], "status": "preserved"})
+            continue
+        doc = frappe.new_doc("Notification")
+        doc.update({
+            "name": spec["name"],
+            "enabled": 1,
+            "channel": "Email",
+            "document_type": spec["doctype"],
+            "event": spec["event"],
+            "condition_type": "Python",
+            "condition": spec.get("condition") or "",
+            "subject": spec["subject"],
+            "message": spec["message"],
+            "message_type": "HTML",
+            "is_standard": 0,
+            "module": "QOrg",
+        })
+        for field in EVENT_FIELDS.get(spec["event"], ()):
+            doc.set(field, spec.get(field))
+        for recipient in spec["recipients"]:
+            doc.append("recipients", recipient)
+        doc.flags.ignore_permissions = True
+        doc.insert()
+        result.append({"name": doc.name, "status": "created"})
+    return result
+
+
+def _validate_spec(spec):
+    required = ("name", "doctype", "event", "subject", "message", "recipients")
+    missing = [key for key in required if not spec.get(key)]
+    if missing:
+        frappe.throw(_("Notification specification is missing: {0}.").format(", ".join(missing)))
+    if not frappe.db.exists("DocType", spec["doctype"]):
+        frappe.throw(_("Notification DocType does not exist: {0}.").format(spec["doctype"]))
+    meta = frappe.get_meta(spec["doctype"])
+    for field in EVENT_FIELDS.get(spec["event"], ()):
+        if spec.get(field) in (None, ""):
+            frappe.throw(_("Notification {0} requires {1}.").format(spec["name"], field))
+    value_field = spec.get("value_changed")
+    date_field = spec.get("date_changed") or spec.get("datetime_changed")
+    for fieldname in filter(None, (value_field, date_field)):
+        if not meta.has_field(fieldname):
+            frappe.throw(_("Notification {0} references missing field {1}.{2}.").format(spec["name"], spec["doctype"], fieldname))
+    if spec["event"] in ("Minutes Before", "Minutes After") and int(spec.get("minutes_offset") or 0) < 10:
+        frappe.throw(_("Notification {0} requires a minutes offset of at least 10.").format(spec["name"]))
+    for recipient in spec["recipients"]:
+        document_field = recipient.get("receiver_by_document_field")
+        role = recipient.get("receiver_by_role")
+        if not document_field and not role and not recipient.get("receiver_by_role"):
+            frappe.throw(_("Notification {0} has an empty recipient row.").format(spec["name"]))
+        if document_field and document_field != "owner" and not meta.has_field(document_field):
+            frappe.throw(_("Notification {0} references missing recipient field {1}.{2}.").format(spec["name"], spec["doctype"], document_field))
+        if role and not frappe.db.exists("Role", role):
+            frappe.throw(_("Notification {0} references missing role {1}.").format(spec["name"], role))

@@ -1,0 +1,34 @@
+import ast, json, subprocess
+from pathlib import Path
+ROOT=Path(__file__).parents[3]
+SOURCE_HOOKS_LINES=1086
+
+def test_full_hooks_baseline_preserved():
+ hooks=ROOT/"hooks.py"
+ assert len(hooks.read_text().splitlines()) > SOURCE_HOOKS_LINES
+ text=hooks.read_text()
+ for token in ("EMPLOYEE MOBILITY - CUMULATIVE INTEGRATION v1.8","attendance.provisioning","finance_budget_grants","governance_accountability","TravelRequestMixin"):
+  assert token in text
+
+def test_all_json_field_order_and_uniqueness():
+ for path in (ROOT/"qorg/doctype").glob("*/*.json"):
+  data=json.loads(path.read_text());names=[x["fieldname"] for x in data.get("fields",[])]
+  assert data.get("field_order",[])==names,(data.get("name"),"field_order")
+  assert len(names)==len(set(names)),(data.get("name"),"duplicate")
+
+def test_all_python_parses():
+ for path in ROOT.rglob("*.py"):ast.parse(path.read_text())
+
+def test_all_javascript_passes_node_check():
+ for path in ROOT.rglob("*.js"):
+  result=subprocess.run(["node","--check",str(path)],capture_output=True,text=True)
+  assert result.returncode==0,(path,result.stderr)
+
+def test_feedback_template_copies_before_save():
+ js=(ROOT/"public/js/trip_feedback.js").read_text();api=(ROOT/"qorg/employee_mobility/fleet_api.py").read_text()
+ assert "frm.add_child" in js and "frm.dirty()" in js and "get_feedback_template" in api
+ assert "load_feedback_template" not in api
+
+def test_inspection_must_be_submitted():
+ api=(ROOT/"qorg/employee_mobility/fleet_api.py").read_text()
+ assert "inspection.docstatus!=1" in api and "post.docstatus!=1" in api
