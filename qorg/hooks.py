@@ -1084,3 +1084,107 @@ elif not isinstance(_qorg_project_assets, list):
 if _qorg_project_task_asset not in _qorg_project_assets:
     _qorg_project_assets.append(_qorg_project_task_asset)
 doctype_js["Project"] = _qorg_project_assets
+
+
+# ==============================================================================
+# EMPLOYEE MOBILITY - CUMULATIVE INTEGRATION v1.8
+# ==============================================================================
+def _qorg_mobility_add_js(doctype, asset):
+    current = doctype_js.get(doctype)
+    if isinstance(current, str):
+        current = [current]
+    elif not isinstance(current, list):
+        current = []
+    if asset not in current:
+        current.append(asset)
+    doctype_js[doctype] = current
+
+
+for _doctype, _asset in {
+    "Employee Time Permission": "public/js/employee_time_permission.js",
+    "Travel Request": "public/js/travel_request.js",
+    "Travel Report": "public/js/travel_report.js",
+    "Vehicle Request": "public/js/vehicle_request.js",
+    "Vehicle Trip": "public/js/vehicle_trip.js",
+    "Vehicle Inspection": "public/js/vehicle_inspection.js",
+    "Trip Feedback": "public/js/trip_feedback.js",
+}.items():
+    _qorg_mobility_add_js(_doctype, _asset)
+
+extend_doctype_class = globals().get("extend_doctype_class", {})
+_qorg_travel_mixin = "qorg.qorg.employee_mobility.travel.TravelRequestMixin"
+_qorg_travel_mixins = extend_doctype_class.get("Travel Request")
+if isinstance(_qorg_travel_mixins, str):
+    _qorg_travel_mixins = [_qorg_travel_mixins]
+elif not isinstance(_qorg_travel_mixins, list):
+    _qorg_travel_mixins = []
+if _qorg_travel_mixin not in _qorg_travel_mixins:
+    _qorg_travel_mixins.append(_qorg_travel_mixin)
+extend_doctype_class["Travel Request"] = _qorg_travel_mixins
+
+permission_query_conditions = globals().get("permission_query_conditions", {})
+permission_query_conditions.update({
+    "Employee Time Permission": "qorg.qorg.employee_mobility.permissions.query_condition",
+    "Vehicle Request": "qorg.qorg.employee_mobility.fleet_permissions.request_query",
+    "Vehicle Trip": "qorg.qorg.employee_mobility.fleet_permissions.trip_query",
+    "Trip Feedback": "qorg.qorg.employee_mobility.fleet_permissions.feedback_query",
+})
+has_permission = globals().get("has_permission", {})
+has_permission.update({
+    "Employee Time Permission": "qorg.qorg.employee_mobility.permissions.has_permission",
+    "Vehicle Request": "qorg.qorg.employee_mobility.fleet_permissions.has_request",
+    "Vehicle Trip": "qorg.qorg.employee_mobility.fleet_permissions.has_trip",
+    "Trip Feedback": "qorg.qorg.employee_mobility.fleet_permissions.has_feedback",
+})
+
+scheduler_events = globals().get("scheduler_events", {})
+_qorg_daily_events = scheduler_events.setdefault("daily", [])
+_qorg_time_allocator = "qorg.qorg.employee_mobility.schedule.allocate_balances"
+if _qorg_time_allocator not in _qorg_daily_events:
+    _qorg_daily_events.append(_qorg_time_allocator)
+
+_qorg_mobility_provisioner = "qorg.qorg.employee_mobility.provisioning.after_migrate"
+for _qorg_lifecycle_hooks in (after_install, after_migrate):
+    if _qorg_mobility_provisioner not in _qorg_lifecycle_hooks:
+        _qorg_lifecycle_hooks.append(_qorg_mobility_provisioner)
+
+# Keep the application's existing layout reconciler as the last structural writer.
+if "_qorg_final_layout_reconciliation" in globals():
+    for _qorg_lifecycle_hooks in (after_install, after_migrate):
+        while _qorg_final_layout_reconciliation in _qorg_lifecycle_hooks:
+            _qorg_lifecycle_hooks.remove(_qorg_final_layout_reconciliation)
+        _qorg_lifecycle_hooks.append(_qorg_final_layout_reconciliation)
+
+
+# Travel Finance integration (cumulative v2.0.3).
+for _doctype, _mixin in {
+    "Employee Advance": "qorg.qorg.employee_mobility.finance_mixins.EmployeeAdvanceTravelMixin",
+    "Expense Claim": "qorg.qorg.employee_mobility.finance_mixins.ExpenseClaimTravelMixin",
+}.items():
+    _mixins = extend_doctype_class.get(_doctype)
+    if isinstance(_mixins, str): _mixins = [_mixins]
+    elif not isinstance(_mixins, list): _mixins = []
+    if _mixin not in _mixins: _mixins.append(_mixin)
+    extend_doctype_class[_doctype] = _mixins
+
+
+# Employee Mobility reports UX (cumulative v2.0.6).
+_qorg_mobility_report_js = "/assets/qorg/js/mobility_reports.js"
+_qorg_mobility_report_css = "/assets/qorg/css/mobility_reports.css"
+if _qorg_mobility_report_js not in app_include_js:
+    app_include_js.append(_qorg_mobility_report_js)
+if _qorg_mobility_report_css not in app_include_css:
+    app_include_css.append(_qorg_mobility_report_css)
+
+
+# Employee Mobility asset lifecycle (v2.0.8 Review 2).
+doc_events = globals().get("doc_events", {})
+for _doctype in ("Asset Maintenance", "Asset Repair"):
+    _events = doc_events.setdefault(_doctype, {})
+    for _event in ("on_update", "on_submit", "on_cancel"):
+        _handlers = _events.get(_event)
+        if isinstance(_handlers, str): _handlers = [_handlers]
+        elif not isinstance(_handlers, list): _handlers = []
+        _handler = "qorg.qorg.employee_mobility.asset_events.refresh_from_asset"
+        if _handler not in _handlers: _handlers.append(_handler)
+        _events[_event] = _handlers

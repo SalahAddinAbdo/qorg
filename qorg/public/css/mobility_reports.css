@@ -1,0 +1,6 @@
+[data-qorg-mobility-report="1"] .datatable .dt-scrollable .dt-row .dt-cell:nth-child(1),
+[data-qorg-mobility-report="1"] .datatable .dt-scrollable .dt-row .dt-cell:nth-child(2) { position: sticky; z-index: 3; background: var(--fg-color); }
+[data-qorg-mobility-report="1"] .datatable .dt-scrollable .dt-row .dt-cell:nth-child(1) { inset-inline-start: 0; }
+[data-qorg-mobility-report="1"] .datatable .dt-scrollable .dt-row .dt-cell:nth-child(2) { inset-inline-start: var(--qorg-report-first-column-width, 150px); }
+[data-qorg-mobility-report="1"] .indicator-pill { border-radius: var(--border-radius, 4px); padding: 2px 8px; }
+@media (max-width: 767px) { [data-qorg-mobility-report="1"] .datatable .dt-scrollable .dt-row .dt-cell:nth-child(2) { position: static; } }

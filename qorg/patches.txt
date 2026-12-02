@@ -36,3 +36,4 @@ qorg.qorg.finance_period_control.patch_1d
 qorg.qorg.finance_period_control.patches.v1_2_2_refine_finance_layout
 qorg.qorg.finance_period_control.patches.v1_3_1_procurement_route_final_cleanup
 qorg.qorg.finance_period_control.patches.v1_3_2_fix_budget_line_total_properties
+qorg.qorg.patches.v2_0.employee_mobility
