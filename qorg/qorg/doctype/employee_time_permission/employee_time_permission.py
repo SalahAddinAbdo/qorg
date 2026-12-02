@@ -1,0 +1,59 @@
+import frappe
+from frappe import _
+from frappe.model.document import Document
+from frappe.utils import get_datetime, time_diff_in_seconds
+from qorg.qorg.employee_mobility.services import apply_policy, reverse_usage, set_shift_snapshot
+from qorg.qorg.employee_mobility.routing import set_initial_responsibility
+
+
+class EmployeeTimePermission(Document):
+    def validate(self):
+        self.permitted_from, self.permitted_to = get_datetime(self.permitted_from), get_datetime(self.permitted_to)
+        if self.permitted_to <= self.permitted_from:
+            frappe.throw(_("Permitted To must be after Permitted From."))
+        if self.permission_date != self.permitted_from.date():
+            frappe.throw(_("Permission Date must match Permitted From."))
+        self.requested_minutes = int(time_diff_in_seconds(self.permitted_to, self.permitted_from) // 60)
+        self._validate_type_rules()
+        if self.is_new(): set_initial_responsibility(self)
+        self._validate_overlap()
+        set_shift_snapshot(self)
+        apply_policy(self)
+        self._validate_shift_window()
+
+    def on_submit(self):
+        # Usage is intentionally posted only after attendance reconciliation.
+        if self.workflow_state in (None, "", "Approved"):
+            self.db_set("workflow_state", "Reconciliation Pending", update_modified=False)
+
+    def on_cancel(self):
+        reverse_usage(self)
+
+    def _validate_type_rules(self):
+        rules = frappe.db.get_value("Time Permission Type", self.permission_type,
+            ["active", "requires_reason", "requires_attachment", "requires_destination", "requires_project",
+             "allow_late_arrival", "allow_early_departure", "allow_temporary_exit", "allow_full_shift"], as_dict=True)
+        if not rules or not rules.active:
+            frappe.throw(_("Select an active Permission Type."))
+        required = ((rules.requires_reason, self.reason, _("Reason")), (rules.requires_attachment, self.attachment, _("Supporting Attachment")),
+                    (rules.requires_destination, self.destination, _("Destination")), (rules.requires_project, self.project, _("Project")))
+        missing = [label for required_flag, value, label in required if required_flag and not value]
+        if missing:
+            frappe.throw(_("Required fields: {0}.").format(", ".join(missing)))
+        allowed = {"Late Arrival": rules.allow_late_arrival, "Early Departure": rules.allow_early_departure,
+                   "Temporary Exit": rules.allow_temporary_exit, "Full Shift": rules.allow_full_shift, "Other": 1}
+        if not allowed.get(self.timing):
+            frappe.throw(_("Timing {0} is not allowed for this Permission Type.").format(self.timing))
+
+    def _validate_shift_window(self):
+        if self.timing == "Full Shift":
+            return
+        if self.permitted_from < self.shift_start or self.permitted_to > self.shift_end:
+            frappe.throw(_("Permission time must remain inside the applicable shift window."))
+
+    def _validate_overlap(self):
+        rows = frappe.db.sql("""select name from `tabEmployee Time Permission`
+            where name!=%s and employee=%s and docstatus<2 and permitted_from<%s and permitted_to>%s limit 1""",
+            (self.name or "", self.employee, self.permitted_to, self.permitted_from), pluck=True)
+        if rows:
+            frappe.throw(_("Permission overlaps {0}.").format(frappe.bold(rows[0])))
