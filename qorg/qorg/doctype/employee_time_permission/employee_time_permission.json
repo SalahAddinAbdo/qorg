@@ -1,0 +1,686 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "creation": "2026-12-01 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "naming_series",
+    "employee",
+    "employee_name",
+    "permission_date",
+    "column_a",
+    "company",
+    "branch",
+    "department",
+    "workflow_state",
+    "custom_current_responsible_user",
+    "custom_previous_responsible_user",
+    "permission",
+    "permission_type",
+    "timing",
+    "permitted_from",
+    "column_b",
+    "permitted_to",
+    "requested_minutes",
+    "approved_minutes",
+    "chargeable_minutes",
+    "reason",
+    "context",
+    "project",
+    "task",
+    "destination",
+    "column_c",
+    "attachment",
+    "contact_number",
+    "shift",
+    "shift_assignment",
+    "shift_type",
+    "shift_start",
+    "column_d",
+    "shift_end",
+    "policy",
+    "policy_reference",
+    "policy_snapshot",
+    "period_start",
+    "period_end",
+    "used_minutes",
+    "pending_minutes",
+    "remaining_minutes",
+    "balance_before",
+    "column_e",
+    "balance_after",
+    "within_limit",
+    "limit_message",
+    "actual",
+    "actual_start",
+    "actual_end",
+    "actual_minutes",
+    "column_f",
+    "excess_minutes",
+    "reconciliation_status",
+    "reconciled_on",
+    "reconciled_by",
+    "checkin_summary",
+    "pairing_method",
+    "first_in",
+    "exit_out",
+    "return_in",
+    "final_out",
+    "attendance_request",
+    "ledger_entry",
+    "processing",
+    "treatment",
+    "leave_application",
+    "column_g",
+    "payroll_reference",
+    "payroll_doctype",
+    "processing_status",
+    "processing_notes",
+    "processed_on",
+    "processed_by",
+    "amended_from"
+  ],
+  "fields": [
+    {
+      "fieldname": "naming_series",
+      "label": "Series",
+      "fieldtype": "Select",
+      "options": "ETP-.YYYY.-.#####",
+      "default": "ETP-.YYYY.-.#####",
+      "reqd": 1
+    },
+    {
+      "fieldname": "employee",
+      "label": "Employee",
+      "fieldtype": "Link",
+      "options": "Employee",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "employee_name",
+      "label": "Employee Name",
+      "fieldtype": "Data",
+      "fetch_from": "employee.employee_name",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "permission_date",
+      "label": "Permission Date",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "column_a",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "company",
+      "label": "Company",
+      "fieldtype": "Link",
+      "options": "Company",
+      "fetch_from": "employee.company",
+      "reqd": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "branch",
+      "label": "Branch",
+      "fieldtype": "Link",
+      "options": "Branch",
+      "fetch_from": "employee.branch",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "department",
+      "label": "Department",
+      "fieldtype": "Link",
+      "options": "Department",
+      "fetch_from": "employee.department",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "workflow_state",
+      "label": "Workflow State",
+      "fieldtype": "Link",
+      "options": "Workflow State",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "no_copy": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "custom_current_responsible_user",
+      "label": "Current Responsible User",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "no_copy": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "custom_previous_responsible_user",
+      "label": "Previous Responsible User",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "no_copy": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "permission",
+      "label": "Permission Details",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "permission_type",
+      "label": "Permission Type",
+      "fieldtype": "Link",
+      "options": "Time Permission Type",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "timing",
+      "label": "Timing",
+      "fieldtype": "Select",
+      "options": "Late Arrival\nEarly Departure\nTemporary Exit\nOther",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "permitted_from",
+      "label": "Permitted From",
+      "fieldtype": "Datetime",
+      "reqd": 1
+    },
+    {
+      "fieldname": "column_b",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "permitted_to",
+      "label": "Permitted To",
+      "fieldtype": "Datetime",
+      "reqd": 1
+    },
+    {
+      "fieldname": "requested_minutes",
+      "label": "Requested Minutes",
+      "fieldtype": "Int",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "approved_minutes",
+      "label": "Approved Minutes",
+      "fieldtype": "Int",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "chargeable_minutes",
+      "label": "Chargeable Minutes",
+      "fieldtype": "Int",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "reason",
+      "label": "Reason",
+      "fieldtype": "Small Text",
+      "reqd": 1
+    },
+    {
+      "fieldname": "context",
+      "label": "Work Context",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "project",
+      "label": "Project",
+      "fieldtype": "Link",
+      "options": "Project"
+    },
+    {
+      "fieldname": "task",
+      "label": "Task",
+      "fieldtype": "Link",
+      "options": "Task"
+    },
+    {
+      "fieldname": "destination",
+      "label": "Destination",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "column_c",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "attachment",
+      "label": "Supporting Attachment",
+      "fieldtype": "Attach"
+    },
+    {
+      "fieldname": "contact_number",
+      "label": "Contact Number",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "shift",
+      "label": "Shift Snapshot",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "shift_assignment",
+      "label": "Shift Assignment",
+      "fieldtype": "Link",
+      "options": "Shift Assignment",
+      "read_only": 1
+    },
+    {
+      "fieldname": "shift_type",
+      "label": "Shift Type",
+      "fieldtype": "Link",
+      "options": "Shift Type",
+      "read_only": 1
+    },
+    {
+      "fieldname": "shift_start",
+      "label": "Shift Start",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "column_d",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "shift_end",
+      "label": "Shift End",
+      "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "policy",
+      "label": "Policy and Balance",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "policy_reference",
+      "label": "Policy",
+      "fieldtype": "Link",
+      "options": "Time Permission Policy",
+      "read_only": 1
+    },
+    {
+      "fieldname": "policy_snapshot",
+      "label": "Policy Snapshot",
+      "fieldtype": "JSON",
+      "read_only": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "period_start",
+      "label": "Period Start",
+      "fieldtype": "Date",
+      "read_only": 1
+    },
+    {
+      "fieldname": "period_end",
+      "label": "Period End",
+      "fieldtype": "Date",
+      "read_only": 1
+    },
+    {
+      "fieldname": "used_minutes",
+      "label": "Used Minutes",
+      "fieldtype": "Int",
+      "read_only": 1
+    },
+    {
+      "fieldname": "pending_minutes",
+      "label": "Pending Minutes",
+      "fieldtype": "Int",
+      "read_only": 1
+    },
+    {
+      "fieldname": "remaining_minutes",
+      "label": "Remaining Minutes",
+      "fieldtype": "Int",
+      "read_only": 1
+    },
+    {
+      "fieldname": "balance_before",
+      "label": "Balance Before",
+      "fieldtype": "Int",
+      "read_only": 1
+    },
+    {
+      "fieldname": "column_e",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "balance_after",
+      "label": "Projected Balance",
+      "fieldtype": "Int",
+      "read_only": 1
+    },
+    {
+      "fieldname": "within_limit",
+      "label": "Within Limit",
+      "fieldtype": "Check",
+      "read_only": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "limit_message",
+      "label": "Limit Message",
+      "fieldtype": "Small Text",
+      "read_only": 1
+    },
+    {
+      "fieldname": "actual",
+      "label": "Actual Attendance",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "actual_start",
+      "label": "Actual Start",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "actual_end",
+      "label": "Actual End",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "actual_minutes",
+      "label": "Actual Minutes",
+      "fieldtype": "Int",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "column_f",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "excess_minutes",
+      "label": "Excess Minutes",
+      "fieldtype": "Int",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "reconciliation_status",
+      "label": "Reconciliation Status",
+      "fieldtype": "Select",
+      "options": "Pending\nMatched\nExceeded\nMissing Checkin\nAmbiguous\nNot Required",
+      "default": "Pending",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "reconciled_on",
+      "label": "Reconciled On",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "reconciled_by",
+      "label": "Reconciled By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "checkin_summary",
+      "label": "Checkin Summary",
+      "fieldtype": "JSON",
+      "read_only": 1,
+      "hidden": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "pairing_method",
+      "label": "Pairing Method",
+      "fieldtype": "Select",
+      "options": "Explicit Log Type\nAlternating Logs\nManual Review",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "first_in",
+      "label": "First IN",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "exit_out",
+      "label": "Exit OUT",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "return_in",
+      "label": "Return IN",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "final_out",
+      "label": "Final OUT",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "attendance_request",
+      "label": "Attendance Request",
+      "fieldtype": "Link",
+      "options": "Attendance Request",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "ledger_entry",
+      "label": "Ledger Entry",
+      "fieldtype": "Link",
+      "options": "Time Permission Ledger",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "processing",
+      "label": "Processing",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "treatment",
+      "label": "Treatment",
+      "fieldtype": "Select",
+      "options": "No Deduction\nUse Permission Balance\nConvert to Leave\nPayroll Deduction\nHR Review",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "leave_application",
+      "label": "Leave Application",
+      "fieldtype": "Link",
+      "options": "Leave Application",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "column_g",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "payroll_reference",
+      "label": "Payroll Reference",
+      "fieldtype": "Dynamic Link",
+      "options": "payroll_doctype",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "payroll_doctype",
+      "label": "Payroll Type",
+      "fieldtype": "Link",
+      "options": "DocType",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "processing_status",
+      "label": "Processing Status",
+      "fieldtype": "Select",
+      "options": "Pending\nNot Required\nCompleted\nWaived",
+      "default": "Pending",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "processing_notes",
+      "label": "Processing Notes",
+      "fieldtype": "Small Text",
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "processed_on",
+      "label": "Processed On",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "processed_by",
+      "label": "Processed By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Employee Time Permission",
+      "no_copy": 1,
+      "print_hide": 1,
+      "read_only": 1
+    }
+  ],
+  "index_web_pages_for_search": 1,
+  "istable": 0,
+  "links": [],
+  "modified": "2026-12-01 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "QOrg",
+  "name": "Employee Time Permission",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "role": "Employee",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1,
+      "if_owner": 1
+    },
+    {
+      "role": "HR User",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    },
+    {
+      "role": "HR Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1,
+  "autoname": "naming_series:",
+  "is_submittable": 1,
+  "search_fields": "employee,employee_name,permission_type,workflow_state",
+  "custom": 0,
+  "title_field": "employee_name",
+  "show_title_field_in_link": 1,
+  "quick_entry": 0
+}
