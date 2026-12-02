@@ -1,0 +1,4 @@
+function multi(fieldname,label,doctype){return {fieldname,label:__(label),fieldtype:"MultiSelectList",get_data(txt){return frappe.db.get_link_options(doctype,txt);}};}
+function values(fieldname,label,options){return {fieldname,label:__(label),fieldtype:"MultiSelectList",get_data(txt){const q=(txt||"").toLowerCase();return options.filter(x=>x.toLowerCase().includes(q)).map(value=>({value,description:__(value)}));}};}
+function view(options){return {fieldname:"view",label:__("View"),fieldtype:"Select",options:options.join("\n"),default:options[0]};}
+frappe.query_reports["Time Balance"]={filters:[multi("company","Company","Company"),multi("branch","Branch","Branch"),multi("department","Department","Department"),multi("employee","Employee","Employee"),multi("permission_type","Permission Type","Time Permission Type"),{fieldname:"as_on",label:__("As On"),fieldtype:"Date",default:frappe.datetime.get_today()},view(["Executive","HR","Full"])]};
