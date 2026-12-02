@@ -1,0 +1,216 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "creation": "2026-12-01 00:00:00.000000",
+  "custom": 0,
+  "doctype": "DocType",
+  "editable_grid": 1,
+  "engine": "InnoDB",
+  "field_order": [
+    "qorg_section_1",
+    "cost_row",
+    "expense_type",
+    "funding_source",
+    "qorg_section_1_column_1",
+    "funding_method",
+    "funding_percentage",
+    "employee_settlement_relevant",
+    "qorg_section_2",
+    "project",
+    "cost_center",
+    "budget_line",
+    "qorg_section_2_column_1",
+    "funding_agreement",
+    "payment_responsibility",
+    "settlement_method",
+    "qorg_section_3",
+    "currency",
+    "amount",
+    "exchange_rate",
+    "qorg_section_3_column_1",
+    "base_amount",
+    "exchange_date",
+    "exchange_reference",
+    "qorg_section_4",
+    "remarks"
+  ],
+  "fields": [
+    {
+      "fieldname": "qorg_section_1",
+      "label": "Source",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "cost_row",
+      "label": "Cost Row",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "expense_type",
+      "label": "Expense Type",
+      "fieldtype": "Link",
+      "options": "Expense Claim Type",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "funding_source",
+      "label": "Funding Source",
+      "fieldtype": "Select",
+      "options": "Donor\nProject\nOrganization\nOther",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "qorg_section_1_column_1",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "funding_method",
+      "label": "Funding Method",
+      "fieldtype": "Select",
+      "options": "Amount\nPercentage",
+      "default": "Amount",
+      "reqd": 1
+    },
+    {
+      "fieldname": "funding_percentage",
+      "label": "Funding Percentage",
+      "fieldtype": "Percent",
+      "depends_on": "eval:doc.funding_method==\"Percentage\""
+    },
+    {
+      "fieldname": "employee_settlement_relevant",
+      "label": "Employee Settlement Relevant",
+      "fieldtype": "Check",
+      "default": "0",
+      "description": "Enable only when a direct payment was made on behalf of the employee and must affect employee payable/recoverable settlement."
+    },
+    {
+      "fieldname": "qorg_section_2",
+      "label": "Dimensions",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "project",
+      "label": "Project",
+      "fieldtype": "Link",
+      "options": "Project",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "cost_center",
+      "label": "Cost Center",
+      "fieldtype": "Link",
+      "options": "Cost Center"
+    },
+    {
+      "fieldname": "budget_line",
+      "label": "Budget Line",
+      "fieldtype": "Link",
+      "options": "Budget Line"
+    },
+    {
+      "fieldname": "qorg_section_2_column_1",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "funding_agreement",
+      "label": "Funding Agreement",
+      "fieldtype": "Link",
+      "options": "Funding Agreement"
+    },
+    {
+      "fieldname": "payment_responsibility",
+      "label": "Payment Responsibility",
+      "fieldtype": "Select",
+      "options": "Employee\nOrganization\nThird Party",
+      "default": "Employee",
+      "reqd": 1
+    },
+    {
+      "fieldname": "settlement_method",
+      "label": "Settlement Method",
+      "fieldtype": "Select",
+      "options": "Employee Advance\nExpense Reimbursement\nDirect Payment\nNo Payment",
+      "default": "Employee Advance",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "qorg_section_3",
+      "label": "Amount",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "currency",
+      "label": "Currency",
+      "fieldtype": "Link",
+      "options": "Currency",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "amount",
+      "label": "Amount",
+      "fieldtype": "Currency",
+      "options": "currency",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "exchange_rate",
+      "label": "Exchange Rate",
+      "fieldtype": "Float",
+      "default": "1",
+      "precision": "9"
+    },
+    {
+      "fieldname": "qorg_section_3_column_1",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "base_amount",
+      "label": "Base Amount",
+      "fieldtype": "Currency",
+      "options": "Company:company:default_currency",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "exchange_date",
+      "label": "Exchange Date",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "exchange_reference",
+      "label": "Exchange Reference",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "qorg_section_4",
+      "label": "Remarks",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "remarks",
+      "label": "Remarks",
+      "fieldtype": "Small Text"
+    }
+  ],
+  "index_web_pages_for_search": 1,
+  "istable": 1,
+  "links": [],
+  "modified": "2026-12-01 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "QOrg",
+  "name": "Travel Fund",
+  "owner": "Administrator",
+  "permissions": [],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1
+}

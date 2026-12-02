@@ -1,0 +1,89 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "creation": "2026-12-01 00:00:00.000000",
+  "custom": 0,
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "qorg_section_1",
+    "category",
+    "criterion",
+    "weight",
+    "qorg_section_1_column_1",
+    "rating",
+    "weighted_score",
+    "qorg_section_2",
+    "comments"
+  ],
+  "fields": [
+    {
+      "fieldname": "qorg_section_1",
+      "label": "Rating",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "category",
+      "label": "Category",
+      "fieldtype": "Select",
+      "options": "Driver\nVehicle\nService",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "criterion",
+      "label": "Criterion",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "weight",
+      "label": "Weight",
+      "fieldtype": "Percent",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "qorg_section_1_column_1",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "rating",
+      "label": "Rating",
+      "fieldtype": "Rating",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "weighted_score",
+      "label": "Weighted Score",
+      "fieldtype": "Float",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "qorg_section_2",
+      "label": "Comments",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "comments",
+      "label": "Comments",
+      "fieldtype": "Small Text"
+    }
+  ],
+  "index_web_pages_for_search": 1,
+  "istable": 1,
+  "links": [],
+  "modified": "2026-12-01 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "QOrg",
+  "name": "Feedback Item",
+  "owner": "Administrator",
+  "permissions": [],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1
+}

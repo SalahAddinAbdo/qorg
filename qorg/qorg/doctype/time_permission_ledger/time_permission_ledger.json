@@ -1,0 +1,185 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "creation": "2026-12-01 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "employee",
+    "posting_date",
+    "permission_type",
+    "entry_type",
+    "column_a",
+    "minutes",
+    "company",
+    "policy",
+    "source",
+    "source_doctype",
+    "source_name",
+    "source_event",
+    "column_b",
+    "reversal_of",
+    "remarks"
+  ],
+  "fields": [
+    {
+      "fieldname": "employee",
+      "label": "Employee",
+      "fieldtype": "Link",
+      "options": "Employee",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "posting_date",
+      "label": "Posting Date",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "permission_type",
+      "label": "Permission Type",
+      "fieldtype": "Link",
+      "options": "Time Permission Type",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "entry_type",
+      "label": "Entry Type",
+      "fieldtype": "Select",
+      "options": "Opening Allocation\nPeriodic Allocation\nApproved Usage\nUsage Reversal\nManual Adjustment\nCarry Forward\nExpiry",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "column_a",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "minutes",
+      "label": "Minutes",
+      "fieldtype": "Int",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "company",
+      "label": "Company",
+      "fieldtype": "Link",
+      "options": "Company",
+      "reqd": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "policy",
+      "label": "Policy",
+      "fieldtype": "Link",
+      "options": "Time Permission Policy"
+    },
+    {
+      "fieldname": "source",
+      "label": "Source",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "source_doctype",
+      "label": "Source Type",
+      "fieldtype": "Link",
+      "options": "DocType",
+      "reqd": 1
+    },
+    {
+      "fieldname": "source_name",
+      "label": "Source Name",
+      "fieldtype": "Dynamic Link",
+      "options": "source_doctype",
+      "reqd": 1
+    },
+    {
+      "fieldname": "source_event",
+      "label": "Source Event",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "column_b",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "reversal_of",
+      "label": "Reversal Of",
+      "fieldtype": "Link",
+      "options": "Time Permission Ledger"
+    },
+    {
+      "fieldname": "remarks",
+      "label": "Remarks",
+      "fieldtype": "Small Text"
+    }
+  ],
+  "index_web_pages_for_search": 1,
+  "istable": 0,
+  "links": [],
+  "modified": "2026-12-01 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "QOrg",
+  "name": "Time Permission Ledger",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "role": "HR User",
+      "read": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1
+    },
+    {
+      "role": "HR Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1,
+  "autoname": "TPL-.YYYY.-.#####",
+  "is_submittable": 1,
+  "search_fields": "employee,permission_type,source_name",
+  "custom": 0
+}

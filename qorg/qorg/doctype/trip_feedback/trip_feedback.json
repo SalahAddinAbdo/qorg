@@ -1,0 +1,269 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "creation": "2026-12-01 00:00:00.000000",
+  "custom": 0,
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "naming_series",
+    "vehicle_trip",
+    "reviewer",
+    "reviewer_user",
+    "vehicle",
+    "driver",
+    "feedback_date",
+    "overall_rating",
+    "safety_incident",
+    "confidential",
+    "feedback_template",
+    "items_section",
+    "items",
+    "general_comments",
+    "follow_up_required",
+    "workflow_state",
+    "custom_current_responsible_user",
+    "custom_previous_responsible_user",
+    "amended_from"
+  ],
+  "fields": [
+    {
+      "fieldname": "naming_series",
+      "label": "Series",
+      "fieldtype": "Select",
+      "options": "TFB-.YYYY.-.#####",
+      "default": "TFB-.YYYY.-.#####",
+      "reqd": 1
+    },
+    {
+      "fieldname": "vehicle_trip",
+      "label": "Vehicle Trip",
+      "fieldtype": "Link",
+      "options": "Vehicle Trip",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "reviewer",
+      "label": "Reviewer",
+      "fieldtype": "Link",
+      "options": "Employee",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "reviewer_user",
+      "label": "Reviewer User",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "vehicle",
+      "label": "Vehicle",
+      "fieldtype": "Link",
+      "options": "Vehicle",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "driver",
+      "label": "Driver",
+      "fieldtype": "Link",
+      "options": "Employee",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "feedback_date",
+      "label": "Feedback Date",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "overall_rating",
+      "label": "Overall Rating",
+      "fieldtype": "Float",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "safety_incident",
+      "label": "Safety Incident",
+      "fieldtype": "Check",
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "confidential",
+      "label": "Confidential",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "feedback_template",
+      "label": "Feedback Template",
+      "fieldtype": "Link",
+      "options": "Feedback Template",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "items_section",
+      "label": "Feedback Items",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "items",
+      "label": "Feedback Items",
+      "fieldtype": "Table",
+      "options": "Feedback Item"
+    },
+    {
+      "fieldname": "general_comments",
+      "label": "General Comments",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "follow_up_required",
+      "label": "Follow-up Required",
+      "fieldtype": "Check",
+      "read_only": 1
+    },
+    {
+      "fieldname": "workflow_state",
+      "label": "Workflow State",
+      "fieldtype": "Link",
+      "options": "Workflow State",
+      "read_only": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "custom_current_responsible_user",
+      "label": "Current Responsible User",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "custom_previous_responsible_user",
+      "label": "Previous Responsible User",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Trip Feedback",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1
+    }
+  ],
+  "index_web_pages_for_search": 1,
+  "istable": 0,
+  "links": [],
+  "modified": "2026-12-01 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "QOrg",
+  "name": "Trip Feedback",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "role": "Employee",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "print": 1,
+      "if_owner": 1
+    },
+    {
+      "role": "HR User",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1
+    },
+    {
+      "role": "HR Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1
+    },
+    {
+      "role": "Fleet User",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    },
+    {
+      "role": "Fleet Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1,
+  "autoname": "naming_series:",
+  "is_submittable": 1,
+  "search_fields": "vehicle_trip,reviewer,vehicle,driver,workflow_state",
+  "title_field": "vehicle_trip",
+  "show_title_field_in_link": 1,
+  "quick_entry": 0
+}

@@ -1,0 +1,132 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "creation": "2026-12-01 00:00:00.000000",
+  "custom": 0,
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "report_due_days",
+    "max_advance_percent",
+    "require_funding_balance",
+    "column_a",
+    "require_security_review",
+    "require_vehicle_request",
+    "default_advance_mode",
+    "workflow_section",
+    "require_finance_review",
+    "require_report",
+    "require_settlement",
+    "column_b",
+    "allow_reopen",
+    "close_open_follow_up"
+  ],
+  "fields": [
+    {
+      "fieldname": "report_due_days",
+      "label": "Report Due Days",
+      "fieldtype": "Int",
+      "default": "5"
+    },
+    {
+      "fieldname": "max_advance_percent",
+      "label": "Max Advance Percent",
+      "fieldtype": "Percent",
+      "default": "80"
+    },
+    {
+      "fieldname": "require_funding_balance",
+      "label": "Require Balanced Funding",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "column_a",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "require_security_review",
+      "label": "International Security Review",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "require_vehicle_request",
+      "label": "Vehicle Request for Organization Vehicle",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "default_advance_mode",
+      "label": "Default Advance Mode",
+      "fieldtype": "Link",
+      "options": "Mode of Payment"
+    },
+    {
+      "fieldname": "workflow_section",
+      "label": "Workflow Rules",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "require_finance_review",
+      "label": "Require Finance Review",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "require_report",
+      "label": "Require Travel Report",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "require_settlement",
+      "label": "Require Financial Settlement",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "column_b",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "allow_reopen",
+      "label": "Allow Travel Reopen",
+      "fieldtype": "Check",
+      "default": "0"
+    },
+    {
+      "fieldname": "close_open_follow_up",
+      "label": "Allow Open Follow-up on Close",
+      "fieldtype": "Check",
+      "default": "0"
+    }
+  ],
+  "index_web_pages_for_search": 1,
+  "issingle": 1,
+  "links": [],
+  "modified": "2026-12-01 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "QOrg",
+  "name": "Travel Settings",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "role": "HR Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1
+}

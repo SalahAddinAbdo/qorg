@@ -1,0 +1,449 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "creation": "2026-12-01 00:00:00.000000",
+  "custom": 0,
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "naming_series",
+    "requester",
+    "requester_user",
+    "request_date",
+    "company",
+    "column_a",
+    "branch",
+    "department",
+    "priority",
+    "context",
+    "request_purpose",
+    "travel_request",
+    "project",
+    "task",
+    "schedule",
+    "required_from",
+    "required_until",
+    "origin",
+    "column_b",
+    "destination",
+    "estimated_distance",
+    "vehicle_type",
+    "required_class",
+    "allocation_buffer",
+    "conflict_reference",
+    "capacity_required",
+    "route_section",
+    "route",
+    "passengers_section",
+    "passengers",
+    "requirements",
+    "driver_required",
+    "cargo_details",
+    "security_requirements",
+    "special_requirements",
+    "allocation",
+    "vehicle",
+    "driver",
+    "conflict_status",
+    "allocation_notes",
+    "workflow_state",
+    "custom_current_responsible_user",
+    "custom_previous_responsible_user",
+    "amended_from"
+  ],
+  "fields": [
+    {
+      "fieldname": "naming_series",
+      "label": "Series",
+      "fieldtype": "Select",
+      "options": "VREQ-.YYYY.-.#####",
+      "default": "VREQ-.YYYY.-.#####",
+      "reqd": 1
+    },
+    {
+      "fieldname": "requester",
+      "label": "Requester",
+      "fieldtype": "Link",
+      "options": "Employee",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "requester_user",
+      "label": "Requester User",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "request_date",
+      "label": "Request Date",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "company",
+      "label": "Company",
+      "fieldtype": "Link",
+      "options": "Company",
+      "reqd": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "column_a",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "branch",
+      "label": "Branch",
+      "fieldtype": "Link",
+      "options": "Branch",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "department",
+      "label": "Department",
+      "fieldtype": "Link",
+      "options": "Department",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "priority",
+      "label": "Priority",
+      "fieldtype": "Select",
+      "options": "Low\nMedium\nHigh\nUrgent",
+      "default": "Medium",
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "context",
+      "label": "Request Context",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "request_purpose",
+      "label": "Request Purpose",
+      "fieldtype": "Small Text",
+      "reqd": 1
+    },
+    {
+      "fieldname": "travel_request",
+      "label": "Travel Request",
+      "fieldtype": "Link",
+      "options": "Travel Request",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "project",
+      "label": "Project",
+      "fieldtype": "Link",
+      "options": "Project",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "task",
+      "label": "Task",
+      "fieldtype": "Link",
+      "options": "Task"
+    },
+    {
+      "fieldname": "schedule",
+      "label": "Schedule",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "required_from",
+      "label": "Required From",
+      "fieldtype": "Datetime",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "required_until",
+      "label": "Required Until",
+      "fieldtype": "Datetime",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "origin",
+      "label": "Origin",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "column_b",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "destination",
+      "label": "Destination",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "estimated_distance",
+      "label": "Estimated Distance",
+      "fieldtype": "Float"
+    },
+    {
+      "fieldname": "vehicle_type",
+      "label": "Vehicle Type",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "required_class",
+      "label": "Required Vehicle Class",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "allocation_buffer",
+      "label": "Allocation Buffer",
+      "fieldtype": "Int",
+      "read_only": 1
+    },
+    {
+      "fieldname": "conflict_reference",
+      "label": "Conflict Reference",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "capacity_required",
+      "label": "Capacity Required",
+      "fieldtype": "Int",
+      "default": "1"
+    },
+    {
+      "fieldname": "route_section",
+      "label": "Route",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "route",
+      "label": "Vehicle Route",
+      "fieldtype": "Table",
+      "options": "Vehicle Route"
+    },
+    {
+      "fieldname": "passengers_section",
+      "label": "Passengers",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "passengers",
+      "label": "Vehicle Passengers",
+      "fieldtype": "Table",
+      "options": "Vehicle Passenger"
+    },
+    {
+      "fieldname": "requirements",
+      "label": "Vehicle Requirements",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "driver_required",
+      "label": "Driver Required",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "cargo_details",
+      "label": "Cargo Details",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "security_requirements",
+      "label": "Security Requirements",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "special_requirements",
+      "label": "Special Requirements",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "allocation",
+      "label": "Allocation",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "vehicle",
+      "label": "Vehicle",
+      "fieldtype": "Link",
+      "options": "Vehicle",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "driver",
+      "label": "Driver",
+      "fieldtype": "Link",
+      "options": "Employee",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "conflict_status",
+      "label": "Conflict Status",
+      "fieldtype": "Select",
+      "options": "Not Checked\nAvailable\nConflict",
+      "default": "Not Checked",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "allocation_notes",
+      "label": "Allocation Notes",
+      "fieldtype": "Small Text",
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "workflow_state",
+      "label": "Workflow State",
+      "fieldtype": "Link",
+      "options": "Workflow State",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "custom_current_responsible_user",
+      "label": "Current Responsible User",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "custom_previous_responsible_user",
+      "label": "Previous Responsible User",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Vehicle Request",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1
+    }
+  ],
+  "index_web_pages_for_search": 1,
+  "istable": 0,
+  "links": [],
+  "modified": "2026-12-01 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "QOrg",
+  "name": "Vehicle Request",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "role": "Employee",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "print": 1,
+      "if_owner": 1
+    },
+    {
+      "role": "HR User",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1
+    },
+    {
+      "role": "HR Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1
+    },
+    {
+      "role": "Fleet User",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    },
+    {
+      "role": "Fleet Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1,
+  "autoname": "naming_series:",
+  "is_submittable": 1,
+  "search_fields": "requester,vehicle,driver,workflow_state,travel_request",
+  "title_field": "request_purpose",
+  "show_title_field_in_link": 1,
+  "quick_entry": 0
+}

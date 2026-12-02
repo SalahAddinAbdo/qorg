@@ -1,0 +1,413 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "autoname": "naming_series:",
+  "creation": "2026-12-01 00:00:00.000000",
+  "custom": 0,
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "naming_series",
+    "travel_request",
+    "employee",
+    "employee_name",
+    "column_a",
+    "company",
+    "project",
+    "report_date",
+    "actual",
+    "actual_departure",
+    "actual_return",
+    "actual_origin",
+    "column_b",
+    "actual_destination",
+    "vehicle_trip",
+    "report_due",
+    "summary",
+    "executive_summary",
+    "achievements",
+    "stakeholders",
+    "results_section",
+    "results",
+    "review",
+    "challenges",
+    "pending_actions",
+    "recommendations",
+    "lessons_learned",
+    "finance",
+    "approved_amount",
+    "advance_amount",
+    "claimed_amount",
+    "column_c",
+    "payable_amount",
+    "recoverable_amount",
+    "settlement_status",
+    "follow_up_status",
+    "accepted_on",
+    "closed_on",
+    "workflow_state",
+    "custom_current_responsible_user",
+    "custom_previous_responsible_user",
+    "amended_from"
+  ],
+  "fields": [
+    {
+      "fieldname": "naming_series",
+      "label": "Series",
+      "fieldtype": "Select",
+      "options": "TRP-.YYYY.-.#####",
+      "default": "TRP-.YYYY.-.#####",
+      "reqd": 1
+    },
+    {
+      "fieldname": "travel_request",
+      "label": "Travel Request",
+      "fieldtype": "Link",
+      "options": "Travel Request",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "employee",
+      "label": "Employee",
+      "fieldtype": "Link",
+      "options": "Employee",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "employee_name",
+      "label": "Employee Name",
+      "fieldtype": "Data",
+      "fetch_from": "employee.employee_name",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "column_a",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "company",
+      "label": "Company",
+      "fieldtype": "Link",
+      "options": "Company",
+      "reqd": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "project",
+      "label": "Project",
+      "fieldtype": "Link",
+      "options": "Project",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "report_date",
+      "label": "Report Date",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "actual",
+      "label": "Actual Travel",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "actual_departure",
+      "label": "Actual Departure",
+      "fieldtype": "Datetime",
+      "reqd": 1
+    },
+    {
+      "fieldname": "actual_return",
+      "label": "Actual Return",
+      "fieldtype": "Datetime",
+      "reqd": 1
+    },
+    {
+      "fieldname": "actual_origin",
+      "label": "Actual Origin",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "column_b",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "actual_destination",
+      "label": "Actual Destination",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "vehicle_trip",
+      "label": "Vehicle Trip",
+      "fieldtype": "Link",
+      "options": "Vehicle Trip"
+    },
+    {
+      "fieldname": "report_due",
+      "label": "Report Due",
+      "fieldtype": "Date",
+      "read_only": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "summary",
+      "label": "Mission Summary",
+      "fieldtype": "Tab Break"
+    },
+    {
+      "fieldname": "executive_summary",
+      "label": "Executive Summary",
+      "fieldtype": "Text Editor",
+      "reqd": 1
+    },
+    {
+      "fieldname": "achievements",
+      "label": "Key Achievements",
+      "fieldtype": "Text Editor"
+    },
+    {
+      "fieldname": "stakeholders",
+      "label": "Stakeholders Met",
+      "fieldtype": "Text Editor"
+    },
+    {
+      "fieldname": "results_section",
+      "label": "Mission Results",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "results",
+      "label": "Travel Results",
+      "fieldtype": "Table",
+      "options": "Travel Result"
+    },
+    {
+      "fieldname": "review",
+      "label": "Review",
+      "fieldtype": "Tab Break"
+    },
+    {
+      "fieldname": "challenges",
+      "label": "Challenges",
+      "fieldtype": "Text Editor"
+    },
+    {
+      "fieldname": "pending_actions",
+      "label": "Pending Actions",
+      "fieldtype": "Text Editor"
+    },
+    {
+      "fieldname": "recommendations",
+      "label": "Recommendations",
+      "fieldtype": "Text Editor"
+    },
+    {
+      "fieldname": "lessons_learned",
+      "label": "Lessons Learned",
+      "fieldtype": "Text Editor"
+    },
+    {
+      "fieldname": "finance",
+      "label": "Financial Summary",
+      "fieldtype": "Tab Break"
+    },
+    {
+      "fieldname": "approved_amount",
+      "label": "Approved Amount",
+      "fieldtype": "Currency",
+      "options": "Company:company:default_currency",
+      "read_only": 1
+    },
+    {
+      "fieldname": "advance_amount",
+      "label": "Advance Amount",
+      "fieldtype": "Currency",
+      "options": "Company:company:default_currency",
+      "read_only": 1
+    },
+    {
+      "fieldname": "claimed_amount",
+      "label": "Claimed Amount",
+      "fieldtype": "Currency",
+      "options": "Company:company:default_currency",
+      "read_only": 1
+    },
+    {
+      "fieldname": "column_c",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "payable_amount",
+      "label": "Payable Amount",
+      "fieldtype": "Currency",
+      "options": "Company:company:default_currency",
+      "read_only": 1
+    },
+    {
+      "fieldname": "recoverable_amount",
+      "label": "Recoverable Amount",
+      "fieldtype": "Currency",
+      "options": "Company:company:default_currency",
+      "read_only": 1
+    },
+    {
+      "fieldname": "settlement_status",
+      "label": "Settlement Status",
+      "fieldtype": "Select",
+      "options": "Not Started\nPending\nSettled\nRecoverable",
+      "default": "Not Started",
+      "read_only": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "follow_up_status",
+      "label": "Follow-up Status",
+      "fieldtype": "Select",
+      "options": "Not Required\nPending\nCompleted",
+      "default": "Not Required",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "accepted_on",
+      "label": "Accepted On",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "closed_on",
+      "label": "Closed On",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "workflow_state",
+      "label": "Workflow State",
+      "fieldtype": "Link",
+      "options": "Workflow State",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "no_copy": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "custom_current_responsible_user",
+      "label": "Current Responsible User",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "no_copy": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "custom_previous_responsible_user",
+      "label": "Previous Responsible User",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "no_copy": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Travel Report",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1
+    }
+  ],
+  "index_web_pages_for_search": 1,
+  "istable": 0,
+  "links": [],
+  "modified": "2026-12-01 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "QOrg",
+  "name": "Travel Report",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "role": "Employee",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1,
+      "if_owner": 1
+    },
+    {
+      "role": "HR User",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    },
+    {
+      "role": "HR Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1,
+  "is_submittable": 1,
+  "search_fields": "travel_request,employee,employee_name,project,workflow_state",
+  "title_field": "employee_name",
+  "show_title_field_in_link": 1,
+  "quick_entry": 0
+}

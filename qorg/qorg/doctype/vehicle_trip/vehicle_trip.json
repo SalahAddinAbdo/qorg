@@ -1,0 +1,467 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "creation": "2026-12-01 00:00:00.000000",
+  "custom": 0,
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "naming_series",
+    "vehicle_request",
+    "travel_request",
+    "vehicle",
+    "driver",
+    "company",
+    "project",
+    "route_snapshot",
+    "route",
+    "passengers",
+    "schedule",
+    "planned_departure",
+    "planned_return",
+    "actual_departure",
+    "column_a",
+    "actual_return",
+    "trip_status",
+    "pretrip",
+    "opening_odometer",
+    "opening_fuel",
+    "start_location",
+    "column_b",
+    "pretrip_inspection",
+    "released_by",
+    "accepted_on",
+    "return_tab",
+    "closing_odometer",
+    "closing_fuel",
+    "fuel_added",
+    "column_c",
+    "end_location",
+    "distance",
+    "fuel_used",
+    "fuel_efficiency",
+    "route_deviation",
+    "incident_notes",
+    "fuel_section",
+    "fuel_entries",
+    "incidents_section",
+    "incidents",
+    "posttrip_inspection",
+    "vehicle_log",
+    "workflow_state",
+    "custom_current_responsible_user",
+    "custom_previous_responsible_user",
+    "amended_from"
+  ],
+  "fields": [
+    {
+      "fieldname": "naming_series",
+      "label": "Series",
+      "fieldtype": "Select",
+      "options": "VTRP-.YYYY.-.#####",
+      "default": "VTRP-.YYYY.-.#####",
+      "reqd": 1
+    },
+    {
+      "fieldname": "vehicle_request",
+      "label": "Vehicle Request",
+      "fieldtype": "Link",
+      "options": "Vehicle Request",
+      "reqd": 1,
+      "unique": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "travel_request",
+      "label": "Travel Request",
+      "fieldtype": "Link",
+      "options": "Travel Request",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "vehicle",
+      "label": "Vehicle",
+      "fieldtype": "Link",
+      "options": "Vehicle",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "driver",
+      "label": "Driver",
+      "fieldtype": "Link",
+      "options": "Employee",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "company",
+      "label": "Company",
+      "fieldtype": "Link",
+      "options": "Company",
+      "reqd": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "project",
+      "label": "Project",
+      "fieldtype": "Link",
+      "options": "Project",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "route_snapshot",
+      "label": "Route Snapshot",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "route",
+      "label": "Vehicle Route",
+      "fieldtype": "Table",
+      "options": "Vehicle Route"
+    },
+    {
+      "fieldname": "passengers",
+      "label": "Vehicle Passengers",
+      "fieldtype": "Table",
+      "options": "Vehicle Passenger"
+    },
+    {
+      "fieldname": "schedule",
+      "label": "Schedule",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "planned_departure",
+      "label": "Planned Departure",
+      "fieldtype": "Datetime",
+      "reqd": 1
+    },
+    {
+      "fieldname": "planned_return",
+      "label": "Planned Return",
+      "fieldtype": "Datetime",
+      "reqd": 1
+    },
+    {
+      "fieldname": "actual_departure",
+      "label": "Actual Departure",
+      "fieldtype": "Datetime",
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "column_a",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "actual_return",
+      "label": "Actual Return",
+      "fieldtype": "Datetime",
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "trip_status",
+      "label": "Trip Status",
+      "fieldtype": "Select",
+      "options": "Prepared\nReady\nIn Progress\nReturned\nClosed",
+      "default": "Prepared",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "pretrip",
+      "label": "Pre-trip",
+      "fieldtype": "Tab Break"
+    },
+    {
+      "fieldname": "opening_odometer",
+      "label": "Opening Odometer",
+      "fieldtype": "Int",
+      "reqd": 1
+    },
+    {
+      "fieldname": "opening_fuel",
+      "label": "Opening Fuel",
+      "fieldtype": "Float"
+    },
+    {
+      "fieldname": "start_location",
+      "label": "Start Location",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "column_b",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "pretrip_inspection",
+      "label": "Pre-trip Inspection",
+      "fieldtype": "Link",
+      "options": "Vehicle Inspection",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "released_by",
+      "label": "Released By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "accepted_on",
+      "label": "Accepted On",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "return_tab",
+      "label": "Return",
+      "fieldtype": "Tab Break"
+    },
+    {
+      "fieldname": "closing_odometer",
+      "label": "Closing Odometer",
+      "fieldtype": "Int",
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "closing_fuel",
+      "label": "Closing Fuel",
+      "fieldtype": "Float",
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "fuel_added",
+      "label": "Fuel Added",
+      "fieldtype": "Float",
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "column_c",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "end_location",
+      "label": "End Location",
+      "fieldtype": "Data",
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "distance",
+      "label": "Distance",
+      "fieldtype": "Int",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "fuel_used",
+      "label": "Fuel Used",
+      "fieldtype": "Float",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "fuel_efficiency",
+      "label": "Fuel Efficiency",
+      "fieldtype": "Float",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "route_deviation",
+      "label": "Route Deviation",
+      "fieldtype": "Small Text",
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "incident_notes",
+      "label": "Incident Notes",
+      "fieldtype": "Small Text",
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "fuel_section",
+      "label": "Fuel Entries",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "fuel_entries",
+      "label": "Trip Fuel",
+      "fieldtype": "Table",
+      "options": "Trip Fuel"
+    },
+    {
+      "fieldname": "incidents_section",
+      "label": "Trip Incidents",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "incidents",
+      "label": "Trip Incidents",
+      "fieldtype": "Table",
+      "options": "Trip Incident"
+    },
+    {
+      "fieldname": "posttrip_inspection",
+      "label": "Post-trip Inspection",
+      "fieldtype": "Link",
+      "options": "Vehicle Inspection",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "vehicle_log",
+      "label": "Vehicle Log",
+      "fieldtype": "Link",
+      "options": "Vehicle Log",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "workflow_state",
+      "label": "Workflow State",
+      "fieldtype": "Link",
+      "options": "Workflow State",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "custom_current_responsible_user",
+      "label": "Current Responsible User",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "custom_previous_responsible_user",
+      "label": "Previous Responsible User",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Vehicle Trip",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1
+    }
+  ],
+  "index_web_pages_for_search": 1,
+  "istable": 0,
+  "links": [],
+  "modified": "2026-12-01 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "QOrg",
+  "name": "Vehicle Trip",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "role": "Employee",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "print": 1,
+      "if_owner": 1
+    },
+    {
+      "role": "HR User",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1
+    },
+    {
+      "role": "HR Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1
+    },
+    {
+      "role": "Fleet User",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    },
+    {
+      "role": "Fleet Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1,
+  "autoname": "naming_series:",
+  "is_submittable": 1,
+  "search_fields": "vehicle_request,travel_request,vehicle,driver,trip_status",
+  "title_field": "vehicle",
+  "show_title_field_in_link": 1,
+  "quick_entry": 0
+}

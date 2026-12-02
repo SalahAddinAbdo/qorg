@@ -1,0 +1,176 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "creation": "2026-12-01 00:00:00.000000",
+  "custom": 0,
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "employee",
+    "employee_name",
+    "active",
+    "company",
+    "column_a",
+    "branch",
+    "license_number",
+    "license_expiry",
+    "qualification",
+    "vehicle_classes",
+    "training_expiry",
+    "fitness_expiry",
+    "column_b",
+    "restrictions",
+    "notes"
+  ],
+  "fields": [
+    {
+      "fieldname": "employee",
+      "label": "Employee",
+      "fieldtype": "Link",
+      "options": "Employee",
+      "reqd": 1,
+      "unique": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "employee_name",
+      "label": "Employee Name",
+      "fieldtype": "Data",
+      "fetch_from": "employee.employee_name",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "active",
+      "label": "Active Driver",
+      "fieldtype": "Check",
+      "default": "1",
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "company",
+      "label": "Company",
+      "fieldtype": "Link",
+      "options": "Company",
+      "fetch_from": "employee.company",
+      "reqd": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "column_a",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "branch",
+      "label": "Branch",
+      "fieldtype": "Link",
+      "options": "Branch",
+      "fetch_from": "employee.branch",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "license_number",
+      "label": "License Number",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "license_expiry",
+      "label": "License Expiry",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "qualification",
+      "label": "Qualification",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "vehicle_classes",
+      "label": "Vehicle Classes",
+      "fieldtype": "Table",
+      "options": "Driver Class"
+    },
+    {
+      "fieldname": "training_expiry",
+      "label": "Training Expiry",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "fitness_expiry",
+      "label": "Fitness Expiry",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "column_b",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "restrictions",
+      "label": "Restrictions",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "notes",
+      "label": "Notes",
+      "fieldtype": "Small Text"
+    }
+  ],
+  "index_web_pages_for_search": 1,
+  "istable": 0,
+  "links": [],
+  "modified": "2026-12-01 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "QOrg",
+  "name": "Driver Profile",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "role": "Fleet User",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1
+    },
+    {
+      "role": "Fleet Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1,
+  "autoname": "field:employee",
+  "title_field": "employee_name",
+  "show_title_field_in_link": 1,
+  "search_fields": "employee,employee_name,license_number,company,branch",
+  "quick_entry": 0
+}

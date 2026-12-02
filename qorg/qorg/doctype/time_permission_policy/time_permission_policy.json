@@ -1,0 +1,373 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "creation": "2026-12-01 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "policy_name",
+    "active",
+    "permission_type",
+    "priority",
+    "scope",
+    "company",
+    "branch",
+    "department",
+    "column_a",
+    "employment_type",
+    "employee",
+    "effective",
+    "effective_from",
+    "effective_to",
+    "column_b",
+    "reset_frequency",
+    "allocation_minutes",
+    "allocation_day",
+    "expiry_days",
+    "expiry_treatment",
+    "limits",
+    "max_minutes_request",
+    "max_minutes_day",
+    "max_minutes_week",
+    "column_c",
+    "max_minutes_month",
+    "max_requests_period",
+    "include_pending",
+    "balance",
+    "allow_carry_forward",
+    "carry_forward_minutes",
+    "column_d",
+    "grace_minutes",
+    "rounding_minutes",
+    "treatment",
+    "excess_treatment",
+    "leave_type",
+    "column_e",
+    "salary_component",
+    "hourly_rate",
+    "notes"
+  ],
+  "fields": [
+    {
+      "fieldname": "policy_name",
+      "label": "Policy Name",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "default": "1",
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "permission_type",
+      "label": "Permission Type",
+      "fieldtype": "Link",
+      "options": "Time Permission Type",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "priority",
+      "label": "Priority",
+      "fieldtype": "Int",
+      "default": "0",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "scope",
+      "label": "Policy Scope",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "company",
+      "label": "Company",
+      "fieldtype": "Link",
+      "options": "Company",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "branch",
+      "label": "Branch",
+      "fieldtype": "Link",
+      "options": "Branch",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "department",
+      "label": "Department",
+      "fieldtype": "Link",
+      "options": "Department",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "column_a",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "employment_type",
+      "label": "Employment Type",
+      "fieldtype": "Link",
+      "options": "Employment Type",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "employee",
+      "label": "Employee",
+      "fieldtype": "Link",
+      "options": "Employee",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "effective",
+      "label": "Effective Period",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "effective_from",
+      "label": "Effective From",
+      "fieldtype": "Date",
+      "reqd": 1,
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "effective_to",
+      "label": "Effective To",
+      "fieldtype": "Date",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "column_b",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "reset_frequency",
+      "label": "Reset Frequency",
+      "fieldtype": "Select",
+      "options": "Daily\nWeekly\nMonthly\nYearly",
+      "default": "Monthly",
+      "reqd": 1
+    },
+    {
+      "fieldname": "allocation_minutes",
+      "label": "Allocation Minutes",
+      "fieldtype": "Int",
+      "default": "0"
+    },
+    {
+      "fieldname": "allocation_day",
+      "label": "Allocation Day",
+      "fieldtype": "Int",
+      "default": "1",
+      "description": "Day of month for monthly allocation; ignored for other frequencies."
+    },
+    {
+      "fieldname": "expiry_days",
+      "label": "Expiry Days",
+      "fieldtype": "Int",
+      "default": "0",
+      "description": "Zero means the allocation does not expire automatically."
+    },
+    {
+      "fieldname": "expiry_treatment",
+      "label": "Expiry Treatment",
+      "fieldtype": "Select",
+      "options": "Expire\nCarry Forward",
+      "default": "Expire"
+    },
+    {
+      "fieldname": "limits",
+      "label": "Limits",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "max_minutes_request",
+      "label": "Minutes per Request",
+      "fieldtype": "Int",
+      "default": "120"
+    },
+    {
+      "fieldname": "max_minutes_day",
+      "label": "Minutes per Day",
+      "fieldtype": "Int",
+      "default": "120"
+    },
+    {
+      "fieldname": "max_minutes_week",
+      "label": "Minutes per Week",
+      "fieldtype": "Int",
+      "default": "0"
+    },
+    {
+      "fieldname": "column_c",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "max_minutes_month",
+      "label": "Minutes per Month",
+      "fieldtype": "Int",
+      "default": "0"
+    },
+    {
+      "fieldname": "max_requests_period",
+      "label": "Requests per Period",
+      "fieldtype": "Int",
+      "default": "0"
+    },
+    {
+      "fieldname": "include_pending",
+      "label": "Include Pending Requests",
+      "fieldtype": "Check",
+      "default": "1"
+    },
+    {
+      "fieldname": "balance",
+      "label": "Balance Rules",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "allow_carry_forward",
+      "label": "Allow Carry Forward",
+      "fieldtype": "Check"
+    },
+    {
+      "fieldname": "carry_forward_minutes",
+      "label": "Carry Forward Limit",
+      "fieldtype": "Int",
+      "depends_on": "eval:doc.allow_carry_forward"
+    },
+    {
+      "fieldname": "column_d",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "grace_minutes",
+      "label": "Grace Minutes",
+      "fieldtype": "Int",
+      "default": "0"
+    },
+    {
+      "fieldname": "rounding_minutes",
+      "label": "Rounding Minutes",
+      "fieldtype": "Select",
+      "options": "1\n5\n15\n30",
+      "default": "1",
+      "reqd": 1
+    },
+    {
+      "fieldname": "treatment",
+      "label": "Excess Treatment",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "excess_treatment",
+      "label": "Excess Treatment",
+      "fieldtype": "Select",
+      "options": "No Deduction\nConvert to Leave\nPayroll Deduction\nHR Review",
+      "default": "HR Review",
+      "reqd": 1
+    },
+    {
+      "fieldname": "leave_type",
+      "label": "Leave Type",
+      "fieldtype": "Link",
+      "options": "Leave Type",
+      "depends_on": "eval:doc.excess_treatment==\"Convert to Leave\""
+    },
+    {
+      "fieldname": "column_e",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "salary_component",
+      "label": "Salary Component",
+      "fieldtype": "Link",
+      "options": "Salary Component",
+      "depends_on": "eval:doc.excess_treatment==\"Payroll Deduction\""
+    },
+    {
+      "fieldname": "hourly_rate",
+      "label": "Hourly Deduction Rate",
+      "fieldtype": "Currency",
+      "depends_on": "eval:doc.excess_treatment==\"Payroll Deduction\""
+    },
+    {
+      "fieldname": "notes",
+      "label": "Notes",
+      "fieldtype": "Small Text"
+    }
+  ],
+  "index_web_pages_for_search": 1,
+  "istable": 0,
+  "links": [],
+  "modified": "2026-12-01 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "QOrg",
+  "name": "Time Permission Policy",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "role": "HR User",
+      "read": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1
+    },
+    {
+      "role": "HR Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    },
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1,
+      "submit": 1,
+      "cancel": 1,
+      "amend": 1,
+      "report": 1,
+      "export": 1,
+      "import": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1,
+  "autoname": "TPP-.YYYY.-.#####",
+  "is_submittable": 1,
+  "title_field": "policy_name",
+  "show_title_field_in_link": 1,
+  "search_fields": "policy_name,company,permission_type",
+  "custom": 0
+}

@@ -1,0 +1,119 @@
+{
+  "actions": [],
+  "allow_rename": 0,
+  "creation": "2026-12-01 00:00:00.000000",
+  "custom": 0,
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "qorg_section_1",
+    "inspection_area",
+    "check_item",
+    "condition",
+    "qorg_section_1_column_1",
+    "reading",
+    "severity",
+    "photo",
+    "qorg_section_2",
+    "action_required",
+    "maintenance_required",
+    "repair_reference",
+    "qorg_section_2_column_1",
+    "notes"
+  ],
+  "fields": [
+    {
+      "fieldname": "qorg_section_1",
+      "label": "Inspection",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "inspection_area",
+      "label": "Inspection Area",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "check_item",
+      "label": "Check Item",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "condition",
+      "label": "Condition",
+      "fieldtype": "Select",
+      "options": "Good\nAcceptable\nNeeds Attention\nUnsafe\nNot Applicable",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "qorg_section_1_column_1",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "reading",
+      "label": "Reading",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "severity",
+      "label": "Severity",
+      "fieldtype": "Select",
+      "options": "Low\nMedium\nHigh\nCritical",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "photo",
+      "label": "Photo",
+      "fieldtype": "Attach"
+    },
+    {
+      "fieldname": "qorg_section_2",
+      "label": "Action",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "action_required",
+      "label": "Action Required",
+      "fieldtype": "Check",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "maintenance_required",
+      "label": "Maintenance Required",
+      "fieldtype": "Check"
+    },
+    {
+      "fieldname": "repair_reference",
+      "label": "Repair Reference",
+      "fieldtype": "Link",
+      "options": "Asset Repair",
+      "read_only": 1
+    },
+    {
+      "fieldname": "qorg_section_2_column_1",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "notes",
+      "label": "Notes",
+      "fieldtype": "Small Text"
+    }
+  ],
+  "index_web_pages_for_search": 1,
+  "istable": 1,
+  "links": [],
+  "modified": "2026-12-01 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "QOrg",
+  "name": "Inspection Item",
+  "owner": "Administrator",
+  "permissions": [],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1
+}
