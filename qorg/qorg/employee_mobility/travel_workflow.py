@@ -1,5 +1,7 @@
 from __future__ import annotations
 import frappe
+
+from qorg.qorg.employee_mobility.workflow_masters import ensure_workflow_masters
 from frappe import _
 from frappe.utils import now_datetime
 
@@ -17,7 +19,17 @@ WORKFLOWS={
 }
 
 def provision():
- _ensure_states();_ensure_actions();_ensure_prompt();result=[]
+ states = {row[0] for spec in WORKFLOWS.values() for row in spec["states"]}
+ roles = {row[2] for spec in WORKFLOWS.values() for row in spec["states"]}
+ actions = {row[1] for spec in WORKFLOWS.values() for row in spec["transitions"]}
+ ensure_workflow_masters(
+  states=states,
+  roles=roles,
+  actions=actions,
+  prompt_name=SELECT_NEXT_USER_PROMPT,
+  prompt_text=PROMPT_TEXT,
+ )
+ result=[]
  for name,spec in WORKFLOWS.items():result.append(_provision_one(name,spec))
  return result
 
