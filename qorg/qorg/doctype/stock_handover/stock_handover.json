@@ -70,6 +70,7 @@
     "waybill_number",
     "departure_datetime",
     "arrival_datetime",
+    "delivery_details_column_break",
     "delivery_condition",
     "proof_of_delivery",
     "transport_cost",
@@ -489,6 +490,10 @@
       "label": "Arrival Date and Time",
       "fieldtype": "Datetime",
       "depends_on": "eval:doc.has_transporter == 1"
+    },
+    {
+      "fieldname": "delivery_details_column_break",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "delivery_condition",

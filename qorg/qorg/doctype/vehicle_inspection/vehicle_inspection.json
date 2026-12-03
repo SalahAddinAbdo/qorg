@@ -11,6 +11,7 @@
     "vehicle_trip",
     "inspection_type",
     "inspection_template",
+    "inspection_details_column_break",
     "inspection_date",
     "inspector",
     "odometer",
@@ -65,6 +66,10 @@
       "fieldtype": "Link",
       "options": "Inspection Template",
       "in_standard_filter": 1
+    },
+    {
+      "fieldname": "inspection_details_column_break",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "inspection_date",

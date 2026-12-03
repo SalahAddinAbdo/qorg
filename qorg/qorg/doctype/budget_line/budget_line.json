@@ -730,6 +730,10 @@
       "description": "Calculated automatically as the sum of Period Allocations."
     },
     {
+      "fieldname": "currency_column_break",
+      "fieldtype": "Column Break"
+    },
+    {
       "fieldname": "donor_currency",
       "label": "Donor Currency",
       "fieldtype": "Link",
@@ -1670,6 +1674,7 @@
     "section_break_amount",
     "currency",
     "line_cost",
+    "currency_column_break",
     "donor_currency",
     "donor_amount",
     "base_currency",

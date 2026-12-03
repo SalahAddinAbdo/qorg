@@ -10,6 +10,7 @@
     "vehicle_trip",
     "reviewer",
     "reviewer_user",
+    "feedback_context_column_break",
     "vehicle",
     "driver",
     "feedback_date",
@@ -60,6 +61,10 @@
       "options": "User",
       "read_only": 1,
       "hidden": 1
+    },
+    {
+      "fieldname": "feedback_context_column_break",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "vehicle",

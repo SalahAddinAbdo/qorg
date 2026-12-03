@@ -5,16 +5,23 @@
   "autoname": "hash",
   "track_changes": 1,
   "field_order": [
+    "details_section",
     "task",
     "user",
     "employee",
     "reason",
     "qorg_layout_column",
+    "details_column_break",
     "docshare",
     "active",
     "last_reconciled_on"
   ],
   "fields": [
+    {
+      "fieldname": "details_section",
+      "fieldtype": "Section Break",
+      "label": "Details"
+    },
     {
       "fieldname": "task",
       "label": "Task",
@@ -44,6 +51,10 @@
     },
     {
       "fieldname": "qorg_layout_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "details_column_break",
       "fieldtype": "Column Break"
     },
     {

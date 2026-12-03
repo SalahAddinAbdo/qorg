@@ -6,12 +6,18 @@
   "istable": 1,
   "editable_grid": 1,
   "field_order": [
+    "details_section",
     "approval_stage",
     "role",
     "mandatory",
     "sequence"
   ],
   "fields": [
+    {
+      "fieldname": "details_section",
+      "fieldtype": "Section Break",
+      "label": "Details"
+    },
     {
       "fieldname": "approval_stage",
       "label": "Approval Stage",

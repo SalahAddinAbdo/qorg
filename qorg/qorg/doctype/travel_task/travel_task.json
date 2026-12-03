@@ -93,8 +93,9 @@
     },
     {
       "fieldname": "responsible_person",
-      "label": "Responsible Person",
-      "fieldtype": "Data"
+      "label": "Responsible User",
+      "fieldtype": "Link",
+      "options": "User"
     },
     {
       "fieldname": "qorg_section_2_column_1",

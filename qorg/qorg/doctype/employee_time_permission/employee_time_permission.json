@@ -194,7 +194,7 @@
       "fieldname": "timing",
       "label": "Timing",
       "fieldtype": "Select",
-      "options": "Late Arrival\nEarly Departure\nTemporary Exit\nOther",
+      "options": "Late Arrival\nEarly Departure\nTemporary Exit\nOther\nFull Shift",
       "reqd": 1,
       "in_list_view": 1,
       "in_standard_filter": 1

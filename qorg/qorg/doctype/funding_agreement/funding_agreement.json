@@ -24,6 +24,7 @@
     "agreement_amount",
     "exchange_rate",
     "exchange_rate_type",
+    "exchange_details_column_break",
     "exchange_rate_date",
     "exchange_rate_source",
     "currency_precision",
@@ -183,6 +184,10 @@
       "fieldtype": "Select",
       "options": "Agreement Fixed\nTransaction Date\nManual Approved",
       "default": "Agreement Fixed"
+    },
+    {
+      "fieldname": "exchange_details_column_break",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "exchange_rate_date",

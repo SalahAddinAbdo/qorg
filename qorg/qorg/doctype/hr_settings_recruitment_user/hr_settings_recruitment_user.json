@@ -14,9 +14,15 @@
   "states": [],
   "track_changes": 0,
   "field_order": [
+    "details_section",
     "user"
   ],
   "fields": [
+    {
+      "fieldname": "details_section",
+      "fieldtype": "Section Break",
+      "label": "Details"
+    },
     {
       "fieldname": "user",
       "label": "User",
