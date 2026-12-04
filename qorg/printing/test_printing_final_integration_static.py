@@ -27,9 +27,16 @@ def test_universal_format_honours_standard_frappe_print_settings():
         "print_settings.get('allow_page_break_inside_tables')",
         "print_settings.get('print_taxes_with_zero_amount')",
         "print_settings.get('add_draft_heading')",
-        'child_printable_value',
+        "cdf.fieldname in qorg_quantity_fields",
         'qorg_quantity_fields',
         'qorg_compact_item_fields',
         'qorg-draft-heading',
     ):
         assert token in template
+
+
+def test_universal_format_has_no_undefined_child_macro():
+    template=(ROOT/'printing/templates/universal_dynamic_print_format.html').read_text()
+    assert 'child_printable_value(' not in template
+    assert "frappe.format(child_value, cdf, row)" in template
+    assert "cdf.fieldname in qorg_quantity_fields" in template

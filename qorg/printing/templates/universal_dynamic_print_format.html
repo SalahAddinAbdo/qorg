@@ -466,7 +466,7 @@
                                                         {% set show_link_title = linked_meta.show_title_field_in_link == 1 %}
                                                         {% set linked_title = frappe.db.get_value(cdf.options, child_value, linked_title_field) if show_link_title and linked_title_field else '' %}
                                                         <span class="link-code-title ltr-value">{{ child_value }}{% if linked_title and linked_title != child_value %}: {{ linked_title }}{% endif %}</span>
-                                                    {% else %}{{ child_printable_value(cdf, row) }}{% endif %}
+                                                    {% else %}{% if qorg_print_uom_after_quantity and cdf.fieldname in qorg_quantity_fields %}{% set preferred_uom = 'stock_uom' if cdf.fieldname == 'stock_qty' else ('transfer_uom' if cdf.fieldname == 'transfer_qty' else 'uom') %}{% set row_uom = row.get(preferred_uom) or row.get('stock_uom') or row.get('uom') %}{{ frappe.format(child_value, cdf, row) | safe }}{% if row_uom %}&nbsp;{{ _(row_uom) }}{% endif %}{% else %}{{ frappe.format(child_value, cdf, row) | safe }}{% endif %}{% endif %}
                                                 </td>
                                             {% endfor %}
                                         </tr>
