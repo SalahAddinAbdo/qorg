@@ -36,3 +36,19 @@ def test_page_floor_applies_to_frappe_screen_preview_and_print():
     assert 'min-height: var(--qorg-printable-page-height, 277mm) !important;' in css
     assert css.index(rule) < css.rindex('@media print')
     assert 'Frappe\'s print preview is rendered in screen media' in css
+
+
+def test_saved_settings_are_applied_inline_with_priority():
+    js=(ROOT/'public/js/browser_print_page_numbering.js').read_text()
+    for token in (
+        'function setManagedVariable',
+        'style.setProperty(name, value, "important")',
+        'page.style.setProperty("min-height", printableHeight + "mm", "important")',
+        'function applyEffectiveAnchor',
+        'footerReserve + footerGap',
+        'number.style.setProperty("bottom", bottom + "mm", "important")',
+        'qorgEffectiveFooterReserve',
+        'qorgEffectiveBottom',
+    ):
+        assert token in js
+    assert 'setVariableUnlessDeclared' not in js

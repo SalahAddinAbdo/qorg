@@ -138,19 +138,11 @@
     });
   }
 
-  function setVariableUnlessDeclared(node, name, value) {
+  function setManagedVariable(node, name, value) {
     if (value == null || value === "") return;
-    const managed = (node.dataset.qorgManagedVariables || "").split(",").filter(Boolean);
-    const isManaged = managed.includes(name);
-    const declared = getComputedStyle(node).getPropertyValue(name).trim();
-    if (!declared || isManaged) {
-      node.style.setProperty(name, value);
-      if (!isManaged) {
-        managed.push(name);
-        node.dataset.qorgManagedVariables = managed.join(",");
-      }
-    }
+    node.style.setProperty(name, value, "important");
   }
+
 
   const PAGE_SIZES_MM = {
     A3: [297, 420],
@@ -245,10 +237,36 @@
     return { printableHeight, physicalHeight, source, size: configuredSize, orientation };
   }
 
-  function configurePageVariables(page, config, geometry) {
-    setVariableUnlessDeclared(page, "--qorg-letter-footer-height", String(config.footer_reserve_height == null ? 12 : config.footer_reserve_height) + "mm");
-    setVariableUnlessDeclared(page, "--qorg-page-number-footer-gap", String(config.footer_gap == null ? 3 : config.footer_gap) + "mm");
-    setVariableUnlessDeclared(page, "--qorg-printable-page-height", String(geometry.printableHeight) + "mm");
+  function configurePageGeometry(page, config, geometry) {
+    const footerReserve = Number(config.footer_reserve_height == null ? 12 : config.footer_reserve_height);
+    const footerGap = Number(config.footer_gap == null ? 3 : config.footer_gap);
+    const printableHeight = Number(geometry.printableHeight || 277);
+
+    // These are effective QOrg settings, not decorative defaults. Apply them
+    // inline with priority so Letter Head and Print Format CSS cannot silently
+    // shadow values saved in Print Settings.
+    setManagedVariable(page, "--qorg-letter-footer-height", footerReserve + "mm");
+    setManagedVariable(page, "--qorg-page-number-footer-gap", footerGap + "mm");
+    setManagedVariable(page, "--qorg-printable-page-height", printableHeight + "mm");
+    page.style.setProperty("min-height", printableHeight + "mm", "important");
+    page.dataset.qorgEffectiveFooterReserve = String(footerReserve);
+    page.dataset.qorgEffectiveFooterGap = String(footerGap);
+    page.dataset.qorgEffectivePrintableHeight = String(printableHeight);
+  }
+
+  function applyEffectiveAnchor(number, config, position, anchor) {
+    const safe = Number(config.safe_edge_margin == null ? 3 : config.safe_edge_margin);
+    const footerReserve = Number(config.footer_reserve_height == null ? 12 : config.footer_reserve_height);
+    const footerGap = Number(config.footer_gap == null ? 3 : config.footer_gap);
+    if (position.startsWith("bottom")) {
+      const bottom = anchor === "above-footer" ? footerReserve + footerGap : safe;
+      number.style.setProperty("bottom", bottom + "mm", "important");
+      number.style.removeProperty("top");
+      number.dataset.qorgEffectiveBottom = String(bottom);
+    } else if (position.startsWith("top") && anchor === "page-edge") {
+      number.style.setProperty("top", safe + "mm", "important");
+      number.style.removeProperty("bottom");
+    }
   }
 
   function render(config) {
@@ -264,7 +282,7 @@
     pages.forEach((page, index) => {
       page.classList.add(PAGE_CLASS);
       page.classList.add(pageInfo.physicalContainers ? PHYSICAL_PAGE_CLASS : FALLBACK_ROOT_CLASS);
-      configurePageVariables(page, config, geometry);
+      configurePageGeometry(page, config, geometry);
 
       if (index === 0 && !config.show_first_page) return;
 
@@ -278,6 +296,7 @@
       number.style.setProperty("--qorg-pn-y", String(config.vertical_offset || 0) + (config.offset_unit || "mm"));
       number.style.setProperty("--qorg-pn-size", String(config.font_size || 10) + "px");
       number.style.setProperty("--qorg-pn-safe", String(config.safe_edge_margin == null ? 3 : config.safe_edge_margin) + "mm");
+      applyEffectiveAnchor(number, config, position, anchor);
       page.appendChild(number);
     });
 
