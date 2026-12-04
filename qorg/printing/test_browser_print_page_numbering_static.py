@@ -7,8 +7,8 @@ def test_rule_fields():
 def test_api_and_assets():
     api=(ROOT/'printing/browser_page_numbering.py').read_text(); ast.parse(api)
     js=(ROOT/'public/js/browser_print_page_numbering.js').read_text(); hooks=(ROOT/'hooks.py').read_text()
-    for token in ('SAFE_SELECTOR','target_print_format==print_format','(-20,20)','(-30,30)'): assert token in api
-    for token in ('.qorg-browser-print-page','.print-page','.page-break','beforeprint','afterprint'): assert token in js
+    for token in ('SAFE_SELECTOR','target_print_format == print_format','(-20, 20)','(-30, 30)','footer_reserve_height','printable_page_height','_number_or_default','page_size','page_orientation','page_top_margin','page_bottom_margin'): assert token in api
+    for token in ('.qorg-browser-print-page','.print-page','.page-break','beforeprint','afterprint','qorg-physical-print-page','qorg-fallback-print-root','--qorg-printable-page-height','--qorg-page-number-footer-gap','PAGE_SIZES_MM','readPageRuleSize','resolvePageGeometry','css-page-rule','page_top_margin','page_bottom_margin'): assert token in js
     assert hooks.count('browser_print_page_numbering.js')==2 and hooks.count('browser_print_page_numbering.css')==2
 def test_renderer_policy_safe():
     s=(ROOT/'printing/provisioning.py').read_text(); ast.parse(s)
@@ -17,7 +17,7 @@ def test_renderer_policy_safe():
 
 def test_standalone_printview_runtime_support():
     js=(ROOT/'public/js/browser_print_page_numbering.js').read_text()
-    for token in ('requestSettings','fetch(`/api/method/${API}','document.readyState==="loading"','#qorg-browser-print-context','parseSettings'):
+    for token in ('requestSettings','fetch(`/api/method/${API}','document.readyState === "loading"','#qorg-browser-print-context','parseSettings'):
         assert token in js
 
 def test_bootstrap_and_grid_reconciliation_are_idempotent():

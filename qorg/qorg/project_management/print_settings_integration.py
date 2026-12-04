@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import frappe
 from frappe import _
+from frappe.utils import flt
 from qorg.qorg.enterprise_foundation.idempotent_provisioning import create_custom_fields_if_changed
 
 # Print Settings is a standard Frappe Single DocType. Q Org adds only owned
@@ -37,6 +38,13 @@ CUSTOM_FIELDS = {
         {"fieldname":"qorg_default_horizontal_offset","label":"Default Horizontal Offset","fieldtype":"Float","default":"0","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_offset_unit","is_system_generated":1},
         {"fieldname":"qorg_default_vertical_offset","label":"Default Vertical Offset","fieldtype":"Float","default":"0","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_horizontal_offset","is_system_generated":1},
         {"fieldname":"qorg_default_safe_edge_margin","label":"Default Safe Edge Margin (mm)","fieldtype":"Float","default":"3","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_vertical_offset","is_system_generated":1},
+        {"fieldname":"qorg_default_footer_reserve_height","label":"Default Footer Reserve Height (mm)","fieldtype":"Float","default":"12","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_safe_edge_margin","description":"Reserved height for a fixed Letter Head footer when numbering is anchored Above Footer.","is_system_generated":1},
+        {"fieldname":"qorg_default_page_number_footer_gap","label":"Default Page Number Footer Gap (mm)","fieldtype":"Float","default":"3","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_footer_reserve_height","description":"Gap between the page number and the fixed footer.","is_system_generated":1},
+        {"fieldname":"qorg_default_page_size","label":"Default Page Size","fieldtype":"Select","options":"A4\nA3\nA5\nLetter\nLegal\nTabloid\nCustom","default":"A4","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_page_number_footer_gap","description":"Fallback paper size when the Print Format does not declare an @page size.","is_system_generated":1},
+        {"fieldname":"qorg_default_page_orientation","label":"Default Page Orientation","fieldtype":"Select","options":"Portrait\nLandscape","default":"Portrait","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_page_size","is_system_generated":1},
+        {"fieldname":"qorg_default_page_top_margin","label":"Default Top Print Margin (mm)","fieldtype":"Float","default":"10","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_page_orientation","is_system_generated":1},
+        {"fieldname":"qorg_default_page_bottom_margin","label":"Default Bottom Print Margin (mm)","fieldtype":"Float","default":"10","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_page_top_margin","is_system_generated":1},
+        {"fieldname":"qorg_default_printable_page_height","label":"Custom Printable Page Height (mm)","fieldtype":"Float","default":"277","depends_on":"eval:doc.qorg_enable_browser_page_numbers && doc.qorg_default_page_size==\"Custom\"","insert_after":"qorg_default_page_bottom_margin","description":"Used only for Custom paper size or as a safe fallback when geometry cannot be detected.","is_system_generated":1},
         {
             "fieldname": "qorg_management_section",
             "label": "Managed Format Actions and Status",
@@ -244,6 +252,27 @@ def _set_property(doctype, fieldname, property_name, value):
 
 
 def validate_print_settings(doc, method=None):
+    footer_reserve_value = doc.get("qorg_default_footer_reserve_height")
+    footer_gap_value = doc.get("qorg_default_page_number_footer_gap")
+    printable_height_value = doc.get("qorg_default_printable_page_height")
+    top_margin_value = doc.get("qorg_default_page_top_margin")
+    bottom_margin_value = doc.get("qorg_default_page_bottom_margin")
+    footer_reserve = flt(12 if footer_reserve_value in (None, "") else footer_reserve_value)
+    footer_gap = flt(3 if footer_gap_value in (None, "") else footer_gap_value)
+    printable_height = flt(277 if printable_height_value in (None, "") else printable_height_value)
+    top_margin = flt(10 if top_margin_value in (None, "") else top_margin_value)
+    bottom_margin = flt(10 if bottom_margin_value in (None, "") else bottom_margin_value)
+    if not 0 <= footer_reserve <= 40:
+        frappe.throw(_("Default footer reserve height must be between 0 and 40 mm."))
+    if not 0 <= footer_gap <= 15:
+        frappe.throw(_("Default page-number footer gap must be between 0 and 15 mm."))
+    if not 100 <= printable_height <= 500:
+        frappe.throw(_("Custom printable page height must be between 100 and 500 mm."))
+    if not 0 <= top_margin <= 100 or not 0 <= bottom_margin <= 100:
+        frappe.throw(_("Default top and bottom print margins must each be between 0 and 100 mm."))
+    if top_margin + bottom_margin >= printable_height:
+        frappe.throw(_("Top and bottom print margins are too large for the configured page height."))
+
     for row in doc.get("qorg_rules") or []:
         if row.target_print_format and frappe.db.get_value("Print Format", row.target_print_format, "doc_type") != row.document_type:
             frappe.throw(_("Print Format {0} does not belong to DocType {1}.").format(row.target_print_format,row.document_type))

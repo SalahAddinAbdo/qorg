@@ -7,6 +7,8 @@
   const API = "qorg.printing.browser_page_numbering.get_effective_settings";
   const NUMBER_CLASS = "qorg-browser-page-number";
   const PAGE_CLASS = "qorg-numbered-print-page";
+  const PHYSICAL_PAGE_CLASS = "qorg-physical-print-page";
+  const FALLBACK_ROOT_CLASS = "qorg-fallback-print-root";
   const cache = new Map();
   let bootTimer = null;
   let observer = null;
@@ -15,7 +17,7 @@
     return location.pathname === "/printview" || Boolean(document.querySelector(".print-format, .print-preview, .print-page"));
   }
 
-  function parseUrlSettings(url) {
+  function parseSettings(url) {
     try {
       return JSON.parse(url.searchParams.get("settings") || "{}");
     } catch (error) {
@@ -26,7 +28,7 @@
 
   function getContext() {
     const url = new URL(location.href);
-    const settings = parseUrlSettings(url);
+    const settings = parseSettings(url);
     const node = document.querySelector("#qorg-browser-print-context");
     return {
       doctype: (node && node.dataset.doctype) || url.searchParams.get("doctype") || "",
@@ -47,7 +49,7 @@
         doctype: context.doctype || "",
         print_format: context.print_format || "",
       });
-      const response = await fetch("/api/method/" + API + "?" + params.toString(), {
+      const response = await fetch(`/api/method/${API}?${params.toString()}`, {
         credentials: "same-origin",
         headers: { Accept: "application/json" },
         cache: "no-store",
@@ -65,25 +67,47 @@
     return Array.from(new Set(elements.filter(Boolean)));
   }
 
-  function getPages(config) {
+  function getPageInfo(config) {
     let pages = [];
+    let source = "";
+
     if (config.selector) {
       try {
         pages = Array.from(document.querySelectorAll(config.selector));
+        if (pages.length) source = "custom-selector";
       } catch (error) {
         console.warn("QOrg: invalid page selector", config.selector, error);
       }
     }
-    if (!pages.length) pages = Array.from(document.querySelectorAll(".qorg-browser-print-page"));
-    if (!pages.length) pages = Array.from(document.querySelectorAll(".print-page"));
+    if (!pages.length) {
+      pages = Array.from(document.querySelectorAll(".qorg-browser-print-page"));
+      if (pages.length) source = "qorg-page";
+    }
+    if (!pages.length) {
+      pages = Array.from(document.querySelectorAll(".print-page"));
+      if (pages.length) source = "print-page";
+    }
     if (!pages.length && ["Automatic", "Each Page Break Is a Page Container"].includes(config.interpretation)) {
       pages = Array.from(document.querySelectorAll(".page-break")).filter((node) => node.children.length || (node.textContent || "").trim());
+      if (pages.length) source = "page-break";
     }
     if (!pages.length) {
       const root = document.querySelector(".print-format, .print-preview");
-      if (root) pages = [root];
+      if (root) {
+        pages = [root];
+        source = "fallback-root";
+      }
     }
-    return uniqueElements(pages);
+
+    return {
+      pages: uniqueElements(pages),
+      source,
+      physicalContainers: source !== "fallback-root" && Boolean(source),
+    };
+  }
+
+  function getPages(config) {
+    return getPageInfo(config).pages;
   }
 
   function getLanguage(config) {
@@ -109,19 +133,140 @@
 
   function removeNumbers() {
     document.querySelectorAll("." + NUMBER_CLASS).forEach((node) => node.remove());
+    document.querySelectorAll("." + PAGE_CLASS).forEach((node) => {
+      node.classList.remove(PAGE_CLASS, PHYSICAL_PAGE_CLASS, FALLBACK_ROOT_CLASS);
+    });
+  }
+
+  function setVariableUnlessDeclared(node, name, value) {
+    if (value == null || value === "") return;
+    const managed = (node.dataset.qorgManagedVariables || "").split(",").filter(Boolean);
+    const isManaged = managed.includes(name);
+    const declared = getComputedStyle(node).getPropertyValue(name).trim();
+    if (!declared || isManaged) {
+      node.style.setProperty(name, value);
+      if (!isManaged) {
+        managed.push(name);
+        node.dataset.qorgManagedVariables = managed.join(",");
+      }
+    }
+  }
+
+  const PAGE_SIZES_MM = {
+    A3: [297, 420],
+    A4: [210, 297],
+    A5: [148, 210],
+    LETTER: [215.9, 279.4],
+    LEGAL: [215.9, 355.6],
+    TABLOID: [279.4, 431.8],
+  };
+
+  function lengthToMm(value) {
+    const match = String(value || "").trim().match(/^([0-9]+(?:\.[0-9]+)?)\s*(mm|cm|in|pt|px)$/i);
+    if (!match) return null;
+    const number = Number(match[1]);
+    const factors = { mm: 1, cm: 10, in: 25.4, pt: 25.4 / 72, px: 25.4 / 96 };
+    return number * factors[match[2].toLowerCase()];
+  }
+
+  function parsePageSizeDeclaration(value) {
+    const text = String(value || "").trim().replace(/\s*!important\s*$/i, "");
+    if (!text || /^(auto|initial|inherit)$/i.test(text)) return null;
+    const orientationMatch = text.match(/\b(portrait|landscape)\b/i);
+    const orientation = orientationMatch ? orientationMatch[1].toLowerCase() : null;
+    const withoutOrientation = text.replace(/\b(portrait|landscape)\b/i, " ").trim();
+    const named = PAGE_SIZES_MM[withoutOrientation.toUpperCase()];
+    if (named) return { width: named[0], height: named[1], orientation };
+    const parts = withoutOrientation.split(/\s+/).filter(Boolean);
+    if (parts.length === 2) {
+      const width = lengthToMm(parts[0]);
+      const height = lengthToMm(parts[1]);
+      if (width && height) return { width, height, orientation };
+    }
+    return null;
+  }
+
+  function readPageRuleSize() {
+    let detected = null;
+    function inspectRules(rules) {
+      for (const rule of Array.from(rules || [])) {
+        if (rule.type === 6 || String(rule.cssText || "").trim().toLowerCase().startsWith("@page")) {
+          const parsed = parsePageSizeDeclaration(rule.style && rule.style.getPropertyValue("size"));
+          if (parsed) detected = parsed;
+        }
+        if (rule.cssRules) inspectRules(rule.cssRules);
+      }
+    }
+    for (const sheet of Array.from(document.styleSheets || [])) {
+      try { inspectRules(sheet.cssRules); } catch (error) { /* Cross-origin stylesheets are intentionally skipped. */ }
+    }
+    if (detected) return detected;
+    for (const style of Array.from(document.querySelectorAll("style"))) {
+      const matches = String(style.textContent || "").matchAll(/@page(?:\s+[^\{]+)?\s*\{[^\}]*?\bsize\s*:\s*([^;\}]+)/gi);
+      for (const match of matches) {
+        const parsed = parsePageSizeDeclaration(match[1]);
+        if (parsed) detected = parsed;
+      }
+    }
+    return detected;
+  }
+
+  function resolvePageGeometry(config) {
+    const detected = readPageRuleSize();
+    const configuredSize = String(config.page_size || "A4").toUpperCase();
+    const configuredOrientation = String(config.page_orientation || "Portrait").toLowerCase();
+    let width;
+    let height;
+    let orientation = configuredOrientation;
+    let source = "settings";
+
+    if (detected) {
+      width = detected.width;
+      height = detected.height;
+      orientation = detected.orientation || (width > height ? "landscape" : "portrait");
+      source = "css-page-rule";
+    } else if (configuredSize !== "CUSTOM" && PAGE_SIZES_MM[configuredSize]) {
+      [width, height] = PAGE_SIZES_MM[configuredSize];
+    } else {
+      return {
+        printableHeight: Number(config.printable_page_height || 277),
+        source: "custom-fallback",
+        size: "Custom",
+        orientation,
+      };
+    }
+
+    const longSide = Math.max(width, height);
+    const shortSide = Math.min(width, height);
+    const physicalHeight = orientation === "landscape" ? shortSide : longSide;
+    const topMargin = Math.max(0, Number(config.page_top_margin == null ? 10 : config.page_top_margin));
+    const bottomMargin = Math.max(0, Number(config.page_bottom_margin == null ? 10 : config.page_bottom_margin));
+    const printableHeight = Math.max(20, physicalHeight - topMargin - bottomMargin);
+    return { printableHeight, physicalHeight, source, size: configuredSize, orientation };
+  }
+
+  function configurePageVariables(page, config, geometry) {
+    setVariableUnlessDeclared(page, "--qorg-letter-footer-height", String(config.footer_reserve_height == null ? 12 : config.footer_reserve_height) + "mm");
+    setVariableUnlessDeclared(page, "--qorg-page-number-footer-gap", String(config.footer_gap == null ? 3 : config.footer_gap) + "mm");
+    setVariableUnlessDeclared(page, "--qorg-printable-page-height", String(geometry.printableHeight) + "mm");
   }
 
   function render(config) {
     removeNumbers();
     if (!config || !config.enabled || !isPrintView()) return 0;
 
-    const pages = getPages(config);
+    const pageInfo = getPageInfo(config);
+    const pages = pageInfo.pages;
     const total = pages.length;
     if (!total) return 0;
+    const geometry = resolvePageGeometry(config);
 
     pages.forEach((page, index) => {
-      if (index === 0 && !config.show_first_page) return;
       page.classList.add(PAGE_CLASS);
+      page.classList.add(pageInfo.physicalContainers ? PHYSICAL_PAGE_CLASS : FALLBACK_ROOT_CLASS);
+      configurePageVariables(page, config, geometry);
+
+      if (index === 0 && !config.show_first_page) return;
 
       const number = document.createElement("div");
       const position = String(config.position || "Bottom Center").toLowerCase().replace(/\s+/g, "-");
@@ -136,8 +281,13 @@
       page.appendChild(number);
     });
 
-    document.documentElement.dataset.qorgPageNumberCount = String(document.querySelectorAll("." + NUMBER_CLASS).length);
-    return document.querySelectorAll("." + NUMBER_CLASS).length;
+    const count = document.querySelectorAll("." + NUMBER_CLASS).length;
+    document.documentElement.dataset.qorgPageNumberCount = String(count);
+    document.documentElement.dataset.qorgPageContainerSource = pageInfo.source;
+    document.documentElement.dataset.qorgPageGeometrySource = geometry.source;
+    document.documentElement.dataset.qorgPrintablePageHeight = String(geometry.printableHeight);
+    document.documentElement.dataset.qorgPageOrientation = geometry.orientation;
+    return count;
   }
 
   async function refresh() {
@@ -168,7 +318,9 @@
     render,
     refresh: () => { cache.clear(); return refresh(); },
     pages: getPages,
+    pageInfo: getPageInfo,
     context: getContext,
+    geometry: resolvePageGeometry,
   };
 
   window.addEventListener("beforeprint", () => scheduleRefresh(0));
