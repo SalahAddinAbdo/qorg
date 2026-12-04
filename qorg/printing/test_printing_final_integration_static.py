@@ -1,0 +1,19 @@
+import ast,json
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+def test_numbering_is_in_main_provisioning_path():
+ s=(ROOT/'printing/provisioning.py').read_text();ast.parse(s)
+ assert 'html = _with_browser_numbering(html, rule.document_type, name)' in s
+ assert 'if rule.get("target_print_format")' in s and '_integrate_target_print_format(rule)' in s
+def test_universal_template_excludes_hidden_fields():
+ s=(ROOT/'printing/templates/universal_dynamic_print_format.html').read_text()
+ assert 'df.print_hide != 1 and df.hidden != 1' in s
+ assert 'cdf.print_hide != 1 and cdf.hidden != 1' in s
+def test_cost_distribution_internal_fields_are_not_printed():
+ d=json.loads((ROOT/'qorg/doctype/cost_distribution_row/cost_distribution_row.json').read_text());f={x['fieldname']:x for x in d['fields']}
+ for n in ('source_snapshot','source_key','source_row','page_break','validation_message'):assert f[n].get('print_hide')==1
+ assert sum(int(x.get('columns') or 1) for x in d['fields'] if x.get('in_list_view'))<=8
+def test_material_request_print_hygiene_is_provisioned():
+ s=(ROOT/'qorg/procurement_contracting/provisioning.py').read_text();ast.parse(s)
+ for n in ('projected_qty','picked_qty','reorder_level','reorder_qty'):assert n in s
+ assert 'reconcile_material_request_item_print_properties()' in s

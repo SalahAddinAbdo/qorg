@@ -2,7 +2,33 @@ import frappe
 from qorg.qorg.enterprise_foundation.idempotent_provisioning import create_custom_fields_if_changed
 ROLES=['Procurement Officer','Procurement Manager','Bid Opening Committee Member','Technical Evaluation Committee Member','Financial Evaluation Committee Member','Main Committee Member','Procurement Award Approver','Budget Controller','Contract Manager']
 METHODS=[('Direct Purchase','Direct',0,0,1),('Request for Quotations','RFQ',0,1,0),('Restricted Tender','Restricted',1,0,0),('Open Tender','Open',1,0,0),('Request for Proposals','RFP',1,0,0),('Single Source','Single Source',1,0,0),('Emergency Procurement','Emergency',1,0,0),('Framework Call-off','Framework',0,0,1)]
+
+_MATERIAL_REQUEST_ITEM_PRINT_HIDDEN = (
+    "projected_qty",
+    "actual_qty",
+    "ordered_qty",
+    "received_qty",
+    "picked_qty",
+    "stock_qty",
+    "conversion_factor",
+    "reorder_level",
+    "reorder_qty",
+)
+
+def reconcile_material_request_item_print_properties():
+    for fieldname in _MATERIAL_REQUEST_ITEM_PRINT_HIDDEN:
+        if not frappe.get_meta("Material Request Item").has_field(fieldname):
+            continue
+        name=f"Material Request Item-{fieldname}-print_hide"
+        values={"doctype_or_field":"DocField","doc_type":"Material Request Item","field_name":fieldname,"property":"print_hide","property_type":"Check","value":"1"}
+        if frappe.db.exists("Property Setter",name):
+            frappe.db.set_value("Property Setter",name,values,update_modified=False)
+        else:
+            frappe.get_doc({"doctype":"Property Setter","name":name,**values}).insert(ignore_permissions=True)
+    frappe.clear_cache(doctype="Material Request Item")
+
 def provision_procurement_contracting():
+ reconcile_material_request_item_print_properties()
  for role in ROLES:
   if not frappe.db.exists('Role',role): frappe.get_doc({'doctype':'Role','role_name':role,'desk_access':1}).insert(ignore_permissions=True)
  create_custom_fields_if_changed({'Material Request': [{'fieldname': 'qorg_procurement_section',
@@ -156,6 +182,7 @@ def provision_procurement_contracting():
                         'read_only': 1,
                         'no_copy': 1}],
   'Material Request Item': [{'fieldname': 'qorg_estimate_section',
+                             'print_hide': 1,
                              'label': 'Procurement Estimate',
                              'fieldtype': 'Section Break',
                              'insert_after': 'rate'},
@@ -169,6 +196,7 @@ def provision_procurement_contracting():
                              'read_only': 1,
                              'insert_after': 'custom_estimated_unit_cost'},
                             {'fieldname': 'qorg_estimate_column_2',
+                             'print_hide': 1,
                              'label': '',
                              'fieldtype': 'Column Break',
                              'insert_after': 'custom_estimated_amount'},
@@ -178,6 +206,7 @@ def provision_procurement_contracting():
                              'options': 'Currency',
                              'insert_after': 'qorg_estimate_column_2'},
                             {'fieldname': 'custom_estimate_source',
+                             'print_hide': 1,
                              'label': 'Estimate Source',
                              'fieldtype': 'Select',
                              'options': 'Market Survey\n'
@@ -202,6 +231,7 @@ def provision_procurement_contracting():
                              'options': 'Goods\nServices\nWorks\nConsultancy',
                              'insert_after': 'custom_estimate_reference'},
                             {'fieldname': 'qorg_specification_section',
+                             'print_hide': 1,
                              'label': 'Required Specification or Scope',
                              'fieldtype': 'Section Break',
                              'insert_after': 'custom_non_stock_procurement_type'},
@@ -210,6 +240,7 @@ def provision_procurement_contracting():
                              'fieldtype': 'Small Text',
                              'insert_after': 'qorg_specification_section'},
                             {'fieldname': 'qorg_delivery_section',
+                             'print_hide': 1,
                              'label': 'Required Delivery',
                              'fieldtype': 'Section Break',
                              'insert_after': 'custom_required_specification'},
@@ -218,6 +249,7 @@ def provision_procurement_contracting():
                              'fieldtype': 'Data',
                              'insert_after': 'qorg_delivery_section'},
                             {'fieldname': 'qorg_delivery_column_2',
+                             'print_hide': 1,
                              'label': '',
                              'fieldtype': 'Column Break',
                              'insert_after': 'custom_required_delivery_location'},

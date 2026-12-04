@@ -63,8 +63,7 @@
     {
       "fieldname": "source_section",
       "label": "Source Summary",
-      "fieldtype": "Section Break",
-      "in_list_view": 0
+      "fieldtype": "Section Break"
     },
     {
       "fieldname": "source_item",
@@ -72,22 +71,25 @@
       "fieldtype": "Link",
       "options": "Item",
       "read_only": 1,
-      "in_list_view": 1
+      "in_list_view": 1,
+      "columns": 2
     },
     {
       "fieldname": "source_quantity",
       "label": "Source Quantity",
       "fieldtype": "Float",
       "read_only": 1,
-      "in_list_view": 1
+      "in_list_view": 1,
+      "columns": 1
     },
     {
       "fieldname": "source_amount",
       "label": "Source Amount",
       "fieldtype": "Currency",
       "read_only": 1,
+      "options": "currency",
       "in_list_view": 1,
-      "options": "currency"
+      "columns": 1
     },
     {
       "fieldname": "qorg_source_section_column",
@@ -99,8 +101,8 @@
       "fieldtype": "Link",
       "options": "DocType",
       "read_only": 1,
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "source_child_doctype",
@@ -108,16 +110,16 @@
       "fieldtype": "Link",
       "options": "DocType",
       "read_only": 1,
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "source_row",
       "label": "Source Row",
       "fieldtype": "Data",
       "read_only": 1,
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "qorg_source_section_column_2",
@@ -128,8 +130,8 @@
       "label": "Source Key",
       "fieldtype": "Data",
       "read_only": 1,
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "upstream_source_doctype",
@@ -137,8 +139,8 @@
       "fieldtype": "Link",
       "options": "DocType",
       "read_only": 1,
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "upstream_source_document",
@@ -146,8 +148,8 @@
       "fieldtype": "Dynamic Link",
       "options": "upstream_source_doctype",
       "read_only": 1,
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "qorg_source_section_more_1",
@@ -159,16 +161,16 @@
       "label": "Upstream Source Row",
       "fieldtype": "Data",
       "read_only": 1,
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "source_row_idx",
       "label": "Source Row #",
       "fieldtype": "Int",
       "read_only": 1,
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "qorg_source_section_column_3",
@@ -180,8 +182,8 @@
       "fieldtype": "Link",
       "options": "Account",
       "read_only": 1,
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "qorg_source_section_column_4",
@@ -192,9 +194,9 @@
       "label": "Source Base Amount",
       "fieldtype": "Currency",
       "read_only": 1,
-      "in_list_view": 0,
       "hidden": 1,
-      "options": "currency"
+      "options": "currency",
+      "print_hide": 1
     },
     {
       "fieldname": "qorg_source_description_section",
@@ -205,16 +207,15 @@
       "fieldname": "source_description",
       "label": "Source Description",
       "fieldtype": "Small Text",
-      "read_only": 1,
-      "in_list_view": 0
+      "read_only": 1
     },
     {
       "fieldname": "source_snapshot_section",
       "label": "Source Snapshot",
       "fieldtype": "Section Break",
       "collapsible": 1,
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "source_snapshot",
@@ -222,15 +223,15 @@
       "fieldtype": "Code",
       "options": "JSON",
       "read_only": 1,
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "profile_section",
       "label": "Profile",
       "fieldtype": "Section Break",
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "allocation_profile",
@@ -238,16 +239,16 @@
       "fieldtype": "Link",
       "options": "Cost Distribution Profile",
       "read_only": 1,
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "profile_version",
       "label": "Profile Version",
       "fieldtype": "Data",
       "read_only": 1,
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "distribution_source",
@@ -255,14 +256,13 @@
       "fieldtype": "Select",
       "options": "Auto Applied\nTransferred\nManually Selected\nManually Adjusted",
       "read_only": 1,
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "target_section",
       "label": "Distribution Destination",
-      "fieldtype": "Section Break",
-      "in_list_view": 0
+      "fieldtype": "Section Break"
     },
     {
       "fieldname": "project",
@@ -270,7 +270,8 @@
       "fieldtype": "Link",
       "options": "Project",
       "reqd": 1,
-      "in_list_view": 1
+      "in_list_view": 1,
+      "columns": 2
     },
     {
       "fieldname": "cost_center",
@@ -278,138 +279,124 @@
       "fieldtype": "Link",
       "options": "Cost Center",
       "reqd": 1,
-      "in_list_view": 1
+      "in_list_view": 1,
+      "columns": 2
     },
     {
       "fieldname": "department",
       "label": "Department",
       "fieldtype": "Link",
-      "options": "Department",
-      "in_list_view": 0
+      "options": "Department"
     },
     {
       "fieldname": "target_col_1",
       "label": "",
-      "fieldtype": "Column Break",
-      "in_list_view": 0
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "budget_line",
       "label": "Budget Line",
       "fieldtype": "Link",
-      "options": "Budget Line",
-      "in_list_view": 1
+      "options": "Budget Line"
     },
     {
       "fieldname": "funding_agreement",
       "label": "Funding Agreement",
       "fieldtype": "Link",
-      "options": "Funding Agreement",
-      "in_list_view": 0
+      "options": "Funding Agreement"
     },
     {
       "fieldname": "donor",
       "label": "Donor",
       "fieldtype": "Link",
-      "options": "Donor",
-      "in_list_view": 0
+      "options": "Donor"
     },
     {
       "fieldname": "amount_section",
       "label": "Distribution Value",
-      "fieldtype": "Section Break",
-      "in_list_view": 0
+      "fieldtype": "Section Break"
     },
     {
       "fieldname": "allocation_percentage",
       "label": "Allocation %",
-      "fieldtype": "Percent",
-      "in_list_view": 1
+      "fieldtype": "Percent"
     },
     {
       "fieldname": "allocated_quantity",
       "label": "Allocated Quantity",
-      "fieldtype": "Float",
-      "in_list_view": 0
+      "fieldtype": "Float"
     },
     {
       "fieldname": "allocated_amount",
       "label": "Allocated Amount",
       "fieldtype": "Currency",
       "reqd": 1,
-      "in_list_view": 1,
       "options": "currency"
     },
     {
       "fieldname": "amount_col_1",
       "label": "",
-      "fieldtype": "Column Break",
-      "in_list_view": 0
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "base_amount",
       "label": "Base Amount",
       "fieldtype": "Currency",
       "read_only": 1,
-      "in_list_view": 0,
       "hidden": 1,
-      "options": "currency"
+      "options": "currency",
+      "print_hide": 1
     },
     {
       "fieldname": "currency",
       "label": "Currency",
       "fieldtype": "Link",
       "options": "Currency",
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "exchange_rate",
       "label": "Exchange Rate",
       "fieldtype": "Float",
       "precision": "9",
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "effective_date",
       "label": "Effective Date",
       "fieldtype": "Date",
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "control_section",
       "label": "Adjustment and Evidence",
       "fieldtype": "Section Break",
-      "in_list_view": 0,
       "collapsible": 1
     },
     {
       "fieldname": "manual_override",
       "label": "Manual Override",
       "fieldtype": "Check",
-      "default": "0",
-      "in_list_view": 0
+      "default": "0"
     },
     {
       "fieldname": "override_reason",
       "label": "Override Reason",
       "fieldtype": "Small Text",
-      "depends_on": "eval:doc.manual_override",
-      "in_list_view": 0
+      "depends_on": "eval:doc.manual_override"
     },
     {
       "fieldname": "supporting_document",
       "label": "Supporting Document",
-      "fieldtype": "Attach",
-      "in_list_view": 0
+      "fieldtype": "Attach"
     },
     {
       "fieldname": "control_col_1",
       "label": "",
-      "fieldtype": "Column Break",
-      "in_list_view": 0
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "eligibility_status",
@@ -418,8 +405,8 @@
       "options": "Pending\nEligible\nIneligible\nOverride Approved",
       "default": "Pending",
       "read_only": 1,
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "override_approved",
@@ -427,16 +414,16 @@
       "fieldtype": "Check",
       "default": "0",
       "allow_on_submit": 1,
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "validation_message",
       "label": "Validation Message",
       "fieldtype": "Small Text",
       "read_only": 1,
-      "in_list_view": 0,
-      "hidden": 1
+      "hidden": 1,
+      "print_hide": 1
     },
     {
       "fieldname": "page_break",
@@ -445,7 +432,6 @@
       "default": "0",
       "allow_on_submit": 1,
       "print_hide": 1,
-      "in_list_view": 0,
       "hidden": 1
     }
   ],

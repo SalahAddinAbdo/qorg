@@ -79,6 +79,9 @@ def provision_universal_print_formats(force=False):
         if not cint(rule.enabled):
             continue
         _validate_rule(rule)
+        if rule.get("target_print_format"):
+            _integrate_target_print_format(rule)
+            continue
         profile = "Q Universal"
         if rule.get("print_profile") != profile:
             frappe.db.set_value(rule.doctype, rule.name, "print_profile", profile, update_modified=False)
@@ -86,6 +89,7 @@ def provision_universal_print_formats(force=False):
         name = _format_name(rule.document_type)
         template = _read_template(profile)
         html = _profile_header(rule) + "\n" + template
+        html = _with_browser_numbering(html, rule.document_type, name)
         _upsert_print_format(name, rule.document_type, html, rule)
         _set_default(rule.document_type, name, cint(rule.set_as_default))
         enabled_names.add(name)
