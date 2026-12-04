@@ -38,14 +38,26 @@ def _browser_numbering_bootstrap(doctype, print_format):
     print_format=escape_html(print_format or "")
     return (
         f'<div id="qorg-browser-print-context" data-doctype="{doctype}" data-print-format="{print_format}" hidden></div>\n'
-        '<link rel="stylesheet" href="/assets/qorg/css/browser_print_page_numbering.css" data-qorg-browser-print-numbering="css">\n'
-        '<script src="/assets/qorg/js/browser_print_page_numbering.js" data-qorg-browser-print-numbering="js"></script>'
+        '<link rel="stylesheet" href="/assets/qorg/css/browser_print_page_numbering_v2.css" data-qorg-browser-print-numbering="css">\n'
+        '<script src="/assets/qorg/js/browser_print_page_numbering_v2.js" data-qorg-browser-print-numbering="js"></script>'
     )
 
 def _with_browser_numbering(html, doctype, print_format):
-    if _BROWSER_NUMBERING_MARKER in (html or ""):
-        return html
-    return f"{_browser_numbering_bootstrap(doctype, print_format)}\n{html or ''}"
+    html = html or ""
+    if _BROWSER_NUMBERING_MARKER in html:
+        # Existing managed/custom formats keep their injected bootstrap in the
+        # database. Upgrade its asset URLs so Frappe does not continue loading
+        # a browser-cached legacy runtime after an application deployment.
+        return (
+            html.replace(
+                "/assets/qorg/js/browser_print_page_numbering.js",
+                "/assets/qorg/js/browser_print_page_numbering_v2.js",
+            ).replace(
+                "/assets/qorg/css/browser_print_page_numbering.css",
+                "/assets/qorg/css/browser_print_page_numbering_v2.css",
+            )
+        )
+    return f"{_browser_numbering_bootstrap(doctype, print_format)}\n{html}"
 
 def _integrate_target_print_format(rule):
     name=rule.get("target_print_format")
