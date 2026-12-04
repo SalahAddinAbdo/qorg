@@ -38,8 +38,8 @@ def _browser_numbering_bootstrap(doctype, print_format):
     print_format=escape_html(print_format or "")
     return (
         f'<div id="qorg-browser-print-context" data-doctype="{doctype}" data-print-format="{print_format}" hidden></div>\n'
-        '<link rel="stylesheet" href="/assets/qorg/css/browser_print_page_numbering_v2.css" data-qorg-browser-print-numbering="css">\n'
-        '<script src="/assets/qorg/js/browser_print_page_numbering_v2.js" data-qorg-browser-print-numbering="js"></script>'
+        '<link rel="stylesheet" href="/assets/qorg/css/browser_print_page_numbering_v3.css" data-qorg-browser-print-numbering="css">\n'
+        '<script src="/assets/qorg/js/browser_print_page_numbering_v3.js" data-qorg-browser-print-numbering="js"></script>'
     )
 
 def _with_browser_numbering(html, doctype, print_format):
@@ -51,10 +51,16 @@ def _with_browser_numbering(html, doctype, print_format):
         return (
             html.replace(
                 "/assets/qorg/js/browser_print_page_numbering.js",
+                "/assets/qorg/js/browser_print_page_numbering_v3.js",
+            ).replace(
                 "/assets/qorg/js/browser_print_page_numbering_v2.js",
+                "/assets/qorg/js/browser_print_page_numbering_v3.js",
             ).replace(
                 "/assets/qorg/css/browser_print_page_numbering.css",
+                "/assets/qorg/css/browser_print_page_numbering_v3.css",
+            ).replace(
                 "/assets/qorg/css/browser_print_page_numbering_v2.css",
+                "/assets/qorg/css/browser_print_page_numbering_v3.css",
             )
         )
     return f"{_browser_numbering_bootstrap(doctype, print_format)}\n{html}"

@@ -6,17 +6,17 @@ def test_rule_fields():
     for n in ('target_print_format','page_number_mode','page_number_position','page_number_anchor','horizontal_offset','vertical_offset','page_container_selector','pdf_renderer_policy'): assert n in f
 def test_api_and_assets():
     api=(ROOT/'printing/browser_page_numbering.py').read_text(); ast.parse(api)
-    js=(ROOT/'public/js/browser_print_page_numbering_v2.js').read_text(); hooks=(ROOT/'hooks.py').read_text()
+    js=(ROOT/'public/js/browser_print_page_numbering_v3.js').read_text(); hooks=(ROOT/'hooks.py').read_text()
     for token in ('SAFE_SELECTOR','target_print_format == print_format','(-20, 20)','(-30, 30)','footer_reserve_height','printable_page_height','_number_or_default','page_size','page_orientation','page_top_margin','page_bottom_margin'): assert token in api
     for token in ('.qorg-browser-print-page','.print-page','.page-break','beforeprint','afterprint','qorg-physical-print-page','qorg-fallback-print-root','--qorg-printable-page-height','--qorg-page-number-footer-gap','PAGE_SIZES_MM','readPageRuleSize','resolvePageGeometry','css-page-rule','page_top_margin','page_bottom_margin'): assert token in js
-    assert hooks.count('browser_print_page_numbering_v2.js')==2 and hooks.count('browser_print_page_numbering_v2.css')==2
+    assert hooks.count('browser_print_page_numbering_v3.js')==2 and hooks.count('browser_print_page_numbering_v3.css')==2
 def test_renderer_policy_safe():
     s=(ROOT/'printing/provisioning.py').read_text(); ast.parse(s)
     assert 'meta.has_field("pdf_generator")' in s and '("Chromium", "Chrome")' in s
 
 
 def test_standalone_printview_runtime_support():
-    js=(ROOT/'public/js/browser_print_page_numbering_v2.js').read_text()
+    js=(ROOT/'public/js/browser_print_page_numbering_v3.js').read_text()
     for token in ('requestSettings','fetch(`/api/method/${API}','document.readyState === "loading"','#qorg-browser-print-context','parseSettings'):
         assert token in js
 
@@ -30,7 +30,7 @@ def test_bootstrap_and_grid_reconciliation_are_idempotent():
 
 
 def test_page_floor_applies_to_frappe_screen_preview_and_print():
-    css=(ROOT/'public/css/browser_print_page_numbering_v2.css').read_text()
+    css=(ROOT/'public/css/browser_print_page_numbering_v3.css').read_text()
     rule='.qorg-numbered-print-page.qorg-physical-print-page'
     assert rule in css
     assert 'min-height: var(--qorg-printable-page-height, 277mm) !important;' in css
@@ -39,7 +39,7 @@ def test_page_floor_applies_to_frappe_screen_preview_and_print():
 
 
 def test_saved_settings_are_applied_inline_with_priority():
-    js=(ROOT/'public/js/browser_print_page_numbering_v2.js').read_text()
+    js=(ROOT/'public/js/browser_print_page_numbering_v3.js').read_text()
     for token in (
         'function setManagedVariable',
         'style.setProperty(name, value, "important")',
@@ -57,13 +57,13 @@ def test_saved_settings_are_applied_inline_with_priority():
 def test_versioned_assets_are_used_by_hooks_and_provisioning():
     hooks=(ROOT/'hooks.py').read_text()
     provisioning=(ROOT/'printing/provisioning.py').read_text()
-    js=(ROOT/'public/js/browser_print_page_numbering_v2.js').read_text()
-    css=(ROOT/'public/css/browser_print_page_numbering_v2.css').read_text()
-    assert hooks.count('browser_print_page_numbering_v2.js') == 2
-    assert hooks.count('browser_print_page_numbering_v2.css') == 2
-    assert 'browser_print_page_numbering_v2.js' in provisioning
-    assert 'browser_print_page_numbering_v2.css' in provisioning
-    assert 'RUNTIME_VERSION = "2.0.0"' in js
+    js=(ROOT/'public/js/browser_print_page_numbering_v3.js').read_text()
+    css=(ROOT/'public/css/browser_print_page_numbering_v3.css').read_text()
+    assert hooks.count('browser_print_page_numbering_v3.js') == 2
+    assert hooks.count('browser_print_page_numbering_v3.css') == 2
+    assert 'browser_print_page_numbering_v3.js' in provisioning
+    assert 'browser_print_page_numbering_v3.css' in provisioning
+    assert 'RUNTIME_VERSION = "2.1.0"' in js
     assert 'version: RUNTIME_VERSION' in js
     assert 'qorgEffectiveBottom' in js
     assert 'qorg-numbered-print-page' in css
@@ -73,9 +73,9 @@ def test_existing_print_format_bootstrap_is_upgraded():
     provisioning=(ROOT/'printing/provisioning.py').read_text()
     assert 'html.replace(' in provisioning
     assert 'browser_print_page_numbering.js' in provisioning
-    assert 'browser_print_page_numbering_v2.js' in provisioning
+    assert 'browser_print_page_numbering_v3.js' in provisioning
     assert 'browser_print_page_numbering.css' in provisioning
-    assert 'browser_print_page_numbering_v2.css' in provisioning
+    assert 'browser_print_page_numbering_v3.css' in provisioning
 
 
 def test_print_settings_numbering_layout_is_three_ordered_columns():
@@ -96,3 +96,19 @@ def test_print_settings_numbering_layout_is_three_ordered_columns():
     for fieldname, insert_after in expected:
         assert f'("{fieldname}", "{insert_after}")' in integration
     assert integration.count('"fieldtype":"Column Break"') >= 2
+
+
+def test_direct_frappe_print_waits_for_numbering():
+    js=(ROOT/'public/js/browser_print_page_numbering_v3.js').read_text()
+    for token in (
+        'const nativePrint = window.print.bind(window)',
+        'async function prepareAndPrint()',
+        'await refresh()',
+        'requestAnimationFrame(() => requestAnimationFrame(resolve))',
+        'function installPrintGate()',
+        'window.print = function qorgPreparedPrint()',
+        'nativePrint()',
+        'prepareAndPrint,',
+    ):
+        assert token in js
+    assert 'beforeprint is synchronous' in js
