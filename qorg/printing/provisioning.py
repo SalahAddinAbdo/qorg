@@ -55,7 +55,7 @@ def provision_universal_print_formats(force=False):
         name = _format_name(rule.document_type)
         template = _read_template(profile)
         html = _profile_header(rule) + "\n" + template
-        _upsert_print_format(name, rule.document_type, html)
+        _upsert_print_format(name, rule.document_type, html, rule)
         _set_default(rule.document_type, name, cint(rule.set_as_default))
         enabled_names.add(name)
         enabled_count += 1
@@ -127,7 +127,7 @@ def _format_name(doctype):
     return MANAGED_PREFIX + doctype
 
 
-def _upsert_print_format(name, doctype, html):
+def _upsert_print_format(name, doctype, html, rule=None):
     values = {
         "doc_type": doctype,
         "print_format_type": "Jinja",
@@ -137,6 +137,16 @@ def _upsert_print_format(name, doctype, html):
         "module": "QOrg",
         "standard": "No",
     }
+    meta = frappe.get_meta("Print Format")
+    if meta.has_field("pdf_generator") and rule:
+        field = meta.get_field("pdf_generator")
+        options = [x.strip() for x in (field.options or "").splitlines() if x.strip()]
+        policy = rule.get("pdf_renderer_policy") or "Automatic"
+        preferred = "Chromium" if policy in ("Automatic", "Chromium") else policy
+        aliases = {"Chromium": ("Chromium", "Chrome"), "PlutoPrint": ("PlutoPrint",)}
+        selected = next((x for x in aliases.get(preferred, ()) if x in options), None)
+        if selected:
+            values["pdf_generator"] = selected
     if frappe.db.exists("Print Format", name):
         doc = frappe.get_doc("Print Format", name)
         for fieldname, value in values.items():

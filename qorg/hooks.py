@@ -58,7 +58,7 @@ override_doctype_dashboards = {'Material Request': 'qorg.qorg.dashboards.materia
 # DESK ASSETS
 # ==============================================================================
 
-app_include_js = [
+app_include_js = ['/assets/qorg/js/browser_print_page_numbering.js',
     '/assets/qorg/js/cost_distribution.js','/assets/qorg/js/finance_budget_grants.js',
  '/assets/qorg/js/shared_cost_reports.js',
  '/assets/qorg/js/document_workflow.js',
@@ -75,7 +75,7 @@ app_include_js = [
  '/assets/qorg/js/procurement_communications.js',
  '/assets/qorg/js/inventory_cycle.js']
 
-app_include_css = ['/assets/qorg/css/model_policy.css',
+app_include_css = ['/assets/qorg/css/browser_print_page_numbering.css','/assets/qorg/css/model_policy.css',
  '/assets/qorg/css/qorg_action_rail.css',
  '/assets/qorg/css/qorg_ui_tokens.css',
  '/assets/qorg/css/qorg_theme_runtime.css',
@@ -88,7 +88,7 @@ app_include_css = ['/assets/qorg/css/model_policy.css',
 # WEBSITE ASSETS AND ROUTING
 # ==============================================================================
 
-web_include_css = ['/assets/qorg/css/qorg_ui_tokens.css',
+web_include_css = ['/assets/qorg/css/browser_print_page_numbering.css','/assets/qorg/css/qorg_ui_tokens.css',
  '/assets/qorg/css/qorg_theme_runtime.css',
  '/assets/qorg/css/qorg_portal.css',
  'qorg_login_experience.bundle.css',
@@ -97,7 +97,7 @@ web_include_css = ['/assets/qorg/css/qorg_ui_tokens.css',
  '/assets/qorg/css/procurement_portal.css',
  '/assets/qorg/css/qorg_component_theme_adapter.css']
 
-web_include_js = ['/assets/qorg/js/qorg_ui_tokens.js',
+web_include_js = ['/assets/qorg/js/browser_print_page_numbering.js','/assets/qorg/js/qorg_ui_tokens.js',
  '/assets/qorg/js/qorg_theme_runtime.js',
  'qorg_login_experience.bundle.js',
  '/assets/qorg/js/qorg_login_experience_hotfix.js',

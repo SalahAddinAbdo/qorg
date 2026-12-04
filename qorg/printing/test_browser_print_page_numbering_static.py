@@ -1,0 +1,15 @@
+import ast, json
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+def test_rule_fields():
+    d=json.loads((ROOT/'qorg/doctype/managed_print_format_rule/managed_print_format_rule.json').read_text()); f={x['fieldname']:x for x in d['fields']}
+    for n in ('target_print_format','page_number_mode','page_number_position','page_number_anchor','horizontal_offset','vertical_offset','page_container_selector','pdf_renderer_policy'): assert n in f
+def test_api_and_assets():
+    api=(ROOT/'printing/browser_page_numbering.py').read_text(); ast.parse(api)
+    js=(ROOT/'public/js/browser_print_page_numbering.js').read_text(); hooks=(ROOT/'hooks.py').read_text()
+    for token in ('SAFE_SELECTOR','target_print_format==print_format','(-20,20)','(-30,30)'): assert token in api
+    for token in ('.qorg-browser-print-page','.print-page','.page-break','beforeprint','afterprint'): assert token in js
+    assert hooks.count('browser_print_page_numbering.js')==2 and hooks.count('browser_print_page_numbering.css')==2
+def test_renderer_policy_safe():
+    s=(ROOT/'printing/provisioning.py').read_text(); ast.parse(s)
+    assert 'meta.has_field("pdf_generator")' in s and '("Chromium", "Chrome")' in s

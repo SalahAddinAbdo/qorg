@@ -24,11 +24,24 @@ CUSTOM_FIELDS = {
             "description": "Create and manage Q Universal formats. Open a row to configure Audit Information and Attachments.",
             "is_system_generated": 1,
         },
+        {"fieldname":"qorg_browser_numbering_section","label":"Browser Print Page Numbering","fieldtype":"Section Break","insert_after":"qorg_rules","is_system_generated":1},
+        {"fieldname":"qorg_enable_browser_page_numbers","label":"Enable Browser Page Numbering","fieldtype":"Check","default":"1","insert_after":"qorg_browser_numbering_section","is_system_generated":1},
+        {"fieldname":"qorg_default_page_number_position","label":"Default Position","fieldtype":"Select","options":"Top Left\nTop Center\nTop Right\nBottom Left\nBottom Center\nBottom Right","default":"Bottom Center","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_enable_browser_page_numbers","is_system_generated":1},
+        {"fieldname":"qorg_default_page_number_anchor","label":"Default Anchor","fieldtype":"Select","options":"Automatic\nPage Edge\nBelow Header\nAbove Footer","default":"Automatic","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_page_number_position","is_system_generated":1},
+        {"fieldname":"qorg_default_page_number_format","label":"Default Format","fieldtype":"Select","options":"Number\nNumber of Total\nPage Number\nPage Number of Total","default":"Page Number of Total","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_page_number_anchor","is_system_generated":1},
+        {"fieldname":"qorg_default_page_number_language","label":"Default Language","fieldtype":"Select","options":"Automatic\nArabic\nEnglish","default":"Automatic","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_page_number_format","is_system_generated":1},
+        {"fieldname":"qorg_browser_numbering_column","fieldtype":"Column Break","insert_after":"qorg_default_page_number_language","is_system_generated":1},
+        {"fieldname":"qorg_default_page_number_font_size","label":"Default Font Size (px)","fieldtype":"Int","default":"10","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_browser_numbering_column","is_system_generated":1},
+        {"fieldname":"qorg_default_page_number_first_page","label":"Show on First Page","fieldtype":"Check","default":"1","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_page_number_font_size","is_system_generated":1},
+        {"fieldname":"qorg_default_offset_unit","label":"Default Offset Unit","fieldtype":"Select","options":"mm\n%","default":"mm","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_page_number_first_page","is_system_generated":1},
+        {"fieldname":"qorg_default_horizontal_offset","label":"Default Horizontal Offset","fieldtype":"Float","default":"0","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_offset_unit","is_system_generated":1},
+        {"fieldname":"qorg_default_vertical_offset","label":"Default Vertical Offset","fieldtype":"Float","default":"0","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_horizontal_offset","is_system_generated":1},
+        {"fieldname":"qorg_default_safe_edge_margin","label":"Default Safe Edge Margin (mm)","fieldtype":"Float","default":"3","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_vertical_offset","is_system_generated":1},
         {
             "fieldname": "qorg_management_section",
             "label": "Managed Format Actions and Status",
             "fieldtype": "Section Break",
-            "insert_after": "qorg_rules",
+            "insert_after": "qorg_default_safe_edge_margin",
             "is_system_generated": 1,
         },
         {
@@ -131,6 +144,11 @@ def _force_owned_field_definitions():
             "read_only": int(definition.get("read_only") or 0),
             "hidden": int(definition.get("hidden") or 0),
             "default": definition.get("default") or "",
+            "depends_on": definition.get("depends_on") or "",
+            "mandatory_depends_on": definition.get("mandatory_depends_on") or "",
+            "read_only_depends_on": definition.get("read_only_depends_on") or "",
+            "collapsible": int(definition.get("collapsible") or 0),
+            "collapsible_depends_on": definition.get("collapsible_depends_on") or "",
             "is_system_generated": 1,
             "module": "QOrg",
         }
@@ -206,19 +224,26 @@ def _set_property(doctype, fieldname, property_name, value):
 
 
 def validate_print_settings(doc, method=None):
+    for row in doc.get("qorg_rules") or []:
+        if row.target_print_format and frappe.db.get_value("Print Format", row.target_print_format, "doc_type") != row.document_type:
+            frappe.throw(_("Print Format {0} does not belong to DocType {1}.").format(row.target_print_format,row.document_type))
+        if row.offset_unit == "%" and (abs(row.horizontal_offset or 0)>20 or abs(row.vertical_offset or 0)>20): frappe.throw(_("Percentage page-number offsets must be between -20 and 20."))
+        if row.offset_unit == "mm" and (abs(row.horizontal_offset or 0)>30 or abs(row.vertical_offset or 0)>30): frappe.throw(_("Millimetre page-number offsets must be between -30 and 30."))
+        if (row.safe_edge_margin or 0)<0 or (row.safe_edge_margin or 0)>15: frappe.throw(_("Safe edge margin must be between 0 and 15 mm."))
     seen = set()
     for row in doc.get("qorg_rules") or []:
         if not row.get("document_type"):
             frappe.throw(
                 _("Document Type is required in row {0}.").format(row.idx)
             )
-        if row.document_type in seen:
+        key = (row.document_type, row.target_print_format or "")
+        if key in seen:
             frappe.throw(
-                _("Document Type {0} is duplicated.").format(
-                    row.document_type
+                _("Document Type {0} and Print Format {1} are duplicated.").format(
+                    row.document_type, row.target_print_format or _("All Print Formats")
                 )
             )
-        seen.add(row.document_type)
+        seen.add(key)
         row.print_profile = "Q Universal"
 
 

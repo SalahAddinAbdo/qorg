@@ -2,6 +2,7 @@ frappe.ui.form.on("Print Settings", {
     setup(frm) {
         // qorg_rules is a Table field on the standard Print Settings Single.
         // Configure its child Link query through the supported child-table API.
+        frm.set_query("target_print_format", "qorg_rules", (doc, cdt, cdn) => { const row=locals[cdt][cdn]; return {filters:{doc_type:row.document_type || "",disabled:0}}; });
         frm.set_query("document_type", "qorg_rules", () => ({
             filters: {
                 istable: 0,

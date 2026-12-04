@@ -14,7 +14,29 @@
     "include_workflow_status",
     "include_signatures",
     "include_audit_information",
-    "include_attachments"
+    "include_attachments",
+    "pdf_rendering_section",
+    "pdf_renderer_policy",
+    "browser_print_section",
+    "target_print_format",
+    "page_number_mode",
+    "page_number_position",
+    "page_number_anchor",
+    "browser_print_column",
+    "page_number_format",
+    "page_number_language",
+    "page_number_font_size",
+    "page_number_first_page",
+    "position_adjustment_section",
+    "position_adjustment_mode",
+    "offset_unit",
+    "horizontal_offset",
+    "adjustment_column",
+    "vertical_offset",
+    "safe_edge_margin",
+    "advanced_pagination_section",
+    "page_container_selector",
+    "page_break_interpretation"
   ],
   "fields": [
     {
@@ -74,17 +96,13 @@
       "default": "1",
       "fieldname": "include_workflow_status",
       "fieldtype": "Check",
-      "label": "Workflow",
-      "in_list_view": 1,
-      "columns": 1
+      "label": "Workflow"
     },
     {
       "default": "1",
       "fieldname": "include_signatures",
       "fieldtype": "Check",
-      "label": "Signatures",
-      "in_list_view": 1,
-      "columns": 1
+      "label": "Signatures"
     },
     {
       "default": "0",
@@ -99,6 +117,157 @@
       "fieldtype": "Check",
       "label": "Attachments",
       "in_list_view": 0
+    },
+    {
+      "fieldname": "pdf_rendering_section",
+      "fieldtype": "Section Break",
+      "label": "PDF Rendering"
+    },
+    {
+      "fieldname": "pdf_renderer_policy",
+      "fieldtype": "Select",
+      "label": "PDF Renderer Policy",
+      "options": "Automatic\nChromium\nPlutoPrint",
+      "default": "Automatic",
+      "description": "Select a compatible PDF renderer. Q Universal prefers Chromium when the option exists in the installed Frappe version."
+    },
+    {
+      "fieldname": "browser_print_section",
+      "fieldtype": "Section Break",
+      "label": "Browser Print Page Numbering"
+    },
+    {
+      "fieldname": "target_print_format",
+      "fieldtype": "Link",
+      "label": "Print Format Override",
+      "options": "Print Format",
+      "description": "Optional. Leave empty to apply to every Print Format for this DocType."
+    },
+    {
+      "fieldname": "page_number_mode",
+      "fieldtype": "Select",
+      "label": "Page Number Mode",
+      "options": "Use Global\nShow\nHide",
+      "default": "Use Global"
+    },
+    {
+      "fieldname": "page_number_position",
+      "fieldtype": "Select",
+      "label": "Position",
+      "options": "Use Global\nTop Left\nTop Center\nTop Right\nBottom Left\nBottom Center\nBottom Right",
+      "default": "Use Global",
+      "depends_on": "eval:doc.page_number_mode!=\"Hide\""
+    },
+    {
+      "fieldname": "page_number_anchor",
+      "fieldtype": "Select",
+      "label": "Anchor",
+      "options": "Use Global\nAutomatic\nPage Edge\nBelow Header\nAbove Footer",
+      "default": "Use Global",
+      "depends_on": "eval:doc.page_number_mode!=\"Hide\""
+    },
+    {
+      "fieldname": "browser_print_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "page_number_format",
+      "fieldtype": "Select",
+      "label": "Format",
+      "options": "Use Global\nNumber\nNumber of Total\nPage Number\nPage Number of Total",
+      "default": "Use Global",
+      "depends_on": "eval:doc.page_number_mode!=\"Hide\""
+    },
+    {
+      "fieldname": "page_number_language",
+      "fieldtype": "Select",
+      "label": "Language",
+      "options": "Use Global\nAutomatic\nArabic\nEnglish",
+      "default": "Use Global",
+      "depends_on": "eval:doc.page_number_mode!=\"Hide\""
+    },
+    {
+      "fieldname": "page_number_font_size",
+      "fieldtype": "Int",
+      "label": "Font Size (px)",
+      "depends_on": "eval:doc.page_number_mode!=\"Hide\""
+    },
+    {
+      "fieldname": "page_number_first_page",
+      "fieldtype": "Select",
+      "label": "Show on First Page",
+      "options": "Use Global\nYes\nNo",
+      "default": "Use Global",
+      "depends_on": "eval:doc.page_number_mode!=\"Hide\""
+    },
+    {
+      "fieldname": "position_adjustment_section",
+      "fieldtype": "Section Break",
+      "label": "Position Adjustment",
+      "depends_on": "eval:doc.page_number_mode!=\"Hide\""
+    },
+    {
+      "fieldname": "position_adjustment_mode",
+      "fieldtype": "Select",
+      "label": "Adjustment Mode",
+      "options": "Use Global\nCustom",
+      "default": "Use Global"
+    },
+    {
+      "fieldname": "offset_unit",
+      "fieldtype": "Select",
+      "label": "Offset Unit",
+      "options": "mm\n%",
+      "default": "mm",
+      "depends_on": "eval:doc.position_adjustment_mode==\"Custom\""
+    },
+    {
+      "fieldname": "horizontal_offset",
+      "fieldtype": "Float",
+      "label": "Horizontal Offset",
+      "default": "0",
+      "description": "Positive moves right; negative moves left.",
+      "depends_on": "eval:doc.position_adjustment_mode==\"Custom\""
+    },
+    {
+      "fieldname": "adjustment_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "vertical_offset",
+      "fieldtype": "Float",
+      "label": "Vertical Offset",
+      "default": "0",
+      "description": "Positive moves down; negative moves up.",
+      "depends_on": "eval:doc.position_adjustment_mode==\"Custom\""
+    },
+    {
+      "fieldname": "safe_edge_margin",
+      "fieldtype": "Float",
+      "label": "Safe Edge Margin (mm)",
+      "default": "3",
+      "depends_on": "eval:doc.position_adjustment_mode==\"Custom\""
+    },
+    {
+      "fieldname": "advanced_pagination_section",
+      "fieldtype": "Section Break",
+      "label": "Advanced Page Detection",
+      "collapsible": 1,
+      "depends_on": "eval:doc.page_number_mode!=\"Hide\""
+    },
+    {
+      "fieldname": "page_container_selector",
+      "fieldtype": "Data",
+      "label": "Page Container Selector",
+      "description": "Optional CSS selector. Default detection uses .qorg-browser-print-page, .print-page, then .page-break."
+    },
+    {
+      "fieldname": "page_break_interpretation",
+      "fieldtype": "Select",
+      "label": "Page Break Interpretation",
+      "options": "Automatic\nEach Page Break Is a Page Container",
+      "default": "Automatic",
+      "description": "Automatic uses explicit page containers first, then page-break containers when they contain printable content."
     }
   ],
   "index_web_pages_for_search": 0,
