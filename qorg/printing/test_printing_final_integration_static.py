@@ -17,3 +17,19 @@ def test_material_request_print_hygiene_is_provisioned():
  s=(ROOT/'qorg/procurement_contracting/provisioning.py').read_text();ast.parse(s)
  for n in ('projected_qty','picked_qty','reorder_level','reorder_qty'):assert n in s
  assert 'reconcile_material_request_item_print_properties()' in s
+
+
+def test_universal_format_honours_standard_frappe_print_settings():
+    template=(ROOT/'printing/templates/universal_dynamic_print_format.html').read_text()
+    for token in (
+        "print_settings.get('print_uom_after_quantity')",
+        "print_settings.get('compact_item_print')",
+        "print_settings.get('allow_page_break_inside_tables')",
+        "print_settings.get('print_taxes_with_zero_amount')",
+        "print_settings.get('add_draft_heading')",
+        'child_printable_value',
+        'qorg_quantity_fields',
+        'qorg_compact_item_fields',
+        'qorg-draft-heading',
+    ):
+        assert token in template

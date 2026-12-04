@@ -4,6 +4,14 @@
 {% set qorg_include_signatures = qorg_include_signatures if qorg_include_signatures is defined else true %}
 {% set qorg_include_audit_information = qorg_include_audit_information if qorg_include_audit_information is defined else false %}
 {% set qorg_include_attachments = qorg_include_attachments if qorg_include_attachments is defined else true %}
+{% set qorg_print_uom_after_quantity = print_settings and print_settings.get('print_uom_after_quantity') %}
+{% set qorg_compact_item_print = print_settings and print_settings.get('compact_item_print') %}
+{% set qorg_allow_table_row_split = print_settings and print_settings.get('allow_page_break_inside_tables') %}
+{% set qorg_print_zero_taxes = print_settings and print_settings.get('print_taxes_with_zero_amount') %}
+{% set qorg_add_draft_heading = print_settings and print_settings.get('add_draft_heading') %}
+{% set qorg_quantity_fields = ['qty', 'stock_qty', 'transfer_qty', 'received_qty', 'accepted_qty', 'rejected_qty', 'requested_qty', 'actual_qty'] %}
+{% set qorg_uom_fields = ['uom', 'stock_uom', 'transfer_uom'] %}
+{% set qorg_compact_item_fields = ['item_code', 'item_name', 'description', 'qty', 'stock_qty', 'uom', 'stock_uom', 'rate', 'amount'] %}
 
 {# =========================================================
    UNIVERSAL DYNAMIC PRINT FORMAT
@@ -296,7 +304,7 @@
 .child-table { page-break-inside: auto; }
 .child-table { font-size: 11px; }
 .child-table thead { display: table-header-group; }
-.child-table tr { page-break-inside: avoid; break-inside: avoid; }
+.child-table tr { page-break-inside: {{ 'auto' if qorg_allow_table_row_split else 'avoid' }}; break-inside: {{ 'auto' if qorg_allow_table_row_split else 'avoid' }}; }
 .child-table th { background: var(--light) !important; color: var(--primary); text-align: center; font-weight: 700; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 .child-table td { text-align: center; }
 .child-table .text-cell { text-align: {{ 'right' if direction == 'rtl' else 'left' }} !important; }
@@ -310,6 +318,7 @@
 .signature-note { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; line-height: 1.4; }
 .signature-mode-note { display: block; margin-top: 2px; color: var(--muted); font-size: 8.4px; font-style: italic; }
 .avoid-page-break { page-break-inside: avoid; break-inside: avoid; }
+.qorg-draft-heading { margin:0 0 7px; padding:5px 10px; text-align:center; font-size:15px; font-weight:700; color:#8a1f11; border:2px solid #8a1f11; text-transform:uppercase; }
 .native-signature-section { display: none !important; }
 .universal-footer { display: block !important; width: 100%; margin-top: auto; padding-top: 8px; }
 @media print {
@@ -330,6 +339,7 @@
 {% endif %}
 
 <div class="universal-print" dir="{{ direction }}">
+    {% if doc.docstatus == 0 and qorg_add_draft_heading %}<div class="qorg-draft-heading">{{ _('Draft') }}</div>{% endif %}
     <div class="print-heading">
         <h1>{{ _(document_meta.name or doc.doctype) }}</h1>
         <div class="subheading">
@@ -400,7 +410,15 @@
                             {% set scalar.fields = [] %}
                         {% endif %}
 
-                        {% set child_rows = doc.get(df.fieldname) or [] %}
+                        {% set source_child_rows = doc.get(df.fieldname) or [] %}
+                        {% set child_rows_ns = namespace(rows=[]) %}
+                        {% for source_row in source_child_rows %}
+                            {% set tax_amount = source_row.get('tax_amount') or source_row.get('base_tax_amount') or source_row.get('tax_amount_after_discount_amount') or 0 %}
+                            {% if df.fieldname != 'taxes' or qorg_print_zero_taxes or tax_amount != 0 %}
+                                {% set child_rows_ns.rows = child_rows_ns.rows + [source_row] %}
+                            {% endif %}
+                        {% endfor %}
+                        {% set child_rows = child_rows_ns.rows %}
                         {% if child_rows %}
                             {% set child_meta = frappe.get_meta(df.options) %}
                             {% set child_columns = namespace(fields=[]) %}
@@ -411,6 +429,8 @@
                                     and cdf.fieldtype not in excluded_fieldtypes
                                     and cdf.fieldtype != 'Table'
                                     and (qorg_include_attachments or cdf.fieldtype not in ['Attach', 'Attach Image', 'Image'])
+                                    and (not qorg_compact_item_print or df.fieldname not in ['items', 'packed_items', 'supplied_items'] or cdf.fieldname in qorg_compact_item_fields)
+                                    and (not qorg_print_uom_after_quantity or cdf.fieldname not in qorg_uom_fields)
                                 %}
                                     {% set column_state = namespace(has_data=false, has_nonzero=false) %}
                                     {% for child_row in child_rows %}
@@ -446,7 +466,7 @@
                                                         {% set show_link_title = linked_meta.show_title_field_in_link == 1 %}
                                                         {% set linked_title = frappe.db.get_value(cdf.options, child_value, linked_title_field) if show_link_title and linked_title_field else '' %}
                                                         <span class="link-code-title ltr-value">{{ child_value }}{% if linked_title and linked_title != child_value %}: {{ linked_title }}{% endif %}</span>
-                                                    {% else %}{{ frappe.format(child_value, cdf, row) | safe }}{% endif %}
+                                                    {% else %}{{ child_printable_value(cdf, row) }}{% endif %}
                                                 </td>
                                             {% endfor %}
                                         </tr>
