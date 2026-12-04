@@ -76,3 +76,23 @@ def test_existing_print_format_bootstrap_is_upgraded():
     assert 'browser_print_page_numbering_v2.js' in provisioning
     assert 'browser_print_page_numbering.css' in provisioning
     assert 'browser_print_page_numbering_v2.css' in provisioning
+
+
+def test_print_settings_numbering_layout_is_three_ordered_columns():
+    integration=(ROOT/'qorg/project_management/print_settings_integration.py').read_text()
+    ast.parse(integration)
+    expected=(
+        ('qorg_browser_numbering_section','qorg_rules'),
+        ('qorg_enable_browser_page_numbers','qorg_browser_numbering_section'),
+        ('qorg_default_page_number_font_size','qorg_default_page_number_language'),
+        ('qorg_browser_numbering_column','qorg_default_page_number_font_size'),
+        ('qorg_default_page_number_first_page','qorg_browser_numbering_column'),
+        ('qorg_default_page_number_footer_gap','qorg_default_footer_reserve_height'),
+        ('qorg_browser_numbering_page_column','qorg_default_page_number_footer_gap'),
+        ('qorg_default_page_size','qorg_browser_numbering_page_column'),
+        ('qorg_default_printable_page_height','qorg_default_page_bottom_margin'),
+        ('qorg_management_section','qorg_default_printable_page_height'),
+    )
+    for fieldname, insert_after in expected:
+        assert f'("{fieldname}", "{insert_after}")' in integration
+    assert integration.count('"fieldtype":"Column Break"') >= 2
