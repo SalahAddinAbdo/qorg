@@ -5,8 +5,8 @@
   "doctype": "DocType",
   "engine": "InnoDB",
   "field_order": [
-    "salary_component",
     "component_section",
+    "salary_component",
     "cost_treatment",
     "component_column",
     "allocation_basis",
@@ -17,6 +17,12 @@
     "eligibility_column",
     "maximum_eligible_amount",
     "requires_prior_approval",
+    "accounting_section",
+    "include_in_employee_cost",
+    "allocation_account",
+    "accounting_column",
+    "default_party_type",
+    "default_party",
     "fallback_section",
     "fallback_project",
     "fallback_column",
@@ -27,6 +33,11 @@
   ],
   "fields": [
     {
+      "fieldname": "component_section",
+      "fieldtype": "Section Break",
+      "label": "Component"
+    },
+    {
       "fieldname": "salary_component",
       "fieldtype": "Link",
       "label": "Salary Component",
@@ -36,15 +47,10 @@
       "columns": 2
     },
     {
-      "fieldname": "component_section",
-      "fieldtype": "Section Break",
-      "label": "Component"
-    },
-    {
       "fieldname": "cost_treatment",
       "fieldtype": "Select",
       "label": "Cost Treatment",
-      "options": "Allocable Earning\nEmployer Contribution\nEmployee Deduction\nInformational\nExcluded",
+      "options": "Allocable Earning\nNon-allocable Earning\nEmployer Contribution\nEmployee Deduction\nStatutory Liability\nBalance Sheet Deduction\nInformational\nExcluded",
       "reqd": 1,
       "in_list_view": 1,
       "columns": 2
@@ -67,7 +73,8 @@
       "fieldtype": "Link",
       "label": "Source Salary Component",
       "options": "Salary Component",
-      "depends_on": "eval:[\"Basic Salary Allocation\",\"Source Component Allocation\"].includes(doc.allocation_basis)"
+      "depends_on": "eval:[\"Basic Salary Allocation\",\"Source Component Allocation\"].includes(doc.allocation_basis)",
+      "mandatory_depends_on": "eval:doc.allocation_basis==\"Source Component Allocation\""
     },
     {
       "fieldname": "funding_treatment",
@@ -89,10 +96,10 @@
       "fieldtype": "Percent",
       "label": "Eligible Percentage",
       "default": "100",
-      "in_list_view": 1,
-      "columns": 1,
       "depends_on": "eval:doc.funding_treatment==\"Partially Eligible\"",
-      "mandatory_depends_on": "eval:doc.funding_treatment==\"Partially Eligible\""
+      "mandatory_depends_on": "eval:doc.funding_treatment==\"Partially Eligible\"",
+      "in_list_view": 1,
+      "columns": 1
     },
     {
       "fieldname": "eligibility_column",
@@ -109,6 +116,42 @@
       "label": "Requires Prior Approval"
     },
     {
+      "fieldname": "accounting_section",
+      "fieldtype": "Section Break",
+      "label": "Accounting Treatment"
+    },
+    {
+      "fieldname": "include_in_employee_cost",
+      "fieldtype": "Check",
+      "label": "Include in Employee Cost",
+      "default": "0",
+      "description": "Includes this component in total employment cost. Employee deductions should normally remain disabled."
+    },
+    {
+      "fieldname": "allocation_account",
+      "fieldtype": "Link",
+      "label": "Allocation Account",
+      "options": "Account",
+      "description": "Optional target account override for allocation or reclassification."
+    },
+    {
+      "fieldname": "accounting_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "default_party_type",
+      "fieldtype": "Link",
+      "label": "Default Party Type",
+      "options": "DocType"
+    },
+    {
+      "fieldname": "default_party",
+      "fieldtype": "Dynamic Link",
+      "label": "Default Party",
+      "options": "default_party_type",
+      "depends_on": "eval:doc.default_party_type"
+    },
+    {
       "fieldname": "fallback_section",
       "fieldtype": "Section Break",
       "label": "Fallback and Approval"
@@ -118,9 +161,8 @@
       "fieldtype": "Link",
       "label": "Fallback Project",
       "options": "Project",
-      "in_list_view": 1,
-      "columns": 2,
-      "depends_on": "eval:[\"Partially Eligible\",\"Ineligible\"].includes(doc.funding_treatment)"
+      "depends_on": "eval:[\"Partially Eligible\",\"Ineligible\"].includes(doc.funding_treatment)",
+      "description": "Fallback destination for the ineligible portion when required by the selected funding treatment."
     },
     {
       "fieldname": "fallback_column",
@@ -131,14 +173,17 @@
       "fieldtype": "Link",
       "label": "Fallback Funding Agreement",
       "options": "Funding Agreement",
-      "depends_on": "eval:[\"Partially Eligible\",\"Ineligible\"].includes(doc.funding_treatment)"
+      "depends_on": "eval:[\"Partially Eligible\",\"Ineligible\"].includes(doc.funding_treatment)",
+      "description": "Fallback destination for the ineligible portion when required by the selected funding treatment."
     },
     {
       "fieldname": "fallback_budget_line",
       "fieldtype": "Link",
       "label": "Fallback Budget Line",
       "options": "Budget Line",
-      "depends_on": "eval:[\"Partially Eligible\",\"Ineligible\"].includes(doc.funding_treatment)"
+      "depends_on": "eval:[\"Partially Eligible\",\"Ineligible\"].includes(doc.funding_treatment)",
+      "description": "Fallback destination for the ineligible portion when required by the selected funding treatment.",
+      "mandatory_depends_on": "eval:doc.funding_treatment==\"Partially Eligible\" && doc.fallback_project"
     },
     {
       "fieldname": "component_fingerprint",
@@ -152,36 +197,17 @@
     {
       "fieldname": "notes",
       "fieldtype": "Small Text",
-      "label": "Notes",
-      "columns": 0
+      "label": "Notes"
     }
   ],
-  "index_web_pages_for_search": 1,
+  "index_web_pages_for_search": 0,
   "links": [],
   "modified": "2026-11-21 00:00:00.000000",
   "modified_by": "Administrator",
   "module": "QOrg",
   "name": "Payroll Component Rule",
   "owner": "Administrator",
-  "permissions": [
-    {
-      "create": 1,
-      "read": 1,
-      "write": 1,
-      "delete": 1,
-      "role": "System Manager"
-    },
-    {
-      "create": 1,
-      "read": 1,
-      "write": 1,
-      "role": "Payroll Manager"
-    },
-    {
-      "read": 1,
-      "role": "Accounts Manager"
-    }
-  ],
+  "permissions": [],
   "sort_field": "modified",
   "sort_order": "DESC",
   "states": [],

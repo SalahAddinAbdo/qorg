@@ -15,7 +15,20 @@ from .currency import company_currency, convert
 COST_TREATMENTS = {"Allocable Earning", "Employer Contribution"}
 
 def _exception_key(values): return stable_hash({k:values.get(k) for k in ("employee","salary_slip","salary_component","exception_type","source_fingerprint")})
+EXCEPTION_CODES = {
+    "Missing Plan": "MISSING_FUNDING_PLAN",
+    "Allocation Gap": "ALLOCATION_BELOW_100",
+    "Ineligible Cost": "INVALID_BUDGET_LINE",
+    "Expired Funding": "CLOSED_BUDGET_PERIOD",
+    "Budget Unavailable": "INVALID_BUDGET_LINE",
+    "Component Changed": "MISSING_COMPONENT_RULE",
+    "Missing Dimension": "INVALID_BUDGET_LINE",
+    "Duplicate Allocation": "DUPLICATE_FINGERPRINT",
+    "Missing Approval": "OTHER",
+    "Other": "OTHER",
+}
 def _exception(run, **values):
+    values.setdefault("exception_code", EXCEPTION_CODES.get(values.get("exception_type"), "OTHER"))
     values.setdefault("source_fingerprint",run.source_fingerprint);values.setdefault("exception_key",_exception_key(values));run.append("exceptions",values)
 def _salary_rows(slip):
     return [(table, row) for table in ("earnings", "deductions") for row in (slip.get(table) or [])]
@@ -49,7 +62,7 @@ def _append_result(run, slip, detail, rule, destination, amount, ineligible, pol
     dimensions=resolve_dimensions(destination,run.company,employee=slip.employee)
     for message in validate_dimensions(dimensions,run.company):
         _exception(run,employee=slip.employee,salary_slip=slip.name,salary_component=detail.salary_component,exception_type="Missing Dimension",severity="Blocker",description=message,amount=float(amount))
-    run.append("result_rows",{"employee":slip.employee,"salary_slip":slip.name,"salary_component":detail.salary_component,"component_category":rule.cost_treatment,"component_amount":detail.amount,"allocation_basis":rule.allocation_basis,"work_share":float(destination.share),"eligible_percentage":rule.eligible_percentage or 100,"allocated_amount":float(amount),"ineligible_amount":float(ineligible),"currency":slip.currency or company_currency(run.company),"exchange_rate":convert(1, slip.currency or company_currency(run.company), company_currency(run.company), run.posting_date or run.end_date)[1],"company_currency_amount":convert(amount, slip.currency or company_currency(run.company), company_currency(run.company), run.posting_date or run.end_date)[0],"project":destination.get("project"),"cost_center":destination.get("cost_center"),"funding_agreement":destination.get("funding_agreement"),"budget_line":destination.get("budget_line"),"funding_type":destination.get("funding_type"),"evidence_type":destination.get("evidence_type"),"evidence_reference":destination.get("evidence_reference"),"policy_reference":policy.name,"approval_reference_type":next((x.approval_reference_type for x in run.exceptions if x.salary_slip==slip.name and x.salary_component==detail.salary_component and x.resolved and x.approval_reference),None),"approval_reference":next((x.approval_reference for x in run.exceptions if x.salary_slip==slip.name and x.salary_component==detail.salary_component and x.resolved and x.approval_reference),None),"evidence_payload":destination.get("evidence_payload"),"dimension_snapshot":snapshot(dimensions),"source_fingerprint":stable_hash(source)})
+    run.append("result_rows",{"employee":slip.employee,"salary_slip":slip.name,"salary_component":detail.salary_component,"component_category":rule.cost_treatment,"component_classification":rule.cost_treatment,"target_account":rule.allocation_account,"party_type":rule.default_party_type,"party":rule.default_party,"component_amount":detail.amount,"allocation_basis":rule.allocation_basis,"work_share":float(destination.share),"eligible_percentage":rule.eligible_percentage or 100,"allocated_amount":float(amount),"ineligible_amount":float(ineligible),"currency":slip.currency or company_currency(run.company),"exchange_rate":convert(1, slip.currency or company_currency(run.company), company_currency(run.company), run.posting_date or run.end_date)[1],"company_currency_amount":convert(amount, slip.currency or company_currency(run.company), company_currency(run.company), run.posting_date or run.end_date)[0],"project":destination.get("project"),"cost_center":destination.get("cost_center"),"funding_agreement":destination.get("funding_agreement"),"budget_line":destination.get("budget_line"),"funding_type":destination.get("funding_type"),"evidence_type":destination.get("evidence_type"),"evidence_reference":destination.get("evidence_reference"),"policy_reference":policy.name,"approval_reference_type":next((x.approval_reference_type for x in run.exceptions if x.salary_slip==slip.name and x.salary_component==detail.salary_component and x.resolved and x.approval_reference),None),"approval_reference":next((x.approval_reference for x in run.exceptions if x.salary_slip==slip.name and x.salary_component==detail.salary_component and x.resolved and x.approval_reference),None),"evidence_payload":destination.get("evidence_payload"),"dimension_snapshot":snapshot(dimensions),"source_fingerprint":stable_hash(source)})
 
 def _allocate_component(run,slip,detail,policy,rule,basis_rows,source,total):
     precision=_precision(slip); allocated_map=[]

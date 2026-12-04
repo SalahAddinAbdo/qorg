@@ -1386,7 +1386,7 @@
       "fieldname": "projection_status",
       "label": "Projection Status",
       "fieldtype": "Select",
-      "options": "Not Calculated\nHealthy\nWarning\nOver Budget\nReview Required",
+      "options": "Not Calculated\nHealthy\nWarning\nCritical\nOver Budget\nReview Required",
       "default": "Not Calculated",
       "read_only": 1,
       "depends_on": "eval:!doc.is_group",
@@ -1396,6 +1396,24 @@
       "fieldname": "projection_as_of",
       "label": "Projection As Of",
       "fieldtype": "Datetime",
+      "read_only": 1
+    },
+    {
+      "fieldname": "last_alerted_status",
+      "fieldtype": "Data",
+      "label": "Last Alerted Status",
+      "read_only": 1
+    },
+    {
+      "fieldname": "last_alerted_on",
+      "fieldtype": "Datetime",
+      "label": "Last Alerted On",
+      "read_only": 1
+    },
+    {
+      "fieldname": "last_alerted_utilization",
+      "fieldtype": "Percent",
+      "label": "Last Alerted Utilization",
       "read_only": 1
     },
     {
@@ -1704,6 +1722,9 @@
     "projected_utilization",
     "projection_status",
     "projection_as_of",
+    "last_alerted_status",
+    "last_alerted_on",
+    "last_alerted_utilization",
     "erpnext_sync_section",
     "erpnext_account",
     "erpnext_budget",

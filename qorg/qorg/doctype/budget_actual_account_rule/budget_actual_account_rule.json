@@ -1,0 +1,108 @@
+{
+  "name": "Budget Actual Account Rule",
+  "istable": 1,
+  "fields": [
+    {
+      "fieldname": "rule_section",
+      "fieldtype": "Section Break",
+      "label": "Account Rule"
+    },
+    {
+      "fieldname": "company",
+      "fieldtype": "Link",
+      "label": "Company",
+      "options": "Company",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "account",
+      "fieldtype": "Link",
+      "label": "Account",
+      "options": "Account",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "include_descendants",
+      "fieldtype": "Check",
+      "label": "Include Descendants",
+      "default": "1",
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "action",
+      "fieldtype": "Select",
+      "label": "Action",
+      "options": "Include\nExclude",
+      "default": "Include",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "recognition_type",
+      "fieldtype": "Select",
+      "label": "Recognition Type",
+      "options": "Expense\nAsset Acquisition\nInventory\nOther Eligible Cost",
+      "default": "Expense",
+      "reqd": 1
+    },
+    {
+      "fieldname": "validity_section",
+      "fieldtype": "Section Break",
+      "label": "Validity and Priority"
+    },
+    {
+      "fieldname": "effective_from",
+      "fieldtype": "Date",
+      "label": "Effective From"
+    },
+    {
+      "fieldname": "effective_to",
+      "fieldtype": "Date",
+      "label": "Effective To"
+    },
+    {
+      "fieldname": "validity_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "priority",
+      "fieldtype": "Int",
+      "label": "Priority",
+      "default": "10",
+      "description": "Higher priority wins. At equal priority, Exclude takes precedence over Include."
+    },
+    {
+      "fieldname": "notes_section",
+      "fieldtype": "Section Break",
+      "label": "Notes"
+    },
+    {
+      "fieldname": "notes",
+      "fieldtype": "Small Text",
+      "label": "Notes"
+    }
+  ],
+  "doctype": "DocType",
+  "module": "QOrg",
+  "engine": "InnoDB",
+  "editable_grid": 1,
+  "index_web_pages_for_search": 0,
+  "field_order": [
+    "rule_section",
+    "company",
+    "account",
+    "include_descendants",
+    "action",
+    "recognition_type",
+    "validity_section",
+    "effective_from",
+    "effective_to",
+    "validity_column",
+    "priority",
+    "notes_section",
+    "notes"
+  ],
+  "permissions": []
+}

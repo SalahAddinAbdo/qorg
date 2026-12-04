@@ -156,7 +156,8 @@ doctype_js = {'Website Settings': 'public/js/website_settings_opportunity_portal
  'Participation Service Log': ['public/js/participation_communications.js'],
  'Participation Certificate': ['public/js/participation_communications.js'],
  'Employee Separation': ['public/js/employee_separation_clearance.js'],
- 'Employee Offboarding': ['public/js/employee_separation_clearance.js']}
+ 'Employee Offboarding': ['public/js/employee_separation_clearance.js'],
+  'Budget Control Settings': 'qorg/doctype/budget_control_settings/budget_control_settings.js'}
 
 # ==============================================================================
 # DOCUMENT EVENTS
@@ -1188,3 +1189,12 @@ for _doctype in ("Asset Maintenance", "Asset Repair"):
         _handler = "qorg.qorg.employee_mobility.asset_events.refresh_from_asset"
         if _handler not in _handlers: _handlers.append(_handler)
         _events[_event] = _handlers
+
+# Budget actual balances refresh from posted/cancelled/reposted GL activity.
+_qorg_add_doc_event("GL Entry", "after_insert", "qorg.qorg.finance_period_control.budget_refresh.refresh_from_gl")
+_qorg_add_doc_event("GL Entry", "on_trash", "qorg.qorg.finance_period_control.budget_refresh.refresh_from_gl")
+scheduler_events = globals().get("scheduler_events", {})
+_budget_refresh_job = "qorg.qorg.finance_period_control.budget_refresh.refresh_all"
+scheduler_events.setdefault("daily", [])
+if _budget_refresh_job not in scheduler_events["daily"]:
+    scheduler_events["daily"].append(_budget_refresh_job)

@@ -18,6 +18,16 @@ def resolve_liability_rules(run):
             if mode=="Split Selected Liabilities" and not row.enable_dimension_split:continue
             rules.append(row)
     return sorted(rules,key=lambda x:(x.get("priority") or 10,x.idx))
+def effective_liability_rules(run):
+    rules=[];seen=set()
+    policies={x.policy_reference for x in run.result_rows if x.policy_reference}
+    for name in policies:
+        for row in frappe.get_doc("Payroll Cost Policy",name).liability_rules:
+            key=(row.salary_component,row.liability_account,row.party_type,row.party)
+            if row.liability_account and _effective(row,run.end_date) and key not in seen:
+                rules.append(row);seen.add(key)
+    return sorted(rules,key=lambda x:(x.get("priority") or 10,x.idx))
+
 def should_split_liability(mode,rule):
     if mode=="Do Not Split":return False
     if mode=="Split Statutory Liabilities":return bool(rule.get("is_statutory"))
@@ -64,14 +74,50 @@ def validate_payment_dimensions(doc,method=None):
             if enabled and doc.meta.has_field(field) and not doc.get(field):issues.append(_("{0} is required for payroll liability payment account {1}.").format(field,rule.liability_account))
     if issues:frappe.throw("<br>".join(issues))
     return issues
+def _payment_status(accrued,paid,reversed=0):
+    net_paid=flt(paid-reversed);outstanding=flt(accrued-net_paid)
+    if reversed and abs(net_paid)<0.01:return "Reversed",net_paid,outstanding
+    if net_paid<0.01:return "Pending",net_paid,outstanding
+    if outstanding>0.01:return "Partly Paid",net_paid,outstanding
+    if outstanding<-0.01:return "Overpaid",net_paid,outstanding
+    return "Paid",net_paid,outstanding
+
 def reconcile_liability_payment(run):
-    rules=resolve_liability_rules(run);accounts={x.liability_account for x in rules};accrued=paid=0;payments=[]
-    if run.journal_entry and accounts:
-        accrued=flt(frappe.db.sql("select coalesce(sum(credit-debit),0) from `tabGL Entry` where voucher_type='Journal Entry' and voucher_no=%s and account in %s and is_cancelled=0",(run.journal_entry,tuple(accounts)))[0][0])
-        payments=frappe.get_all("Payment Entry Reference",filters={"reference_doctype":"Journal Entry","reference_name":run.journal_entry,"docstatus":1},pluck="parent",limit_page_length=0) if frappe.db.exists("DocType","Payment Entry Reference") else []
-        if payments:paid=flt(frappe.db.sql("select coalesce(sum(debit-credit),0) from `tabGL Entry` where voucher_type='Payment Entry' and voucher_no in %s and account in %s and is_cancelled=0",(tuple(payments),tuple(accounts)))[0][0])
-    outstanding=flt(accrued-paid);status="Matched" if abs(outstanding)<0.01 else ("Partially Matched" if paid else "Pending")
-    return {"accrued":accrued,"paid":paid,"outstanding":outstanding,"status":status,"accounts":sorted(accounts),"payment_entries":payments}
+    rules=effective_liability_rules(run);details=[];total_accrued=total_paid=total_reversed=0
+    if not run.journal_entry or not rules:
+        return {"accrued":0,"paid":0,"reversed":0,"outstanding":0,"status":"Pending","details":[],"payment_entries":[]}
+    if frappe.db.exists("DocType", "Payment Entry Reference"):
+        payment_refs=frappe.get_all("Payment Entry Reference",filters={"reference_doctype":"Journal Entry","reference_name":run.journal_entry,"docstatus":["in",[1,2]]},fields=["parent","docstatus"],limit_page_length=0)
+    else:
+        payment_refs=[]
+    payments=sorted({x.parent for x in payment_refs})
+    cancelled_payments={x.parent for x in payment_refs if x.docstatus==2}
+    active_payments={x.parent for x in payment_refs if x.docstatus==1}
+    payment_meta=frappe.get_meta("GL Entry")
+    has_party=payment_meta.has_field("party") and payment_meta.has_field("party_type")
+    for rule in rules:
+        filters={"voucher_type":"Journal Entry","voucher_no":run.journal_entry,"account":rule.liability_account,"is_cancelled":0}
+        if has_party and rule.party_type:filters["party_type"]=rule.party_type
+        if has_party and rule.party:filters["party"]=rule.party
+        accrued=flt(frappe.db.sql("select coalesce(sum(credit-debit),0) from `tabGL Entry` where voucher_type='Journal Entry' and voucher_no=%s and account=%s and is_cancelled=0"+(" and party_type=%s" if rule.party_type else "")+(" and party=%s" if rule.party else ""),tuple([run.journal_entry,rule.liability_account]+([rule.party_type] if rule.party_type else [])+([rule.party] if rule.party else [])))[0][0])
+        paid=reversed=0;last_date=None;used=[]
+        if payments:
+            gl_filters={"voucher_type":"Payment Entry","voucher_no":["in",payments],"account":rule.liability_account}
+            fields=["voucher_no","posting_date","debit","credit","is_cancelled"]
+            if has_party:fields += ["party_type","party"]
+            for row in frappe.get_all("GL Entry",filters=gl_filters,fields=fields,limit_page_length=0):
+                if has_party and rule.party_type and row.party_type!=rule.party_type:continue
+                if has_party and rule.party and row.party!=rule.party:continue
+                amount=flt(row.debit-row.credit)
+                if row.is_cancelled or row.voucher_no in cancelled_payments:reversed+=max(amount,0)
+                else:paid+=max(amount,0)
+                last_date=max(filter(None,[last_date,row.posting_date])) if last_date else row.posting_date
+                used.append(row.voucher_no)
+        status,net_paid,outstanding=_payment_status(accrued,paid,reversed)
+        details.append({"salary_component":rule.salary_component,"account":rule.liability_account,"party_type":rule.party_type,"party":rule.party,"expected_amount":accrued,"paid_amount":net_paid,"outstanding_amount":outstanding,"payment_status":status,"payment_date":last_date,"payment_entries":sorted(set(used)),"reversal_reference":next((x for x in used if x in cancelled_payments),None)})
+        total_accrued+=accrued;total_paid+=paid;total_reversed+=reversed
+    status,net_paid,outstanding=_payment_status(total_accrued,total_paid,total_reversed)
+    return {"accrued":total_accrued,"paid":net_paid,"reversed":total_reversed,"outstanding":outstanding,"status":status,"details":details,"accounts":sorted({x.liability_account for x in rules}),"payment_entries":payments}
 def validate_liability_configuration(run):
     mode=liability_policy(run.company)
     if mode=="Do Not Split":return []

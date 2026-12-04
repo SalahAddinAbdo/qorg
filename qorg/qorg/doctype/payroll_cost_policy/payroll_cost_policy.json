@@ -21,6 +21,10 @@
     "supersedes_policy",
     "qorg_scope_section_more_1",
     "fingerprint",
+    "posting_presentation_section",
+    "journal_entry_detail_level",
+    "maximum_journal_entry_rows",
+    "posting_presentation_column",
     "rules_tab",
     "rules_section",
     "component_rules",
@@ -135,6 +139,31 @@
       "no_copy": 1
     },
     {
+      "fieldname": "posting_presentation_section",
+      "fieldtype": "Section Break",
+      "label": "Posting Presentation"
+    },
+    {
+      "fieldname": "journal_entry_detail_level",
+      "fieldtype": "Select",
+      "label": "Journal Entry Detail Level",
+      "options": "Account and Dimensions\nSalary Component\nEmployee\nEmployee and Salary Component",
+      "default": "Salary Component",
+      "reqd": 1,
+      "description": "Controls accounting row detail while preserving employee and component analysis in allocation results."
+    },
+    {
+      "fieldname": "maximum_journal_entry_rows",
+      "fieldtype": "Int",
+      "label": "Maximum Journal Entry Rows",
+      "default": "2000",
+      "reqd": 1
+    },
+    {
+      "fieldname": "posting_presentation_column",
+      "fieldtype": "Column Break"
+    },
+    {
       "fieldname": "rules_tab",
       "fieldtype": "Tab Break",
       "label": "Component Rules"
@@ -189,7 +218,7 @@
       "columns": 0
     }
   ],
-  "index_web_pages_for_search": 1,
+  "index_web_pages_for_search": 0,
   "links": [],
   "modified": "2026-11-21 00:00:00.000000",
   "modified_by": "Administrator",

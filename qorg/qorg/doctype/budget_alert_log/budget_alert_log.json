@@ -1,0 +1,121 @@
+{
+  "name": "Budget Alert Log",
+  "autoname": "hash",
+  "fields": [
+    {
+      "fieldname": "budget_line",
+      "fieldtype": "Link",
+      "label": "Budget Line",
+      "options": "Budget Line",
+      "reqd": 1
+    },
+    {
+      "fieldname": "budget_period",
+      "fieldtype": "Link",
+      "label": "Budget Period",
+      "options": "Budget Period",
+      "reqd": 1
+    },
+    {
+      "fieldname": "previous_status",
+      "fieldtype": "Data",
+      "label": "Previous Status"
+    },
+    {
+      "fieldname": "new_status",
+      "fieldtype": "Data",
+      "label": "New Status",
+      "reqd": 1
+    },
+    {
+      "fieldname": "utilization",
+      "fieldtype": "Percent",
+      "label": "Utilization",
+      "read_only": 1
+    },
+    {
+      "fieldname": "actual_amount",
+      "fieldtype": "Currency",
+      "label": "Actual",
+      "read_only": 1
+    },
+    {
+      "fieldname": "commitment_amount",
+      "fieldtype": "Currency",
+      "label": "Commitment",
+      "read_only": 1
+    },
+    {
+      "fieldname": "available_amount",
+      "fieldtype": "Currency",
+      "label": "Available",
+      "read_only": 1
+    },
+    {
+      "fieldname": "trigger_voucher_type",
+      "fieldtype": "Link",
+      "label": "Trigger Voucher Type",
+      "options": "DocType"
+    },
+    {
+      "fieldname": "trigger_voucher",
+      "fieldtype": "Dynamic Link",
+      "label": "Trigger Voucher",
+      "options": "trigger_voucher_type"
+    },
+    {
+      "fieldname": "sent_on",
+      "fieldtype": "Datetime",
+      "label": "Sent On",
+      "read_only": 1
+    },
+    {
+      "fieldname": "recipients",
+      "fieldtype": "Small Text",
+      "label": "Recipients",
+      "read_only": 1
+    },
+    {
+      "fieldname": "delivery_status",
+      "fieldtype": "Select",
+      "label": "Delivery Status",
+      "options": "Pending\nSent\nFailed\nSuppressed",
+      "default": "Pending",
+      "read_only": 1
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1
+    },
+    {
+      "role": "Accounts Manager",
+      "read": 1
+    },
+    {
+      "role": "Auditor",
+      "read": 1
+    }
+  ],
+  "doctype": "DocType",
+  "module": "QOrg",
+  "engine": "InnoDB",
+  "editable_grid": 1,
+  "index_web_pages_for_search": 1,
+  "field_order": [
+    "budget_line",
+    "budget_period",
+    "previous_status",
+    "new_status",
+    "utilization",
+    "actual_amount",
+    "commitment_amount",
+    "available_amount",
+    "trigger_voucher_type",
+    "trigger_voucher",
+    "sent_on",
+    "recipients",
+    "delivery_status"
+  ]
+}

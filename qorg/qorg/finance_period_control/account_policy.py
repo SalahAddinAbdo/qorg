@@ -1,0 +1,68 @@
+import frappe
+from frappe.utils import getdate
+from .actuals import account_clause
+
+
+def _settings_and_rules(company, posting_date):
+    if not frappe.db.exists("DocType", "Budget Control Settings"):
+        return None, []
+    settings = frappe.get_single("Budget Control Settings")
+    if not settings.use_account_rules:
+        return settings, []
+    day = getdate(posting_date)
+    rules = [
+        row for row in settings.account_rules
+        if row.company == company
+        and (not row.effective_from or getdate(row.effective_from) <= day)
+        and (not row.effective_to or getdate(row.effective_to) >= day)
+    ]
+    return settings, rules
+
+
+def _account_names(company, rule):
+    if frappe.db.get_value("Account", rule.account, "company") != company:
+        frappe.throw(f"Account {rule.account} does not belong to company {company}.")
+    names = [rule.account]
+    if rule.include_descendants:
+        bounds = frappe.db.get_value("Account", rule.account, ["lft", "rgt"], as_dict=True)
+        if bounds:
+            names = frappe.get_all(
+                "Account",
+                filters={"company": company, "lft": [">=", bounds.lft], "rgt": ["<=", bounds.rgt], "disabled": 0},
+                pluck="name",
+                limit_page_length=0,
+            )
+    return names
+
+
+def _rule_applies_to_basis(rule, basis):
+    recognition_type = rule.get("recognition_type") or "Expense"
+    allowed = {
+        "Expense Only": {"Expense", "Other Eligible Cost"},
+        "Asset Acquisition": {"Asset Acquisition", "Inventory", "Other Eligible Cost"},
+        "Expense and Asset Acquisition": {"Expense", "Asset Acquisition", "Inventory", "Other Eligible Cost"},
+    }
+    return recognition_type in allowed.get(basis or "Expense Only", {"Expense", "Other Eligible Cost"})
+
+def account_selection(company, posting_date, basis):
+    settings, rules = _settings_and_rules(company, posting_date)
+    mode = (settings.account_rule_mode if settings and settings.use_account_rules else None) or "Extend Recognition Basis"
+    decisions = {}
+    for rule in rules:
+        if not _rule_applies_to_basis(rule, basis):
+            continue
+        priority = int(rule.priority or 0)
+        for account in _account_names(company, rule):
+            current = decisions.get(account)
+            candidate = (priority, 1 if rule.action == "Exclude" else 0, rule.action)
+            if current is None or candidate[:2] > current[:2]:
+                decisions[account] = candidate
+    included = {account for account, value in decisions.items() if value[2] == "Include"}
+    excluded = {account for account, value in decisions.items() if value[2] == "Exclude"}
+    return {
+        "enabled": bool(settings and settings.use_account_rules),
+        "mode": mode,
+        "basis_clause": account_clause(basis),
+        "included": sorted(included),
+        "excluded": sorted(excluded),
+    }

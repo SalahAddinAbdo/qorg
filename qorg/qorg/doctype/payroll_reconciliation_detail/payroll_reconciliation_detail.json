@@ -3,7 +3,7 @@
   "allow_rename": 0,
   "creation": "",
   "doctype": "DocType",
-  "editable_grid": 1,
+  "editable_grid": 0,
   "engine": "InnoDB",
   "field_order": [
     "reference_section",
@@ -14,6 +14,14 @@
     "status",
     "exception_code",
     "currency",
+    "beneficiary_section",
+    "employee",
+    "salary_slip",
+    "salary_component",
+    "beneficiary_column",
+    "party_type",
+    "party",
+    "posting_role",
     "dimensions_section",
     "account",
     "project",
@@ -27,6 +35,11 @@
     "actual_amount",
     "difference",
     "amounts_column",
+    "paid_amount",
+    "outstanding_amount",
+    "payment_date",
+    "payment_status",
+    "reversal_reference",
     "reconciled_on",
     "reconciled_by"
   ],
@@ -42,15 +55,15 @@
       "label": "Layer",
       "options": "Source\nAllocation\nJournal Entry\nGL Entry\nCommitment\nLiability\nPayment\nReversal",
       "in_list_view": 1,
-      "columns": 1
+      "columns": 1,
+      "read_only": 1
     },
     {
       "fieldname": "reference_type",
       "fieldtype": "Link",
       "label": "Reference Type",
       "options": "DocType",
-      "in_list_view": 1,
-      "columns": 3
+      "read_only": 1
     },
     {
       "fieldname": "reference_name",
@@ -58,7 +71,8 @@
       "label": "Reference",
       "options": "reference_type",
       "in_list_view": 1,
-      "columns": 1
+      "columns": 2,
+      "read_only": 1
     },
     {
       "fieldname": "reference_column",
@@ -71,18 +85,71 @@
       "label": "Status",
       "options": "Pending\nMatched\nPartially Matched\nDifference\nReversed",
       "in_list_view": 1,
-      "columns": 1
+      "columns": 1,
+      "read_only": 1
     },
     {
       "fieldname": "exception_code",
       "fieldtype": "Data",
-      "label": "Exception Code"
+      "label": "Exception Code",
+      "read_only": 1
     },
     {
       "fieldname": "currency",
       "fieldtype": "Link",
       "label": "Currency",
-      "options": "Currency"
+      "options": "Currency",
+      "read_only": 1
+    },
+    {
+      "fieldname": "beneficiary_section",
+      "fieldtype": "Section Break",
+      "label": "Beneficiary and Component"
+    },
+    {
+      "fieldname": "employee",
+      "fieldtype": "Link",
+      "label": "Employee",
+      "options": "Employee",
+      "read_only": 1
+    },
+    {
+      "fieldname": "salary_slip",
+      "fieldtype": "Link",
+      "label": "Salary Slip",
+      "options": "Salary Slip",
+      "read_only": 1
+    },
+    {
+      "fieldname": "salary_component",
+      "fieldtype": "Link",
+      "label": "Salary Component",
+      "options": "Salary Component",
+      "read_only": 1
+    },
+    {
+      "fieldname": "beneficiary_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "party_type",
+      "fieldtype": "Link",
+      "label": "Party Type",
+      "options": "DocType",
+      "read_only": 1
+    },
+    {
+      "fieldname": "party",
+      "fieldtype": "Dynamic Link",
+      "label": "Party",
+      "options": "party_type",
+      "read_only": 1
+    },
+    {
+      "fieldname": "posting_role",
+      "fieldtype": "Data",
+      "label": "Posting Role",
+      "read_only": 1
     },
     {
       "fieldname": "dimensions_section",
@@ -95,19 +162,22 @@
       "label": "Account",
       "options": "Account",
       "in_list_view": 1,
-      "columns": 1
+      "columns": 2,
+      "read_only": 1
     },
     {
       "fieldname": "project",
       "fieldtype": "Link",
       "label": "Project",
-      "options": "Project"
+      "options": "Project",
+      "read_only": 1
     },
     {
       "fieldname": "cost_center",
       "fieldtype": "Link",
       "label": "Cost Center",
-      "options": "Cost Center"
+      "options": "Cost Center",
+      "read_only": 1
     },
     {
       "fieldname": "dimensions_column",
@@ -118,13 +188,15 @@
       "fieldname": "funding_agreement",
       "fieldtype": "Link",
       "label": "Funding Agreement",
-      "options": "Funding Agreement"
+      "options": "Funding Agreement",
+      "read_only": 1
     },
     {
       "fieldname": "budget_line",
       "fieldtype": "Link",
       "label": "Budget Line",
-      "options": "Budget Line"
+      "options": "Budget Line",
+      "read_only": 1
     },
     {
       "fieldname": "dimension_key",
@@ -144,22 +216,21 @@
       "fieldname": "expected_amount",
       "fieldtype": "Currency",
       "label": "Expected Amount",
-      "in_list_view": 1,
-      "columns": 1
+      "read_only": 1
     },
     {
       "fieldname": "actual_amount",
       "fieldtype": "Currency",
       "label": "Actual Amount",
-      "in_list_view": 1,
-      "columns": 1
+      "read_only": 1
     },
     {
       "fieldname": "difference",
       "fieldtype": "Currency",
       "label": "Difference",
       "in_list_view": 1,
-      "columns": 1
+      "columns": 2,
+      "read_only": 1
     },
     {
       "fieldname": "amounts_column",
@@ -167,19 +238,53 @@
       "label": ""
     },
     {
+      "fieldname": "paid_amount",
+      "fieldtype": "Currency",
+      "label": "Paid Amount",
+      "read_only": 1
+    },
+    {
+      "fieldname": "outstanding_amount",
+      "fieldtype": "Currency",
+      "label": "Outstanding Amount",
+      "read_only": 1
+    },
+    {
+      "fieldname": "payment_date",
+      "fieldtype": "Date",
+      "label": "Payment Date",
+      "read_only": 1
+    },
+    {
+      "fieldname": "payment_status",
+      "fieldtype": "Select",
+      "label": "Payment Status",
+      "options": "Pending\nPartly Paid\nPaid\nOverpaid\nReversed\nCancelled",
+      "read_only": 1
+    },
+    {
+      "fieldname": "reversal_reference",
+      "fieldtype": "Dynamic Link",
+      "label": "Reversal Reference",
+      "options": "reference_type",
+      "read_only": 1
+    },
+    {
       "fieldname": "reconciled_on",
       "fieldtype": "Datetime",
-      "label": "Reconciled On"
+      "label": "Reconciled On",
+      "read_only": 1
     },
     {
       "fieldname": "reconciled_by",
       "fieldtype": "Link",
       "label": "Reconciled By",
-      "options": "User"
+      "options": "User",
+      "read_only": 1
     }
   ],
   "grid_page_length": 50,
-  "index_web_pages_for_search": 1,
+  "index_web_pages_for_search": 0,
   "istable": 1,
   "links": [],
   "modified": "2026-11-21 12:00:00",
