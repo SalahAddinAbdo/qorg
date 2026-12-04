@@ -27,3 +27,12 @@ def test_bootstrap_and_grid_reconciliation_are_idempotent():
         assert token in provisioning
     for token in ('reconcile_managed_print_rule_grid','include_workflow_status','include_signatures'):
         assert token in integration
+
+
+def test_page_floor_applies_to_frappe_screen_preview_and_print():
+    css=(ROOT/'public/css/browser_print_page_numbering.css').read_text()
+    rule='.qorg-numbered-print-page.qorg-physical-print-page'
+    assert rule in css
+    assert 'min-height: var(--qorg-printable-page-height, 277mm) !important;' in css
+    assert css.index(rule) < css.rindex('@media print')
+    assert 'Frappe\'s print preview is rendered in screen media' in css

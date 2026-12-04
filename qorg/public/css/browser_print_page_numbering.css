@@ -71,19 +71,24 @@
     }
 }
 
+/*
+ * Frappe's print preview is rendered in screen media. Therefore the physical
+ * page floor must apply in both preview and print media. Keeping this rule
+ * inside @media print makes an absolutely positioned number use the content
+ * height in preview, which places it immediately below the last table or
+ * signature instead of at the physical bottom of the sheet.
+ *
+ * min-height, rather than height, preserves long pages and does not clip
+ * content. !important is required because managed and custom formats may
+ * contain later rules such as .print-page.page-break { min-height: 0; }.
+ */
+.qorg-numbered-print-page.qorg-physical-print-page,
+.qorg-numbered-print-page.qorg-fallback-print-root {
+    min-height: var(--qorg-printable-page-height, 277mm) !important;
+}
+
 @media print {
     .qorg-browser-page-number {
         display: block !important;
-    }
-
-    /*
-     * Explicit page containers and a short custom format root must have a
-     * physical printable-page floor. Long fallback roots remain longer than
-     * this minimum; browser-created fragments still cannot receive distinct
-     * DOM page numbers without explicit page containers.
-     */
-    .qorg-numbered-print-page.qorg-physical-print-page,
-    .qorg-numbered-print-page.qorg-fallback-print-root {
-        min-height: var(--qorg-printable-page-height, 277mm) !important;
     }
 }
