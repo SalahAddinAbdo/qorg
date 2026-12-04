@@ -1,6 +1,10 @@
 import frappe
 from frappe import _
 from frappe.utils import now_datetime
+from qorg.qorg.procurement_contracting.material_request import (
+    apply_procurement_policy,
+    is_extended_procurement_enabled,
+)
 EXCEPTION_MODES={"Direct","Single Source","Emergency"}
 
 def _method(name):return frappe.db.get_value("Procurement Method",name,["procurement_mode","requires_procurement_process","allows_direct_purchase_order"],as_dict=True) if name else frappe._dict()
@@ -12,10 +16,17 @@ def _all_linked(doc,kind):
  return bool(flags and all(flags))
 def _apply(doc,values):
  for k,v in values.items():doc.set(k,v)
-def validate_material_request(doc,method=None):
- if doc.material_request_type!="Purchase":return
- method_name=doc.get("custom_procurement_method")
- if not method_name:frappe.throw(_("Procurement Method is required for a Purchase Material Request."))
+def validate_material_request(doc, method=None):
+ if doc.material_request_type != "Purchase":
+  return
+ if not is_extended_procurement_enabled(doc):
+  return
+ method_name = doc.get("custom_procurement_method")
+ if not method_name:
+  apply_procurement_policy(doc)
+  method_name = doc.get("custom_procurement_method")
+ if not method_name:
+  frappe.throw(_("The Procurement Method could not be resolved from the active Procurement Policy Rules."))
  spec=_method(method_name);exception=spec.procurement_mode in EXCEPTION_MODES
  if exception:
   if not doc.qorg_route_reason:frappe.throw(_("Exception Reason is required for this procurement method."))
