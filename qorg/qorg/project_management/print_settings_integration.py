@@ -105,7 +105,27 @@ OBSOLETE_LAYOUT_FIELDS = (
 )
 
 
+
+_GRID_PROPERTY_SETTERS = (
+    ("include_workflow_status", "in_list_view"),
+    ("include_workflow_status", "columns"),
+    ("include_signatures", "in_list_view"),
+    ("include_signatures", "columns"),
+)
+
+def reconcile_managed_print_rule_grid():
+    deleted=0
+    for fieldname, prop in _GRID_PROPERTY_SETTERS:
+        name=f"Managed Print Format Rule-{fieldname}-{prop}"
+        if frappe.db.exists("Property Setter",name):
+            frappe.delete_doc("Property Setter",name,ignore_permissions=True,force=True)
+            deleted+=1
+    if deleted:
+        frappe.clear_cache(doctype="Managed Print Format Rule")
+    return deleted
+
 def provision_print_settings():
+    reconcile_managed_print_rule_grid()
     """Provision Q Org fields on the standard Print Settings DocType safely."""
     _remove_obsolete_layout_fields()
     create_custom_fields_if_changed(CUSTOM_FIELDS, update=True)

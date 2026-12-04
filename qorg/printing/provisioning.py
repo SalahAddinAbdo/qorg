@@ -4,7 +4,7 @@ from pathlib import Path
 
 import frappe
 from frappe import _
-from frappe.utils import cint, now_datetime
+from frappe.utils import cint, escape_html, now_datetime
 
 SETTINGS_DOCTYPE = "Print Settings"
 RULES_FIELD = "qorg_rules"
@@ -29,6 +29,37 @@ def apply_print_format_settings():
     )
     return result
 
+
+
+_BROWSER_NUMBERING_MARKER = "data-qorg-browser-print-numbering"
+
+def _browser_numbering_bootstrap(doctype, print_format):
+    doctype=escape_html(doctype or "")
+    print_format=escape_html(print_format or "")
+    return (
+        f'<div id="qorg-browser-print-context" data-doctype="{doctype}" data-print-format="{print_format}" hidden></div>\n'
+        '<link rel="stylesheet" href="/assets/qorg/css/browser_print_page_numbering.css" data-qorg-browser-print-numbering="css">\n'
+        '<script src="/assets/qorg/js/browser_print_page_numbering.js" data-qorg-browser-print-numbering="js"></script>'
+    )
+
+def _with_browser_numbering(html, doctype, print_format):
+    if _BROWSER_NUMBERING_MARKER in (html or ""):
+        return html
+    return f"{_browser_numbering_bootstrap(doctype, print_format)}\n{html or ''}"
+
+def _integrate_target_print_format(rule):
+    name=rule.get("target_print_format")
+    if not name or not frappe.db.exists("Print Format",name):
+        return False
+    doc=frappe.get_doc("Print Format",name)
+    if doc.doc_type!=rule.document_type or not doc.custom_format or not doc.html:
+        return False
+    revised=_with_browser_numbering(doc.html,rule.document_type,name)
+    if revised==doc.html:
+        return False
+    doc.html=revised
+    doc.save(ignore_permissions=True)
+    return True
 
 def provision_universal_print_formats(force=False):
     """Synchronize managed formats directly from the standard Print Settings."""

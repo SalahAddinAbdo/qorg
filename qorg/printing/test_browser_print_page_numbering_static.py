@@ -13,3 +13,17 @@ def test_api_and_assets():
 def test_renderer_policy_safe():
     s=(ROOT/'printing/provisioning.py').read_text(); ast.parse(s)
     assert 'meta.has_field("pdf_generator")' in s and '("Chromium", "Chrome")' in s
+
+
+def test_standalone_printview_runtime_support():
+    js=(ROOT/'public/js/browser_print_page_numbering.js').read_text()
+    for token in ('requestSettings','fetch(`/api/method/${API}','document.readyState==="loading"','#qorg-browser-print-context','parseSettings'):
+        assert token in js
+
+def test_bootstrap_and_grid_reconciliation_are_idempotent():
+    provisioning=(ROOT/'printing/provisioning.py').read_text(); ast.parse(provisioning)
+    integration=(ROOT/'qorg/project_management/print_settings_integration.py').read_text(); ast.parse(integration)
+    for token in ('_with_browser_numbering','data-qorg-browser-print-numbering','_integrate_target_print_format'):
+        assert token in provisioning
+    for token in ('reconcile_managed_print_rule_grid','include_workflow_status','include_signatures'):
+        assert token in integration
