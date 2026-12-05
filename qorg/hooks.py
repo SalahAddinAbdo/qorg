@@ -39,7 +39,8 @@ required_apps = ['erpnext', 'hrms']
 
 extend_bootinfo = 'qorg.qorg.enterprise_foundation.boot.extend_bootinfo'
 
-override_whitelisted_methods = {'frappe.model.rename_doc.update_document_title': 'qorg.qorg.enterprise_foundation.overrides.update_document_title'}
+override_whitelisted_methods = {'frappe.model.rename_doc.update_document_title': 'qorg.qorg.enterprise_foundation.overrides.update_document_title',
+ 'frappe.handler.upload_file': 'qorg.qorg.attachment_policy.upload.upload_file'}
 
 extend_doctype_class = {'Task': ['qorg.qorg.task_management.task_controller.TaskProjectPeriodPolicyMixin'],
  'Material Request': ['qorg.qorg.procurement_contracting.material_request.MaterialRequestProcurementMixin']}
@@ -1212,6 +1213,16 @@ _qorg_add_doc_event("Project", "validate", "qorg.qorg.project_management.grant_e
 _official_memorandum_provisioner="qorg.qorg.organizational_correspondence.provisioning.provision_official_memorandum"
 if _official_memorandum_provisioner not in after_install:after_install.append(_official_memorandum_provisioner)
 if _official_memorandum_provisioner not in after_migrate:after_migrate.append(_official_memorandum_provisioner)
+
+# Global attachment visibility policy. Settings metadata is installed before
+# the final print reconciliation and the client asset is loaded once in Desk.
+_qorg_attachment_policy_provisioner = "qorg.qorg.attachment_policy.settings.provision_attachment_policy_settings"
+for _qorg_attachment_hooks in (after_install, after_migrate):
+    if _qorg_attachment_policy_provisioner not in _qorg_attachment_hooks:
+        _qorg_attachment_hooks.append(_qorg_attachment_policy_provisioner)
+_qorg_attachment_policy_js = "/assets/qorg/js/attachment_public_policy.js"
+if _qorg_attachment_policy_js not in app_include_js:
+    app_include_js.append(_qorg_attachment_policy_js)
 
 # Final print reconciliation must remain after every provisioner that can create
 # or replace Print Format HTML or managed print rules. This makes migrate and
