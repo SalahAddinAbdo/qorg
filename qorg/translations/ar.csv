@@ -14,3 +14,35 @@ Post Allocation,ترحيل التخصيص
 Reconcile,مطابقة
 Reverse Allocation,عكس التخصيص
 Funding details are not disclosed under the Company payroll disclosure policy.,لا تعرض تفاصيل التمويل وفق سياسة الإفصاح المعتمدة في الشركة.
+Official Memorandum,مذكرة رسمية
+Reference,الرقم المرجعي
+Date,التاريخ
+To,عناية الاخوة/
+Subject,الموضوع
+Details,التفاصيل
+No.,م
+Name,الاسم
+ID / Reference,رقم الهوية / المرجع
+Phone,رقم الهاتف
+Email,البريد الإلكتروني
+Bank,البنك
+Account / IBAN,رقم الحساب / الآيبان
+Description,الوصف
+Quantity,الكمية
+UOM,الوحدة
+Amount,المبلغ
+Currency,العملة
+Period,الفترة
+Notes,ملاحظات
+Attachments,المرفقات
+pages,صفحات
+Copy To,نسخة إلى
+Normal,عادي
+Confidential,سري
+Highly Confidential,سري للغاية
+Closing,الختام
+Salutation,التحية
+Memorandum Body,نص المذكرة
+Table Title,عنوان الجدول
+Table Note,ملاحظة الجدول
+Data Rows,صفوف البيانات

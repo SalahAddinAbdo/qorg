@@ -12,7 +12,6 @@
  "is_submittable": 1,
  "track_changes": 1,
  "allow_copy": 1,
- "allow_rename": 0,
  "allow_import": 1,
  "allow_auto_repeat": 1,
  "show_name_in_global_search": 1,
@@ -44,7 +43,6 @@
   "subject",
   "salutation",
   "body",
-  "closing",
   "data_settings_section",
   "include_data_table",
   "data_table_title",
@@ -53,6 +51,8 @@
   "data_table_note",
   "data_rows_section",
   "data_rows",
+  "closing_section",
+  "closing",
   "attachments_section",
   "attachments",
   "routing_section",
@@ -139,8 +139,7 @@
    "fieldname": "context_section",
    "fieldtype": "Section Break",
    "label": "Internal Context",
-   "collapsible": 1,
-   "collapsible_depends_on": "eval:doc.project || doc.department || doc.reference_doctype || doc.reference_name"
+   "collapsible": 1
   },
   {
    "fieldname": "project",
@@ -201,12 +200,14 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "in_global_search": 1,
-   "in_preview": 1
+   "in_preview": 1,
+   "translatable": 1
   },
   {
    "fieldname": "salutation",
    "fieldtype": "Small Text",
-   "label": "Salutation"
+   "label": "Salutation",
+   "translatable": 1
   },
   {
    "fieldname": "body",
@@ -214,12 +215,8 @@
    "label": "Memorandum Body",
    "reqd": 1,
    "in_global_search": 1,
-   "in_preview": 1
-  },
-  {
-   "fieldname": "closing",
-   "fieldtype": "Small Text",
-   "label": "Closing"
+   "in_preview": 1,
+   "translatable": 1
   },
   {
    "fieldname": "data_settings_section",
@@ -237,7 +234,8 @@
    "fieldname": "data_table_title",
    "fieldtype": "Data",
    "label": "Table Title",
-   "depends_on": "eval:doc.include_data_table"
+   "depends_on": "eval:doc.include_data_table",
+   "translatable": 1
   },
   {
    "fieldname": "show_data_totals",
@@ -254,7 +252,8 @@
    "fieldname": "data_table_note",
    "fieldtype": "Small Text",
    "label": "Table Note",
-   "depends_on": "eval:doc.include_data_table"
+   "depends_on": "eval:doc.include_data_table",
+   "translatable": 1
   },
   {
    "fieldname": "data_rows_section",
@@ -269,6 +268,17 @@
    "options": "Official Memorandum Data Row",
    "depends_on": "eval:doc.include_data_table",
    "mandatory_depends_on": "eval:doc.include_data_table"
+  },
+  {
+   "fieldname": "closing_section",
+   "fieldtype": "Section Break",
+   "label": "Closing"
+  },
+  {
+   "fieldname": "closing",
+   "fieldtype": "Small Text",
+   "label": "Closing",
+   "translatable": 1
   },
   {
    "fieldname": "attachments_section",
@@ -293,8 +303,7 @@
    "fieldtype": "Check",
    "label": "Requires Second Signature",
    "default": "0",
-   "in_standard_filter": 1,
-   "description": "Use in Workflow transition conditions: doc.requires_second_signature == 1."
+   "in_standard_filter": 1
   },
   {
    "fieldname": "routing_notes",
