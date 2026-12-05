@@ -1,0 +1,267 @@
+{
+  "charts": [],
+  "content": "[{\"id\":\"shortcut_1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Award Decision\",\"col\":4}},{\"id\":\"shortcut_2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Award Recommendation\",\"col\":4}},{\"id\":\"shortcut_3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Bid Precheck\",\"col\":4}},{\"id\":\"shortcut_4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Contract Amendment\",\"col\":4}},{\"id\":\"shortcut_5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Financial Evaluation\",\"col\":4}},{\"id\":\"shortcut_6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Framework Agreement\",\"col\":4}},{\"id\":\"card_0\",\"type\":\"card\",\"data\":{\"card_name\":\"Awards and Contract Amendments\",\"col\":4}},{\"id\":\"card_1\",\"type\":\"card\",\"data\":{\"card_name\":\"Bidding and Procurement Actions\",\"col\":4}},{\"id\":\"card_2\",\"type\":\"card\",\"data\":{\"card_name\":\"Policies, Suppliers and Evaluation\",\"col\":4}},{\"id\":\"card_3\",\"type\":\"card\",\"data\":{\"card_name\":\"Awards, Bids and Commitments\",\"col\":4}},{\"id\":\"card_4\",\"type\":\"card\",\"data\":{\"card_name\":\"Lead Time, Pipeline and Due Diligence\",\"col\":4}}]",
+  "custom_blocks": [],
+  "docstatus": 0,
+  "doctype": "Workspace",
+  "for_user": "",
+  "hide_custom": 0,
+  "icon": "shopping-cart",
+  "idx": 0,
+  "is_hidden": 0,
+  "label": "Procurement and Contracts",
+  "links": [
+    {
+      "type": "Card Break",
+      "label": "Awards and Contract Amendments"
+    },
+    {
+      "type": "Link",
+      "label": "Award Decision",
+      "link_type": "DocType",
+      "link_to": "Award Decision"
+    },
+    {
+      "type": "Link",
+      "label": "Award Recommendation",
+      "link_type": "DocType",
+      "link_to": "Award Recommendation"
+    },
+    {
+      "type": "Link",
+      "label": "Bid Precheck",
+      "link_type": "DocType",
+      "link_to": "Bid Precheck"
+    },
+    {
+      "type": "Link",
+      "label": "Contract Amendment",
+      "link_type": "DocType",
+      "link_to": "Contract Amendment"
+    },
+    {
+      "type": "Link",
+      "label": "Financial Evaluation",
+      "link_type": "DocType",
+      "link_to": "Financial Evaluation"
+    },
+    {
+      "type": "Link",
+      "label": "Framework Agreement",
+      "link_type": "DocType",
+      "link_to": "Framework Agreement"
+    },
+    {
+      "type": "Card Break",
+      "label": "Bidding and Procurement Actions"
+    },
+    {
+      "type": "Link",
+      "label": "Framework Call Off",
+      "link_type": "DocType",
+      "link_to": "Framework Call Off"
+    },
+    {
+      "type": "Link",
+      "label": "Procurement Amendment",
+      "link_type": "DocType",
+      "link_to": "Procurement Amendment"
+    },
+    {
+      "type": "Link",
+      "label": "Procurement Bid Opening",
+      "link_type": "DocType",
+      "link_to": "Procurement Bid Opening"
+    },
+    {
+      "type": "Link",
+      "label": "Procurement Clarification",
+      "link_type": "DocType",
+      "link_to": "Procurement Clarification"
+    },
+    {
+      "type": "Link",
+      "label": "Procurement Method",
+      "link_type": "DocType",
+      "link_to": "Procurement Method"
+    },
+    {
+      "type": "Link",
+      "label": "Procurement Notice",
+      "link_type": "DocType",
+      "link_to": "Procurement Notice"
+    },
+    {
+      "type": "Card Break",
+      "label": "Policies, Suppliers and Evaluation"
+    },
+    {
+      "type": "Link",
+      "label": "Procurement Policy Rule",
+      "link_type": "DocType",
+      "link_to": "Procurement Policy Rule"
+    },
+    {
+      "type": "Link",
+      "label": "Procurement Process",
+      "link_type": "DocType",
+      "link_to": "Procurement Process"
+    },
+    {
+      "type": "Link",
+      "label": "Procurement Submission",
+      "link_type": "DocType",
+      "link_to": "Procurement Submission"
+    },
+    {
+      "type": "Link",
+      "label": "QOrg Contract Type",
+      "link_type": "DocType",
+      "link_to": "QOrg Contract Type"
+    },
+    {
+      "type": "Link",
+      "label": "Supplier Registration",
+      "link_type": "DocType",
+      "link_to": "Supplier Registration"
+    },
+    {
+      "type": "Link",
+      "label": "Technical Evaluation",
+      "link_type": "DocType",
+      "link_to": "Technical Evaluation"
+    },
+    {
+      "type": "Card Break",
+      "label": "Awards, Bids and Commitments"
+    },
+    {
+      "type": "Link",
+      "label": "Award Summary",
+      "link_type": "Report",
+      "link_to": "Award Summary",
+      "is_query_report": 1
+    },
+    {
+      "type": "Link",
+      "label": "Bid Register",
+      "link_type": "Report",
+      "link_to": "Bid Register",
+      "is_query_report": 1
+    },
+    {
+      "type": "Link",
+      "label": "Bid Version Register",
+      "link_type": "Report",
+      "link_to": "Bid Version Register",
+      "is_query_report": 1
+    },
+    {
+      "type": "Link",
+      "label": "Contract Commitments",
+      "link_type": "Report",
+      "link_to": "Contract Commitments",
+      "is_query_report": 1
+    },
+    {
+      "type": "Link",
+      "label": "Framework Utilization",
+      "link_type": "Report",
+      "link_to": "Framework Utilization",
+      "is_query_report": 1
+    },
+    {
+      "type": "Link",
+      "label": "Procurement Exceptions",
+      "link_type": "Report",
+      "link_to": "Procurement Exceptions",
+      "is_query_report": 1
+    },
+    {
+      "type": "Card Break",
+      "label": "Lead Time, Pipeline and Due Diligence"
+    },
+    {
+      "type": "Link",
+      "label": "Procurement Lead Time",
+      "link_type": "Report",
+      "link_to": "Procurement Lead Time",
+      "is_query_report": 1
+    },
+    {
+      "type": "Link",
+      "label": "Procurement Pipeline",
+      "link_type": "Report",
+      "link_to": "Procurement Pipeline",
+      "is_query_report": 1
+    },
+    {
+      "type": "Link",
+      "label": "Procurement Receipt Trace",
+      "link_type": "Report",
+      "link_to": "Procurement Receipt Trace",
+      "is_query_report": 1
+    },
+    {
+      "type": "Link",
+      "label": "Supplier Due Diligence",
+      "link_type": "Report",
+      "link_to": "Supplier Due Diligence",
+      "is_query_report": 1
+    }
+  ],
+  "module": "Procurement and Contracts",
+  "name": "Procurement and Contracts",
+  "number_cards": [],
+  "parent_page": "",
+  "public": 1,
+  "quick_lists": [],
+  "roles": [],
+  "sequence_id": 30,
+  "shortcuts": [
+    {
+      "color": "Blue",
+      "doc_view": "List",
+      "label": "Award Decision",
+      "link_to": "Award Decision",
+      "type": "DocType"
+    },
+    {
+      "color": "Blue",
+      "doc_view": "List",
+      "label": "Award Recommendation",
+      "link_to": "Award Recommendation",
+      "type": "DocType"
+    },
+    {
+      "color": "Blue",
+      "doc_view": "List",
+      "label": "Bid Precheck",
+      "link_to": "Bid Precheck",
+      "type": "DocType"
+    },
+    {
+      "color": "Blue",
+      "doc_view": "List",
+      "label": "Contract Amendment",
+      "link_to": "Contract Amendment",
+      "type": "DocType"
+    },
+    {
+      "color": "Blue",
+      "doc_view": "List",
+      "label": "Financial Evaluation",
+      "link_to": "Financial Evaluation",
+      "type": "DocType"
+    },
+    {
+      "color": "Blue",
+      "doc_view": "List",
+      "label": "Framework Agreement",
+      "link_to": "Framework Agreement",
+      "type": "DocType"
+    }
+  ],
+  "title": "Procurement and Contracts",
+  "type": "Workspace"
+}

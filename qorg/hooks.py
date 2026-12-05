@@ -23,12 +23,12 @@ app_license = 'GPL-3.0'
 
 app_logo_url = '/assets/qorg/images/qorg_project_cycle.png'
 
-app_home = '/desk/q-management-hub'
+app_home = '/desk/management-overview'
 
 add_to_apps_screen = [{'name': 'qorg',
   'logo': '/assets/qorg/images/qorg_project_cycle.png',
   'title': 'QOrg',
-  'route': '/desk/q-management-hub',
+  'route': '/desk/management-overview',
   'sequence_id': 5}]
 
 required_apps = ['erpnext', 'hrms']
