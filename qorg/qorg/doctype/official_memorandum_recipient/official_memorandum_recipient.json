@@ -7,76 +7,45 @@
  "istable": 1,
  "editable_grid": 1,
  "field_order": [
-  "classification_section",
-  "recipient_role",
-  "recipient_category",
-  "party_type",
-  "party",
   "identity_section",
   "attention_prefix",
+  "organization_name",
   "recipient_name",
   "recipient_title",
   "identity_column",
-  "organization_name",
+  "recipient_role",
+  "delivery_method",
   "contact_section",
   "email",
   "phone",
   "contact_column",
-  "delivery_method",
-  "address_section",
   "address",
-  "remarks"
+  "remarks",
+  "optional_link_section",
+  "recipient_category",
+  "party_type",
+  "optional_link_column",
+  "party"
  ],
  "fields": [
   {
-   "fieldname": "classification_section",
-   "fieldtype": "Section Break",
-   "label": "Classification"
-  },
-  {
-   "fieldname": "recipient_role",
-   "fieldtype": "Select",
-   "label": "Role",
-   "options": "Primary\nTo\nAttention\nCC\nCopy",
-   "default": "To",
-   "reqd": 1,
-   "in_list_view": 1,
-   "columns": 1
-  },
-  {
-   "fieldname": "recipient_category",
-   "fieldtype": "Select",
-   "label": "Category",
-   "options": "Bank\nCompany\nGovernment Entity\nUN Agency\nDonor\nPartner Organization\nNGO\nSupplier\nCustomer\nIndividual\nOther",
-   "reqd": 1,
-   "in_list_view": 1,
-   "columns": 1
-  },
-  {
-   "fieldname": "party_type",
-   "fieldtype": "Link",
-   "label": "Linked Party Type",
-   "options": "DocType",
-   "print_hide": 1
-  },
-  {
-   "fieldname": "party",
-   "fieldtype": "Dynamic Link",
-   "label": "Linked Party",
-   "options": "party_type",
-   "print_hide": 1
-  },
-  {
    "fieldname": "identity_section",
    "fieldtype": "Section Break",
-   "label": "Recipient Identity"
+   "label": "Recipient"
   },
   {
    "fieldname": "attention_prefix",
    "fieldtype": "Data",
    "label": "Attention Prefix",
-   "description": "Optional formal addressing prefix, for example: عناية الأستاذ/، عناية معالي الوزير/، To، Attention:، His Excellency. If blank, the print format uses the language default.",
-   "translatable": 1
+   "translatable": 1,
+   "description": "Examples: عناية الأستاذ/، عناية معالي الوزير/، To، Attention:، His Excellency. Blank uses the memorandum language default."
+  },
+  {
+   "fieldname": "organization_name",
+   "fieldtype": "Data",
+   "label": "Organization",
+   "in_list_view": 1,
+   "columns": 2
   },
   {
    "fieldname": "recipient_name",
@@ -96,16 +65,27 @@
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "organization_name",
-   "fieldtype": "Data",
-   "label": "Organization",
+   "fieldname": "recipient_role",
+   "fieldtype": "Select",
+   "label": "Recipient Role",
+   "options": "Primary\nTo\nAttention\nCC\nCopy",
+   "default": "To",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "delivery_method",
+   "fieldtype": "Select",
+   "label": "Delivery",
+   "options": "Email\nHand Delivery\nCourier\nInternal Distribution\nOther",
    "in_list_view": 1,
    "columns": 2
   },
   {
    "fieldname": "contact_section",
    "fieldtype": "Section Break",
-   "label": "Contact and Delivery"
+   "label": "Contact"
   },
   {
    "fieldname": "email",
@@ -123,19 +103,6 @@
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "delivery_method",
-   "fieldtype": "Select",
-   "label": "Delivery",
-   "options": "Email\nHand Delivery\nCourier\nInternal Distribution\nOther",
-   "in_list_view": 1,
-   "columns": 2
-  },
-  {
-   "fieldname": "address_section",
-   "fieldtype": "Section Break",
-   "label": "Address and Remarks"
-  },
-  {
    "fieldname": "address",
    "fieldtype": "Small Text",
    "label": "Address"
@@ -144,6 +111,36 @@
    "fieldname": "remarks",
    "fieldtype": "Small Text",
    "label": "Remarks"
+  },
+  {
+   "fieldname": "optional_link_section",
+   "fieldtype": "Section Break",
+   "label": "Optional Classification and Record Link",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "recipient_category",
+   "fieldtype": "Select",
+   "label": "Category",
+   "options": "Bank\nCompany\nGovernment Entity\nUN Agency\nDonor\nPartner Organization\nNGO\nSupplier\nCustomer\nIndividual\nOther"
+  },
+  {
+   "fieldname": "party_type",
+   "fieldtype": "Link",
+   "label": "Linked Party Type",
+   "options": "DocType",
+   "print_hide": 1
+  },
+  {
+   "fieldname": "optional_link_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "party",
+   "fieldtype": "Dynamic Link",
+   "label": "Linked Party",
+   "options": "party_type",
+   "print_hide": 1
   }
  ],
  "permissions": []

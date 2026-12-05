@@ -18,7 +18,7 @@ def _hash(v):return hashlib.sha256((v or "").encode("utf-8")).hexdigest()
 def _hashes():
  p=Path(__file__).parent/"managed_template_hashes.json";return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
 def _legacy_default(html):
- return bool(html) and all(marker in html for marker in ('doc.project or doc.department','class="meta"','class="subject"','custom_memorandum_first_signatory_employee_name')) and 'qorg-browser-print-context' not in html
+ return bool(html) and 'qorg-browser-print-context' not in html and ('doc.project or doc.department' in html or 'class="meta"' in html or 'class="subject"' in html)
 def _format(name,template):
  html=(Path(__file__).parent/"templates"/template).read_text(encoding="utf-8");defaults={"doc_type":DOCTYPE,"module":"QOrg","standard":"Yes","custom_format":1,"print_format_type":"Jinja","html":html,"disabled":0,"print_format_builder":0}
  if not frappe.db.exists("Print Format",name):frappe.get_doc({"doctype":"Print Format","name":name,**defaults}).insert(ignore_permissions=True);return

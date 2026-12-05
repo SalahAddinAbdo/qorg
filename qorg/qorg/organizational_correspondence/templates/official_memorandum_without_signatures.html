@@ -4,9 +4,11 @@
 {% set bilingual = doc.language == "Bilingual" %}
 {% set qorg_format = qorg_print_format_name or "Official Memorandum" %}
 <div id="qorg-browser-print-context" data-doctype="{{ doc.doctype }}" data-docname="{{ doc.name }}" data-print-format="{{ qorg_format }}" style="display:none"></div>
-{% if letter_head and not no_letterhead %}
-<div class="qorg-memo-letter-head">{{ letter_head | safe }}</div>
-{% else %}
+{% set selected_letter_head = letter_head or frappe.form_dict.get("letterhead") or frappe.form_dict.get("letter_head") %}
+{% if selected_letter_head and not no_letterhead %}
+ {% if frappe.db.exists("Letter Head", selected_letter_head) %}{% set letter_head_doc = frappe.get_doc("Letter Head", selected_letter_head) %}<div class="qorg-memo-letter-head">{{ letter_head_doc.content | safe }}</div>
+ {% else %}<div class="qorg-memo-letter-head">{{ selected_letter_head | safe }}</div>{% endif %}
+{% elif not no_letterhead %}
  {% set company_letter_head = frappe.db.get_value("Company", doc.company, "default_letter_head") if doc.company else none %}
  {% if company_letter_head %}{% set letter_head_doc = frappe.get_doc("Letter Head", company_letter_head) %}{% if letter_head_doc.content %}<div class="qorg-memo-letter-head">{{ letter_head_doc.content | safe }}</div>{% endif %}{% endif %}
 {% endif %}
