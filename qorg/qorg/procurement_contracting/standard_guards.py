@@ -1,3 +1,4 @@
+from qorg.qorg.enterprise_foundation.feature_gates import procurement_gate_enabled
 import frappe
 from frappe import _
 from qorg.qorg.procurement_contracting.actions import validate_standard_buying_action
@@ -11,19 +12,25 @@ def _material_requests(doc):
  return names
 
 def validate_rfq(doc,method=None):
+ if not procurement_gate_enabled(doc, "enforce_procurement_policy"):
+  return
  validate_rfq_extensions(doc)
  for name in _material_requests(doc):validate_standard_buying_action(name,"Create RFQ")
 
 def validate_purchase_order(doc,method=None):
+ if not procurement_gate_enabled(doc, "enforce_procurement_policy"):
+  return
  for name in _material_requests(doc):validate_standard_buying_action(name,"Create Purchase Order")
 
 def validate_contract_links(doc,method=None):
+ if not procurement_gate_enabled(doc, "require_contract_linkage"):
+  return
  contract=getattr(doc,"custom_procurement_contract",None)
  if not contract:return
  c=frappe.get_doc("Contract",contract)
  if c.qorg_lifecycle_status not in ("Active","Completed"):frappe.throw(_("The linked Contract must be active."))
  if getattr(doc,"company",None)!=c.qorg_company:frappe.throw(_("Company must match the Contract."))
- if getattr(doc,"currency",None) and doc.qorg_currency!=c.qorg_currency:frappe.throw(_("Currency must match the Contract."))
+ if getattr(doc,"currency",None) and doc.currency!=c.qorg_currency:frappe.throw(_("Currency must match the Contract."))
 
 
 def validate_rfq_extensions(doc):

@@ -1,8 +1,11 @@
+from qorg.qorg.enterprise_foundation.feature_gates import procurement_gate_enabled
 import frappe
 from frappe import _
 from qorg.qorg.procurement_contracting.settings import get_setting
 
 def validate_purchase_invoice(doc,method=None):
+    if not procurement_gate_enabled(doc, "enforce_receipt_and_acceptance_controls"):
+        return
     settings=frappe.get_single("Buying Settings")
     for row in doc.items:
         if not row.purchase_order: continue

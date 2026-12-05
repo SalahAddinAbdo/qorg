@@ -1,4 +1,5 @@
 from __future__ import annotations
+from qorg.qorg.enterprise_foundation.feature_gates import company_gate_enabled
 
 import frappe
 from frappe import _
@@ -49,6 +50,8 @@ def _original_detail(row, parent_stock_entry):
 
 
 def validate_stock_entry(doc, method=None):
+    if not company_gate_enabled(doc, "enable_inventory_acceptance_controls"):
+        return
     _validate_activity(getattr(doc, "project", None), getattr(doc, "custom_workplan_activity", None))
     material_request = getattr(doc, "custom_material_request", None)
     if doc.purpose == "Material Issue" and material_request:
@@ -86,6 +89,8 @@ def validate_stock_entry(doc, method=None):
 
 
 def update_material_request(doc, method=None):
+    if not company_gate_enabled(doc, "enable_inventory_acceptance_controls"):
+        return
     names = {getattr(doc, "custom_material_request", None)} if getattr(doc, "custom_material_request", None) else set()
     for row in doc.items:
         if row.material_request:
@@ -108,6 +113,8 @@ def _validate_activity(project, activity):
 
 
 def validate_material_request_activity(doc, method=None):
+    if not company_gate_enabled(doc, "enable_project_results_framework"):
+        return
     if getattr(doc, "material_request_type", None) != "Material Issue":
         return
     _validate_activity(getattr(doc, "project", None), getattr(doc, "custom_workplan_activity", None))

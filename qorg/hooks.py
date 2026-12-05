@@ -1233,3 +1233,7 @@ for _qorg_print_hooks in (after_install, after_migrate):
         _qorg_print_hooks.remove(_qorg_final_print_reconciliation)
     _qorg_print_hooks.append(_qorg_final_print_reconciliation)
 
+
+# Preserve existing-company behavior while keeping new extended cycles opt-in.
+if "qorg.qorg.enterprise_foundation.feature_gate_migration.migrate_company_feature_gates" not in after_migrate:
+    after_migrate.append("qorg.qorg.enterprise_foundation.feature_gate_migration.migrate_company_feature_gates")

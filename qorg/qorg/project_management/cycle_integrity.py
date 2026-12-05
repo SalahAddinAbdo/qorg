@@ -1,4 +1,5 @@
 from __future__ import annotations
+from qorg.qorg.enterprise_foundation.feature_gates import company_gate_enabled
 import frappe
 from frappe import _
 from frappe.utils import getdate
@@ -16,6 +17,8 @@ def _project_of(doctype,name):
  return frappe.db.get_value(doctype,name,"project") if name and frappe.db.exists(doctype,name) else None
 
 def validate_project_cycle_links(doc,method=None):
+ if not company_gate_enabled(doc, "enable_project_results_framework"):
+  return
  project=doc.get("project")
  if not project:return
  for fieldname,target in LINKS.get(doc.doctype,{}).items():

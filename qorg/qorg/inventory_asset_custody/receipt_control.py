@@ -1,4 +1,5 @@
 from __future__ import annotations
+from qorg.qorg.enterprise_foundation.feature_gates import company_gate_enabled
 
 import frappe
 from frappe import _
@@ -42,6 +43,8 @@ def _validate_delivery(doc):
         frappe.throw(_("Delivery Remarks are required when the delivery condition is not Good."))
 
 def reconcile_receipt(doc, method=None):
+    if not company_gate_enabled(doc, "enable_inventory_acceptance_controls"):
+        return
     _validate_delivery(doc)
     settings = frappe.get_cached_doc("Stock Settings")
     tolerance = flt(settings.custom_over_receipt_tolerance) if getattr(settings, "custom_allow_over_receipt", 0) else 0

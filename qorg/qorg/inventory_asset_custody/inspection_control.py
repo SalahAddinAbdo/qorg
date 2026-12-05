@@ -1,4 +1,5 @@
 from __future__ import annotations
+from qorg.qorg.enterprise_foundation.feature_gates import company_gate_enabled
 
 import frappe
 from frappe import _
@@ -48,6 +49,8 @@ def _receipt_item(doc):
 
 
 def validate_inspection(doc, method=None):
+    if not company_gate_enabled(doc, "enable_inventory_acceptance_controls"):
+        return
     inspected = _positive(doc.custom_inspected_qty, _("Inspected Quantity"))
     accepted = _positive(doc.custom_accepted_qty, _("Accepted Quantity"))
     rejected = _positive(doc.custom_rejected_qty, _("Rejected Quantity"))
@@ -124,6 +127,8 @@ def _copy_traceability(source, target_row):
 @frappe.whitelist()
 def make_release_stock_entry(name):
     doc = frappe.get_doc("Quality Inspection", name)
+    if not company_gate_enabled(doc, "enable_inventory_acceptance_controls"):
+        frappe.throw(_("Inventory acceptance controls are disabled for this company."))
     doc.check_permission("read")
     receipt, item = _inspection_context(doc)
     if getattr(doc, "custom_release_stock_entry", None):
@@ -164,6 +169,8 @@ def make_release_stock_entry(name):
 @frappe.whitelist()
 def make_return_purchase_receipt(name):
     doc = frappe.get_doc("Quality Inspection", name)
+    if not company_gate_enabled(doc, "enable_inventory_acceptance_controls"):
+        frappe.throw(_("Inventory acceptance controls are disabled for this company."))
     doc.check_permission("read")
     receipt, item = _inspection_context(doc)
     if flt(doc.custom_rejected_qty) <= EPSILON:
@@ -196,6 +203,8 @@ def make_return_purchase_receipt(name):
 @frappe.whitelist()
 def mark_replacement_required(name):
     doc = frappe.get_doc("Quality Inspection", name)
+    if not company_gate_enabled(doc, "enable_inventory_acceptance_controls"):
+        frappe.throw(_("Inventory acceptance controls are disabled for this company."))
     doc.check_permission("write")
     _inspection_context(doc)
     if doc.custom_qorg_result != "Replacement Required":
@@ -208,6 +217,8 @@ def mark_replacement_required(name):
 
 
 def validate_generated_stock_entry(doc, method=None):
+    if not company_gate_enabled(doc, "enable_inventory_acceptance_controls"):
+        return
     inspection_name = getattr(doc, "custom_quality_inspection", None)
     if not inspection_name:
         return
@@ -234,18 +245,24 @@ def validate_generated_stock_entry(doc, method=None):
 
 
 def register_release_stock_entry(doc, method=None):
+    if not company_gate_enabled(doc, "enable_inventory_acceptance_controls"):
+        return
     inspection_name = getattr(doc, "custom_quality_inspection", None)
     if inspection_name and doc.docstatus == 1:
         frappe.db.set_value("Quality Inspection", inspection_name, "custom_release_stock_entry", doc.name, update_modified=False)
 
 
 def unregister_release_stock_entry(doc, method=None):
+    if not company_gate_enabled(doc, "enable_inventory_acceptance_controls"):
+        return
     inspection_name = getattr(doc, "custom_quality_inspection", None)
     if inspection_name and frappe.db.get_value("Quality Inspection", inspection_name, "custom_release_stock_entry") == doc.name:
         frappe.db.set_value("Quality Inspection", inspection_name, "custom_release_stock_entry", None, update_modified=False)
 
 
 def validate_generated_return_receipt(doc, method=None):
+    if not company_gate_enabled(doc, "enable_inventory_acceptance_controls"):
+        return
     inspection_name = getattr(doc, "custom_quality_inspection", None)
     if not inspection_name:
         return
@@ -265,12 +282,16 @@ def validate_generated_return_receipt(doc, method=None):
 
 
 def register_return_purchase_receipt(doc, method=None):
+    if not company_gate_enabled(doc, "enable_inventory_acceptance_controls"):
+        return
     inspection_name = getattr(doc, "custom_quality_inspection", None)
     if inspection_name and doc.docstatus == 1 and doc.is_return:
         frappe.db.set_value("Quality Inspection", inspection_name, "custom_return_purchase_receipt", doc.name, update_modified=False)
 
 
 def unregister_return_purchase_receipt(doc, method=None):
+    if not company_gate_enabled(doc, "enable_inventory_acceptance_controls"):
+        return
     inspection_name = getattr(doc, "custom_quality_inspection", None)
     if inspection_name and frappe.db.get_value("Quality Inspection", inspection_name, "custom_return_purchase_receipt") == doc.name:
         frappe.db.set_value("Quality Inspection", inspection_name, "custom_return_purchase_receipt", None, update_modified=False)

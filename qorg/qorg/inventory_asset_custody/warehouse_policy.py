@@ -1,3 +1,4 @@
+from qorg.qorg.enterprise_foundation.feature_gates import company_gate_enabled
 import frappe
 from frappe import _
 BLOCKED={'Receiving','Quarantine or Inspection','Rejected Stock','Damaged Stock'}
@@ -5,6 +6,8 @@ def policy(name):
  fields=[x for x in ('custom_warehouse_role','custom_project_restricted','custom_default_project','custom_funding_restricted','custom_default_funding_source','custom_issue_allowed','custom_receipt_allowed','custom_transfer_allowed') if frappe.get_meta('Warehouse').has_field(x)]
  return frappe.db.get_value('Warehouse',name,fields,as_dict=True) or frappe._dict()
 def validate_stock_entry(doc,method=None):
+ if not company_gate_enabled(doc, "enable_inventory_acceptance_controls"):
+  return
  funding=getattr(doc,'custom_funding_source',None)
  for row in doc.items:
   project=getattr(row,'project',None) or getattr(doc,'project',None)
