@@ -131,8 +131,14 @@ frappe.query_reports["Budget Versus Actual"] = {
         if (!data) return value;
         if (column.fieldname === "budget_line_node") {
             if (data.is_account_row) return "";
+            const node = frappe.utils.escape_html(data.budget_line_node || "");
             const code = frappe.utils.escape_html(data.budget_line_code || data.budget_line_node || "");
-            return `<span style="font-weight:${data.is_summary_row ? 700 : 500}">${code}</span>`;
+            // Preserve Frappe's native tree HTML, including the expand/collapse
+            // control and level indentation. Replace only the displayed node text.
+            if (node && value.includes(node)) {
+                return value.replace(node, code);
+            }
+            return value;
         }
         if (data.is_account_row && column.fieldname === "budget_line") return "";
         if (column.fieldname === "variance" || column.fieldname === "available_amount") {
@@ -175,6 +181,8 @@ frappe.query_reports["Budget Versus Actual"] = {
  style.id=STYLE_ID;
  style.textContent=`
   .query-report .report-summary{display:flex!important;gap:10px!important;align-items:stretch!important;flex-wrap:wrap!important;overflow:visible!important;padding:6px 0 12px!important}
+  .query-report .dt-cell--col-0 .dt-cell__content{overflow:visible!important}
+  .query-report .dt-tree-node{display:inline-flex!important;align-items:center!important}
   .query-report .report-summary .summary-item,.query-report [class*="kpi-card"],.query-report .qfap-kpi-card{height:auto!important;min-height:72px!important;overflow:visible!important;padding:11px 14px!important;display:flex!important;flex-direction:column!important;justify-content:center!important}
   .query-report .report-summary .summary-item .summary-label,.query-report .report-summary .summary-item .text-muted,.query-report [class*="kpi-card"] .label{height:auto!important;max-height:none!important;overflow:visible!important;white-space:normal!important;line-height:1.35!important;padding:0 0 4px!important}
   .query-report .report-summary .summary-item .summary-value,.query-report [class*="kpi-card"] .value{line-height:1.25!important;overflow:visible!important}
