@@ -1,142 +1,204 @@
 {
-  "actions": [],
-  "allow_rename": 0,
-  "creation": "2026-12-01 00:00:00.000000",
-  "custom": 0,
-  "doctype": "DocType",
-  "engine": "InnoDB",
-  "field_order": [
-    "return_grace_minutes",
-    "inspection_required",
-    "feedback_due_days",
-    "column_a",
-    "rating_threshold",
-    "allocation_buffer",
-    "default_fuel_uom",
-    "feedback_section",
-    "require_driver_profile",
-    "require_valid_training",
-    "require_valid_fitness",
-    "column_b",
-    "request_feedback",
-    "periodic_maintenance",
-    "maintenance_team"
-  ],
-  "fields": [
-    {
-      "fieldname": "return_grace_minutes",
-      "label": "Return Grace Minutes",
-      "fieldtype": "Int",
-      "default": "30"
-    },
-    {
-      "fieldname": "inspection_required",
-      "label": "Require Trip Inspection",
-      "fieldtype": "Check",
-      "default": "1"
-    },
-    {
-      "fieldname": "feedback_due_days",
-      "label": "Feedback Due Days",
-      "fieldtype": "Int",
-      "default": "3"
-    },
-    {
-      "fieldname": "column_a",
-      "label": "",
-      "fieldtype": "Column Break"
-    },
-    {
-      "fieldname": "rating_threshold",
-      "label": "Rating Alert Threshold",
-      "fieldtype": "Float",
-      "default": "3"
-    },
-    {
-      "fieldname": "allocation_buffer",
-      "label": "Allocation Buffer Minutes",
-      "fieldtype": "Int",
-      "default": "30"
-    },
-    {
-      "fieldname": "default_fuel_uom",
-      "label": "Default Fuel UOM",
-      "fieldtype": "Link",
-      "options": "UOM"
-    },
-    {
-      "fieldname": "feedback_section",
-      "label": "Feedback and Maintenance",
-      "fieldtype": "Section Break"
-    },
-    {
-      "fieldname": "require_driver_profile",
-      "label": "Require Driver Profile",
-      "fieldtype": "Check",
-      "default": "1"
-    },
-    {
-      "fieldname": "require_valid_training",
-      "label": "Require Valid Training",
-      "fieldtype": "Check",
-      "default": "0"
-    },
-    {
-      "fieldname": "require_valid_fitness",
-      "label": "Require Valid Fitness",
-      "fieldtype": "Check",
-      "default": "0"
-    },
-    {
-      "fieldname": "column_b",
-      "label": "",
-      "fieldtype": "Column Break"
-    },
-    {
-      "fieldname": "request_feedback",
-      "label": "Request Feedback on Close",
-      "fieldtype": "Check",
-      "default": "1"
-    },
-    {
-      "fieldname": "periodic_maintenance",
-      "label": "Create Periodic Maintenance",
-      "fieldtype": "Check",
-      "default": "1"
-    },
-    {
-      "fieldname": "maintenance_team",
-      "label": "Asset Maintenance Team",
-      "fieldtype": "Link",
-      "options": "Asset Maintenance Team",
-      "mandatory_depends_on": "eval:doc.periodic_maintenance"
-    }
-  ],
-  "index_web_pages_for_search": 1,
-  "istable": 0,
-  "links": [],
-  "modified": "2026-12-01 00:00:00.000000",
-  "modified_by": "Administrator",
-  "module": "QOrg",
-  "name": "Fleet Settings",
-  "owner": "Administrator",
-  "permissions": [
-    {
-      "role": "HR Manager",
-      "read": 1,
-      "write": 1,
-      "create": 1
-    },
-    {
-      "role": "System Manager",
-      "read": 1,
-      "write": 1,
-      "create": 1
-    }
-  ],
-  "sort_field": "modified",
-  "sort_order": "DESC",
-  "states": [],
-  "track_changes": 1,
-  "issingle": 1
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-01 00:00:00.000000",
+ "custom": 0,
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "allocation_tab",
+  "allocation_section",
+  "default_fuel_uom",
+  "availability_tab",
+  "availability_section",
+  "return_grace_minutes",
+  "availability_column",
+  "allocation_buffer",
+  "driver_tab",
+  "driver_section",
+  "require_driver_profile",
+  "require_valid_training",
+  "driver_column",
+  "require_valid_fitness",
+  "maintenance_tab",
+  "maintenance_section",
+  "inspection_required",
+  "periodic_maintenance",
+  "maintenance_column",
+  "maintenance_team",
+  "notifications_tab",
+  "notifications_section",
+  "feedback_due_days",
+  "rating_threshold",
+  "notifications_column",
+  "request_feedback"
+ ],
+ "fields": [
+  {
+   "fieldname": "allocation_tab",
+   "fieldtype": "Tab Break",
+   "label": "Allocation"
+  },
+  {
+   "fieldname": "allocation_section",
+   "fieldtype": "Section Break",
+   "label": "Defaults"
+  },
+  {
+   "fieldname": "default_fuel_uom",
+   "label": "Default Fuel UOM",
+   "fieldtype": "Link",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "availability_tab",
+   "fieldtype": "Tab Break",
+   "label": "Conflict and Availability"
+  },
+  {
+   "fieldname": "availability_section",
+   "fieldtype": "Section Break",
+   "label": "Conflict Windows"
+  },
+  {
+   "fieldname": "return_grace_minutes",
+   "label": "Return Grace Minutes",
+   "fieldtype": "Int",
+   "default": "30"
+  },
+  {
+   "fieldname": "availability_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "allocation_buffer",
+   "label": "Allocation Buffer Minutes",
+   "fieldtype": "Int",
+   "default": "30"
+  },
+  {
+   "fieldname": "driver_tab",
+   "fieldtype": "Tab Break",
+   "label": "Driver Requirements"
+  },
+  {
+   "fieldname": "driver_section",
+   "fieldtype": "Section Break",
+   "label": "Driver Eligibility"
+  },
+  {
+   "fieldname": "require_driver_profile",
+   "label": "Require Driver Profile",
+   "fieldtype": "Check",
+   "default": "1"
+  },
+  {
+   "fieldname": "require_valid_training",
+   "label": "Require Valid Training",
+   "fieldtype": "Check",
+   "default": "0"
+  },
+  {
+   "fieldname": "driver_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "require_valid_fitness",
+   "label": "Require Valid Fitness",
+   "fieldtype": "Check",
+   "default": "0"
+  },
+  {
+   "fieldname": "maintenance_tab",
+   "fieldtype": "Tab Break",
+   "label": "Maintenance"
+  },
+  {
+   "fieldname": "maintenance_section",
+   "fieldtype": "Section Break",
+   "label": "Inspection and Maintenance"
+  },
+  {
+   "fieldname": "inspection_required",
+   "label": "Require Trip Inspection",
+   "fieldtype": "Check",
+   "default": "1"
+  },
+  {
+   "fieldname": "periodic_maintenance",
+   "label": "Create Periodic Maintenance",
+   "fieldtype": "Check",
+   "default": "1"
+  },
+  {
+   "fieldname": "maintenance_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "maintenance_team",
+   "label": "Asset Maintenance Team",
+   "fieldtype": "Link",
+   "options": "Asset Maintenance Team",
+   "mandatory_depends_on": "eval:doc.periodic_maintenance"
+  },
+  {
+   "fieldname": "notifications_tab",
+   "fieldtype": "Tab Break",
+   "label": "Notifications and Feedback"
+  },
+  {
+   "fieldname": "notifications_section",
+   "fieldtype": "Section Break",
+   "label": "Feedback Controls"
+  },
+  {
+   "fieldname": "feedback_due_days",
+   "label": "Feedback Due Days",
+   "fieldtype": "Int",
+   "default": "3"
+  },
+  {
+   "fieldname": "rating_threshold",
+   "label": "Rating Alert Threshold",
+   "fieldtype": "Float",
+   "default": "3"
+  },
+  {
+   "fieldname": "notifications_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "request_feedback",
+   "label": "Request Feedback on Close",
+   "fieldtype": "Check",
+   "default": "1"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-01 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "QOrg",
+ "name": "Fleet Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "HR Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "issingle": 1
 }

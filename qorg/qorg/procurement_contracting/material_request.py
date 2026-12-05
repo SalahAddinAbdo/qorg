@@ -3,23 +3,22 @@ from frappe import _
 from frappe.utils import flt, getdate, nowdate
 
 from .classification import resolve_procurement_type
-from .policy_engine import PolicyContext, PolicyRule, resolve_policy
+from .policy_engine import PolicyContext, PolicyRule, PolicyResolutionError, resolve_policy
+from qorg.qorg.enterprise_foundation.effective_settings import get_company_effective_setting
 from qorg.qorg.procurement_contracting.settings import get_setting
+from qorg.qorg.enterprise_foundation.effective_settings import is_company_setting_enabled
 
 
 def is_extended_procurement_enabled(doc):
-    """Return the effective extended-procurement feature state for this company."""
-    if not get_setting("enable_extended_procurement"):
-        return False
-    if frappe.db.exists("DocType", "Company Feature Settings"):
-        enabled = frappe.db.get_value(
-            "Company Feature Settings",
-            {"company": doc.company},
-            "extended_procurement",
-        )
-        if enabled is not None and not int(enabled or 0):
-            return False
-    return True
+    """Resolve company override -> legacy feature row -> Buying Settings."""
+    global_enabled = bool(get_setting("enable_extended_procurement"))
+    return is_company_setting_enabled(
+        "enable_procurement_controls",
+        doc.company,
+        global_doctype="Buying Settings",
+        global_fieldname="qorg_enable_extended_procurement",
+        default=global_enabled,
+    )
 
 
 def apply_procurement_policy(doc):
@@ -78,7 +77,21 @@ def apply_procurement_policy(doc):
             ).format(doc.company, context.currency, procurement_type)
         )
 
-    result = resolve_policy(context, rules)
+    try:
+        result = resolve_policy(context, rules)
+    except PolicyResolutionError:
+        fallback = get_company_effective_setting("default_procurement_policy", doc.company)
+        if not fallback:
+            raise
+        fallback_rule = next((rule for rule in rules if rule.name == fallback), None)
+        if not fallback_rule or not fallback_rule.matches(context):
+            raise
+        result = {
+            "rule": fallback_rule.name,
+            "method": fallback_rule.procurement_method,
+            "requirements": dict(fallback_rule.requirements),
+            "reason": "Matched the configured fallback procurement policy after no higher-precedence rule matched.",
+        }
     method = frappe.get_doc("Procurement Method", result["method"])
     doc.custom_estimated_procurement_value = total
     doc.custom_procurement_policy_rule = result["rule"]

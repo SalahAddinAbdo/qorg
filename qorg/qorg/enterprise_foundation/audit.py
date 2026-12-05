@@ -46,7 +46,7 @@ def audit_company_settings(doc) -> list[str]:
     issues = []
     if doc.mobile_attendance_mode in ("Geofenced Attendance", "Field Attendance") and not doc.require_geolocation:
         issues.append("Geolocation is required for the selected mobile attendance mode.")
-    if doc.mobile_attendance_mode == "Disabled" and any((doc.require_geolocation, doc.allow_off_site_checkin)):
+    if doc.mobile_attendance_mode == "Disabled" and doc.require_geolocation:
         issues.append("Mobile attendance controls are active while mobile attendance is disabled.")
 
     for row in doc.features or []:

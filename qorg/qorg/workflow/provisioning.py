@@ -74,7 +74,13 @@ def _mapping_keys(doctype):
     if not frappe.db.exists("DocType", "Employee Signature Configuration"):
         return set()
     keys=set()
-    for name in frappe.get_all("Employee Signature Configuration", filters={"enabled":1,"document_type":doctype}, pluck="name"):
-        for row in frappe.get_doc("Employee Signature Configuration",name).signature_mappings or []:
-            if row.enabled and row.mapping_key: keys.add(row.mapping_key)
+    for name in frappe.get_all(
+        "Employee Signature Configuration",
+        filters={"enabled": 1, "document_type": doctype},
+        pluck="name",
+    ):
+        configuration = frappe.get_doc("Employee Signature Configuration", name)
+        for row in configuration.signature_mappings or []:
+            if row.enabled and row.mapping_key:
+                keys.add(row.mapping_key)
     return keys

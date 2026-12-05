@@ -8,13 +8,18 @@ from qorg.qorg.employee_mobility.routing import set_initial_responsibility
 from qorg.qorg.employee_mobility.link_filters import validate_employee, validate_project, validate_task, validate_budget_line, validate_funding_agreement
 
 
+from qorg.qorg.employee_mobility.settings import require_travel_enabled
+from qorg.qorg.project_management.grant_settings import validate_controlled_budget_line
+
 class TravelRequestMixin:
     def validate(self):
+        require_travel_enabled(self.company)
         validate_employee(self.employee,self.company,self.qorg_branch)
         if self.is_new(): set_initial_responsibility(self)
         validate_project(self.qorg_project,self.company)
         validate_task(self.qorg_task,self.qorg_project,self.qorg_departure)
         validate_budget_line(self.qorg_budget_line,self.qorg_project)
+        validate_controlled_budget_line(self.qorg_budget_line,self.company,self.qorg_project,"Travel")
         validate_funding_agreement(self.qorg_funding_agreement,self.qorg_project,self.qorg_departure)
         super().validate()
         self._qorg_validate_itinerary()

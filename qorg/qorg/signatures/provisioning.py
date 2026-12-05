@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 
 import frappe
+from frappe.utils import getdate
 from frappe import _
 from qorg.qorg.enterprise_foundation.idempotent_provisioning import create_custom_fields_if_changed
 
@@ -34,6 +35,17 @@ def validate_configuration(doc):
         frappe.throw(_("A valid Document Type is required."))
     if doc.enabled and not doc.signature_mappings:
         frappe.throw(_("At least one Signature Mapping is required."))
+    if doc.effective_from and doc.effective_to and getdate(doc.effective_from) > getdate(doc.effective_to):
+        frappe.throw(_("Effective From cannot be after Effective To."))
+    if doc.enabled:
+        filters={"enabled":1,"document_type":doc.document_type,"company":doc.company or "","print_format":doc.print_format or "","priority":doc.priority or 0}
+        conflicts=frappe.get_all("Employee Signature Configuration",filters=filters,fields=["name","effective_from","effective_to"],limit_page_length=0)
+        start=getdate(doc.effective_from) if doc.effective_from else None; end=getdate(doc.effective_to) if doc.effective_to else None
+        for row in conflicts:
+            if row.name == doc.name: continue
+            row_start=getdate(row.effective_from) if row.effective_from else None; row_end=getdate(row.effective_to) if row.effective_to else None
+            if (not end or not row_start or row_start <= end) and (not row_end or not start or start <= row_end):
+                frappe.throw(_("An enabled signature configuration with the same scope and priority overlaps this effective period: {0}").format(row.name))
 
     roles = set()
     keys = set()

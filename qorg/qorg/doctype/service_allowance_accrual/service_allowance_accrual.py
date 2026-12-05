@@ -4,9 +4,13 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, getdate, now
+from qorg.qorg.enterprise_foundation.effective_settings import is_company_setting_enabled
+from qorg.qorg.project_management.grant_settings import validate_controlled_budget_line
 
 class ServiceAllowanceAccrual(Document):
     def validate(self):
+        if not is_company_setting_enabled("enable_service_allowance", self.company, default=True):
+            frappe.throw(_("Service Allowance is disabled for Company {0}.").format(self.company))
         if getdate(self.period_end) < getdate(self.period_start):
             frappe.throw(_("Period End cannot be before Period Start."))
         self._calculate_and_validate_lines()
@@ -47,6 +51,7 @@ class ServiceAllowanceAccrual(Document):
             amount = flt(row.period_rate or row.rate) if type_doc.calculation_method == "Fixed Amount" else qty * unit_rate
             row.gross_amount=amount; row.net_payable=amount-flt(row.deduction)-flt(row.tax_withheld)
             if row.net_payable < 0: frappe.throw(_("Net Payable cannot be negative at row {0}.").format(row.idx))
+            validate_controlled_budget_line(row.budget_line,self.company,row.project,"Service Allowance")
             self._validate_distribution(row)
             gross += amount; deductions += flt(row.deduction)+flt(row.tax_withheld); net += row.net_payable
         self.total_gross_amount=gross;self.total_deductions=deductions;self.total_net_payable=net
@@ -99,7 +104,7 @@ def create_draft_journal_entry(accrual):
     if meta.has_field("custom_qorg_source_hash"): je.custom_qorg_source_hash=doc.source_hash
     for row in doc.lines:
         if not row.include: continue
-        targets=[x for x in self.cost_distributions if x.source_row == row.name] if row.allocation_treatment=="Split Distribution" else [row]
+        targets=[x for x in doc.cost_distributions if x.source_row == row.name] if row.allocation_treatment=="Split Distribution" else [row]
         for t in targets:
             amount=flt(t.allocated_amount) if row.allocation_treatment=="Split Distribution" else flt(row.net_payable)
             je.append("accounts",{"account":row.expense_account,"debit_in_account_currency":amount,"project":t.project,"cost_center":t.cost_center})

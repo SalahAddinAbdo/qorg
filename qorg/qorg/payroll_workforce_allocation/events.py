@@ -1,9 +1,12 @@
 import frappe
+from qorg.qorg.enterprise_foundation.effective_settings import get_company_effective_setting
 from frappe import _
 
 def _enabled(company):
-    meta=frappe.get_meta("Company")
-    return bool(meta.has_field("custom_enable_payroll_allocation") and frappe.db.get_value("Company",company,"custom_enable_payroll_allocation"))
+    return bool(frappe.utils.cint(get_company_effective_setting(
+        "enable_payroll_allocation", company,
+        legacy_company_field="custom_enable_payroll_allocation", default=0,
+    )))
 def _set(doctype,name,values):
     meta=frappe.get_meta(doctype)
     for field,value in values.items():

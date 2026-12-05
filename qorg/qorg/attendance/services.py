@@ -6,6 +6,8 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, get_datetime, getdate, now_datetime, today
 
+from qorg.qorg.attendance.settings import attendance_settings, employee_company, hr_setting
+
 
 class AttendancePolicyError(frappe.ValidationError):
     code = "ATTENDANCE_POLICY_ERROR"
@@ -35,23 +37,18 @@ def _throw_policy(message, error_type):
     frappe.throw(message, error_type, title=error_type.translated_title())
 
 
-def _hr_setting(fieldname, default=None):
-    value = frappe.db.get_single_value("HR Settings", fieldname)
-    return default if value in (None, "") else value
+def web_attendance_enabled(company=None):
+    settings = attendance_settings(company)
+    return settings["web_attendance_enabled"] and settings["mobile_attendance_mode"] != "Disabled"
 
 
-def web_attendance_enabled():
-    return bool(cint(_hr_setting("qorg_enable_web_attendance", 0)))
+def cooldown_seconds(company=None):
+    return attendance_settings(company)["cooldown_seconds"]
 
 
-def cooldown_seconds():
-    return max(0, min(cint(_hr_setting("qorg_attendance_cooldown_seconds", 180)), 3600))
-
-
-def require_active_shift_for_checkin():
-    # Fail closed to the declared HR Settings default when migration has not
-    # yet created the Custom Field or the Single value is still blank.
-    return bool(cint(_hr_setting("qorg_require_active_shift_for_checkin", 1)))
+def require_active_shift_for_checkin(company=None):
+    # This security policy remains global in HR Settings and fails closed.
+    return attendance_settings(company)["require_active_shift"]
 
 
 def _shift_type_is_active(shift_type):
@@ -108,7 +105,7 @@ def active_shift_assignment(employee, at_datetime):
 
 
 def active_shift_readiness(employee, at_datetime=None):
-    if not require_active_shift_for_checkin() or active_shift_assignment(employee, at_datetime or now_datetime()):
+    if not require_active_shift_for_checkin(employee_company(employee)) or active_shift_assignment(employee, at_datetime or now_datetime()):
         return {"allowed": True}
     return {
         "allowed": False,
@@ -251,7 +248,7 @@ def validate_location(employee, latitude, longitude, accuracy, at_datetime=None)
     for location in active_locations(employee, at_datetime.date()):
         if location.latitude is None or location.longitude is None:
             continue
-        maximum = flt(location.get("qorg_maximum_location_accuracy") or _hr_setting("qorg_default_location_accuracy", 100))
+        maximum = flt(location.get("qorg_maximum_location_accuracy") or attendance_settings(employee_company(employee))["maximum_gps_accuracy"])
         radius = flt(location.checkin_radius)
         distance = distance_m(latitude, longitude, flt(location.latitude), flt(location.longitude))
         candidates.append((distance, location, maximum, radius))

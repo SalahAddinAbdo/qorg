@@ -1,5 +1,6 @@
 import frappe
 from frappe.utils import getdate, flt, today
+from qorg.qorg.enterprise_foundation.effective_settings import get_company_effective_setting
 
 
 def get_control_policy(company, project=None):
@@ -44,9 +45,17 @@ def resolve_budget_period(company, posting_date, project=None, explicit=None, re
     if explicit: return _period(explicit,company,posting_date,require_open),"Explicit"
     rule=_rule_period(company,posting_date,project,reference_doctype,transaction_type)
     if rule: return _period(rule.budget_period,company,posting_date,require_open),f"Rule:{rule.name}"
+    fallback_rule = get_company_effective_setting("default_budget_period_rule", company)
+    if fallback_rule:
+        candidate = frappe.get_doc("Budget Period Resolution Rule", fallback_rule)
+        if candidate.company == company and candidate.enabled:
+            in_date = (not candidate.valid_from or posting_date >= getdate(candidate.valid_from)) and (not candidate.valid_to or posting_date <= getdate(candidate.valid_to))
+            scope_ok = (not candidate.project or candidate.project == project) and (not candidate.reference_doctype or candidate.reference_doctype == reference_doctype) and (not candidate.transaction_type or candidate.transaction_type == transaction_type)
+            if in_date and scope_ok:
+                return _period(candidate.budget_period,company,posting_date,require_open),f"FallbackRule:{candidate.name}"
     project_period=project and frappe.db.get_value("Project",project,"qorg_default_budget_period")
     if project_period: return _period(project_period,company,posting_date,require_open),"Project"
-    company_period=frappe.db.get_value("Company",company,"qorg_default_budget_period")
+    company_period=get_company_effective_setting("default_budget_period", company, legacy_company_field="qorg_default_budget_period")
     if company_period: return _period(company_period,company,posting_date,require_open),"Company"
     rows=frappe.get_all("Budget Period",filters={"company":company,"from_date":["<=",posting_date],"to_date":[">=",posting_date]},fields=["name"],order_by="is_default desc, from_date desc")
     if not rows: frappe.throw(f"No Budget Period covers {posting_date} for {company}")

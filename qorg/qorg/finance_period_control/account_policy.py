@@ -12,7 +12,7 @@ def _settings_and_rules(company, posting_date):
     day = getdate(posting_date)
     rules = [
         row for row in settings.account_rules
-        if row.company == company
+        if row.enabled and row.company == company
         and (not row.effective_from or getdate(row.effective_from) <= day)
         and (not row.effective_to or getdate(row.effective_to) >= day)
     ]

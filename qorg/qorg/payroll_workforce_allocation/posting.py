@@ -4,8 +4,14 @@ from frappe.utils import flt
 from .dimensions import apply_dimensions
 from .liabilities import resolve_liability_rules,resolve_liability_basis,build_liability_dimensions
 from .accounting_trace import group_allocation_rows
+from qorg.qorg.enterprise_foundation.effective_settings import get_company_effective_setting
 
-def _company_value(company,field):return frappe.db.get_value("Company",company,field) if frappe.get_meta("Company").has_field(field) else None
+PAYROLL_SETTING_MAP={
+    "custom_payroll_allocation_clearing_account":"payroll_allocation_clearing_account",
+    "custom_payroll_allocation_rounding_account":"payroll_allocation_rounding_account",
+}
+def _company_value(company,field):
+    return get_company_effective_setting(PAYROLL_SETTING_MAP.get(field,field), company, legacy_company_field=field)
 def component_account(component,company):return frappe.db.get_value("Salary Component Account",{"parent":component,"company":company},"account") if frappe.db.exists("DocType","Salary Component Account") else None
 def payroll_accrual_journal(run):
     pe=frappe.get_doc("Payroll Entry",run.payroll_entry)

@@ -4,18 +4,31 @@ from frappe.utils import flt
 from qorg.qorg.finance_period_control.actuals import actual_for_line
 from qorg.qorg.finance_period_control.period_balances import open_commitment_for_period
 from qorg.qorg.finance_period_control.service import resolve_budget_period
+from qorg.qorg.enterprise_foundation.effective_settings import get_company_effective_setting
 
 
 def policy(company,project=None):
     p=project and frappe.db.get_value("Project",project,"qorg_budget_control_policy")
     if p=="Disabled":return "Disabled"
     if p in ("Warn","Stop"):return p
-    company_enabled=frappe.db.get_value("Company",company,"qorg_enable_period_budget_control")
-    global_enabled=frappe.db.get_single_value("Accounts Settings","qorg_enable_period_budget_control")
-    if not (company_enabled or global_enabled):return "Disabled"
-    action=frappe.db.get_value("Company",company,"qorg_commitment_control_action")
-    if action in ("Warn","Stop"):return action
-    return frappe.db.get_single_value("Accounts Settings","qorg_commitment_control_action") or "Stop"
+    company_enabled = get_company_effective_setting(
+        "enable_budget_control",
+        company,
+        legacy_company_field="qorg_enable_period_budget_control",
+        global_doctype="Accounts Settings",
+        global_fieldname="qorg_enable_period_budget_control",
+        default=0,
+    )
+    if not frappe.utils.cint(company_enabled):return "Disabled"
+    action = get_company_effective_setting(
+        "commitment_control_action",
+        company,
+        legacy_company_field="qorg_commitment_control_action",
+        global_doctype="Accounts Settings",
+        global_fieldname="qorg_commitment_control_action",
+        default="Stop",
+    )
+    return action if action in ("Warn", "Stop") else "Stop"
 
 def check_period_flags(period,transaction_type):
     if transaction_type=="Commitment" and not period.allow_commitments:frappe.throw(_("Budget Period {0} does not allow commitments").format(period.name))

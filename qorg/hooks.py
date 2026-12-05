@@ -1198,3 +1198,8 @@ _budget_refresh_job = "qorg.qorg.finance_period_control.budget_refresh.refresh_a
 scheduler_events.setdefault("daily", [])
 if _budget_refresh_job not in scheduler_events["daily"]:
     scheduler_events["daily"].append(_budget_refresh_job)
+
+# Company-scoped mobility and grant controls; preserve existing handlers.
+for _doctype in ("Vehicle Request", "Vehicle Trip", "Vehicle Inspection", "Trip Feedback"):
+    _qorg_add_doc_event(_doctype, "validate", "qorg.qorg.employee_mobility.settings_events.validate_fleet_company")
+_qorg_add_doc_event("Project", "validate", "qorg.qorg.project_management.grant_events.validate_project_grants")

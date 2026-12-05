@@ -3,14 +3,15 @@ import frappe
 from frappe import _
 from frappe.utils import flt, getdate, now_datetime, add_days, add_months, date_diff, nowdate, cint
 from qorg.qorg.shared_cost_allocation.validation import validate_rule
+from qorg.qorg.enterprise_foundation.effective_settings import get_company_effective_setting
 
 PAYROLL_VOUCHERS={"Payroll Entry","Salary Slip"}
 
 def preview_run(doc):
     if not doc.allocation_rule:return
     rule=frappe.get_doc("Shared Cost Allocation Rule",doc.allocation_rule)
-    company_settings=frappe.get_cached_doc("Company",rule.company)
-    if not company_settings.get("custom_enable_shared_cost_allocation"):frappe.throw(_("Shared Cost Allocation is not enabled for Company {0}.").format(rule.company))
+    enabled=get_company_effective_setting("enable_shared_cost_allocation", rule.company, legacy_company_field="custom_enable_shared_cost_allocation", default=0)
+    if not frappe.utils.cint(enabled):frappe.throw(_("Shared Cost Allocation is not enabled for Company {0}.").format(rule.company))
     if rule.docstatus!=1 or rule.status!="Active":frappe.throw(_("A submitted active allocation rule is required."))
     validate_rule(rule);rule._allocation_date=doc.posting_date;_apply_header(doc,rule);_validate_period(doc,rule);_validate_project_statuses(doc,rule)
     sources=_source_rows(doc,rule);doc.set("entries",[]);doc.source_entry_count=len(sources)
@@ -122,7 +123,7 @@ def _finish(doc,rule,total,allocated):
     if abs(flt(doc.unallocated_amount))>0.005 and not rule.allow_partial_allocation:frappe.throw(_("The run has an unallocated amount of {0}. Resolve exceptions or allow partial allocation.").format(doc.unallocated_amount))
 
 def _apply_header(doc,rule):
-    doc.company=rule.company;doc.allocation_category=rule.allocation_category;doc.allocation_method=rule.allocation_method;doc.source_cost_center=rule.source_cost_center or frappe.get_cached_value("Company",rule.company,"custom_shared_cost_default_cost_center");doc.company_currency=frappe.get_cached_value("Company",rule.company,"default_currency")
+    doc.company=rule.company;doc.allocation_category=rule.allocation_category;doc.allocation_method=rule.allocation_method;doc.source_cost_center=rule.source_cost_center or get_company_effective_setting("shared_cost_default_cost_center", rule.company, legacy_company_field="custom_shared_cost_default_cost_center");doc.company_currency=frappe.get_cached_value("Company",rule.company,"default_currency")
 
 def _validate_period(doc,rule):
     if getdate(doc.period_end)<getdate(doc.period_start):frappe.throw(_("Period End cannot be before Period Start."))
@@ -143,7 +144,7 @@ def _accounts(rule):
     return list(set(include)),list(set(exclude))
 
 def _source_rows(doc,rule):
-    include,exclude=_accounts(rule);source_cost_center=rule.source_cost_center or frappe.get_cached_value("Company",rule.company,"custom_shared_cost_default_cost_center")
+    include,exclude=_accounts(rule);source_cost_center=rule.source_cost_center or get_company_effective_setting("shared_cost_default_cost_center", rule.company, legacy_company_field="custom_shared_cost_default_cost_center")
     if not source_cost_center:frappe.throw(_("Set a Source Cost Center on the rule or a Default Shared Cost Center on Company."))
     filters={"company":doc.company,"posting_date":["between",[doc.period_start,doc.period_end]],"cost_center":source_cost_center,"is_cancelled":0}
     if rule.source_project:filters["project"]=rule.source_project
@@ -389,7 +390,7 @@ def create_allocation_run(source_rule, period_start, period_end, posting_date):
         "period_start": start,
         "period_end": end,
         "posting_date": posting,
-        "source_cost_center": source.source_cost_center or frappe.get_cached_value("Company", source.company, "custom_shared_cost_default_cost_center"),
+        "source_cost_center": source.source_cost_center or get_company_effective_setting("shared_cost_default_cost_center", source.company, legacy_company_field="custom_shared_cost_default_cost_center"),
         "company_currency": frappe.get_cached_value("Company", source.company, "default_currency"),
         "run_status": "Draft",
     })
@@ -437,13 +438,13 @@ def _next_version(value):
 @frappe.whitelist()
 def get_allocation_rollback_options(run_name):
     run=frappe.get_doc("Shared Cost Allocation Run",run_name);run.check_permission("read")
-    policy=frappe.get_cached_value("Company",run.company,"custom_posted_allocation_rollback_policy") or "Reversal Entry Only"
+    policy=get_company_effective_setting("posted_allocation_rollback_policy", run.company, legacy_company_field="custom_posted_allocation_rollback_policy") or "Reversal Entry Only"
     allowed,reason=_controlled_cancellation_eligibility(run,policy,throw=False)
     return {"policy":policy,"controlled_cancellation_allowed":1 if allowed else 0,"controlled_cancellation_reason":reason,"reversal_allowed":1 if run.docstatus==1 and run.run_status=="Posted" else 0}
 
 
 def _controlled_cancellation_eligibility(run,policy=None,throw=True):
-    policy=policy or frappe.get_cached_value("Company",run.company,"custom_posted_allocation_rollback_policy") or "Reversal Entry Only"
+    policy=policy or get_company_effective_setting("posted_allocation_rollback_policy", run.company, legacy_company_field="custom_posted_allocation_rollback_policy") or "Reversal Entry Only"
     reason=None
     if policy=="Reversal Entry Only":reason=_("Company policy requires a reversal entry.")
     elif policy=="Administrator Controlled" and "System Manager" not in frappe.get_roles():reason=_("Only a System Manager may use controlled cancellation under the company policy.")
@@ -452,7 +453,7 @@ def _controlled_cancellation_eligibility(run,policy=None,throw=True):
     elif not run.journal_entry or frappe.db.get_value("Journal Entry",run.journal_entry,"docstatus")!=1:reason=_("The original Journal Entry is not submitted.")
     elif run.reversal_journal_entry and frappe.db.get_value("Journal Entry",run.reversal_journal_entry,"docstatus") in (0,1):reason=_("A reversal Journal Entry already exists. Complete or cancel it first.")
     else:
-        days=cint(frappe.get_cached_value("Company",run.company,"custom_original_cancellation_within_days") or 0)
+        days=cint(get_company_effective_setting("original_cancellation_within_days", run.company, legacy_company_field="custom_original_cancellation_within_days") or 0)
         if days and date_diff(nowdate(),run.posting_date)>days:reason=_("The original cancellation window of {0} days has expired.").format(days)
         frozen=frappe.get_cached_value("Company",run.company,"accounts_frozen_till")
         if not reason and frozen and getdate(run.posting_date)<=getdate(frozen):reason=_("Accounts are frozen through {0}.").format(frozen)
@@ -467,9 +468,9 @@ def controlled_cancel_allocation_run(run_name,reason):
     run=frappe.get_doc("Shared Cost Allocation Run",run_name);run.check_permission("cancel")
     journal=frappe.get_doc("Journal Entry",run.journal_entry) if run.journal_entry else None
     if not journal or not journal.has_permission("cancel"):frappe.throw(_("Not permitted to cancel the linked Journal Entry."),frappe.PermissionError)
-    policy=frappe.get_cached_value("Company",run.company,"custom_posted_allocation_rollback_policy") or "Reversal Entry Only"
+    policy=get_company_effective_setting("posted_allocation_rollback_policy", run.company, legacy_company_field="custom_posted_allocation_rollback_policy") or "Reversal Entry Only"
     _controlled_cancellation_eligibility(run,policy,throw=True)
-    require_reason=cint(frappe.get_cached_value("Company",run.company,"custom_require_allocation_cancellation_reason"))
+    require_reason=cint(get_company_effective_setting("require_allocation_cancellation_reason", run.company, legacy_company_field="custom_require_allocation_cancellation_reason"))
     if require_reason and not (reason or "").strip():frappe.throw(_("Rollback Reason is required."))
     original_journal=run.journal_entry
     entry_names=frappe.get_all("Shared Cost Allocation Entry",filters={"parent":run.name,"parenttype":"Shared Cost Allocation Run"},pluck="name")

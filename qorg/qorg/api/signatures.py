@@ -3,10 +3,11 @@ from __future__ import annotations
 import frappe
 from frappe import _
 from frappe.utils import today
+from qorg.qorg.signatures.resolver import resolve_signature_configuration
 
 
 @frappe.whitelist()
-def get_signature_dialog_context(doctype, document_name, mapping_key):
+def get_signature_dialog_context(doctype, document_name, mapping_key, print_format=None):
     if not frappe.has_permission(doctype, "read", document_name):
         frappe.throw(
             _("You do not have permission to read this document."),
@@ -14,7 +15,7 @@ def get_signature_dialog_context(doctype, document_name, mapping_key):
         )
 
     target = frappe.get_doc(doctype, document_name)
-    _config, mapping = _get_mapping(doctype, mapping_key)
+    _config, mapping = _get_mapping(doctype, mapping_key, target=target, print_format=print_format)
     include_notes = bool(mapping.get("include_signature_notes"))
     notes_field = mapping.get("signature_notes_field") or ""
 
@@ -39,6 +40,7 @@ def apply_current_employee_signature(
     document_name,
     mapping_key,
     signature_notes=None,
+    print_format=None,
 ):
     """Apply and save a signature outside an atomic workflow handoff."""
     if not frappe.has_permission(doctype, "write", document_name):
@@ -54,6 +56,7 @@ def apply_current_employee_signature(
         mapping_key=mapping_key,
         signature_notes=signature_notes,
         user=frappe.session.user,
+        print_format=print_format,
     )
 
     if result.get("changed"):
@@ -71,10 +74,11 @@ def apply_signature_values(
     mapping_key,
     signature_notes=None,
     user=None,
+    print_format=None,
 ):
     """Set signature values on an in-memory document without saving it."""
     user = user or frappe.session.user
-    _config, mapping = _get_mapping(target.doctype, mapping_key)
+    _config, mapping = _get_mapping(target.doctype, mapping_key, target=target, print_format=print_format)
     _validate_signature_role(mapping, user)
 
     signature = _get_signature(user)
@@ -160,14 +164,10 @@ def _validate_signature_role(mapping, user):
         )
 
 
-def _get_mapping(doctype, mapping_key):
-    configs = frappe.get_all(
-        "Employee Signature Configuration",
-        filters={"document_type": doctype, "enabled": 1},
-        pluck="name",
-    )
-    for name in configs:
-        config = frappe.get_doc("Employee Signature Configuration", name)
+def _get_mapping(doctype, mapping_key, target=None, print_format=None):
+    company = target.get("company") if target and target.meta.has_field("company") else None
+    config = resolve_signature_configuration(doctype, company=company, print_format=print_format, on_date=today())
+    if config:
         for row in config.signature_mappings or []:
             if row.enabled and row.mapping_key == mapping_key:
                 return config, row

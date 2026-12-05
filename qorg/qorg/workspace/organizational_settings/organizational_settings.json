@@ -1,0 +1,259 @@
+{
+  "charts": [],
+  "content": "[{\"id\":\"organizational-settings-header\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\">Organizational Settings</span>\",\"col\":12}},{\"id\":\"card-1\",\"type\":\"card\",\"data\":{\"card_name\":\"Global Settings\",\"col\":4}},{\"id\":\"card-2\",\"type\":\"card\",\"data\":{\"card_name\":\"Company Settings\",\"col\":4}},{\"id\":\"card-3\",\"type\":\"card\",\"data\":{\"card_name\":\"Policies and Rules\",\"col\":4}},{\"id\":\"card-4\",\"type\":\"card\",\"data\":{\"card_name\":\"Operational Overrides\",\"col\":4}},{\"id\":\"card-5\",\"type\":\"card\",\"data\":{\"card_name\":\"Technical Administration\",\"col\":4}}]",
+  "custom_blocks": [],
+  "docstatus": 0,
+  "doctype": "Workspace",
+  "for_user": "",
+  "hide_custom": 0,
+  "icon": "setting-gear",
+  "idx": 0,
+  "is_hidden": 0,
+  "label": "Organizational Settings",
+  "links": [
+    {
+      "label": "Global Settings",
+      "type": "Card Break"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Budget Control Settings",
+      "link_count": 0,
+      "link_to": "Budget Control Settings",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Accountability Settings",
+      "link_count": 0,
+      "link_to": "Accountability Settings",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Travel Settings",
+      "link_count": 0,
+      "link_to": "Travel Settings",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Fleet Settings",
+      "link_count": 0,
+      "link_to": "Fleet Settings",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Task Management Settings",
+      "link_count": 0,
+      "link_to": "Task Management Settings",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Print Settings",
+      "link_count": 0,
+      "link_to": "Print Settings",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Design System Settings",
+      "link_count": 0,
+      "link_to": "Q Org Design System Settings",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "label": "Company Settings",
+      "type": "Card Break"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Company Feature Settings",
+      "link_count": 0,
+      "link_to": "Company Feature Settings",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "label": "Policies and Rules",
+      "type": "Card Break"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Procurement Policy Rules",
+      "link_count": 0,
+      "link_to": "Procurement Policy Rule",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Payroll Cost Policies",
+      "link_count": 0,
+      "link_to": "Payroll Cost Policy",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Shared Cost Allocation Rules",
+      "link_count": 0,
+      "link_to": "Shared Cost Allocation Rule",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Accountability Routing Rules",
+      "link_count": 0,
+      "link_to": "Accountability Routing Rule",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Managed Print Format Rules",
+      "link_count": 0,
+      "link_to": "Managed Print Format Rule",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "label": "Operational Overrides",
+      "type": "Card Break"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Projects Settings",
+      "link_count": 0,
+      "link_to": "Projects Settings",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Funding Agreements",
+      "link_count": 0,
+      "link_to": "Funding Agreement",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Budget Lines",
+      "link_count": 0,
+      "link_to": "Budget Line",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Budget Periods",
+      "link_count": 0,
+      "link_to": "Budget Period",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Signature Configurations",
+      "link_count": 0,
+      "link_to": "Employee Signature Configuration",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    },
+    {
+      "label": "Technical Administration",
+      "type": "Card Break"
+    },
+    {
+      "description": "",
+      "hidden": 0,
+      "is_query_report": 0,
+      "label": "Feature Control Center",
+      "link_count": 0,
+      "link_to": "Feature Control Center",
+      "link_type": "DocType",
+      "onboard": 0,
+      "type": "Link"
+    }
+  ],
+  "module": "QOrg",
+  "name": "Organizational Settings",
+  "number_cards": [],
+  "parent_page": "",
+  "public": 1,
+  "quick_lists": [],
+  "roles": [
+    {
+      "role": "System Manager"
+    }
+  ],
+  "sequence_id": 20.0,
+  "shortcuts": [],
+  "title": "Organizational Settings",
+  "type": "Workspace"
+}

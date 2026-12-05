@@ -1,15 +1,17 @@
 import calendar
 import frappe
+from qorg.qorg.enterprise_foundation.effective_settings import get_company_effective_setting
 from frappe.utils import getdate
 
-def basis():return frappe.db.get_single_value("Accounts Settings","qorg_budget_period_basis") or "Fiscal Year"
+def basis(company=None):
+    return get_company_effective_setting("budget_period_basis", company, global_doctype="Accounts Settings", global_fieldname="qorg_budget_period_basis", default="Fiscal Year")
 def validate_period(period):
-    mode=basis();start=getdate(period.from_date);end=getdate(period.to_date)
+    mode=basis(period.company);start=getdate(period.from_date);end=getdate(period.to_date)
     if mode=="Fiscal Year" and not period.fiscal_year:frappe.throw("Fiscal Year is required by Budget Period Basis")
     if mode=="Calendar Month" and (start.day!=1 or start.year!=end.year or start.month!=end.month or end.day!=calendar.monthrange(end.year,end.month)[1]):frappe.throw("Calendar Month periods must cover one complete calendar month")
 
 def ensure_periods(company,fiscal_year=None,year=None,dry_run=False):
-    mode=basis();spec=[]
+    mode=basis(company);spec=[]
     if mode=="Fiscal Year":
         if not fiscal_year:frappe.throw("Fiscal Year is required")
         fy=frappe.get_doc("Fiscal Year",fiscal_year);spec=[(f"{company}-{fiscal_year}",f"{fiscal_year} - {company}",fy.year_start_date,fy.year_end_date,fiscal_year)]

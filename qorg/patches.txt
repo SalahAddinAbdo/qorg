@@ -37,3 +37,7 @@ qorg.qorg.finance_period_control.patches.v1_2_2_refine_finance_layout
 qorg.qorg.finance_period_control.patches.v1_3_1_procurement_route_final_cleanup
 qorg.qorg.finance_period_control.patches.v1_3_2_fix_budget_line_total_properties
 qorg.qorg.patches.v2_0.employee_mobility
+qorg.qorg.patches.v6_0.consolidate_company_settings_foundation
+qorg.qorg.patches.v6_1.migrate_finance_payroll_shared_settings
+qorg.qorg.patches.v6_2.migrate_service_procurement_settings
+qorg.qorg.patches.v6_3.ensure_company_feature_settings

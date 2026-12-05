@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.utils import getdate
 from .utils import stable_hash
+from qorg.qorg.enterprise_foundation.effective_settings import get_company_effective_setting
 def component_fingerprint(name):
     fields=["type","salary_component_abbr","condition","amount_based_on_formula","formula","depends_on_payment_days","is_tax_applicable","is_statistical_component","do_not_include_in_total","variable_based_on_taxable_salary"]
     meta=frappe.get_meta("Salary Component"); fields=[x for x in fields if meta.has_field(x)]
@@ -114,5 +115,22 @@ def effective_policy(company,on_date,funding_agreement=None,donor=None):
             if row.donor!=donor: continue
             score=200
         else: score=100
-        valid.append((score+int(row.priority or 0),row.name))
-    return frappe.get_doc("Payroll Cost Policy",max(valid)[1]) if valid else None
+        valid.append((score, int(row.priority or 0), row.name))
+    if valid:
+        valid.sort(reverse=True)
+        best_precedence = valid[0][:2]
+        tied = sorted(name for specificity, priority, name in valid if (specificity, priority) == best_precedence)
+        if len(tied) > 1:
+            frappe.throw(_("Conflicting Payroll Cost Policies with the same effective precedence: {0}").format(", ".join(tied)))
+        return frappe.get_doc("Payroll Cost Policy", tied[0])
+    fallback = get_company_effective_setting("default_payroll_cost_policy", company)
+    if not fallback:
+        return None
+    policy = frappe.get_doc("Payroll Cost Policy", fallback)
+    if policy.company != company or policy.docstatus != 1 or policy.status != "Active":
+        return None
+    if policy.effective_from and getdate(policy.effective_from) > getdate(on_date):
+        return None
+    if policy.effective_to and getdate(policy.effective_to) < getdate(on_date):
+        return None
+    return policy

@@ -1,4 +1,6 @@
 import frappe
+
+from qorg.qorg.enterprise_foundation.effective_settings import get_company_effective_setting
 from frappe import _
 from frappe.utils import flt
 from frappe.utils import cint
@@ -7,7 +9,13 @@ from frappe.utils import cint
 @frappe.whitelist()
 def get_company_defaults(company):
     if not company:return {}
-    row=frappe.db.get_value("Company",company,["default_currency","custom_enable_shared_cost_allocation","custom_shared_cost_default_cost_center","custom_indirect_cost_expense_account","custom_indirect_cost_recovery_account","custom_payroll_account_group","custom_require_allocation_before_project_closeout","custom_allow_post_closeout_adjustment"],as_dict=True) or {}
+    row=frappe.db.get_value("Company",company,["default_currency","custom_payroll_account_group","custom_require_allocation_before_project_closeout","custom_allow_post_closeout_adjustment"],as_dict=True) or {}
+    row.update({
+        "custom_enable_shared_cost_allocation": get_company_effective_setting("enable_shared_cost_allocation", company, legacy_company_field="custom_enable_shared_cost_allocation", default=0),
+        "custom_shared_cost_default_cost_center": get_company_effective_setting("shared_cost_default_cost_center", company, legacy_company_field="custom_shared_cost_default_cost_center"),
+        "custom_indirect_cost_expense_account": get_company_effective_setting("indirect_cost_expense_account", company, legacy_company_field="custom_indirect_cost_expense_account"),
+        "custom_indirect_cost_recovery_account": get_company_effective_setting("indirect_cost_recovery_account", company, legacy_company_field="custom_indirect_cost_recovery_account"),
+    })
     return row
 
 @frappe.whitelist()
@@ -34,7 +42,7 @@ def get_target_defaults(project=None,budget_line=None,funding_agreement=None,com
 def get_rule_defaults(rule):
     if not rule:return {}
     doc=frappe.get_doc("Shared Cost Allocation Rule",rule);doc.check_permission("read")
-    return {"company":doc.company,"allocation_category":doc.allocation_category,"allocation_method":doc.allocation_method,"source_cost_center":doc.source_cost_center or frappe.get_cached_value("Company",doc.company,"custom_shared_cost_default_cost_center"),"period_start":doc.effective_from,"period_end":doc.effective_to,"posting_date":doc.effective_from,"currency":frappe.get_cached_value("Company",doc.company,"default_currency")}
+    return {"company":doc.company,"allocation_category":doc.allocation_category,"allocation_method":doc.allocation_method,"source_cost_center":doc.source_cost_center or get_company_effective_setting("shared_cost_default_cost_center", doc.company, legacy_company_field="custom_shared_cost_default_cost_center"),"period_start":doc.effective_from,"period_end":doc.effective_to,"posting_date":doc.effective_from,"currency":frappe.get_cached_value("Company",doc.company,"default_currency")}
 
 
 @frappe.whitelist()

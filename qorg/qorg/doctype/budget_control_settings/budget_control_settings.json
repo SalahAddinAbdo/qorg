@@ -1,142 +1,203 @@
 {
-  "name": "Budget Control Settings",
-  "issingle": 1,
-  "fields": [
-    {
-      "fieldname": "alert_section",
-      "fieldtype": "Section Break",
-      "label": "Utilization Alerts"
-    },
-    {
-      "fieldname": "enable_utilization_alerts",
-      "fieldtype": "Check",
-      "label": "Enable Utilization Notifications",
-      "default": "0",
-      "description": "Controls notification delivery only. Budget utilization status classification remains active."
-    },
-    {
-      "fieldname": "warning_threshold",
-      "fieldtype": "Percent",
-      "label": "Warning Threshold",
-      "default": "80",
-      "reqd": 1
-    },
-    {
-      "fieldname": "critical_threshold",
-      "fieldtype": "Percent",
-      "label": "Critical Threshold",
-      "default": "95",
-      "reqd": 1
-    },
-    {
-      "fieldname": "include_open_commitments",
-      "fieldtype": "Check",
-      "label": "Include Open Commitments",
-      "default": "1"
-    },
-    {
-      "fieldname": "alert_column",
-      "fieldtype": "Column Break"
-    },
-    {
-      "fieldname": "alert_cooldown_hours",
-      "fieldtype": "Int",
-      "label": "Alert Cooldown Hours",
-      "default": "24",
-      "depends_on": "eval:doc.enable_utilization_alerts"
-    },
-    {
-      "fieldname": "minimum_increase",
-      "fieldtype": "Percent",
-      "label": "Minimum Increase for Repeat Alert",
-      "default": "5",
-      "depends_on": "eval:doc.enable_utilization_alerts"
-    },
-    {
-      "fieldname": "recipient_roles",
-      "fieldtype": "Small Text",
-      "label": "Recipient Roles",
-      "default": "Accounts Manager\nProject Manager",
-      "depends_on": "eval:doc.enable_utilization_alerts",
-      "mandatory_depends_on": "eval:doc.enable_utilization_alerts && !doc.additional_recipients"
-    },
-    {
-      "fieldname": "additional_recipients",
-      "fieldtype": "Small Text",
-      "label": "Additional Recipients",
-      "depends_on": "eval:doc.enable_utilization_alerts",
-      "mandatory_depends_on": "eval:doc.enable_utilization_alerts && !doc.recipient_roles"
-    },
-    {
-      "fieldname": "account_rules_section",
-      "fieldtype": "Section Break",
-      "label": "Actual Account Rules"
-    },
-    {
-      "fieldname": "use_account_rules",
-      "fieldtype": "Check",
-      "label": "Use Account Rules",
-      "default": "0"
-    },
-    {
-      "fieldname": "account_rule_mode",
-      "fieldtype": "Select",
-      "label": "Account Rule Mode",
-      "options": "Extend Recognition Basis\nReplace Recognition Basis",
-      "default": "Extend Recognition Basis",
-      "reqd": 1,
-      "depends_on": "eval:doc.use_account_rules",
-      "description": "Extend keeps the Budget Line recognition basis, adds included accounts, and applies exclusions. Replace uses only included accounts after exclusions.",
-      "mandatory_depends_on": "eval:doc.use_account_rules"
-    },
-    {
-      "fieldname": "account_rules",
-      "fieldtype": "Table",
-      "label": "Account Rules",
-      "options": "Budget Actual Account Rule",
-      "depends_on": "eval:doc.use_account_rules",
-      "description": "Saved rules are retained but are not applied while Use Account Rules is disabled."
-    }
-  ],
-  "permissions": [
-    {
-      "role": "System Manager",
-      "read": 1,
-      "write": 1,
-      "create": 1,
-      "delete": 1
-    },
-    {
-      "role": "Accounts Manager",
-      "read": 1,
-      "write": 1,
-      "create": 1,
-      "delete": 1
-    },
-    {
-      "role": "Accounts User",
-      "read": 1
-    }
-  ],
-  "doctype": "DocType",
-  "module": "QOrg",
-  "engine": "InnoDB",
-  "editable_grid": 1,
-  "index_web_pages_for_search": 0,
-  "field_order": [
-    "alert_section",
-    "enable_utilization_alerts",
-    "warning_threshold",
-    "critical_threshold",
-    "include_open_commitments",
-    "alert_column",
-    "alert_cooldown_hours",
-    "minimum_increase",
-    "recipient_roles",
-    "additional_recipients",
-    "account_rules_section",
-    "use_account_rules",
-    "account_rule_mode",
-    "account_rules"
-  ]
+ "name": "Budget Control Settings",
+ "issingle": 1,
+ "fields": [
+  {
+   "fieldname": "general_tab",
+   "fieldtype": "Tab Break",
+   "label": "General"
+  },
+  {
+   "fieldname": "general_section",
+   "fieldtype": "Section Break",
+   "label": "Budget Monitoring"
+  },
+  {
+   "fieldname": "include_open_commitments",
+   "fieldtype": "Check",
+   "label": "Include Open Commitments",
+   "default": "1"
+  },
+  {
+   "fieldname": "alerts_tab",
+   "fieldtype": "Tab Break",
+   "label": "Utilization Alerts"
+  },
+  {
+   "fieldname": "alert_section",
+   "fieldtype": "Section Break",
+   "label": "Utilization Alerts"
+  },
+  {
+   "fieldname": "enable_utilization_alerts",
+   "fieldtype": "Check",
+   "label": "Enable Utilization Notifications",
+   "default": "0",
+   "description": "Controls notification delivery only. Budget utilization status classification remains active."
+  },
+  {
+   "fieldname": "warning_threshold",
+   "fieldtype": "Percent",
+   "label": "Warning Threshold",
+   "default": "80",
+   "reqd": 1
+  },
+  {
+   "fieldname": "critical_threshold",
+   "fieldtype": "Percent",
+   "label": "Critical Threshold",
+   "default": "95",
+   "reqd": 1
+  },
+  {
+   "fieldname": "alert_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "alert_cooldown_hours",
+   "fieldtype": "Int",
+   "label": "Alert Cooldown Hours",
+   "default": "24",
+   "depends_on": "eval:doc.enable_utilization_alerts"
+  },
+  {
+   "fieldname": "minimum_increase",
+   "fieldtype": "Percent",
+   "label": "Minimum Increase for Repeat Alert",
+   "default": "5",
+   "depends_on": "eval:doc.enable_utilization_alerts"
+  },
+  {
+   "fieldname": "recipient_roles",
+   "fieldtype": "Small Text",
+   "label": "Recipient Roles",
+   "default": "Accounts Manager\nProject Manager",
+   "depends_on": "eval:doc.enable_utilization_alerts",
+   "mandatory_depends_on": "eval:doc.enable_utilization_alerts && !doc.additional_recipients"
+  },
+  {
+   "fieldname": "additional_recipients",
+   "fieldtype": "Small Text",
+   "label": "Additional Recipients",
+   "depends_on": "eval:doc.enable_utilization_alerts",
+   "mandatory_depends_on": "eval:doc.enable_utilization_alerts && !doc.recipient_roles"
+  },
+  {
+   "fieldname": "actual_recognition_tab",
+   "fieldtype": "Tab Break",
+   "label": "Actual Recognition"
+  },
+  {
+   "fieldname": "account_rules_section",
+   "fieldtype": "Section Break",
+   "label": "Actual Account Rules"
+  },
+  {
+   "fieldname": "use_account_rules",
+   "fieldtype": "Check",
+   "label": "Use Account Rules",
+   "default": "0"
+  },
+  {
+   "fieldname": "account_rule_mode",
+   "fieldtype": "Select",
+   "label": "Account Rule Mode",
+   "options": "Extend Recognition Basis\nReplace Recognition Basis",
+   "default": "Extend Recognition Basis",
+   "reqd": 1,
+   "depends_on": "eval:doc.use_account_rules",
+   "description": "Extend keeps the Budget Line recognition basis, adds included accounts, and applies exclusions. Replace uses only included accounts after exclusions.",
+   "mandatory_depends_on": "eval:doc.use_account_rules"
+  },
+  {
+   "fieldname": "account_rules",
+   "fieldtype": "Table",
+   "label": "Account Rules",
+   "options": "Budget Actual Account Rule",
+   "depends_on": "eval:doc.use_account_rules",
+   "description": "Saved rules are retained but are not applied while Use Account Rules is disabled."
+  },
+  {
+   "fieldname": "related_rules_tab",
+   "fieldtype": "Tab Break",
+   "label": "Related Rules"
+  },
+  {
+   "fieldname": "related_rules_section",
+   "fieldtype": "Section Break",
+   "label": "Rule Masters"
+  },
+  {
+   "fieldname": "related_rules_guidance",
+   "fieldtype": "HTML",
+   "options": "<p class=\"text-muted\">Related rule masters: Budget Actual Account Rule, Budget Period Resolution Rule, and Funding Budget Rule. Use Organizational Settings to open these records.</p>"
+  },
+  {
+   "fieldname": "diagnostics_tab",
+   "fieldtype": "Tab Break",
+   "label": "Diagnostics"
+  },
+  {
+   "fieldname": "diagnostics_section",
+   "fieldtype": "Section Break",
+   "label": "Configuration Guidance",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "settings_guidance",
+   "fieldtype": "HTML",
+   "options": "<p class=\"text-muted\">Company-specific budget enablement, period defaults, and commitment behavior are managed in Company Feature Settings. Actual-account matching remains rule-driven in this global settings document.</p>"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Accounts Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Accounts User",
+   "read": 1
+  }
+ ],
+ "doctype": "DocType",
+ "module": "QOrg",
+ "engine": "InnoDB",
+ "editable_grid": 1,
+ "index_web_pages_for_search": 0,
+ "field_order": [
+  "general_tab",
+  "general_section",
+  "include_open_commitments",
+  "alerts_tab",
+  "alert_section",
+  "enable_utilization_alerts",
+  "warning_threshold",
+  "critical_threshold",
+  "alert_column",
+  "alert_cooldown_hours",
+  "minimum_increase",
+  "recipient_roles",
+  "additional_recipients",
+  "actual_recognition_tab",
+  "account_rules_section",
+  "use_account_rules",
+  "account_rule_mode",
+  "account_rules",
+  "related_rules_tab",
+  "related_rules_section",
+  "related_rules_guidance",
+  "diagnostics_tab",
+  "diagnostics_section",
+  "settings_guidance"
+ ]
 }

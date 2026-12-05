@@ -1,5 +1,6 @@
 from __future__ import annotations
 import frappe
+from qorg.qorg.project_management.grant_settings import validate_controlled_budget_line
 from frappe import _
 from frappe.utils import flt, getdate
 
@@ -105,10 +106,12 @@ def validate_accounting_document(doc,method=None):
  rows=[doc]+[r for f in doc.meta.fields if f.fieldtype=="Table" for r in (doc.get(f.fieldname) or [])]
  for row in rows:
   line=row.get("budget_line") if hasattr(row,"get") else None
+  project=(row.get("project") if hasattr(row,"get") else None) or doc.get("project")
+  company=(row.get("company") if hasattr(row,"get") else None) or doc.get("company")
+  validate_controlled_budget_line(line,company,project,"Accounting")
   if not line: continue
   data=frappe.db.get_value("Budget Line",line,["project","status","funding_agreement","eligibility_start_date","eligibility_end_date"],as_dict=True)
   if not data: frappe.throw(_("Budget Line {0} does not exist.").format(line))
-  project=row.get("project") or doc.get("project")
   if project and data.project!=project: frappe.throw(_("Budget Line {0} belongs to another project.").format(line))
   if data.status=="Inactive": frappe.throw(_("Inactive Budget Line {0} cannot be used.").format(line))
   if cfg["require_agreement"] and not data.funding_agreement: frappe.throw(_("Budget Line {0} requires a Funding Agreement.").format(line))

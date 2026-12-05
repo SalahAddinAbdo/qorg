@@ -1,192 +1,539 @@
 {
-  "actions": [],
-  "allow_import": 0,
-  "allow_rename": 0,
-  "autoname": "naming_series:",
-  "creation": "2026-10-23 09:55:00.000000",
-  "custom": 0,
-  "doctype": "DocType",
-  "document_type": "",
-  "engine": "InnoDB",
-  "field_order": [
-    "naming_series",
-    "company",
-    "qorg_layout_column",
-    "operating_mode",
-    "enabled",
-    "features_section",
-    "features",
-    "attendance_section",
-    "mobile_attendance_mode",
-    "require_geolocation",
-    "allow_off_site_checkin",
-    "review_off_site_checkin",
-    "qorg_layout_column_2",
-    "minimum_gps_accuracy",
-    "show_daily_activity",
-    "home_screen_shortcut",
-    "audit_section",
-    "configuration_version",
-    "last_audited_on",
-    "last_audit_summary"
-  ],
-  "fields": [
-    {
-      "fieldname": "naming_series",
-      "label": "Series",
-      "fieldtype": "Select",
-      "options": "CFS-.#####",
-      "default": "CFS-.#####",
-      "reqd": 1
-    },
-    {
-      "fieldname": "company",
-      "label": "Company",
-      "fieldtype": "Link",
-      "options": "Company",
-      "reqd": 1,
-      "unique": 1,
-      "in_list_view": 1
-    },
-    {
-      "fieldname": "qorg_layout_column",
-      "fieldtype": "Column Break"
-    },
-    {
-      "fieldname": "operating_mode",
-      "label": "Operating Mode",
-      "fieldtype": "Select",
-      "options": "Standard Only\nExtensions\nFull Portal / Extended Cycle",
-      "default": "Standard Only",
-      "reqd": 1,
-      "in_list_view": 1
-    },
-    {
-      "fieldname": "enabled",
-      "label": "Enabled",
-      "fieldtype": "Check",
-      "default": "1"
-    },
-    {
-      "fieldname": "features_section",
-      "label": "Feature Packages",
-      "fieldtype": "Section Break"
-    },
-    {
-      "fieldname": "features",
-      "label": "Features",
-      "fieldtype": "Table",
-      "options": "Feature Configuration"
-    },
-    {
-      "fieldname": "attendance_section",
-      "label": "Quick Attendance",
-      "fieldtype": "Section Break"
-    },
-    {
-      "fieldname": "mobile_attendance_mode",
-      "label": "Mobile Attendance Mode",
-      "fieldtype": "Select",
-      "options": "Disabled\nQuick Attendance\nGeofenced Attendance\nField Attendance\nKiosk",
-      "default": "Disabled"
-    },
-    {
-      "fieldname": "require_geolocation",
-      "label": "Require Geolocation",
-      "fieldtype": "Check",
-      "default": "0"
-    },
-    {
-      "fieldname": "allow_off_site_checkin",
-      "label": "Allow Off-Site Check-in",
-      "fieldtype": "Check",
-      "default": "0"
-    },
-    {
-      "fieldname": "review_off_site_checkin",
-      "label": "Review Off-Site Check-in",
-      "fieldtype": "Check",
-      "default": "1"
-    },
-    {
-      "fieldname": "qorg_layout_column_2",
-      "fieldtype": "Column Break"
-    },
-    {
-      "fieldname": "minimum_gps_accuracy",
-      "label": "Minimum GPS Accuracy (Meters)",
-      "fieldtype": "Float",
-      "non_negative": 1,
-      "default": "100"
-    },
-    {
-      "fieldname": "show_daily_activity",
-      "label": "Show Daily Activity",
-      "fieldtype": "Check",
-      "default": "1"
-    },
-    {
-      "fieldname": "home_screen_shortcut",
-      "label": "Enable Home Screen Shortcut",
-      "fieldtype": "Check",
-      "default": "1"
-    },
-    {
-      "fieldname": "audit_section",
-      "label": "Audit",
-      "fieldtype": "Section Break"
-    },
-    {
-      "fieldname": "configuration_version",
-      "label": "Configuration Version",
-      "fieldtype": "Data",
-      "read_only": 1
-    },
-    {
-      "fieldname": "last_audited_on",
-      "label": "Last Audited On",
-      "fieldtype": "Datetime",
-      "read_only": 1
-    },
-    {
-      "fieldname": "last_audit_summary",
-      "label": "Last Audit Summary",
-      "fieldtype": "Small Text",
-      "read_only": 1
-    }
-  ],
-  "grid_page_length": 50,
-  "index_web_pages_for_search": 0,
-  "is_submittable": 0,
-  "issingle": 0,
-  "istable": 0,
-  "links": [],
-  "modified": "2026-10-23 09:55:00.000000",
-  "modified_by": "Administrator",
-  "module": "QOrg",
-  "name": "Company Feature Settings",
-  "naming_rule": "",
-  "owner": "Administrator",
-  "permissions": [
-    {
-      "create": 1,
-      "delete": 0,
-      "email": 0,
-      "export": 1,
-      "print": 1,
-      "read": 1,
-      "report": 1,
-      "role": "System Manager",
-      "share": 0,
-      "write": 1
-    }
-  ],
-  "row_format": "Dynamic",
-  "rows_threshold_for_grid_search": 20,
-  "sort_field": "modified",
-  "sort_order": "DESC",
-  "states": [],
-  "track_changes": 1,
-  "title_field": "company",
-  "search_fields": "company,operating_mode"
+ "actions": [],
+ "allow_import": 0,
+ "allow_rename": 0,
+ "autoname": "naming_series:",
+ "creation": "2026-10-23 09:55:00.000000",
+ "custom": 0,
+ "doctype": "DocType",
+ "document_type": "",
+ "engine": "InnoDB",
+ "field_order": [
+  "identity_section",
+  "naming_series",
+  "company",
+  "qorg_layout_column",
+  "operating_mode",
+  "enabled",
+  "features_section",
+  "features",
+  "finance_budget_tab",
+  "finance_budget_section",
+  "enable_budget_control",
+  "budget_period_basis",
+  "commitment_control_action",
+  "default_budget_period",
+  "finance_budget_column",
+  "default_budget_period_rule",
+  "payroll_tab",
+  "payroll_section",
+  "enable_payroll_allocation",
+  "require_full_payroll_allocation",
+  "payroll_allocation_clearing_account",
+  "payroll_allocation_rounding_account",
+  "default_payroll_cost_policy",
+  "payroll_column",
+  "default_cost_distribution_profile",
+  "allowance_cost_tab",
+  "service_allowance_section",
+  "enable_service_allowance",
+  "service_allowance_notes",
+  "shared_cost_section",
+  "enable_shared_cost_allocation",
+  "shared_cost_default_cost_center",
+  "default_shared_cost_rule",
+  "shared_cost_column",
+  "indirect_cost_expense_account",
+  "indirect_cost_recovery_account",
+  "allocation_rollback_section",
+  "posted_allocation_rollback_policy",
+  "original_cancellation_within_days",
+  "require_allocation_cancellation_reason",
+  "operations_tab",
+  "procurement_section",
+  "enable_procurement_controls",
+  "default_procurement_policy",
+  "operations_enablement_section",
+  "enable_travel_management",
+  "enable_fleet_management",
+  "attendance_tab",
+  "attendance_section",
+  "mobile_attendance_mode",
+  "require_geolocation",
+  "show_daily_activity",
+  "attendance_column",
+  "minimum_gps_accuracy",
+  "projects_grants_tab",
+  "projects_grants_section",
+  "enable_grants_controls",
+  "require_funding_agreement",
+  "projects_grants_column",
+  "require_budget_line",
+  "default_funding_agreement_behavior",
+  "audit_tab",
+  "audit_section",
+  "configuration_version",
+  "last_audited_on",
+  "audit_column",
+  "last_audit_summary"
+ ],
+ "fields": [
+  {
+   "fieldname": "identity_section",
+   "fieldtype": "Section Break",
+   "label": "Company and Operating Mode"
+  },
+  {
+   "fieldname": "naming_series",
+   "label": "Series",
+   "fieldtype": "Select",
+   "options": "CFS-.#####",
+   "default": "CFS-.#####",
+   "reqd": 1
+  },
+  {
+   "fieldname": "company",
+   "label": "Company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "qorg_layout_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "operating_mode",
+   "label": "Operating Mode",
+   "fieldtype": "Select",
+   "options": "Standard Only\nExtensions\nFull Portal / Extended Cycle",
+   "default": "Standard Only",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "enabled",
+   "label": "Enabled",
+   "fieldtype": "Check",
+   "default": "1"
+  },
+  {
+   "fieldname": "features_section",
+   "label": "Feature Packages",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "features",
+   "label": "Features",
+   "fieldtype": "Table",
+   "options": "Feature Configuration"
+  },
+  {
+   "fieldname": "finance_budget_tab",
+   "label": "Finance and Budget",
+   "fieldtype": "Tab Break"
+  },
+  {
+   "fieldname": "finance_budget_section",
+   "label": "Budget Controls",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "enable_budget_control",
+   "label": "Enable Budget Control",
+   "fieldtype": "Check",
+   "default": "0",
+   "description": "Company override with Accounts Settings as the global fallback. Legacy Company value remains transitional only."
+  },
+  {
+   "fieldname": "budget_period_basis",
+   "label": "Budget Period Basis",
+   "fieldtype": "Select",
+   "options": "Use Global\nFiscal Year\nCalendar Month\nCustom Period",
+   "default": "Use Global",
+   "depends_on": "eval:doc.enable_budget_control"
+  },
+  {
+   "fieldname": "commitment_control_action",
+   "label": "Commitment Control Action",
+   "fieldtype": "Select",
+   "options": "Use Global\nWarn\nStop",
+   "default": "Use Global",
+   "depends_on": "eval:doc.enable_budget_control"
+  },
+  {
+   "fieldname": "default_budget_period",
+   "label": "Default Budget Period",
+   "fieldtype": "Link",
+   "options": "Budget Period",
+   "description": "Optional company default. Operational document values take precedence."
+  },
+  {
+   "fieldname": "finance_budget_column",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "default_budget_period_rule",
+   "label": "Default Budget Period Resolution Rule",
+   "fieldtype": "Link",
+   "options": "Budget Period Resolution Rule",
+   "description": "Fallback used only when no enabled Budget Period Resolution Rule matches the company, scope, transaction type, and posting date."
+  },
+  {
+   "fieldname": "payroll_tab",
+   "label": "Payroll and Workforce",
+   "fieldtype": "Tab Break"
+  },
+  {
+   "fieldname": "payroll_section",
+   "label": "Payroll Allocation",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "enable_payroll_allocation",
+   "label": "Enable Payroll Workforce Allocation",
+   "fieldtype": "Check",
+   "default": "0",
+   "description": "Company-specific switch with a retained legacy Company-field fallback during transition; no separate global Single setting exists."
+  },
+  {
+   "fieldname": "require_full_payroll_allocation",
+   "label": "Require Full Payroll Allocation",
+   "fieldtype": "Check",
+   "default": "1",
+   "depends_on": "eval:doc.enable_payroll_allocation"
+  },
+  {
+   "fieldname": "payroll_allocation_clearing_account",
+   "label": "Payroll Allocation Clearing Account",
+   "fieldtype": "Link",
+   "options": "Account",
+   "depends_on": "eval:doc.enable_payroll_allocation"
+  },
+  {
+   "fieldname": "payroll_allocation_rounding_account",
+   "label": "Payroll Allocation Rounding Account",
+   "fieldtype": "Link",
+   "options": "Account",
+   "depends_on": "eval:doc.enable_payroll_allocation"
+  },
+  {
+   "fieldname": "default_payroll_cost_policy",
+   "label": "Default Payroll Cost Policy",
+   "fieldtype": "Link",
+   "options": "Payroll Cost Policy",
+   "description": "Fallback used only when no effective Payroll Cost Policy matches the company, date, funding agreement, donor, and priority."
+  },
+  {
+   "fieldname": "payroll_column",
+   "label": "",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "default_cost_distribution_profile",
+   "label": "Default Cost Distribution Profile",
+   "fieldtype": "Link",
+   "options": "Cost Distribution Profile",
+   "description": "Fallback used only when no active Cost Distribution Profile matches the company, transaction type, scope, date, and priority."
+  },
+  {
+   "fieldname": "allowance_cost_tab",
+   "label": "Allowances and Shared Costs",
+   "fieldtype": "Tab Break"
+  },
+  {
+   "fieldname": "service_allowance_section",
+   "label": "Service Allowance",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "enable_service_allowance",
+   "label": "Enable Service Allowance",
+   "fieldtype": "Select",
+   "default": "Use Global",
+   "options": "Use Global\nEnabled\nDisabled",
+   "description": "Use Global preserves the site-level behavior; Enabled or Disabled overrides it for this company."
+  },
+  {
+   "fieldname": "service_allowance_notes",
+   "label": "Service Allowance Configuration",
+   "fieldtype": "Small Text",
+   "read_only": 1,
+   "default": "Accounting, calculation, eligibility, payroll integration, and settlement behavior remain controlled by Service and Allowance Type and each accrual. This setting controls company availability only."
+  },
+  {
+   "fieldname": "shared_cost_section",
+   "fieldtype": "Section Break",
+   "label": "Shared Cost Allocation"
+  },
+  {
+   "fieldname": "enable_shared_cost_allocation",
+   "label": "Enable Shared Cost Allocation",
+   "fieldtype": "Check",
+   "default": "0",
+   "description": "Company-specific switch with a retained legacy Company-field fallback during transition; no separate global Single setting exists."
+  },
+  {
+   "fieldname": "shared_cost_default_cost_center",
+   "label": "Default Shared Cost Center",
+   "fieldtype": "Link",
+   "options": "Cost Center",
+   "depends_on": "eval:doc.enable_shared_cost_allocation"
+  },
+  {
+   "fieldname": "default_shared_cost_rule",
+   "label": "Default Shared Cost Allocation Rule",
+   "fieldtype": "Link",
+   "options": "Shared Cost Allocation Rule",
+   "description": "Optional fallback only. Matching enabled rules by company, date, scope, amount, and priority takes precedence."
+  },
+  {
+   "fieldname": "shared_cost_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "indirect_cost_expense_account",
+   "label": "Default Indirect Cost Expense Account",
+   "fieldtype": "Link",
+   "options": "Account",
+   "depends_on": "eval:doc.enable_shared_cost_allocation"
+  },
+  {
+   "fieldname": "indirect_cost_recovery_account",
+   "label": "Default Indirect Cost Recovery Account",
+   "fieldtype": "Link",
+   "options": "Account",
+   "depends_on": "eval:doc.enable_shared_cost_allocation"
+  },
+  {
+   "fieldname": "allocation_rollback_section",
+   "label": "Allocation Rollback Policy",
+   "fieldtype": "Section Break",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "posted_allocation_rollback_policy",
+   "label": "Posted Allocation Rollback Policy",
+   "fieldtype": "Select",
+   "options": "Reversal Entry Only\nControlled Cancellation\nReversal or Controlled Cancellation\nAdministrator Controlled",
+   "default": "Reversal Entry Only"
+  },
+  {
+   "fieldname": "original_cancellation_within_days",
+   "label": "Allow Original Cancellation Within Days",
+   "fieldtype": "Int",
+   "default": "7",
+   "non_negative": 1,
+   "depends_on": "eval:doc.posted_allocation_rollback_policy!=\"Reversal Entry Only\""
+  },
+  {
+   "fieldname": "require_allocation_cancellation_reason",
+   "label": "Require Allocation Cancellation Reason",
+   "fieldtype": "Check",
+   "default": "1"
+  },
+  {
+   "fieldname": "operations_tab",
+   "label": "Operations",
+   "fieldtype": "Tab Break"
+  },
+  {
+   "fieldname": "procurement_section",
+   "label": "Procurement",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "enable_procurement_controls",
+   "label": "Enable Procurement Controls",
+   "fieldtype": "Select",
+   "default": "Use Global",
+   "options": "Use Global\nEnabled\nDisabled",
+   "description": "Use Global preserves the site-level behavior; Enabled or Disabled overrides it for this company."
+  },
+  {
+   "fieldname": "default_procurement_policy",
+   "label": "Default Procurement Policy Rule",
+   "fieldtype": "Link",
+   "options": "Procurement Policy Rule",
+   "description": "Fallback used only when no submitted active Procurement Policy Rule matches the company, currency, procurement type, amount, date, project, risk, and emergency context."
+  },
+  {
+   "fieldname": "operations_enablement_section",
+   "fieldtype": "Section Break",
+   "label": "Operational Modules"
+  },
+  {
+   "fieldname": "enable_travel_management",
+   "label": "Enable Travel Management",
+   "fieldtype": "Check",
+   "default": "0",
+   "description": "Enables travel workflows for this company. Global process thresholds and workflow controls remain in Travel Settings. Company-specific switch; no global enablement fallback exists."
+  },
+  {
+   "fieldname": "enable_fleet_management",
+   "label": "Enable Fleet Management",
+   "fieldtype": "Check",
+   "default": "0",
+   "description": "Enables fleet workflows for this company. Global allocation, driver, maintenance, and feedback controls remain in Fleet Settings. Company-specific switch; no global enablement fallback exists."
+  },
+  {
+   "fieldname": "attendance_tab",
+   "label": "Attendance and Mobility",
+   "fieldtype": "Tab Break"
+  },
+  {
+   "fieldname": "attendance_section",
+   "fieldtype": "Section Break",
+   "label": "Attendance Experience"
+  },
+  {
+   "fieldname": "mobile_attendance_mode",
+   "label": "Mobile Attendance Mode",
+   "fieldtype": "Select",
+   "options": "Disabled\nQuick Attendance\nGeofenced Attendance\nField Attendance\nKiosk",
+   "default": "Disabled",
+   "description": "Company-specific web attendance mode. Global endpoint availability and security remain in HR Settings."
+  },
+  {
+   "fieldname": "require_geolocation",
+   "label": "Require Geolocation",
+   "fieldtype": "Check",
+   "default": "1",
+   "description": "Company-specific requirement for secure web attendance. HR Settings must also allow geolocation tracking."
+  },
+  {
+   "fieldname": "show_daily_activity",
+   "label": "Show Daily Activity",
+   "fieldtype": "Check",
+   "default": "1"
+  },
+  {
+   "fieldname": "attendance_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "minimum_gps_accuracy",
+   "label": "Default Maximum GPS Accuracy (Meters)",
+   "fieldtype": "Float",
+   "non_negative": 1,
+   "default": "100",
+   "description": "Company fallback when a Shift Location does not define its own maximum GPS uncertainty."
+  },
+  {
+   "fieldname": "projects_grants_tab",
+   "fieldtype": "Tab Break",
+   "label": "Projects and Grants"
+  },
+  {
+   "fieldname": "projects_grants_section",
+   "fieldtype": "Section Break",
+   "label": "Project and Grant Controls"
+  },
+  {
+   "fieldname": "enable_grants_controls",
+   "fieldtype": "Check",
+   "label": "Enable Grant Controls",
+   "default": "0",
+   "description": "Enables company-specific funding agreement and budget-line controls without replacing Projects Settings lifecycle policies. Company-specific switch; no global enablement fallback exists."
+  },
+  {
+   "fieldname": "require_funding_agreement",
+   "fieldtype": "Check",
+   "label": "Require Funding Agreement for Approved Funding",
+   "default": "1",
+   "depends_on": "eval:doc.enable_grants_controls",
+   "description": "Approved project funding sources must reference a submitted Funding Agreement for the same company and project."
+  },
+  {
+   "fieldname": "projects_grants_column",
+   "fieldtype": "Column Break",
+   "label": ""
+  },
+  {
+   "fieldname": "require_budget_line",
+   "fieldtype": "Check",
+   "label": "Require Budget Line for Controlled Transactions",
+   "default": "1",
+   "depends_on": "eval:doc.enable_grants_controls",
+   "description": "Central company policy consumed by budget-controlled transaction validators; operational Budget Lines remain project and period specific."
+  },
+  {
+   "fieldname": "default_funding_agreement_behavior",
+   "fieldtype": "Select",
+   "label": "Funding Agreement Resolution",
+   "options": "Explicit Only\nUse Sole Eligible Agreement",
+   "default": "Explicit Only",
+   "depends_on": "eval:doc.enable_grants_controls",
+   "description": "Controls whether an omitted agreement may resolve only when exactly one eligible submitted agreement exists for the company, project, and date."
+  },
+  {
+   "fieldname": "audit_tab",
+   "label": "Audit and Diagnostics",
+   "fieldtype": "Tab Break"
+  },
+  {
+   "fieldname": "audit_section",
+   "label": "Audit",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "configuration_version",
+   "label": "Configuration Version",
+   "fieldtype": "Data",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_audited_on",
+   "label": "Last Audited On",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  },
+  {
+   "fieldname": "audit_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "last_audit_summary",
+   "label": "Last Audit Summary",
+   "fieldtype": "Small Text",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 0,
+ "is_submittable": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-10-23 09:55:00.000000",
+ "modified_by": "Administrator",
+ "module": "QOrg",
+ "name": "Company Feature Settings",
+ "naming_rule": "",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 0,
+   "email": 0,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 0,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "title_field": "company",
+ "search_fields": "company,operating_mode"
 }

@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 from .allocator import calculate_document
+from qorg.qorg.enterprise_foundation.effective_settings import get_company_effective_setting
 from .posting import create_reclassification_entry, create_reversal_entry
 from .reconciliation import reconcile_run
 from .utils import payroll_source_fingerprint
@@ -26,9 +27,10 @@ def _assert_source_unchanged(doc):
     if not doc.source_fingerprint or doc.source_fingerprint!=_source_fingerprint(doc):frappe.throw(_("Salary Slip source data changed after calculation. Recalculate the allocation."))
 def _assert_complete(doc):
     if any(r.severity=="Blocker" and not r.resolved for r in doc.exceptions):frappe.throw(_("Resolve all blocking exceptions first."))
-    require_full=True
-    if frappe.get_meta("Company").has_field("custom_require_full_payroll_allocation"):
-        require_full=bool(frappe.db.get_value("Company",doc.company,"custom_require_full_payroll_allocation"))
+    require_full=bool(frappe.utils.cint(get_company_effective_setting(
+        "require_full_payroll_allocation", doc.company,
+        legacy_company_field="custom_require_full_payroll_allocation", default=1,
+    )))
     if require_full and abs(flt(doc.allocation_difference))>0.01:frappe.throw(_("Allocation difference must be zero because the Company requires full payroll allocation."))
 
 def _get(run_name,ptype):

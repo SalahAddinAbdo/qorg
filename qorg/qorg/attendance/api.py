@@ -5,6 +5,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, now_datetime, time_diff_in_seconds
 
+from qorg.qorg.attendance.settings import attendance_settings
 from qorg.qorg.attendance.services import (
     AttendancePolicyError,
     active_shift_readiness,
@@ -17,20 +18,24 @@ from qorg.qorg.attendance.services import (
 )
 
 
-def _ensure_enabled():
-    if not web_attendance_enabled():
-        frappe.throw(_("Secure web attendance is disabled in HR Settings."), frappe.PermissionError)
-    if not frappe.db.get_single_value("HR Settings", "allow_geolocation_tracking"):
+def _ensure_enabled(company):
+    settings = attendance_settings(company)
+    if not settings["web_attendance_enabled"] or settings["mobile_attendance_mode"] == "Disabled":
+        frappe.throw(_("Secure web attendance is disabled for this company."), frappe.PermissionError)
+    if not settings["allow_geolocation_tracking"]:
         frappe.throw(_("Allow Geolocation Tracking must be enabled in HR Settings."))
+    if not settings["require_geolocation"]:
+        frappe.throw(_("Secure web attendance requires geolocation for this company."))
+    return settings
 
 
 @frappe.whitelist()
 def dashboard():
-    _ensure_enabled()
     employee = employee_for_user()
+    _ensure_enabled(employee.company)
     logs = recent_attendance_logs(employee.name, days=7, limit=14)
     last = logs[0] if logs else None
-    cooldown = cooldown_seconds()
+    cooldown = cooldown_seconds(employee.company)
     remaining = max(0, cooldown - int(time_diff_in_seconds(now_datetime(), last.time))) if last else 0
     return {
         "employee": employee,
@@ -46,8 +51,8 @@ def dashboard():
 
 @frappe.whitelist(methods=["POST"])
 def submit(latitude=None, longitude=None, accuracy=None, client_request_id=None, client_platform=None):
-    _ensure_enabled()
     employee = employee_for_user()
+    _ensure_enabled(employee.company)
     request_id = (client_request_id or "").strip()[:140]
     if not request_id:
         frappe.throw(_("A request identifier is required."))
@@ -64,7 +69,7 @@ def submit(latitude=None, longitude=None, accuracy=None, client_request_id=None,
         return {"ok": True, "duplicate": True, "checkin": frappe.get_doc("Employee Checkin", existing).as_dict()}
 
     official_time = now_datetime()
-    cooldown = cooldown_seconds()
+    cooldown = cooldown_seconds(employee.company)
     logs = latest_logs(employee.name, 1)
     if logs and time_diff_in_seconds(official_time, logs[0].time) < cooldown:
         frappe.throw(_("Please wait before recording another attendance activity."))
