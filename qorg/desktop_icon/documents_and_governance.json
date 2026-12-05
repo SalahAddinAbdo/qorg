@@ -1,0 +1,19 @@
+{
+  "app": "qorg",
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon": "shield",
+  "icon_type": "Link",
+  "idx": 80,
+  "label": "Documents and Governance",
+  "link_to": "Documents and Governance",
+  "link_type": "Workspace Sidebar",
+  "logo_url": "/assets/qorg/images/qorg_project_cycle.png",
+  "name": "Documents and Governance",
+  "parent_icon": "",
+  "restrict_removal": 1,
+  "roles": [],
+  "sidebar": "Documents and Governance",
+  "standard": 1
+}

@@ -1,0 +1,19 @@
+{
+  "app": "qorg",
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon": "project",
+  "icon_type": "Link",
+  "idx": 50,
+  "label": "Projects and Results",
+  "link_to": "Projects and Results",
+  "link_type": "Workspace Sidebar",
+  "logo_url": "/assets/qorg/images/qorg_project_cycle.png",
+  "name": "Projects and Results",
+  "parent_icon": "",
+  "restrict_removal": 1,
+  "roles": [],
+  "sidebar": "Projects and Results",
+  "standard": 1
+}

@@ -1,0 +1,19 @@
+{
+  "app": "qorg",
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon": "shopping-cart",
+  "icon_type": "Link",
+  "idx": 30,
+  "label": "Procurement and Contracts",
+  "link_to": "Procurement and Contracts",
+  "link_type": "Workspace Sidebar",
+  "logo_url": "/assets/qorg/images/qorg_project_cycle.png",
+  "name": "Procurement and Contracts",
+  "parent_icon": "",
+  "restrict_removal": 1,
+  "roles": [],
+  "sidebar": "Procurement and Contracts",
+  "standard": 1
+}

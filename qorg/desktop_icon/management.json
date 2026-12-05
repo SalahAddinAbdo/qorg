@@ -1,0 +1,19 @@
+{
+  "app": "qorg",
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon": "dashboard",
+  "icon_type": "Link",
+  "idx": 10,
+  "label": "Management",
+  "link_to": "Management",
+  "link_type": "Workspace Sidebar",
+  "logo_url": "/assets/qorg/images/qorg_project_cycle.png",
+  "name": "Management",
+  "parent_icon": "",
+  "restrict_removal": 1,
+  "roles": [],
+  "sidebar": "Management",
+  "standard": 1
+}

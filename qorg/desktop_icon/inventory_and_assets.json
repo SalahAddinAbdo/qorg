@@ -1,0 +1,19 @@
+{
+  "app": "qorg",
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon": "stock",
+  "icon_type": "Link",
+  "idx": 40,
+  "label": "Inventory and Assets",
+  "link_to": "Inventory and Assets",
+  "link_type": "Workspace Sidebar",
+  "logo_url": "/assets/qorg/images/qorg_project_cycle.png",
+  "name": "Inventory and Assets",
+  "parent_icon": "",
+  "restrict_removal": 1,
+  "roles": [],
+  "sidebar": "Inventory and Assets",
+  "standard": 1
+}

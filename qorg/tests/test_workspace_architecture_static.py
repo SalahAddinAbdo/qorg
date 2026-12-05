@@ -69,25 +69,6 @@ def test_content_references_declared_cards_and_shortcuts():
                 raise AssertionError(block["type"])
 
 
-def test_v16_sidebar_and_app_route_reference_current_workspaces():
-    docs = workspace_docs()
-    names = {doc["name"] for doc in docs}
-    sidebar = json.loads((ROOT / "workspace_sidebar" / "q_org.json").read_text())
-    sidebar_names = [row["link_to"] for row in sidebar["items"] if row["link_type"] == "Workspace"]
-    assert sidebar_names == [doc["name"] for doc in sorted(docs, key=lambda doc: doc["sequence_id"])]
-    assert set(sidebar_names) == names
-    hooks = (ROOT / "hooks.py").read_text()
-    assert "'/desk/management-overview'" in hooks
-    assert "/desk/q-management-hub" not in hooks
-
-
-def test_v16_desktop_icon_targets_curated_sidebar():
-    icon = json.loads((ROOT / "desktop_icon" / "q_org.json").read_text())
-    assert icon["link_type"] == "Workspace Sidebar"
-    assert icon["link_to"] == "Q Org"
-    assert icon["standard"] == 1
-
-
 def test_legacy_workspace_patch_deletes_superseded_records():
     source=(ROOT/"qorg"/"patches"/"v6_7"/"retire_legacy_workspaces.py").read_text()
     assert 'frappe.delete_doc("Workspace", name' in source
@@ -112,3 +93,34 @@ def test_each_workspace_is_stored_below_its_declared_module():
         for path in workspace_root.glob("*/*.json"):
             doc = json.loads(path.read_text())
             assert doc["module"].lower().replace(" ", "_") == module_slug, path
+
+
+def test_each_domain_has_a_standard_v16_sidebar_and_desktop_icon():
+    docs = workspace_docs()
+    modules = {doc["module"]: doc for doc in docs}
+    sidebar_files = list((ROOT / "workspace_sidebar").glob("*.json"))
+    icon_files = list((ROOT / "desktop_icon").glob("*.json"))
+    assert len(sidebar_files) == len(modules) == 9
+    assert len(icon_files) == len(modules) == 9
+    for path in sidebar_files:
+        sidebar = json.loads(path.read_text())
+        assert sidebar["name"] in modules
+        assert sidebar["module"] == sidebar["name"]
+        assert sidebar["items"][0]["label"] == "Home"
+        assert sidebar["items"][0]["link_type"] == "Workspace"
+        assert sidebar["items"][0]["link_to"] == modules[sidebar["module"]]["name"]
+        assert any(row["type"] == "Section Break" for row in sidebar["items"])
+        assert any(row["child"] == 1 for row in sidebar["items"])
+    for path in icon_files:
+        icon = json.loads(path.read_text())
+        assert icon["name"] in modules
+        assert icon["link_type"] == "Workspace Sidebar"
+        assert icon["link_to"] == icon["name"]
+        assert icon["standard"] == 1 and not icon["hidden"]
+
+
+def test_legacy_single_navigation_shell_is_removed():
+    assert not (ROOT / "workspace_sidebar" / "q_org.json").exists()
+    assert not (ROOT / "desktop_icon" / "q_org.json").exists()
+    patches = (ROOT / "patches.txt").read_text()
+    assert "qorg.qorg.patches.v6_7.replace_legacy_navigation_shell" in patches
