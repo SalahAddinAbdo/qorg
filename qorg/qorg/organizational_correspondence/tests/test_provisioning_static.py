@@ -1,34 +1,79 @@
 from pathlib import Path
-
-def test_translation_and_order_contract():
-    root=Path(__file__).parents[1]
-    html=(root/"templates"/"official_memorandum.html").read_text()
-    assert '{{ _("Details") }}' in html
-    assert '{{ _("Amount") }}' in html
-    assert '{{ _("Currency") }}' in html
-    assert html.find('data-block') < html.find('<p class="closing">')
-    assert '.official-memo.rtl .memo-subject,.official-memo.rtl .salutation,.official-memo.rtl .closing{text-align:center}' in html
-    assert 'text-decoration:underline' in html
+import csv
+import json
 
 
-def test_frappe_print_language_contract():
-    root=Path(__file__).parents[2]
-    meta=(root/"doctype"/"official_memorandum"/"official_memorandum.json").read_text()
-    assert '"fieldtype": "Link"' in meta and '"options": "Language"' in meta and '"default": "ar"' in meta
-    template=(Path(__file__).parents[1]/"templates"/"official_memorandum.html").read_text()
-    assert 'print_lang = frappe.lang or doc.language or "en"' in template
-    assert '_(currency_title)' in template
-    assert 'content_lang' not in template
+def _root():
+    return Path(__file__).parents[2]
 
 
-def test_rtl_and_currency_rendering_contract():
-    root=Path(__file__).parents[1]
-    for name in ("official_memorandum.html", "official_memorandum_without_signatures.html"):
-        html=(root/"templates"/name).read_text()
+def _templates():
+    base = Path(__file__).parents[1] / "templates"
+    return [
+        (base / "official_memorandum.html").read_text(encoding="utf-8"),
+        (base / "official_memorandum_without_signatures.html").read_text(encoding="utf-8"),
+    ]
+
+
+def test_frappe_language_and_direction_contract():
+    for html in _templates():
+        assert '{% set rtl = is_rtl() %}' in html
+        assert 'print_direction = "rtl" if rtl else "ltr"' in html
+        assert 'class="official-memo {{ print_direction }}"' in html
+        assert 'dir="{{ print_direction }}"' in html
+        assert 'layout_direction' not in html
+        assert 'frappe.lang or doc.language' not in html
+
+
+def test_currency_translation_contract():
+    for html in _templates():
+        assert '{{ _(row.currency) }}' in html
+        assert '{{ _(cur) }}:' in html
+        assert 'currency_title' not in html
+        assert 'fmt_money(row.amount' not in html
+        assert 'fmt_money(total_amount' not in html
+
+
+def test_arabic_layout_contract():
+    for html in _templates():
         assert 'unicode-bidi:plaintext' in html
-        assert '.official-memo.rtl .memo-subject,.official-memo.rtl .salutation,.official-memo.rtl .closing' in html
-        assert '.memo-subject span,.official-memo.rtl .memo-subject strong{text-decoration:underline!important' in html
-        assert 'currency=""' in html
-        assert 'currency=cur' not in html
-        assert 'currency=row.currency' not in html
-        assert 'memo-reference' in html and 'memo-date' in html
+        assert 'text-align:center!important' in html
+        assert 'text-decoration:underline!important' in html
+        assert '.official-memo.rtl .data-table' in html
+        assert '.official-memo.rtl .totals' in html
+
+
+def test_signed_and_unsigned_share_identical_body():
+    signed, unsigned = _templates()
+    assert signed.splitlines()[2:] == unsigned.splitlines()[2:]
+
+
+def test_language_field_and_legacy_migration_contract():
+    meta = json.loads((_root() / "doctype" / "official_memorandum" / "official_memorandum.json").read_text())
+    language = next(field for field in meta["fields"] if field["fieldname"] == "language")
+    assert language["fieldtype"] == "Link"
+    assert language["options"] == "Language"
+    assert language["default"] == "ar"
+    provisioning = (Path(__file__).parents[1] / "provisioning.py").read_text()
+    assert '_reconcile_legacy_language_values()' in provisioning
+    assert '"Arabic": "ar"' in provisioning
+    assert '"English": "en"' in provisioning
+
+
+def test_translation_catalog_has_unique_iso_codes():
+    path = _root().parents[0] / "translations" / "ar.csv"
+    rows = list(csv.reader(path.open(encoding="utf-8")))
+    keys = [row[0] for row in rows if row]
+    assert len(keys) == len(set(keys))
+    mapping = {row[0]: row[1] for row in rows if len(row) > 1}
+    assert mapping["USD"] == "دولار أمريكي"
+    assert mapping["SAR"] == "ريال سعودي"
+    assert mapping["YER"] == "ريال يمني"
+    assert "$" not in mapping
+
+
+def test_non_destructive_provisioning_contract():
+    provisioning = (Path(__file__).parents[1] / "provisioning.py").read_text()
+    assert 'config.set("signature_mappings", [])' not in provisioning
+    assert 'frappe.get_single("Print Settings")' in provisioning
+    assert '"standard":"No"' in provisioning

@@ -6,10 +6,28 @@ DOCTYPE="Official Memorandum"; SIGNED="Official Memorandum"; MANUAL="Official Me
 ROLES=("Memorandum First Signatory","Memorandum Second Signatory")
 FORMATS={SIGNED:"official_memorandum.html",MANUAL:"official_memorandum_without_signatures.html"}
 def provision_official_memorandum():
+    _reconcile_legacy_language_values()
     for role in ROLES:
         if not frappe.db.exists("Role",role): frappe.get_doc({"doctype":"Role","role_name":role,"desk_access":1}).insert(ignore_permissions=True)
     for name,file_name in FORMATS.items(): _format(name,file_name)
     config=_signatures(); provision_signature_fields(config); _rules()
+
+def _reconcile_legacy_language_values():
+    """Normalize values from the former Select field to Frappe Language codes."""
+    if not frappe.db.exists("DocType", DOCTYPE):
+        return
+    mapping = {"Arabic": "ar", "English": "en", "Bilingual": "en"}
+    for old_value, language_code in mapping.items():
+        names = frappe.get_all(DOCTYPE, filters={"language": old_value}, pluck="name")
+        for name in names:
+            frappe.db.set_value(
+                DOCTYPE,
+                name,
+                "language",
+                language_code,
+                update_modified=False,
+            )
+
 def _hash(v): return hashlib.sha256((v or "").encode()).hexdigest()
 def _hashes():
     p=Path(__file__).parent/"managed_template_hashes.json"; return json.loads(p.read_text()) if p.exists() else {}
