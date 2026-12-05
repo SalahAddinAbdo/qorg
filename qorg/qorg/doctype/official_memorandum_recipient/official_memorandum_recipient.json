@@ -4,6 +4,8 @@
  "module": "QOrg",
  "custom": 0,
  "engine": "InnoDB",
+ "istable": 1,
+ "editable_grid": 1,
  "field_order": [
   "classification_section",
   "recipient_role",
@@ -11,6 +13,7 @@
   "party_type",
   "party",
   "identity_section",
+  "attention_prefix",
   "recipient_name",
   "recipient_title",
   "identity_column",
@@ -67,6 +70,13 @@
    "fieldname": "identity_section",
    "fieldtype": "Section Break",
    "label": "Recipient Identity"
+  },
+  {
+   "fieldname": "attention_prefix",
+   "fieldtype": "Data",
+   "label": "Attention Prefix",
+   "description": "Optional formal addressing prefix, for example: عناية الأستاذ/، عناية معالي الوزير/، To، Attention:، His Excellency. If blank, the print format uses the language default.",
+   "translatable": 1
   },
   {
    "fieldname": "recipient_name",
@@ -136,7 +146,5 @@
    "label": "Remarks"
   }
  ],
- "permissions": [],
- "istable": 1,
- "editable_grid": 1
+ "permissions": []
 }
