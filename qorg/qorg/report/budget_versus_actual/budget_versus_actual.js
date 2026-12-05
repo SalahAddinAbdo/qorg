@@ -141,7 +141,7 @@ frappe.query_reports["Budget Versus Actual"] = {
             if (data.is_account_row) return "";
             const node = frappe.utils.escape_html(data.budget_line_node || "");
             const code = frappe.utils.escape_html(data.budget_line_code || data.budget_line_node || "");
-            const padding = Number(data.indent || 0) * 22;
+            const padding = Number(data.indent || 0) * 8;
             const weight = Number(data.has_children || 0) === 1 ? 700 : 500;
             if (node && value.includes(node)) value = value.replace(node, code);
             return `<span class="qorg-budget-tree-cell" style="display:block;padding-inline-start:${padding}px;font-weight:${weight};white-space:normal">${value}</span>`;
