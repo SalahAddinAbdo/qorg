@@ -9,7 +9,12 @@ from frappe.utils import cint
 @frappe.whitelist()
 def get_company_defaults(company):
     if not company:return {}
-    row=frappe.db.get_value("Company",company,["default_currency","custom_payroll_account_group","custom_require_allocation_before_project_closeout","custom_allow_post_closeout_adjustment"],as_dict=True) or {}
+    row=frappe.db.get_value("Company",company,["default_currency"],as_dict=True) or {}
+    row.update({
+        "custom_payroll_account_group": get_company_effective_setting("payroll_account_group", company),
+        "custom_require_allocation_before_project_closeout": get_company_effective_setting("require_allocation_before_project_closeout", company, default=1),
+        "custom_allow_post_closeout_adjustment": get_company_effective_setting("allow_post_closeout_adjustment", company, default=0),
+    })
     row.update({
         "custom_enable_shared_cost_allocation": get_company_effective_setting("enable_shared_cost_allocation", company, default=0),
         "custom_shared_cost_default_cost_center": get_company_effective_setting("shared_cost_default_cost_center", company),

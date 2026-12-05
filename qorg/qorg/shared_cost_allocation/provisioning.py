@@ -27,9 +27,9 @@ CUSTOM_FIELDS = {
 def _create_custom_fields():
     try:
         from qorg.qorg.custom_fields import create_custom_fields_if_changed
-        create_custom_fields_if_changed(CUSTOM_FIELDS, update=True)
+        create_custom_fields_if_changed({k: v for k, v in CUSTOM_FIELDS.items() if k != "Company"}, update=True)
     except ImportError:
-        create_custom_fields(CUSTOM_FIELDS, update=True)
+        create_custom_fields({k: v for k, v in CUSTOM_FIELDS.items() if k != "Company"}, update=True)
 
 def _role(name):
     if not frappe.db.exists("Role", name):

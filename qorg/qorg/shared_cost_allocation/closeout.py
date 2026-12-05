@@ -1,4 +1,5 @@
 import frappe
+from qorg.qorg.enterprise_foundation.effective_settings import get_company_effective_setting
 from frappe import _
 from frappe.utils import flt
 
@@ -19,7 +20,7 @@ def refresh_allocation_closeout(doc,method=None):
 def validate_allocation_closeout(doc,method=None):
     refresh_allocation_closeout(doc)
     company=frappe.db.get_value("Project",doc.project,"company") if doc.get("project") else None
-    required=frappe.get_cached_value("Company",company,"custom_require_allocation_before_project_closeout") if company else 0
+    required=get_company_effective_setting("require_allocation_before_project_closeout", company, default=1) if company else 0
     if required and doc.get("status") in ("Ready for Closure","Approved"):
         blockers=[]
         if doc.get("custom_pending_allocation_runs"): blockers.append(_("pending allocation runs"))

@@ -43,3 +43,4 @@ qorg.qorg.patches.v6_2.migrate_service_procurement_settings
 qorg.qorg.patches.v6_3.ensure_company_feature_settings
 qorg.qorg.patches.v6_4.reconcile_company_settings
 qorg.qorg.patches.v6_5.cleanup_company_fields
+qorg.qorg.patches.v6_6.finalize_shared_settings

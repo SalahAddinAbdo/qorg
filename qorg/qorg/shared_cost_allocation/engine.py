@@ -166,7 +166,7 @@ def _source_rows(doc,rule):
             selected_filters["voucher_type"]=voucher_type
             selected_filters["voucher_no"]=voucher_no
             rows.extend(frappe.get_all("GL Entry",filters=selected_filters,fields=source_fields,order_by="posting_date,name"))
-    submitted=frappe.get_all("Shared Cost Allocation Run",filters={"docstatus":1,"run_status":["not in",["Reversed","Failed"]],"name":["!=",doc.name or ""]},pluck="name");payroll_group=frappe.get_cached_value("Company",rule.company,"custom_payroll_account_group") if rule.exclude_payroll_accounts else None;payroll_accounts=set()
+    submitted=frappe.get_all("Shared Cost Allocation Run",filters={"docstatus":1,"run_status":["not in",["Reversed","Failed"]],"name":["!=",doc.name or ""]},pluck="name");payroll_group=get_company_effective_setting("payroll_account_group", rule.company) if rule.exclude_payroll_accounts else None;payroll_accounts=set()
     if payroll_group:
         b=frappe.db.get_value("Account",payroll_group,["lft","rgt"],as_dict=True);payroll_accounts=set(frappe.get_all("Account",filters={"lft":[">=",b.lft],"rgt":["<=",b.rgt],"company":rule.company},pluck="name"))
     direct_gl=set();direct_sources=set()

@@ -48,6 +48,9 @@
   "shared_cost_column",
   "indirect_cost_expense_account",
   "indirect_cost_recovery_account",
+  "payroll_account_group",
+  "require_allocation_before_project_closeout",
+  "allow_post_closeout_adjustment",
   "allocation_rollback_section",
   "posted_allocation_rollback_policy",
   "original_cancellation_within_days",
@@ -332,6 +335,28 @@
    "label": "Default Indirect Cost Recovery Account",
    "fieldtype": "Link",
    "options": "Account",
+   "depends_on": "eval:doc.enable_shared_cost_allocation"
+  },
+  {
+   "fieldname": "payroll_account_group",
+   "fieldtype": "Link",
+   "label": "Payroll Account Group",
+   "options": "Account",
+   "depends_on": "eval:doc.enable_shared_cost_allocation",
+   "description": "Optional account group excluded when a shared cost rule excludes payroll accounts."
+  },
+  {
+   "fieldname": "require_allocation_before_project_closeout",
+   "fieldtype": "Check",
+   "label": "Require Allocation Completion Before Project Closeout",
+   "default": "1",
+   "depends_on": "eval:doc.enable_shared_cost_allocation"
+  },
+  {
+   "fieldname": "allow_post_closeout_adjustment",
+   "fieldtype": "Check",
+   "label": "Allow Donor-Approved Post-Closeout Adjustment",
+   "default": "0",
    "depends_on": "eval:doc.enable_shared_cost_allocation"
   },
   {

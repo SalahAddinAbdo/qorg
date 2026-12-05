@@ -41,14 +41,14 @@ def audit_settings_consolidation():
             target_company = frappe.db.get_value(field.options, doc.get(fieldname), "company") if frappe.get_meta(field.options).has_field("company") else None
             if target_company and target_company != company:
                 result["invalid_company_links"].append({"company": company, "fieldname": fieldname, "value": doc.get(fieldname), "target_company": target_company})
-    legacy_fields=("qorg_enable_period_budget_control","qorg_default_budget_period","qorg_commitment_control_action","custom_enable_payroll_allocation","custom_require_full_payroll_allocation","custom_payroll_allocation_clearing_account","custom_payroll_allocation_rounding_account","custom_enable_shared_cost_allocation","custom_shared_cost_default_cost_center","custom_indirect_cost_expense_account","custom_indirect_cost_recovery_account")
+    legacy_fields=("qorg_enable_period_budget_control","qorg_default_budget_period","qorg_commitment_control_action","custom_enable_payroll_allocation","custom_require_full_payroll_allocation","custom_payroll_allocation_clearing_account","custom_payroll_allocation_rounding_account","custom_indirect_cost_recovery_account")
     meta=frappe.get_meta("Company")
     for company in frappe.get_all("Company",pluck="name"):
         for fieldname in legacy_fields:
             if meta.has_field(fieldname):
                 value=frappe.db.get_value("Company",company,fieldname)
                 if value not in (None,""):result["legacy_company_values"].append({"company":company,"fieldname":fieldname,"value":value})
-    legacy_map={"qorg_enable_period_budget_control":"enable_budget_control","qorg_default_budget_period":"default_budget_period","qorg_commitment_control_action":"commitment_control_action","custom_enable_payroll_allocation":"enable_payroll_allocation","custom_require_full_payroll_allocation":"require_full_payroll_allocation","custom_payroll_allocation_clearing_account":"payroll_allocation_clearing_account","custom_payroll_allocation_rounding_account":"payroll_allocation_rounding_account","custom_enable_shared_cost_allocation":"enable_shared_cost_allocation","custom_shared_cost_default_cost_center":"shared_cost_default_cost_center","custom_indirect_cost_expense_account":"indirect_cost_expense_account","custom_indirect_cost_recovery_account":"indirect_cost_recovery_account"}
+    legacy_map={"qorg_enable_period_budget_control":"enable_budget_control","qorg_default_budget_period":"default_budget_period","qorg_commitment_control_action":"commitment_control_action","custom_enable_payroll_allocation":"enable_payroll_allocation","custom_require_full_payroll_allocation":"require_full_payroll_allocation","custom_payroll_allocation_clearing_account":"payroll_allocation_clearing_account","custom_payroll_allocation_rounding_account":"payroll_allocation_rounding_account",}
     for item in result["legacy_company_values"]:
         settings_name=frappe.db.get_value("Company Feature Settings",{"company":item["company"]},"name")
         if not settings_name: continue
