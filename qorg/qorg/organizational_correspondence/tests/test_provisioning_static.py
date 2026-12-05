@@ -77,3 +77,10 @@ def test_non_destructive_provisioning_contract():
     assert 'config.set("signature_mappings", [])' not in provisioning
     assert 'frappe.get_single("Print Settings")' in provisioning
     assert '"standard":"No"' in provisioning
+
+
+def test_deployed_legacy_template_hashes_are_managed():
+    import json
+    registry=json.loads((Path(__file__).parents[1]/"managed_template_hashes.json").read_text())
+    assert "d3ad4dc06d9a18a8faeee502199191a07ac069d7bfbfdfaee0c2d0e8168a2e4e" in registry["Official Memorandum"]
+    assert "1fc58f9ec8b8363c59bc8d25a1e89f4e4aa470248fd7e81c9b799ed74c52ea72" in registry["Official Memorandum - Without Signatures"]
