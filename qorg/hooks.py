@@ -105,6 +105,12 @@ web_include_js = ['/assets/qorg/js/browser_print_page_numbering_v3.js','/assets/
  '/assets/qorg/js/qorg_people_portal_nav.js',
  '/assets/qorg/js/qorg_web_select.js']
 
+# Extend Frappe's standalone /printview without overriding its controller or
+# template. app_include_* and web_include_* are not rendered by printview.html.
+extend_website_page_controller_context = {
+    "frappe.www.printview": "qorg.printing.printview_context",
+}
+
 website_route_rules = [{'from_route': '/opportunities/<route>', 'to_route': 'opportunities/detail'},
  {'from_route': '/participation-application/list', 'to_route': 'my-applications'},
  {'from_route': '/tender-submission/list', 'to_route': 'my-bids'}]

@@ -34,3 +34,14 @@ def test_builder_formats_use_desk_runtime_without_rewriting_html():
 def test_generic_rule_remains_backend_fallback():
     backend = (ROOT / "printing" / "browser_page_numbering.py").read_text(encoding="utf-8")
     assert "exact or generic or [None]" in backend
+
+
+def test_frappe_printview_is_extended_without_core_override():
+    hooks = (ROOT / "hooks.py").read_text(encoding="utf-8")
+    extension = (ROOT / "printing" / "printview_context.py").read_text(encoding="utf-8")
+    assert 'extend_website_page_controller_context = {' in hooks
+    assert '"frappe.www.printview": "qorg.printing.printview_context"' in hooks
+    assert "override_whitelisted_methods" not in extension
+    assert "_with_browser_numbering(html, doctype, print_format)" in extension
+    assert 'context.get("html")' in extension
+    assert 'frappe.form_dict.get("format")' in extension
