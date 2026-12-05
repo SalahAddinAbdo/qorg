@@ -52,7 +52,6 @@ html[data-qorg-theme-runtime="1"] .awesomplete > input,
 html[data-qorg-theme-runtime="1"] .multiselect-input,
 html[data-qorg-theme-runtime="1"] .input-with-feedback:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
     min-height: var(--qorg-desk-field-height) !important;
-    height: var(--qorg-desk-field-height) !important;
     background: var(--qorg-field-bg) !important;
     color: var(--qorg-field-text) !important;
     border: 1px solid var(--qorg-field-border) !important;
