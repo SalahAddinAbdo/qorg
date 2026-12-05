@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const RUNTIME_VERSION = "2.2.0";
+  const RUNTIME_VERSION = "2.3.0";
   if (window.__qorgBrowserPageNumberingVersion === RUNTIME_VERSION) return;
   window.__qorgBrowserPageNumberingVersion = RUNTIME_VERSION;
   window.__qorgBrowserPageNumberingLoaded = true;
@@ -14,6 +14,7 @@
   const cache = new Map();
   let bootTimer = null;
   let observer = null;
+  let routerBound = false;
   const nativePrint = window.print.bind(window);
   let printGateRunning = false;
 
@@ -30,14 +31,29 @@
     }
   }
 
+  function getDeskPrintContext() {
+    if (!window.frappe || typeof window.frappe.get_route !== "function") return {};
+    const route = window.frappe.get_route() || [];
+    if (route[0] !== "print") return {};
+
+    const field = document.querySelector('[data-fieldname="print_format"]');
+    const input = field && field.querySelector("input, select");
+    const selected = input && (input.value || input.getAttribute("value"));
+    return {
+      doctype: route[1] || "",
+      print_format: selected || "",
+    };
+  }
+
   function getContext() {
     const url = new URL(location.href);
     const settings = parseSettings(url);
     const node = document.querySelector("#qorg-browser-print-context");
     const frappeParams = (window.frappe && window.frappe.query_params) || {};
+    const desk = getDeskPrintContext();
     return {
-      doctype: (node && node.dataset.doctype) || url.searchParams.get("doctype") || frappeParams.doctype || settings.doctype || "",
-      print_format: (node && node.dataset.printFormat) || url.searchParams.get("format") || url.searchParams.get("print_format") || frappeParams.format || frappeParams.print_format || settings.print_format || settings.format || "",
+      doctype: (node && node.dataset.doctype) || url.searchParams.get("doctype") || frappeParams.doctype || settings.doctype || desk.doctype || "",
+      print_format: (node && node.dataset.printFormat) || url.searchParams.get("format") || url.searchParams.get("print_format") || frappeParams.format || frappeParams.print_format || settings.print_format || settings.format || desk.print_format || "",
     };
   }
 
@@ -356,6 +372,7 @@
 
   function start() {
     if (!isPrintView()) return;
+    if (observer) observer.disconnect();
     scheduleRefresh(0);
     const root = document.querySelector(".print-format, .print-preview") || document.body;
     observer = new MutationObserver(() => scheduleRefresh(80));
@@ -363,7 +380,18 @@
     setTimeout(() => { if (observer) observer.disconnect(); }, 8000);
   }
 
+  function startDeskPrintWhenReady() {
+    [0, 100, 300, 700].forEach((delay) => setTimeout(start, delay));
+  }
+
+  function bindDeskPrintLifecycle() {
+    if (routerBound || !window.frappe || !window.frappe.router || typeof window.frappe.router.on !== "function") return;
+    routerBound = true;
+    window.frappe.router.on("change", startDeskPrintWhenReady);
+  }
+
   installPrintGate();
+  bindDeskPrintLifecycle();
 
   window.qorgBrowserPageNumbering = {
     render,

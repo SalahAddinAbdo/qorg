@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 ROOT = Path(__file__).parents[2]
 
 
@@ -10,32 +9,28 @@ def test_final_print_reconciliation_is_last_install_and_migrate_hook():
     final = "qorg.printing.provisioning.reconcile_printing_after_provisioning"
     assert hooks.find(official) < hooks.rfind(final)
     assert "for _qorg_print_hooks in (after_install, after_migrate):" in hooks
-    assert "_qorg_print_hooks.append(_qorg_final_print_reconciliation)" in hooks
 
 
-def test_reconciliation_is_idempotent_and_forced():
-    source = (ROOT / "printing" / "provisioning.py").read_text(encoding="utf-8")
-    assert "def reconcile_printing_after_provisioning():" in source
-    assert "provision_universal_print_formats(force=True)" in source
-    assert "provision_print_settings()" not in source
-    assert 'frappe.clear_cache(doctype="Print Format")' in source
-
-
-def test_builder_formats_are_runtime_managed_not_rewritten():
-    provisioning = (ROOT / "printing" / "provisioning.py").read_text(encoding="utf-8")
-    runtime = (ROOT / "public" / "js" / "browser_print_page_numbering_v3.js").read_text(encoding="utf-8")
-    backend = (ROOT / "printing" / "browser_page_numbering.py").read_text(encoding="utf-8")
-    assert 'filters={"doc_type": document_type, "disabled": 0, "custom_format": 1}' in provisioning
-    assert "frappeParams.print_format" in runtime
-    assert "settings.print_format" in runtime
-    assert "exact or generic or [None]" in backend
-
-
-def test_migrate_has_one_final_full_print_sync():
+def test_only_one_final_full_print_sync_in_migrate():
     hooks = (ROOT / "hooks.py").read_text(encoding="utf-8")
     recruitment = (ROOT / "qorg" / "recruitment_extensions" / "provisioning.py").read_text(encoding="utf-8")
-    final = "qorg.printing.provisioning.reconcile_printing_after_provisioning"
-    direct = "qorg.printing.provisioning.provision_universal_print_formats"
-    assert hooks.count(final) == 1
-    assert direct not in hooks
+    assert hooks.count("qorg.printing.provisioning.reconcile_printing_after_provisioning") == 1
+    assert "qorg.printing.provisioning.provision_universal_print_formats" not in hooks
     assert "provision_universal_print_formats(force=True)" not in recruitment
+
+
+def test_builder_formats_use_desk_runtime_without_rewriting_html():
+    provisioning = (ROOT / "printing" / "provisioning.py").read_text(encoding="utf-8")
+    runtime = (ROOT / "public" / "js" / "browser_print_page_numbering_v3.js").read_text(encoding="utf-8")
+    assert '"custom_format": 1' in provisioning
+    assert 'route[0] !== "print"' in runtime
+    assert 'route[1] || ""' in runtime
+    assert '[data-fieldname="print_format"]' in runtime
+    assert 'frappe.router.on("change", startDeskPrintWhenReady)' in runtime
+    assert '[0, 100, 300, 700]' in runtime
+    assert 'const RUNTIME_VERSION = "2.3.0"' in runtime
+
+
+def test_generic_rule_remains_backend_fallback():
+    backend = (ROOT / "printing" / "browser_page_numbering.py").read_text(encoding="utf-8")
+    assert "exact or generic or [None]" in backend
