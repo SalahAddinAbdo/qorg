@@ -66,19 +66,47 @@ def _with_browser_numbering(html, doctype, print_format):
     return f"{_browser_numbering_bootstrap(doctype, print_format)}\n{html}"
 
 def _integrate_target_print_format(rule):
-    name=rule.get("target_print_format")
-    if not name or not frappe.db.exists("Print Format",name):
+    name = rule.get("target_print_format")
+    if not name or not frappe.db.exists("Print Format", name):
         return False
-    doc=frappe.get_doc("Print Format",name)
-    if doc.doc_type!=rule.document_type or not doc.custom_format or not doc.html:
+    doc = frappe.get_doc("Print Format", name)
+    return _integrate_print_format_document(doc, rule.document_type)
+
+
+def _integrate_print_format_document(doc, document_type):
+    """Inject runtime context into one database-managed Jinja Print Format."""
+    if doc.doc_type != document_type or not doc.custom_format or not doc.html:
         return False
-    changed=False
-    if doc.standard=="Yes" and doc.module=="QOrg":
-        doc.standard="No";changed=True
-    revised=_with_browser_numbering(doc.html,rule.document_type,name)
-    if revised!=doc.html:
-        doc.html=revised;changed=True
-    if changed:doc.save(ignore_permissions=True)
+    # Standard formats owned by another app are version-controlled and must not
+    # be rewritten from Print Settings. User-created custom formats are Standard=No.
+    if doc.standard == "Yes" and doc.module != "QOrg":
+        return False
+    changed = False
+    if doc.standard == "Yes" and doc.module == "QOrg":
+        doc.standard = "No"
+        changed = True
+    revised = _with_browser_numbering(doc.html, document_type, doc.name)
+    if revised != doc.html:
+        doc.html = revised
+        changed = True
+    if changed:
+        doc.save(ignore_permissions=True)
+    return changed
+
+
+def _integrate_document_print_formats(document_type):
+    """Apply a blank-target rule to every compatible custom format of a DocType."""
+    names = frappe.get_all(
+        "Print Format",
+        filters={"doc_type": document_type, "disabled": 0, "custom_format": 1},
+        pluck="name",
+        order_by="name asc",
+        limit_page_length=0,
+    )
+    changed = 0
+    for name in names:
+        doc = frappe.get_doc("Print Format", name)
+        changed += int(_integrate_print_format_document(doc, document_type))
     return changed
 
 def provision_universal_print_formats(force=False):
@@ -94,14 +122,18 @@ def provision_universal_print_formats(force=False):
     migrate_legacy_print_formats()
     enabled_names = set()
     enabled_count = 0
+    integrated_count = 0
 
     for rule in rules:
         if not cint(rule.enabled):
             continue
         _validate_rule(rule)
         if rule.get("target_print_format"):
-            _integrate_target_print_format(rule)
+            integrated_count += int(_integrate_target_print_format(rule))
             continue
+        # Blank target means the numbering policy applies to every compatible
+        # custom Print Format linked to this DocType, not only Q Universal.
+        integrated_count += _integrate_document_print_formats(rule.document_type)
         profile = "Q Universal"
         if rule.get("print_profile") != profile:
             frappe.db.set_value(rule.doctype, rule.name, "print_profile", profile, update_modified=False)
@@ -116,12 +148,19 @@ def provision_universal_print_formats(force=False):
         enabled_count += 1
 
     disabled_count = _disable_unselected_formats(enabled_names)
-    summary = _("{0} enabled/updated; {1} disabled").format(enabled_count, disabled_count)
+    summary = _("{0} enabled/updated; {1} custom formats integrated; {2} disabled").format(
+        enabled_count, integrated_count, disabled_count
+    )
     frappe.db.set_single_value(SETTINGS_DOCTYPE, "qorg_last_sync_on", now_datetime())
     frappe.db.set_single_value(SETTINGS_DOCTYPE, "qorg_last_sync_summary", summary)
     frappe.db.set_single_value(SETTINGS_DOCTYPE, "qorg_managed_once", 1)
     frappe.clear_cache(doctype="Print Format")
-    return {"enabled": enabled_count, "disabled": disabled_count, "skipped": False}
+    return {
+        "enabled": enabled_count,
+        "integrated": integrated_count,
+        "disabled": disabled_count,
+        "skipped": False,
+    }
 
 
 def migrate_legacy_print_formats():

@@ -84,3 +84,13 @@ def test_deployed_legacy_template_hashes_are_managed():
     registry=json.loads((Path(__file__).parents[1]/"managed_template_hashes.json").read_text())
     assert "d3ad4dc06d9a18a8faeee502199191a07ac069d7bfbfdfaee0c2d0e8168a2e4e" in registry["Official Memorandum"]
     assert "1fc58f9ec8b8363c59bc8d25a1e89f4e4aa470248fd7e81c9b799ed74c52ea72" in registry["Official Memorandum - Without Signatures"]
+
+
+def test_compact_heading_row_contract():
+    root=Path(__file__).parents[1]
+    for name in ("official_memorandum.html", "official_memorandum_without_signatures.html"):
+        html=(root/"templates"/name).read_text()
+        assert 'class="memo-heading-row"' in html
+        assert 'grid-template-columns:minmax(0,1fr) minmax(42mm,1.3fr) minmax(0,1fr)' in html
+        assert 'class="memo-reference-line"' not in html
+        assert html.find('class="memo-reference"') < html.find('class="memo-title"') < html.find('class="memo-date"')

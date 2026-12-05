@@ -112,3 +112,16 @@ def test_direct_frappe_print_waits_for_numbering():
     ):
         assert token in js
     assert 'beforeprint is synchronous' in js
+
+
+def test_blank_target_integrates_all_custom_formats_for_doctype():
+    source=(ROOT/"printing/provisioning.py").read_text()
+    assert "def _integrate_document_print_formats(document_type):" in source
+    assert 'filters={"doc_type": document_type, "disabled": 0, "custom_format": 1}' in source
+    assert "integrated_count += _integrate_document_print_formats(rule.document_type)" in source
+    assert "Blank target means" in source
+    assert '"integrated": integrated_count' in source
+
+def test_external_standard_formats_are_not_rewritten():
+    source=(ROOT/"printing/provisioning.py").read_text()
+    assert 'doc.standard == "Yes" and doc.module != "QOrg"' in source
