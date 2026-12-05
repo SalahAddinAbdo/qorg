@@ -18,7 +18,7 @@ CUSTOM_FIELDS={"Company":[
 ]}
 
 def provision_service_allowance():
-    create_custom_fields(CUSTOM_FIELDS,update=True)
+    create_custom_fields({k: v for k, v in CUSTOM_FIELDS.items() if k != "Company"},update=True)
     defaults=[
       {"type_name":"Site Rent","calculation_method":"Quantity x Rate","item_requirement":"Optional","procurement_treatment":"Framework Agreement Required","require_external_person":1,"require_site":1,"require_agreement":1,"require_identity_verification":1,"require_supporting_document":1,"require_project":1,"allow_shared_pool":1,"allow_split_distribution":1},
       {"type_name":"Daily Worker Wages","calculation_method":"Days x Daily Rate","item_requirement":"Optional","procurement_treatment":"Simplified Procurement","require_external_person":1,"require_attendance":1,"require_identity_verification":1,"require_supporting_document":1,"require_project":1,"allow_shared_pool":0,"allow_split_distribution":1},

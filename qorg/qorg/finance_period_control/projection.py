@@ -1,6 +1,6 @@
 import frappe
 from frappe.utils import flt, now_datetime, getdate
-from qorg.qorg.finance_period_control.service import resolve_budget_period
+from qorg.qorg.finance_period_control.service import resolve_budget_period, get_control_policy
 
 def _period_allocation(line, period):
     return sum(flt(r.allocated_amount) for r in (line.get("period_allocations") or []) if r.budget_period==period)
@@ -18,6 +18,8 @@ def calculate_budget_line_projection(budget_line, posting_date=None, budget_peri
     line=frappe.get_doc("Budget Line",budget_line) if isinstance(budget_line,str) else budget_line
     company=line.project and frappe.db.get_value("Project",line.project,"company")
     if not company: frappe.throw("Budget Line Project must have a Company")
+    if get_control_policy(company, line.project) == "Disabled":
+        return {"status":"Skipped","reason":"Period Budget Control is disabled","company":company,"project":line.project,"budget_line":line.name}
     period,source=resolve_budget_period(company,posting_date or frappe.utils.today(),line.project,budget_period,False,"Budget Line","Allocation")
     budget=_period_allocation(line,period.name);actual=_actual(line,period);commitment=_commitment(line,period.name)
     from qorg.qorg.finance_period_control.budget_alerts import classify

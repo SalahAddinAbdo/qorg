@@ -11,7 +11,7 @@ PAYROLL_SETTING_MAP={
     "custom_payroll_allocation_rounding_account":"payroll_allocation_rounding_account",
 }
 def _company_value(company,field):
-    return get_company_effective_setting(PAYROLL_SETTING_MAP.get(field,field), company, legacy_company_field=field)
+    return get_company_effective_setting(PAYROLL_SETTING_MAP.get(field,field), company)
 def component_account(component,company):return frappe.db.get_value("Salary Component Account",{"parent":component,"company":company},"account") if frappe.db.exists("DocType","Salary Component Account") else None
 def payroll_accrual_journal(run):
     pe=frappe.get_doc("Payroll Entry",run.payroll_entry)

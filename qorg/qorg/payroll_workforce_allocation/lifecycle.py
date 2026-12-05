@@ -28,8 +28,7 @@ def _assert_source_unchanged(doc):
 def _assert_complete(doc):
     if any(r.severity=="Blocker" and not r.resolved for r in doc.exceptions):frappe.throw(_("Resolve all blocking exceptions first."))
     require_full=bool(frappe.utils.cint(get_company_effective_setting(
-        "require_full_payroll_allocation", doc.company,
-        legacy_company_field="custom_require_full_payroll_allocation", default=1,
+        "require_full_payroll_allocation", doc.company, default=1,
     )))
     if require_full and abs(flt(doc.allocation_difference))>0.01:frappe.throw(_("Allocation difference must be zero because the Company requires full payroll allocation."))
 

@@ -27,7 +27,7 @@ def test_consumers_use_canonical_helper_with_legacy_fallback():
         source=(ROOT/rel).read_text();ast.parse(source)
         assert 'get_company_effective_setting' in source
     helper=(ROOT/'enterprise_foundation/effective_settings.py').read_text()
-    assert 'legacy_company_field' in helper and 'Use Global' in helper
+    assert 'frappe.db.get_value("Company"' not in helper and 'Use Global' in helper
 
 def test_migration_is_idempotent_and_non_destructive():
     source=(ROOT/'patches/v6_1/migrate_finance_payroll_shared_settings.py').read_text();ast.parse(source)

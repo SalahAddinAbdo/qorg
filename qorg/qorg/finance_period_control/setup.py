@@ -117,7 +117,7 @@ def _compatibility_cleanup():
 
 
 def execute():
-    create_custom_fields(_layout_and_control_fields(), update=True)
+    create_custom_fields({k: v for k, v in _layout_and_control_fields().items() if k != "Company"}, update=True)
     _compatibility_cleanup()
     ensure_finance_permissions()
     frappe.clear_cache()

@@ -4,7 +4,7 @@ from frappe.utils import flt,getdate
 
 def liability_policy(company):
     meta=frappe.get_meta("Company")
-    return frappe.db.get_value("Company",company,"custom_payroll_liability_allocation_policy") if meta.has_field("custom_payroll_liability_allocation_policy") else "Do Not Split"
+    return get_company_effective_setting("payroll_liability_allocation_policy", company, default="Do Not Split")
 def _effective(rule,on_date):return (not rule.effective_from or getdate(rule.effective_from)<=getdate(on_date)) and (not rule.effective_to or getdate(rule.effective_to)>=getdate(on_date))
 def resolve_liability_rules(run):
     mode=liability_policy(run.company);rules=[]
@@ -57,7 +57,7 @@ def liability_accounts_for_company(company):
     return accounts
 def payment_liability_rows(doc):return [x for x in (doc.references or []) if x.reference_doctype=="Journal Entry"] if hasattr(doc,"references") else []
 def validate_payment_dimensions(doc,method=None):
-    if frappe.get_meta("Company").has_field("custom_enforce_liability_dimensions_on_payment") and not frappe.db.get_value("Company",doc.company,"custom_enforce_liability_dimensions_on_payment"):
+    if not get_company_effective_setting("enforce_liability_dimensions_on_payment", doc.company, default=1):
         return []
     accounts=liability_accounts_for_company(doc.company);issues=[]
     if not accounts:return issues

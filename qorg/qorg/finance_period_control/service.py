@@ -55,7 +55,7 @@ def resolve_budget_period(company, posting_date, project=None, explicit=None, re
                 return _period(candidate.budget_period,company,posting_date,require_open),f"FallbackRule:{candidate.name}"
     project_period=project and frappe.db.get_value("Project",project,"qorg_default_budget_period")
     if project_period: return _period(project_period,company,posting_date,require_open),"Project"
-    company_period=get_company_effective_setting("default_budget_period", company, legacy_company_field="qorg_default_budget_period")
+    company_period=get_company_effective_setting("default_budget_period", company)
     if company_period: return _period(company_period,company,posting_date,require_open),"Company"
     rows=frappe.get_all("Budget Period",filters={"company":company,"from_date":["<=",posting_date],"to_date":[">=",posting_date]},fields=["name"],order_by="is_default desc, from_date desc")
     if not rows: frappe.throw(f"No Budget Period covers {posting_date} for {company}")

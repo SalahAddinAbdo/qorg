@@ -14,18 +14,12 @@ def policy(company,project=None):
     company_enabled = get_company_effective_setting(
         "enable_budget_control",
         company,
-        legacy_company_field="qorg_enable_period_budget_control",
-        global_doctype="Accounts Settings",
-        global_fieldname="qorg_enable_period_budget_control",
         default=0,
     )
     if not frappe.utils.cint(company_enabled):return "Disabled"
     action = get_company_effective_setting(
         "commitment_control_action",
         company,
-        legacy_company_field="qorg_commitment_control_action",
-        global_doctype="Accounts Settings",
-        global_fieldname="qorg_commitment_control_action",
         default="Stop",
     )
     return action if action in ("Warn", "Stop") else "Stop"

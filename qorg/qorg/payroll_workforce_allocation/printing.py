@@ -1,4 +1,5 @@
 import frappe
+from qorg.qorg.enterprise_foundation.effective_settings import get_company_effective_setting
 from frappe import _
 from .permissions import can_view_funding_amounts
 DISCLOSURE_LEVELS=("None","Project and Percentage","Project, Funding and Percentage","Full Authorized Disclosure")
@@ -13,7 +14,7 @@ def funding_statement_context(salary_slip,user=None):
     else:
         permitted=frappe.has_permission("Salary Slip",ptype="read",doc=slip,user=user)
     if not permitted:frappe.throw(_("Not permitted to view this Salary Slip."),frappe.PermissionError)
-    company=frappe.get_doc("Company",slip.company);level=company.get("custom_employee_funding_disclosure_level") or "Project and Percentage"
+    level=get_company_effective_setting("employee_funding_disclosure_level", slip.company, default="Project and Percentage")
     legacy={"Do Not Show Funding Details":"None","Project, Donor and Percentage":"Project, Funding and Percentage","Full Funding Details":"Full Authorized Disclosure","Percentage Only":"Project and Percentage"};level=legacy.get(level,level)
     if level=="Full Authorized Disclosure" and not can_view_funding_amounts(user):level="Project, Funding and Percentage"
     rows=frappe.get_all("Payroll Allocation Result",filters={"salary_slip":salary_slip,"parenttype":"Payroll Allocation Run","docstatus":1},fields=["project","funding_agreement","budget_line","work_share","company_currency_amount","currency"],limit_page_length=0);grouped={}

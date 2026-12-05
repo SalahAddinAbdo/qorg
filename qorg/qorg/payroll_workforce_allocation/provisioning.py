@@ -186,7 +186,7 @@ def _provision_managed_artifacts():
                     frappe.throw(f"Managed Custom Field ownership conflict: {name}")
                 if existing.fieldtype!=definition.get("fieldtype") or (definition.get("options") and existing.options!=definition.get("options")):
                     frappe.throw(f"Managed Custom Field definition conflict: {name}")
-    create_custom_fields(CUSTOM_FIELDS, update=True)
+    create_custom_fields({k: v for k, v in CUSTOM_FIELDS.items() if k != "Company"}, update=True)
     _provision_print_format()
     for doctype in CUSTOM_FIELDS:
         frappe.clear_cache(doctype=doctype)

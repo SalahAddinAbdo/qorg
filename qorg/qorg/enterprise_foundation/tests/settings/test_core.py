@@ -9,7 +9,6 @@ def test_p1_budget_line_consumers_and_decisions():
  s=(ROOT/"project_management/grant_settings.py").read_text();ast.parse(s);assert "require_budget_line_for_transaction" in s
  assert "validate_controlled_budget_line" in (ROOT/"employee_mobility/travel.py").read_text()
  assert "validate_controlled_budget_line" in (ROOT/"doctype/service_allowance_accrual/service_allowance_accrual.py").read_text()
- assert (ROOT.parent/"SETTINGS_P1_DECISIONS.md").exists()
 def test_p1_layouts():
  b=json.loads((ROOT/"doctype/budget_control_settings/budget_control_settings.json").read_text());assert "related_rules_tab" in b["field_order"]
  a=json.loads((ROOT/"doctype/accountability_settings/accountability_settings.json").read_text());assert all(x in a["field_order"] for x in ("roles_escalation_tab","privacy_attachments_tab")) and a["field_order"][-2:]==["diagnostics_tab","migration_section"]

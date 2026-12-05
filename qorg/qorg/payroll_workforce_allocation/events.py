@@ -4,8 +4,7 @@ from frappe import _
 
 def _enabled(company):
     return bool(frappe.utils.cint(get_company_effective_setting(
-        "enable_payroll_allocation", company,
-        legacy_company_field="custom_enable_payroll_allocation", default=0,
+        "enable_payroll_allocation", company, default=0,
     )))
 def _set(doctype,name,values):
     meta=frappe.get_meta(doctype)

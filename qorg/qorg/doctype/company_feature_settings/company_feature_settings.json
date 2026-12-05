@@ -33,6 +33,9 @@
   "payroll_allocation_rounding_account",
   "default_payroll_cost_policy",
   "payroll_column",
+  "payroll_liability_allocation_policy",
+  "enforce_liability_dimensions_on_payment",
+  "employee_funding_disclosure_level",
   "default_cost_distribution_profile",
   "allowance_cost_tab",
   "service_allowance_section",
@@ -231,6 +234,29 @@
    "fieldname": "payroll_column",
    "label": "",
    "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "payroll_liability_allocation_policy",
+   "fieldtype": "Select",
+   "label": "Payroll Liability Allocation Policy",
+   "options": "Do Not Split\nUse Salary Allocation Basis\nUse Default Liability Rule",
+   "default": "Do Not Split",
+   "depends_on": "eval:doc.enable_payroll_allocation"
+  },
+  {
+   "fieldname": "enforce_liability_dimensions_on_payment",
+   "fieldtype": "Check",
+   "label": "Enforce Liability Dimensions on Payment",
+   "default": "1",
+   "depends_on": "eval:doc.enable_payroll_allocation && doc.payroll_liability_allocation_policy!=\"Do Not Split\""
+  },
+  {
+   "fieldname": "employee_funding_disclosure_level",
+   "fieldtype": "Select",
+   "label": "Employee Funding Disclosure Level",
+   "options": "None\nProject and Percentage\nProject, Funding and Percentage\nFull Authorized Disclosure",
+   "default": "Project and Percentage",
+   "depends_on": "eval:doc.enable_payroll_allocation"
   },
   {
    "fieldname": "default_cost_distribution_profile",

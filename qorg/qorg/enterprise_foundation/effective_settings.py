@@ -66,10 +66,6 @@ def get_company_effective_setting(
         value = settings.get(fieldname)
         if value not in EMPTY_VALUES and value != "Use Global":
             return value
-    if company and legacy_company_field and frappe.get_meta("Company").has_field(legacy_company_field):
-        value = frappe.db.get_value("Company", company, legacy_company_field)
-        if value not in EMPTY_VALUES and value != "Inherit Accounts Settings":
-            return value
     if global_doctype and frappe.db.exists("DocType", global_doctype):
         value = frappe.get_cached_doc(global_doctype).get(global_fieldname or fieldname)
         if value not in EMPTY_VALUES:
