@@ -36,12 +36,21 @@ def test_generic_rule_remains_backend_fallback():
     assert "exact or generic or [None]" in backend
 
 
-def test_frappe_printview_is_extended_without_core_override():
+def test_printview_uses_supported_custom_page_renderer():
     hooks = (ROOT / "hooks.py").read_text(encoding="utf-8")
-    extension = (ROOT / "printing" / "printview_context.py").read_text(encoding="utf-8")
-    assert 'extend_website_page_controller_context = {' in hooks
-    assert '"frappe.www.printview": "qorg.printing.printview_context"' in hooks
-    assert "override_whitelisted_methods" not in extension
-    assert "_with_browser_numbering(html, doctype, print_format)" in extension
-    assert 'context.get("html")' in extension
-    assert 'frappe.form_dict.get("format")' in extension
+    renderer = (ROOT / "printing" / "printview_renderer.py").read_text(encoding="utf-8")
+    assert 'page_renderer = ["qorg.printing.printview_renderer.QOrgPrintViewPage"]' in hooks
+    assert "extend_website_page_controller_context" not in hooks
+    assert "class QOrgPrintViewPage(TemplatePage):" in renderer
+    assert 'self.path.strip("/") == "printview"' in renderer
+    assert 'self.set_standard_path("printview")' in renderer
+    assert "super().update_context()" in renderer
+    assert "_with_browser_numbering(body, doctype, print_format)" in renderer
+
+
+def test_printview_renderer_is_narrow_and_non_destructive():
+    renderer = (ROOT / "printing" / "printview_renderer.py").read_text(encoding="utf-8")
+    assert "frappe.db.set_value" not in renderer
+    assert "frappe.get_doc" not in renderer
+    assert "override_whitelisted_methods" not in renderer
+    assert "frappe.www.printview" not in renderer
