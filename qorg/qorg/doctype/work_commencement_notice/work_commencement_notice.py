@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import getdate, now_datetime
+from qorg.qorg.workflow.provisioning import has_active_workflow
 
 
 class WorkCommencementNotice(Document):
@@ -19,8 +20,8 @@ class WorkCommencementNotice(Document):
                 frappe.throw(_("Commencement Remarks are required when Actual Commencement Date is before Expected Joining Date."))
 
     def before_submit(self):
-        if self.status != "Commenced":
-            frappe.throw(_("Only a Commenced notice can be submitted."))
+        if not has_active_workflow(self.doctype):
+            self.status = "Commenced"
         from qorg.qorg.employee_lifecycle.service import prepare_commencement
         prepare_commencement(self)
         self.hr_verified_by = frappe.session.user
@@ -31,6 +32,8 @@ class WorkCommencementNotice(Document):
         finalize_commencement(self)
 
     def on_cancel(self):
+        if not has_active_workflow(self.doctype):
+            self.db_set("status", "Cancelled", update_modified=False)
         # Never delete or roll back Employee/Contract records automatically. They may already
         # have downstream payroll, attendance or onboarding activity.
         if self.job_applicant and frappe.db.exists("Job Applicant", self.job_applicant):

@@ -9,6 +9,18 @@ ROUTING_FIELD = "custom_responsibility_routing"
 ROUTING_OPTIONS = "\n".join(["Keep Current Responsible", "Select Next User", "Return to Previous Responsible", "Return to Document Creator", "Clear Responsibility"])
 
 
+def has_active_workflow(doctype):
+    """Return whether an enabled Frappe Workflow currently governs a DocType."""
+    if not doctype or not frappe.db.table_exists("Workflow"):
+        return False
+    return bool(
+        frappe.db.exists(
+            "Workflow",
+            {"document_type": doctype, "is_active": 1},
+        )
+    )
+
+
 def validate_workflow_configuration(doc, method=None):
     if not doc.document_type:
         return

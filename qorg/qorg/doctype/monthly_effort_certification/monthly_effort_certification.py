@@ -3,6 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt,getdate
 from qorg.qorg.payroll_workforce_allocation.utils import stable_hash
+from qorg.qorg.workflow.provisioning import has_active_workflow
 class MonthlyEffortCertification(Document):
     def validate(self):
         if getdate(self.end_date)<getdate(self.start_date): frappe.throw(_("End Date cannot precede Start Date."))
@@ -16,12 +17,17 @@ class MonthlyEffortCertification(Document):
         if duplicate: frappe.throw(_("An overlapping submitted Monthly Effort Certification exists: {0}").format(duplicate))
         self.source_fingerprint=stable_hash({"employee":self.employee,"company":self.company,"start":self.start_date,"end":self.end_date,"hours":self.total_compensated_hours,"details":[x.as_dict() for x in self.details]})
     def before_submit(self):
-        if self.status!="Finance Verified": frappe.throw(_("Finance verification is required before submission."))
-    def on_submit(self): self.db_set("status","Locked",update_modified=False)
+        if not has_active_workflow(self.doctype):
+            self.status = "Finance Verified"
+    def on_submit(self):
+        if not has_active_workflow(self.doctype):
+            self.db_set("status", "Locked", update_modified=False)
     def before_cancel(self):
         used=frappe.db.exists("Payroll Allocation Result",{"evidence_type":"Monthly Effort Certification","evidence_reference":self.name,"parenttype":"Payroll Allocation Run","docstatus":1})
         if used: frappe.throw(_("This certification is used by submitted Payroll Allocation Run {0} and cannot be cancelled.").format(used))
-    def on_cancel(self): self.db_set("status","Cancelled",update_modified=False)
+    def on_cancel(self):
+        if not has_active_workflow(self.doctype):
+            self.db_set("status", "Cancelled", update_modified=False)
     def on_trash(self):
         used=frappe.db.exists("Payroll Allocation Result",{"evidence_type":"Monthly Effort Certification","evidence_reference":self.name})
         if self.docstatus or used: frappe.throw(_("Only an unused draft Monthly Effort Certification can be deleted."))

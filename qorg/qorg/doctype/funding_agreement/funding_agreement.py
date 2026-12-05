@@ -3,6 +3,7 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, getdate
 from qorg.qorg.finance_budget_grants.currency import append_exchange_audit, prevent_locked_rate_change, validate_agreement_currency
+from qorg.qorg.workflow.provisioning import has_active_workflow
 
 class FundingAgreement(Document):
     def validate(self):
@@ -29,12 +30,19 @@ class FundingAgreement(Document):
 
     def before_submit(self):
         self.exchange_rate_locked = 1
-        if self.status not in ("Under Review", "Active"):
-            frappe.throw(_("Funding Agreement can be submitted only from Under Review through the Activate workflow action."))
+        if not has_active_workflow(self.doctype):
+            self.status = "Active"
 
     def before_cancel(self):
-        if self.status not in ("Active", "Suspended", "Closing"):
+        if (
+            not has_active_workflow(self.doctype)
+            and self.status not in ("Active", "Suspended", "Closing")
+        ):
             frappe.throw(_("Only a submitted Funding Agreement can be cancelled."))
+
+    def on_cancel(self):
+        if not has_active_workflow(self.doctype):
+            self.db_set("status", "Cancelled", update_modified=False)
 
     def before_update_after_submit(self):
         if self.status not in ("Active", "Suspended", "Closing"):
