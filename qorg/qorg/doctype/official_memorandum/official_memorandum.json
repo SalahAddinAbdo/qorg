@@ -3,7 +3,25 @@
  "name": "Official Memorandum",
  "module": "QOrg",
  "custom": 0,
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field",
+ "title_field": "subject",
+ "search_fields": "subject,project,company",
+ "sort_field": "memorandum_date",
+ "sort_order": "DESC",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "allow_copy": 1,
+ "allow_rename": 0,
+ "allow_import": 1,
+ "allow_auto_repeat": 1,
+ "show_name_in_global_search": 1,
+ "show_title_field_in_link": 1,
+ "show_preview_popup": 1,
+ "default_print_format": "Official Memorandum",
+ "document_type": "Document",
  "engine": "InnoDB",
+ "quick_entry": 0,
  "field_order": [
   "memorandum_tab",
   "identity_section",
@@ -27,7 +45,6 @@
   "salutation",
   "body",
   "closing",
-  "data_tab",
   "data_settings_section",
   "include_data_table",
   "data_table_title",
@@ -36,10 +53,8 @@
   "data_table_note",
   "data_rows_section",
   "data_rows",
-  "distribution_tab",
   "attachments_section",
   "attachments",
-  "routing_tab",
   "routing_section",
   "requires_second_signature",
   "routing_notes",
@@ -58,7 +73,7 @@
   {
    "fieldname": "identity_section",
    "fieldtype": "Section Break",
-   "label": "Identity"
+   "label": "Identity and Classification"
   },
   {
    "fieldname": "naming_series",
@@ -123,20 +138,24 @@
   {
    "fieldname": "context_section",
    "fieldtype": "Section Break",
-   "label": "Context"
+   "label": "Internal Context",
+   "collapsible": 1,
+   "collapsible_depends_on": "eval:doc.project || doc.department || doc.reference_doctype || doc.reference_name"
   },
   {
    "fieldname": "project",
    "fieldtype": "Link",
    "label": "Project",
    "options": "Project",
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "print_hide": 1
   },
   {
    "fieldname": "department",
    "fieldtype": "Link",
    "label": "Department",
-   "options": "Department"
+   "options": "Department",
+   "print_hide": 1
   },
   {
    "fieldname": "context_column",
@@ -171,7 +190,7 @@
   {
    "fieldname": "content_section",
    "fieldtype": "Section Break",
-   "label": "Content"
+   "label": "Memorandum Content"
   },
   {
    "fieldname": "subject",
@@ -203,14 +222,10 @@
    "label": "Closing"
   },
   {
-   "fieldname": "data_tab",
-   "fieldtype": "Tab Break",
-   "label": "Structured Data"
-  },
-  {
    "fieldname": "data_settings_section",
    "fieldtype": "Section Break",
-   "label": "Data Table Settings"
+   "label": "Structured Data Table",
+   "collapsible": 1
   },
   {
    "fieldname": "include_data_table",
@@ -256,14 +271,10 @@
    "mandatory_depends_on": "eval:doc.include_data_table"
   },
   {
-   "fieldname": "distribution_tab",
-   "fieldtype": "Tab Break",
-   "label": "Distribution"
-  },
-  {
    "fieldname": "attachments_section",
    "fieldtype": "Section Break",
-   "label": "Attachments"
+   "label": "Attachments",
+   "collapsible": 1
   },
   {
    "fieldname": "attachments",
@@ -272,14 +283,10 @@
    "options": "Official Memorandum Attachment"
   },
   {
-   "fieldname": "routing_tab",
-   "fieldtype": "Tab Break",
-   "label": "Routing and Printing"
-  },
-  {
    "fieldname": "routing_section",
    "fieldtype": "Section Break",
-   "label": "Workflow Routing"
+   "label": "Workflow and Printing",
+   "collapsible": 1
   },
   {
    "fieldname": "requires_second_signature",
@@ -373,22 +380,5 @@
    "export": 1,
    "import": 1
   }
- ],
- "autoname": "naming_series:",
- "naming_rule": "By \"Naming Series\" field",
- "title_field": "subject",
- "search_fields": "subject,project,company",
- "sort_field": "memorandum_date",
- "sort_order": "DESC",
- "is_submittable": 1,
- "track_changes": 1,
- "allow_copy": 1,
- "allow_import": 1,
- "allow_auto_repeat": 1,
- "show_name_in_global_search": 1,
- "show_title_field_in_link": 1,
- "show_preview_popup": 1,
- "default_print_format": "Official Memorandum",
- "document_type": "Document",
- "quick_entry": 0
+ ]
 }
