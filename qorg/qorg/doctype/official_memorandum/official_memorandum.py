@@ -1,11 +1,23 @@
 from __future__ import annotations
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
 
+LEGACY_LANGUAGE_CODES = {
+    "Arabic": "ar",
+    "English": "en",
+    "Bilingual": "en",
+}
+
+
 class OfficialMemorandum(Document):
+    def before_validate(self):
+        if self.language in LEGACY_LANGUAGE_CODES:
+            self.language = LEGACY_LANGUAGE_CODES[self.language]
+
     def validate(self):
         if not self.recipients:
             frappe.throw(_("At least one recipient is required."))

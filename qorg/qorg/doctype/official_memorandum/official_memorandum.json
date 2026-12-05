@@ -119,12 +119,13 @@
   },
   {
    "fieldname": "language",
-   "fieldtype": "Select",
+   "fieldtype": "Link",
    "label": "Language",
-   "options": "Arabic\nEnglish\nBilingual",
-   "default": "Arabic",
+   "options": "Language",
+   "default": "ar",
    "reqd": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "description": "Frappe language code used by Print Preview, for example ar or en."
   },
   {
    "fieldname": "confidentiality",
