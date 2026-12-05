@@ -94,6 +94,31 @@ def _under_utilized_threshold(filters):
         frappe.throw(_("Under-Utilized Below % must be between 0 and 100."))
     return threshold
 
+def _tree_depth(row_name, row_by_name, visible_names):
+    depth=0
+    current=row_name
+    visited=set()
+    while current and current not in visited:
+        visited.add(current)
+        row=row_by_name.get(current)
+        parent=row.parent_budget_line if row else None
+        if not parent or parent not in visible_names:
+            break
+        depth+=1
+        current=parent
+    return depth
+
+
+def _limit_tree_rows(rows, filters):
+    level=filters.get("tree_level")
+    if level in (None, "", "All"):
+        return rows
+    try:
+        max_depth=max(int(level)-1,0)
+    except (TypeError,ValueError):
+        return rows
+    return [row for row in rows if int(row.get("indent") or 0)<=max_depth]
+
 def execute_legacy(filters=None):
     filters=frappe._dict(filters or {})
     company=filters.get("company"); project=filters.get("project")
@@ -104,7 +129,7 @@ def execute_legacy(filters=None):
     show_account_column=int(filters.get("show_account_column") or 0)
     show_account_details=int(filters.get("show_account_details") if filters.get("show_account_details") is not None else 1)
     if not show_account_column:show_account_details=0
-    columns=[{"label":_("Budget Line Code"),"fieldname":"budget_line_node","fieldtype":"Data","width":180,"sticky":True},{"label":_("Budget Line Name"),"fieldname":"budget_line","fieldtype":"Link","options":"Budget Line","width":330 if show_account_column else 480,"sticky":True}]
+    columns=[{"label":_("Budget Line Code"),"fieldname":"budget_line_node","fieldtype":"Link","options":"Budget Line","width":180,"sticky":True},{"label":_("Budget Line Name"),"fieldname":"budget_line","fieldtype":"Link","options":"Budget Line","width":330 if show_account_column else 480,"sticky":True}]
     if show_account_column:columns.append({"label":_("Account"),"fieldname":"account","fieldtype":"Link","options":"Account","width":270})
     columns.extend([
       {"label":_("Budget Amount"),"fieldname":"budget_amount","fieldtype":"Currency","options":"currency","width":135},
@@ -153,9 +178,11 @@ def execute_legacy(filters=None):
       b=budget[n];a=actual[n];variance=b-a;util=a*100/b if b else 0
       status="Unbudgeted Expense" if not b and a else ("Over Budget" if variance<0 else ("Fully Utilized" if util>=100 else ("Under Utilized" if util<threshold else "Within Budget")))
       accs=accounts_by_line.get(n,[]);account=accs[0].account if len(accs)==1 else None
-      rows.append({"budget_line_node":n,"budget_line_code":by_name[n].budget_line or n,"budget_line":n,"budget_line__title":by_name[n].name1 or n,"account":account,"budget_amount":b,"actual_amount":a,"variance":variance,"utilization_percentage":util,"performance_status":status,"currency":currency,"parent":by_name[n].parent_budget_line if by_name[n].parent_budget_line in included else None,"is_account_row":0,"is_summary_row":int(by_name[n].is_group or len(accs)>1)})
+      indent=_tree_depth(n,by_name,included)
+      has_children=any(child in included for child in children.get(n,[]))
+      rows.append({"budget_line_node":n,"budget_line_code":by_name[n].budget_line or n,"budget_line":n,"budget_line__title":by_name[n].name1 or n,"account":account,"budget_amount":b,"actual_amount":a,"variance":variance,"utilization_percentage":util,"performance_status":status,"currency":currency,"parent":by_name[n].parent_budget_line if by_name[n].parent_budget_line in included else None,"is_account_row":0,"is_summary_row":int(by_name[n].is_group or len(accs)>1),"indent":indent,"has_children":int(has_children)})
       if show_account_details and not by_name[n].is_group and len(accs)>1:
-       for x in sorted(accs,key=lambda z:z.account):rows.append({"budget_line_node":n+"::"+x.account,"budget_line_code":"","budget_line":n+"::"+x.account,"budget_line__title":"","account":x.account,"actual_amount":flt(x.actual_amount),"currency":currency,"parent":n,"is_account_row":1,"performance_status":_("Eligible Asset Account") if x.root_type=="Asset" else _("Eligible Expense Account")})
+       for x in sorted(accs,key=lambda z:z.account):rows.append({"budget_line_node":n+"::"+x.account,"budget_line_code":"","budget_line":n+"::"+x.account,"budget_line__title":"","account":x.account,"actual_amount":flt(x.actual_amount),"currency":currency,"parent":n,"is_account_row":1,"indent":indent+1,"has_children":0,"performance_status":_("Eligible Asset Account") if x.root_type=="Asset" else _("Eligible Expense Account")})
     if int(filters.get("over_budget_only") or 0) or int(filters.get("under_utilized_only") or 0):
       row_map={x.get("budget_line"):x for x in rows if not x.get("is_account_row")}
       keep=set()
@@ -173,8 +200,8 @@ def execute_legacy(filters=None):
     counts={}
     for x in rows:
       if not x.get("is_account_row"):counts[x.get("performance_status")]=counts.get(x.get("performance_status"),0)+1
-    chart={"data":{"labels":list(counts),"datasets":[{"name":_("Budget Lines"),"values":list(counts.values())}]},"type":"donut","height":300}
-    return finalize_report_result((columns, rows, "", chart, summary, 1))
+    rows=_limit_tree_rows(rows,filters)
+    return finalize_report_result((columns, rows, "", None, summary, 1))
 
 
 def execute_period_commitment(filters=None):
@@ -213,15 +240,17 @@ def execute_period_commitment(filters=None):
             commit[n]=sum(commit.get(c,0) for c in cs)
     rows=[]
     for n in names:
+        indent=_tree_depth(n,by,display_scope)
+        has_children=any(child in display_scope for child in children.get(n,[]))
         b,a,c=budget[n],actual[n],commit[n];used=a+c;available=b-used;util=(used/b*100) if b else 0
         status="Over Budget" if available<0 else "Warning" if util>=90 else "Healthy" if b else "Review Required"
-        rows.append({"budget_line_node":n,"budget_line_code":by[n].budget_line or n,"budget_line":n,"budget_line__title":by[n].name1 or n,"parent":by[n].parent_budget_line if by[n].parent_budget_line in names else None,"project":by[n].project,"is_group":by[n].is_group,"budget_period":period.name,"budget_amount":b,"actual_amount":a,"commitment_amount":c,"obligated_amount":used,"available_amount":available,"utilization_percentage":util,"performance_status":status,"currency":currency})
-    columns=[{"label":_("Budget Line Code"),"fieldname":"budget_line_node","fieldtype":"Data","width":180,"sticky":True},{"label":_("Budget Line Name"),"fieldname":"budget_line","fieldtype":"Link","options":"Budget Line","width":300,"sticky":True},{"label":_("Project"),"fieldname":"project","fieldtype":"Link","options":"Project","width":180},{"label":_("Period Budget"),"fieldname":"budget_amount","fieldtype":"Currency","options":"currency","width":125},{"label":_("Actual Expense"),"fieldname":"actual_amount","fieldtype":"Currency","options":"currency","width":125},{"label":_("Open Commitment"),"fieldname":"commitment_amount","fieldtype":"Currency","options":"currency","width":135},{"label":_("Actual + Commitment"),"fieldname":"obligated_amount","fieldtype":"Currency","options":"currency","width":150},{"label":_("Available"),"fieldname":"available_amount","fieldtype":"Currency","options":"currency","width":125},{"label":_("Utilization %"),"fieldname":"utilization_percentage","fieldtype":"Percent","width":110},{"label":_("Status"),"fieldname":"performance_status","width":130}]
+        rows.append({"budget_line_node":n,"budget_line_code":by[n].budget_line or n,"budget_line":n,"budget_line__title":by[n].name1 or n,"parent":by[n].parent_budget_line if by[n].parent_budget_line in names else None,"project":by[n].project,"is_group":by[n].is_group,"budget_period":period.name,"budget_amount":b,"actual_amount":a,"commitment_amount":c,"obligated_amount":used,"available_amount":available,"utilization_percentage":util,"performance_status":status,"currency":currency,"indent":indent,"has_children":int(has_children)})
+    columns=[{"label":_("Budget Line Code"),"fieldname":"budget_line_node","fieldtype":"Link","options":"Budget Line","width":180,"sticky":True},{"label":_("Budget Line Name"),"fieldname":"budget_line","fieldtype":"Link","options":"Budget Line","width":300,"sticky":True},{"label":_("Project"),"fieldname":"project","fieldtype":"Link","options":"Project","width":180},{"label":_("Period Budget"),"fieldname":"budget_amount","fieldtype":"Currency","options":"currency","width":125},{"label":_("Actual Expense"),"fieldname":"actual_amount","fieldtype":"Currency","options":"currency","width":125},{"label":_("Open Commitment"),"fieldname":"commitment_amount","fieldtype":"Currency","options":"currency","width":135},{"label":_("Actual + Commitment"),"fieldname":"obligated_amount","fieldtype":"Currency","options":"currency","width":150},{"label":_("Available"),"fieldname":"available_amount","fieldtype":"Currency","options":"currency","width":125},{"label":_("Utilization %"),"fieldname":"utilization_percentage","fieldtype":"Percent","width":110},{"label":_("Status"),"fieldname":"performance_status","width":130}]
     roots=[x for x in rows if not x.get("parent")]
     leaves=[x for x in rows if not x["is_group"]]
     summary=[{"value":sum(x["budget_amount"] for x in roots),"indicator":"Blue","label":_("Period Budget"),"datatype":"Currency","currency":currency},{"value":sum(x["actual_amount"] for x in roots),"indicator":"Blue","label":_("Actual"),"datatype":"Currency","currency":currency},{"value":sum(x["commitment_amount"] for x in roots),"indicator":"Orange","label":_("Commitments"),"datatype":"Currency","currency":currency},{"value":sum(x["available_amount"] for x in roots),"indicator":"Red" if sum(x["available_amount"] for x in roots)<0 else "Green","label":_("Available"),"datatype":"Currency","currency":currency}]
-    chart={"data":{"labels":[x["budget_line__title"] or x["budget_line"] for x in leaves[:25]],"datasets":[{"name":_("Budget"),"values":[x["budget_amount"] for x in leaves[:25]]},{"name":_("Actual"),"values":[x["actual_amount"] for x in leaves[:25]]},{"name":_("Commitment"),"values":[x["commitment_amount"] for x in leaves[:25]]}]},"type":"bar"}
-    return finalize_report_result(columns,rows,None,chart,summary)
+    rows=_limit_tree_rows(rows,filters)
+    return finalize_report_result(columns,rows,None,None,summary)
 
 def execute(filters=None):
     filters=frappe._dict(filters or {})

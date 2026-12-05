@@ -77,6 +77,14 @@ frappe.query_reports["Budget Versus Actual"] = {
             on_change() { frappe.query_report.refresh(); }
         },
         {
+            fieldname: "tree_level",
+            label: __("Tree Level"),
+            fieldtype: "Select",
+            options: "All\n1\n2\n3\n4\n5\n6",
+            default: "2",
+            on_change() { frappe.query_report.refresh(); }
+        },
+        {
             fieldname: "budget_period",
             label: __("Budget Period"),
             fieldtype: "Link",
@@ -133,12 +141,10 @@ frappe.query_reports["Budget Versus Actual"] = {
             if (data.is_account_row) return "";
             const node = frappe.utils.escape_html(data.budget_line_node || "");
             const code = frappe.utils.escape_html(data.budget_line_code || data.budget_line_node || "");
-            // Preserve Frappe's native tree HTML, including the expand/collapse
-            // control and level indentation. Replace only the displayed node text.
-            if (node && value.includes(node)) {
-                return value.replace(node, code);
-            }
-            return value;
+            const padding = Number(data.indent || 0) * 22;
+            const weight = Number(data.has_children || 0) === 1 ? 700 : 500;
+            if (node && value.includes(node)) value = value.replace(node, code);
+            return `<span class="qorg-budget-tree-cell" style="display:block;padding-inline-start:${padding}px;font-weight:${weight};white-space:normal">${value}</span>`;
         }
         if (data.is_account_row && column.fieldname === "budget_line") return "";
         if (column.fieldname === "variance" || column.fieldname === "available_amount") {
@@ -159,6 +165,7 @@ frappe.query_reports["Budget Versus Actual"] = {
             report.set_filter_value("project", "");
             report.set_filter_value("budget_lines", []);
             report.set_filter_value("budget_period", "");
+            report.set_filter_value("tree_level", "2");
             report.set_filter_value("from_date", "");
             report.set_filter_value("to_date", "");
             report.set_filter_value("accounts", []);
@@ -181,8 +188,6 @@ frappe.query_reports["Budget Versus Actual"] = {
  style.id=STYLE_ID;
  style.textContent=`
   .query-report .report-summary{display:flex!important;gap:10px!important;align-items:stretch!important;flex-wrap:wrap!important;overflow:visible!important;padding:6px 0 12px!important}
-  .query-report .dt-cell--col-0 .dt-cell__content{overflow:visible!important}
-  .query-report .dt-tree-node{display:inline-flex!important;align-items:center!important}
   .query-report .report-summary .summary-item,.query-report [class*="kpi-card"],.query-report .qfap-kpi-card{height:auto!important;min-height:72px!important;overflow:visible!important;padding:11px 14px!important;display:flex!important;flex-direction:column!important;justify-content:center!important}
   .query-report .report-summary .summary-item .summary-label,.query-report .report-summary .summary-item .text-muted,.query-report [class*="kpi-card"] .label{height:auto!important;max-height:none!important;overflow:visible!important;white-space:normal!important;line-height:1.35!important;padding:0 0 4px!important}
   .query-report .report-summary .summary-item .summary-value,.query-report [class*="kpi-card"] .value{line-height:1.25!important;overflow:visible!important}
@@ -225,4 +230,12 @@ frappe.query_reports["Budget Versus Actual"] = {
   }
   return rendered;
  };
+})();
+
+;(function qorg_budget_tree_style(){
+ const id="qorg-budget-tree-style-v162";if(document.getElementById(id))return;
+ const s=document.createElement("style");s.id=id;s.textContent=`
+ .query-report .qorg-budget-tree-cell{min-height:20px;line-height:1.35}
+ .query-report .dt-cell--col-0 .dt-cell__content{overflow:visible!important}
+ `;document.head.appendChild(s);
 })();
