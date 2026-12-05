@@ -12,12 +12,12 @@ def test_feature_gate_schema_and_defaults():
         assert fields[name]["default"] == "0"
 
 def test_gated_python_compiles():
-    paths=[APP/"enterprise_foundation/feature_gates.py",APP/"enterprise_foundation/feature_gate_migration.py",APP/"cost_distribution/adapters/purchase_invoice.py",APP/"cost_distribution/adapters/expense_claim.py",APP/"inventory_asset_custody/inspection_control.py",APP/"inventory_asset_custody/asset_control.py",APP/"recruitment_extensions/events.py"]
+    paths=[APP/"enterprise_foundation/feature_gates.py",APP/"patches/v6_6/migrate_company_feature_gates.py",APP/"cost_distribution/adapters/purchase_invoice.py",APP/"cost_distribution/adapters/expense_claim.py",APP/"inventory_asset_custody/inspection_control.py",APP/"inventory_asset_custody/asset_control.py",APP/"recruitment_extensions/events.py"]
     for path in paths: ast.parse(path.read_text())
 
-def test_hooks_keep_static_registration_and_add_migration():
+def test_hooks_keep_static_registration_without_data_migration():
     hooks=(ROOT/"hooks.py").read_text()
-    assert "migrate_company_feature_gates" in hooks
+    assert "migrate_company_feature_gates" not in hooks
     assert "inspection_control.validate_inspection" in hooks
 
 
@@ -52,9 +52,13 @@ def test_procurement_master_gate_resolves_use_global():
     assert 'global_fieldname="qorg_enable_extended_procurement"' in source
 
 
-def test_migration_never_uses_unscoped_signal_for_all_companies():
-    source=(APP/"enterprise_foundation/feature_gate_migration.py").read_text()
+
+def test_feature_gate_data_migration_uses_post_model_sync_patch():
+    patches=(ROOT/"patches.txt").read_text()
+    assert "[post_model_sync]" in patches
+    assert "qorg.qorg.patches.v6_6.migrate_company_feature_gates" in patches
+    source=(APP/"patches/v6_6/migrate_company_feature_gates.py").read_text()
+    assert "def execute():" in source
     assert 'if not meta.has_field("company")' in source
-    assert 'filters = {"company": company} if' not in source
-    assert 'parse_version' in source
-    assert 'frappe.db.commit()' not in source
+    hooks=(ROOT/"hooks.py").read_text()
+    assert "feature_gate_migration.migrate_company_feature_gates" not in hooks
