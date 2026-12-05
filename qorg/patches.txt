@@ -41,3 +41,4 @@ qorg.qorg.patches.v6_0.consolidate_company_settings_foundation
 qorg.qorg.patches.v6_1.migrate_finance_payroll_shared_settings
 qorg.qorg.patches.v6_2.migrate_service_procurement_settings
 qorg.qorg.patches.v6_3.ensure_company_feature_settings
+qorg.qorg.patches.v6_4.reconcile_company_settings
