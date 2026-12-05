@@ -33,11 +33,13 @@ def _legacy_default(html):
     )
 
 def _format(name,template):
- html=(Path(__file__).parent/"templates"/template).read_text(encoding="utf-8");defaults={"doc_type":DOCTYPE,"module":"QOrg","standard":"Yes","custom_format":1,"print_format_type":"Jinja","html":html,"disabled":0,"print_format_builder":0}
+ html=(Path(__file__).parent/"templates"/template).read_text(encoding="utf-8");defaults={"doc_type":DOCTYPE,"module":"QOrg","standard":"No","custom_format":1,"print_format_type":"Jinja","html":html,"disabled":0,"print_format_builder":0}
  if not frappe.db.exists("Print Format",name):frappe.get_doc({"doctype":"Print Format","name":name,**defaults}).insert(ignore_permissions=True);return
  doc=frappe.get_doc("Print Format",name)
  if doc.doc_type and doc.doc_type!=DOCTYPE:frappe.throw(_("Print Format {0} belongs to {1}; expected {2}.").format(name,doc.doc_type,DOCTYPE))
  changed=False
+ if doc.standard=="Yes" and doc.module=="QOrg" and name in PRINT_FORMATS:
+  doc.standard="No";changed=True
  for field in ("doc_type","module","print_format_type"):
   if doc.get(field) in (None,""):doc.set(field,defaults[field]);changed=True
  current=_hash(doc.html);managed=set(_hashes().get(name) or [])

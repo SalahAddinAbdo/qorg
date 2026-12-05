@@ -72,12 +72,19 @@ def _integrate_target_print_format(rule):
     doc=frappe.get_doc("Print Format",name)
     if doc.doc_type!=rule.document_type or not doc.custom_format or not doc.html:
         return False
+    changed=False
+    # A target format is managed in the database. Frappe rejects updates to
+    # Standard formats, so safely adopt legacy QOrg target formats as Custom.
+    if doc.standard=="Yes" and doc.module=="QOrg":
+        doc.standard="No"
+        changed=True
     revised=_with_browser_numbering(doc.html,rule.document_type,name)
-    if revised==doc.html:
-        return False
-    doc.html=revised
-    doc.save(ignore_permissions=True)
-    return True
+    if revised!=doc.html:
+        doc.html=revised
+        changed=True
+    if changed:
+        doc.save(ignore_permissions=True)
+    return changed
 
 def provision_universal_print_formats(force=False):
     """Synchronize managed formats directly from the standard Print Settings."""
