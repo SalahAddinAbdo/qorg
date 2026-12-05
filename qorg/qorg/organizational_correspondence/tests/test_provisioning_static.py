@@ -19,3 +19,16 @@ def test_frappe_print_language_contract():
     assert 'print_lang = frappe.lang or doc.language or "en"' in template
     assert '_(currency_title)' in template
     assert 'content_lang' not in template
+
+
+def test_rtl_and_currency_rendering_contract():
+    root=Path(__file__).parents[1]
+    for name in ("official_memorandum.html", "official_memorandum_without_signatures.html"):
+        html=(root/"templates"/name).read_text()
+        assert 'unicode-bidi:plaintext' in html
+        assert '.official-memo.rtl .memo-subject,.official-memo.rtl .salutation,.official-memo.rtl .closing' in html
+        assert '.memo-subject span,.official-memo.rtl .memo-subject strong{text-decoration:underline!important' in html
+        assert 'currency=""' in html
+        assert 'currency=cur' not in html
+        assert 'currency=row.currency' not in html
+        assert 'memo-reference' in html and 'memo-date' in html
