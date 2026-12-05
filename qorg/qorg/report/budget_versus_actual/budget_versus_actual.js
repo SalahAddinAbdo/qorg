@@ -7,6 +7,20 @@ function bva_toggle_account_controls(report) {
     }
 }
 
+function bva_resize_table(report) {
+    window.requestAnimationFrame(() => {
+        const wrapper = report && report.$report ? report.$report[0] : document.querySelector(".query-report");
+        if (!wrapper) return;
+        const scrollable = wrapper.querySelector(".datatable .dt-scrollable");
+        if (!scrollable) return;
+        const top = scrollable.getBoundingClientRect().top;
+        const reservedBottom = 96;
+        const available = Math.max(360, Math.floor(window.innerHeight - top - reservedBottom));
+        scrollable.style.height = `${available}px`;
+        scrollable.style.maxHeight = `${available}px`;
+    });
+}
+
 frappe.query_reports["Budget Versus Actual"] = {
     tree: true,
     name_field: "budget_line_node",
@@ -139,12 +153,10 @@ frappe.query_reports["Budget Versus Actual"] = {
         if (!data) return value;
         if (column.fieldname === "budget_line_node") {
             if (data.is_account_row) return "";
-            const node = frappe.utils.escape_html(data.budget_line_node || "");
             const code = frappe.utils.escape_html(data.budget_line_code || data.budget_line_node || "");
             const padding = Number(data.indent || 0) * 8;
             const weight = Number(data.has_children || 0) === 1 ? 700 : 500;
-            if (node && value.includes(node)) value = value.replace(node, code);
-            return `<span class="qorg-budget-tree-cell" style="display:block;padding-inline-start:${padding}px;font-weight:${weight};white-space:normal">${value}</span>`;
+            return `<span class="qorg-budget-tree-cell" style="display:block;padding-inline-start:${padding}px;font-weight:${weight};white-space:normal">${code}</span>`;
         }
         if (data.is_account_row && column.fieldname === "budget_line") return "";
         if (column.fieldname === "variance" || column.fieldname === "available_amount") {
@@ -161,6 +173,12 @@ frappe.query_reports["Budget Versus Actual"] = {
 
     onload(report) {
         bva_toggle_account_controls(report);
+        bva_resize_table(report);
+        if (!report.__qorg_budget_resize_bound) {
+            report.__qorg_budget_resize_bound = true;
+            report.__qorg_budget_resize_handler = () => bva_resize_table(report);
+            window.addEventListener("resize", report.__qorg_budget_resize_handler, { passive: true });
+        }
         report.page.add_inner_button(__("Reset Filters"), () => {
             report.set_filter_value("project", "");
             report.set_filter_value("budget_lines", []);
@@ -177,6 +195,11 @@ frappe.query_reports["Budget Versus Actual"] = {
             bva_toggle_account_controls(report);
             report.refresh();
         });
+    },
+
+    after_refresh(report) {
+        bva_toggle_account_controls(report);
+        bva_resize_table(report);
     }
 };
 
@@ -236,6 +259,8 @@ frappe.query_reports["Budget Versus Actual"] = {
  const id="qorg-budget-tree-style-v162";if(document.getElementById(id))return;
  const s=document.createElement("style");s.id=id;s.textContent=`
  .query-report .qorg-budget-tree-cell{min-height:20px;line-height:1.35}
+ .query-report .datatable .dt-scrollable{min-height:360px}
  .query-report .dt-cell--col-0 .dt-cell__content{overflow:visible!important}
+ @media (max-width:767px){.query-report .datatable .dt-scrollable{min-height:300px}}
  `;document.head.appendChild(s);
 })();
