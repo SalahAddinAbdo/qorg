@@ -125,5 +125,3 @@ def _reference_check_print_format():
                 "include_attachments": 1,
             })
             settings.save(ignore_permissions=True)
-        from qorg.printing.provisioning import provision_universal_print_formats
-        provision_universal_print_formats(force=True)

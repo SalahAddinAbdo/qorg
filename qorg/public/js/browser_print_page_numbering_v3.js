@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const RUNTIME_VERSION = "2.1.0";
+  const RUNTIME_VERSION = "2.2.0";
   if (window.__qorgBrowserPageNumberingVersion === RUNTIME_VERSION) return;
   window.__qorgBrowserPageNumberingVersion = RUNTIME_VERSION;
   window.__qorgBrowserPageNumberingLoaded = true;
@@ -34,9 +34,10 @@
     const url = new URL(location.href);
     const settings = parseSettings(url);
     const node = document.querySelector("#qorg-browser-print-context");
+    const frappeParams = (window.frappe && window.frappe.query_params) || {};
     return {
-      doctype: (node && node.dataset.doctype) || url.searchParams.get("doctype") || "",
-      print_format: (node && node.dataset.printFormat) || url.searchParams.get("format") || url.searchParams.get("print_format") || settings.print_format || settings.format || "",
+      doctype: (node && node.dataset.doctype) || url.searchParams.get("doctype") || frappeParams.doctype || settings.doctype || "",
+      print_format: (node && node.dataset.printFormat) || url.searchParams.get("format") || url.searchParams.get("print_format") || frappeParams.format || frappeParams.print_format || settings.print_format || settings.format || "",
     };
   }
 

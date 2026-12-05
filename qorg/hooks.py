@@ -425,7 +425,6 @@ after_migrate = ['qorg.qorg.unified_contracts.provisioning.provision_unified_con
  'qorg.qorg.volunteer_management.provisioning.provision_volunteer_management',
  'qorg.qorg.project_management.print_settings_integration.provision_print_settings',
  'qorg.qorg.install.after_migrate',
- 'qorg.printing.provisioning.provision_universal_print_formats',
  'qorg.qorg.project_management.print_settings_cleanup.remove_legacy_print_settings',
  'qorg.qorg.task_management.provisioning.provision_task_integration',
  'qorg.qorg.project_management.provisioning.provision_project_management',
@@ -1208,3 +1207,13 @@ _qorg_add_doc_event("Project", "validate", "qorg.qorg.project_management.grant_e
 _official_memorandum_provisioner="qorg.qorg.organizational_correspondence.provisioning.provision_official_memorandum"
 if _official_memorandum_provisioner not in after_install:after_install.append(_official_memorandum_provisioner)
 if _official_memorandum_provisioner not in after_migrate:after_migrate.append(_official_memorandum_provisioner)
+
+# Final print reconciliation must remain after every provisioner that can create
+# or replace Print Format HTML or managed print rules. This makes migrate and
+# install deterministic and removes the need to click Apply Managed Print Formats.
+_qorg_final_print_reconciliation = "qorg.printing.provisioning.reconcile_printing_after_provisioning"
+for _qorg_print_hooks in (after_install, after_migrate):
+    while _qorg_final_print_reconciliation in _qorg_print_hooks:
+        _qorg_print_hooks.remove(_qorg_final_print_reconciliation)
+    _qorg_print_hooks.append(_qorg_final_print_reconciliation)
+

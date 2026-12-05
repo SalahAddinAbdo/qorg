@@ -17,6 +17,21 @@ PROFILE_TEMPLATES = {
 }
 
 
+def reconcile_printing_after_provisioning():
+    """Final, idempotent printing reconciliation for install and migrate.
+
+    This hook must run after every feature provisioner that may create or
+    replace Print Format HTML or append managed printing rules. Print Settings
+    metadata is provisioned earlier in the lifecycle; repeating that work here
+    would add unnecessary migration time.
+    """
+    result = provision_universal_print_formats(force=True)
+    frappe.clear_cache(doctype=SETTINGS_DOCTYPE)
+    frappe.clear_cache(doctype="Managed Print Format Rule")
+    frappe.clear_cache(doctype="Print Format")
+    return result
+
+
 @frappe.whitelist()
 def apply_print_format_settings():
     frappe.only_for("System Manager")
@@ -95,7 +110,12 @@ def _integrate_print_format_document(doc, document_type):
 
 
 def _integrate_document_print_formats(document_type):
-    """Apply a blank-target rule to every compatible custom format of a DocType."""
+    """Embed the fallback bootstrap in compatible custom Jinja formats.
+
+    Builder and standard formats are intentionally not rewritten. They are
+    covered at runtime by the globally included print-view assets and the same
+    blank-target DocType rule resolved by get_effective_settings().
+    """
     names = frappe.get_all(
         "Print Format",
         filters={"doc_type": document_type, "disabled": 0, "custom_format": 1},
