@@ -16,6 +16,33 @@ FIELD_MAP = {
     "custom_indirect_cost_recovery_account": "indirect_cost_recovery_account",
 }
 
+LEGACY_VALUE_MAP = {
+    "qorg_commitment_control_action": {
+        "Inherit Accounts Settings": "Use Global",
+        "Use Accounts Settings": "Use Global",
+        "Inherit": "Use Global",
+        "Warning": "Warn",
+        "Block": "Stop",
+        "Prevent": "Stop",
+        "Stop Transaction": "Stop",
+    },
+}
+
+
+def normalize_legacy_value(old_field, new_field, value, df=None):
+    value = LEGACY_VALUE_MAP.get(old_field, {}).get(value, value)
+    if df and df.fieldtype == "Select" and value not in (None, ""):
+        options = [x.strip() for x in (df.options or "").splitlines() if x.strip()]
+        if options and value not in options:
+            frappe.throw(
+                "Cannot migrate legacy value {0} from {1} to {2}. "
+                "Allowed values are: {3}".format(
+                    repr(value), old_field, new_field, ", ".join(options)
+                )
+            )
+    return value
+
+
 
 def execute():
     if not frappe.db.exists("DocType", "Company Feature Settings"):
@@ -40,6 +67,9 @@ def execute():
                 continue
             current = doc.get(new_field)
             df = doc.meta.get_field(new_field)
+            value = normalize_legacy_value(
+                old_field, new_field, value, df=df
+            )
             default_value = df.default if df else None
             # Empty, inheritance, and untouched schema defaults are replaceable.
             # Explicit company values and previously migrated values are preserved.
