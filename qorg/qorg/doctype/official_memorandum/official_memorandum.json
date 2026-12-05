@@ -1,0 +1,394 @@
+{
+ "doctype": "DocType",
+ "name": "Official Memorandum",
+ "module": "QOrg",
+ "custom": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "memorandum_tab",
+  "identity_section",
+  "naming_series",
+  "company",
+  "memorandum_date",
+  "identity_column",
+  "memorandum_type",
+  "language",
+  "confidentiality",
+  "context_section",
+  "project",
+  "department",
+  "context_column",
+  "reference_doctype",
+  "reference_name",
+  "recipients_section",
+  "recipients",
+  "content_section",
+  "subject",
+  "salutation",
+  "body",
+  "closing",
+  "data_tab",
+  "data_settings_section",
+  "include_data_table",
+  "data_table_title",
+  "show_data_totals",
+  "data_settings_column",
+  "data_table_note",
+  "data_rows_section",
+  "data_rows",
+  "distribution_tab",
+  "attachments_section",
+  "attachments",
+  "routing_tab",
+  "routing_section",
+  "requires_second_signature",
+  "routing_notes",
+  "routing_column",
+  "preferred_print_mode",
+  "signed_copy",
+  "issued_on",
+  "amended_from"
+ ],
+ "fields": [
+  {
+   "fieldname": "memorandum_tab",
+   "fieldtype": "Tab Break",
+   "label": "Memorandum"
+  },
+  {
+   "fieldname": "identity_section",
+   "fieldtype": "Section Break",
+   "label": "Identity"
+  },
+  {
+   "fieldname": "naming_series",
+   "fieldtype": "Select",
+   "label": "Series",
+   "options": "OM-.YYYY.-.#####",
+   "default": "OM-.YYYY.-.#####",
+   "reqd": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "memorandum_date",
+   "fieldtype": "Date",
+   "label": "Date",
+   "default": "Today",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "identity_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "memorandum_type",
+   "fieldtype": "Select",
+   "label": "Memorandum Type",
+   "options": "Internal\nExternal\nAdministrative\nBanking\nFinancial\nProgram\nHuman Resources\nLegal\nOther",
+   "default": "Internal",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "language",
+   "fieldtype": "Select",
+   "label": "Language",
+   "options": "Arabic\nEnglish\nBilingual",
+   "default": "Arabic",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "confidentiality",
+   "fieldtype": "Select",
+   "label": "Confidentiality",
+   "options": "Normal\nConfidential\nHighly Confidential",
+   "default": "Normal",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "context_section",
+   "fieldtype": "Section Break",
+   "label": "Context"
+  },
+  {
+   "fieldname": "project",
+   "fieldtype": "Link",
+   "label": "Project",
+   "options": "Project",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "Department",
+   "options": "Department"
+  },
+  {
+   "fieldname": "context_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "reference_doctype",
+   "fieldtype": "Link",
+   "label": "Reference Document Type",
+   "options": "DocType",
+   "print_hide": 1
+  },
+  {
+   "fieldname": "reference_name",
+   "fieldtype": "Dynamic Link",
+   "label": "Reference Document",
+   "options": "reference_doctype",
+   "print_hide": 1
+  },
+  {
+   "fieldname": "recipients_section",
+   "fieldtype": "Section Break",
+   "label": "Recipients"
+  },
+  {
+   "fieldname": "recipients",
+   "fieldtype": "Table",
+   "label": "Recipients",
+   "options": "Official Memorandum Recipient",
+   "reqd": 1
+  },
+  {
+   "fieldname": "content_section",
+   "fieldtype": "Section Break",
+   "label": "Content"
+  },
+  {
+   "fieldname": "subject",
+   "fieldtype": "Data",
+   "label": "Subject",
+   "reqd": 1,
+   "bold": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "in_global_search": 1,
+   "in_preview": 1
+  },
+  {
+   "fieldname": "salutation",
+   "fieldtype": "Small Text",
+   "label": "Salutation"
+  },
+  {
+   "fieldname": "body",
+   "fieldtype": "Text Editor",
+   "label": "Memorandum Body",
+   "reqd": 1,
+   "in_global_search": 1,
+   "in_preview": 1
+  },
+  {
+   "fieldname": "closing",
+   "fieldtype": "Small Text",
+   "label": "Closing"
+  },
+  {
+   "fieldname": "data_tab",
+   "fieldtype": "Tab Break",
+   "label": "Structured Data"
+  },
+  {
+   "fieldname": "data_settings_section",
+   "fieldtype": "Section Break",
+   "label": "Data Table Settings"
+  },
+  {
+   "fieldname": "include_data_table",
+   "fieldtype": "Check",
+   "label": "Include Structured Data Table",
+   "default": "0"
+  },
+  {
+   "fieldname": "data_table_title",
+   "fieldtype": "Data",
+   "label": "Table Title",
+   "depends_on": "eval:doc.include_data_table"
+  },
+  {
+   "fieldname": "show_data_totals",
+   "fieldtype": "Check",
+   "label": "Show Amount Totals by Currency",
+   "default": "1",
+   "depends_on": "eval:doc.include_data_table"
+  },
+  {
+   "fieldname": "data_settings_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "data_table_note",
+   "fieldtype": "Small Text",
+   "label": "Table Note",
+   "depends_on": "eval:doc.include_data_table"
+  },
+  {
+   "fieldname": "data_rows_section",
+   "fieldtype": "Section Break",
+   "label": "Data Rows",
+   "depends_on": "eval:doc.include_data_table"
+  },
+  {
+   "fieldname": "data_rows",
+   "fieldtype": "Table",
+   "label": "Data Rows",
+   "options": "Official Memorandum Data Row",
+   "depends_on": "eval:doc.include_data_table",
+   "mandatory_depends_on": "eval:doc.include_data_table"
+  },
+  {
+   "fieldname": "distribution_tab",
+   "fieldtype": "Tab Break",
+   "label": "Distribution"
+  },
+  {
+   "fieldname": "attachments_section",
+   "fieldtype": "Section Break",
+   "label": "Attachments"
+  },
+  {
+   "fieldname": "attachments",
+   "fieldtype": "Table",
+   "label": "Attachments",
+   "options": "Official Memorandum Attachment"
+  },
+  {
+   "fieldname": "routing_tab",
+   "fieldtype": "Tab Break",
+   "label": "Routing and Printing"
+  },
+  {
+   "fieldname": "routing_section",
+   "fieldtype": "Section Break",
+   "label": "Workflow Routing"
+  },
+  {
+   "fieldname": "requires_second_signature",
+   "fieldtype": "Check",
+   "label": "Requires Second Signature",
+   "default": "0",
+   "in_standard_filter": 1,
+   "description": "Use in Workflow transition conditions: doc.requires_second_signature == 1."
+  },
+  {
+   "fieldname": "routing_notes",
+   "fieldtype": "Small Text",
+   "label": "Routing Notes"
+  },
+  {
+   "fieldname": "routing_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "preferred_print_mode",
+   "fieldtype": "Select",
+   "label": "Preferred Print Mode",
+   "options": "With Signatures\nWithout Signatures",
+   "default": "With Signatures",
+   "print_hide": 1
+  },
+  {
+   "fieldname": "signed_copy",
+   "fieldtype": "Attach",
+   "label": "Final Signed Copy",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "issued_on",
+   "fieldtype": "Datetime",
+   "label": "Issued On",
+   "read_only": 1,
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "amended_from",
+   "fieldtype": "Link",
+   "label": "Amended From",
+   "options": "Official Memorandum",
+   "read_only": 1,
+   "no_copy": 1,
+   "print_hide": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Employee",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "report": 1,
+   "if_owner": 1
+  },
+  {
+   "role": "Office Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "amend": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "report": 1,
+   "export": 1,
+   "import": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "submit": 1,
+   "cancel": 1,
+   "delete": 1,
+   "amend": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "report": 1,
+   "export": 1,
+   "import": 1
+  }
+ ],
+ "autoname": "naming_series:",
+ "naming_rule": "By \"Naming Series\" field",
+ "title_field": "subject",
+ "search_fields": "subject,project,company",
+ "sort_field": "memorandum_date",
+ "sort_order": "DESC",
+ "is_submittable": 1,
+ "track_changes": 1,
+ "allow_copy": 1,
+ "allow_import": 1,
+ "allow_auto_repeat": 1,
+ "show_name_in_global_search": 1,
+ "show_title_field_in_link": 1,
+ "show_preview_popup": 1,
+ "default_print_format": "Official Memorandum",
+ "document_type": "Document",
+ "quick_entry": 0
+}

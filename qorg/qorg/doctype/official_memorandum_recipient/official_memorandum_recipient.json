@@ -1,0 +1,142 @@
+{
+ "doctype": "DocType",
+ "name": "Official Memorandum Recipient",
+ "module": "QOrg",
+ "custom": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "classification_section",
+  "recipient_role",
+  "recipient_category",
+  "party_type",
+  "party",
+  "identity_section",
+  "recipient_name",
+  "recipient_title",
+  "identity_column",
+  "organization_name",
+  "contact_section",
+  "email",
+  "phone",
+  "contact_column",
+  "delivery_method",
+  "address_section",
+  "address",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "classification_section",
+   "fieldtype": "Section Break",
+   "label": "Classification"
+  },
+  {
+   "fieldname": "recipient_role",
+   "fieldtype": "Select",
+   "label": "Role",
+   "options": "Primary\nTo\nAttention\nCC\nCopy",
+   "default": "To",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "recipient_category",
+   "fieldtype": "Select",
+   "label": "Category",
+   "options": "Bank\nCompany\nGovernment Entity\nUN Agency\nDonor\nPartner Organization\nNGO\nSupplier\nCustomer\nIndividual\nOther",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "party_type",
+   "fieldtype": "Link",
+   "label": "Linked Party Type",
+   "options": "DocType",
+   "print_hide": 1
+  },
+  {
+   "fieldname": "party",
+   "fieldtype": "Dynamic Link",
+   "label": "Linked Party",
+   "options": "party_type",
+   "print_hide": 1
+  },
+  {
+   "fieldname": "identity_section",
+   "fieldtype": "Section Break",
+   "label": "Recipient Identity"
+  },
+  {
+   "fieldname": "recipient_name",
+   "fieldtype": "Data",
+   "label": "Name",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "recipient_title",
+   "fieldtype": "Data",
+   "label": "Title"
+  },
+  {
+   "fieldname": "identity_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "organization_name",
+   "fieldtype": "Data",
+   "label": "Organization",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "contact_section",
+   "fieldtype": "Section Break",
+   "label": "Contact and Delivery"
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "options": "Email"
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone"
+  },
+  {
+   "fieldname": "contact_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "delivery_method",
+   "fieldtype": "Select",
+   "label": "Delivery",
+   "options": "Email\nHand Delivery\nCourier\nInternal Distribution\nOther",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "address_section",
+   "fieldtype": "Section Break",
+   "label": "Address and Remarks"
+  },
+  {
+   "fieldname": "address",
+   "fieldtype": "Small Text",
+   "label": "Address"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  }
+ ],
+ "permissions": [],
+ "istable": 1,
+ "editable_grid": 1
+}

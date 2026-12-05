@@ -1203,3 +1203,8 @@ if _budget_refresh_job not in scheduler_events["daily"]:
 for _doctype in ("Vehicle Request", "Vehicle Trip", "Vehicle Inspection", "Trip Feedback"):
     _qorg_add_doc_event(_doctype, "validate", "qorg.qorg.employee_mobility.settings_events.validate_fleet_company")
 _qorg_add_doc_event("Project", "validate", "qorg.qorg.project_management.grant_events.validate_project_grants")
+
+# Official Memorandum integration
+_official_memorandum_provisioner="qorg.qorg.organizational_correspondence.provisioning.provision_official_memorandum"
+if _official_memorandum_provisioner not in after_install:after_install.append(_official_memorandum_provisioner)
+if _official_memorandum_provisioner not in after_migrate:after_migrate.append(_official_memorandum_provisioner)

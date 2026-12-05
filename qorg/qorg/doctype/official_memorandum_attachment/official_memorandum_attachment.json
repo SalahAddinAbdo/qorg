@@ -1,0 +1,72 @@
+{
+ "doctype": "DocType",
+ "name": "Official Memorandum Attachment",
+ "module": "QOrg",
+ "custom": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "attachment_section",
+  "attachment_title",
+  "page_count",
+  "attachment_column",
+  "attachment_file",
+  "external_url",
+  "remarks_section",
+  "remarks"
+ ],
+ "fields": [
+  {
+   "fieldname": "attachment_section",
+   "fieldtype": "Section Break",
+   "label": "Attachment"
+  },
+  {
+   "fieldname": "attachment_title",
+   "fieldtype": "Data",
+   "label": "Attachment Title",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 3
+  },
+  {
+   "fieldname": "page_count",
+   "fieldtype": "Int",
+   "label": "Pages",
+   "non_negative": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "attachment_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "attachment_file",
+   "fieldtype": "Attach",
+   "label": "File",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "external_url",
+   "fieldtype": "Data",
+   "label": "External URL",
+   "options": "URL",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "remarks_section",
+   "fieldtype": "Section Break",
+   "label": "Remarks"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  }
+ ],
+ "permissions": [],
+ "istable": 1,
+ "editable_grid": 1
+}
