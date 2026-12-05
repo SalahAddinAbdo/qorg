@@ -10,6 +10,47 @@ def _sort_key(name):
     if not match:return (0,(),str(name or ""))
     return (1,tuple(int(x) for x in match.group(1).split(".") if x.isdigit()),str(name or ""))
 
+
+def _normalize_multiselect(value):
+    if not value:
+        return []
+    if isinstance(value, str):
+        text=value.strip()
+        if not text:
+            return []
+        if text.startswith("["):
+            try:
+                value=frappe.parse_json(text)
+            except Exception:
+                value=[text]
+        else:
+            value=[text]
+    if not isinstance(value, (list, tuple, set)):
+        value=[value]
+    return list(dict.fromkeys(str(item).strip() for item in value if str(item).strip()))
+
+def _selected_budget_line_scope(lines, project, selected_lines):
+    selected_lines=_normalize_multiselect(selected_lines)
+    if not selected_lines:
+        return None
+    if not project:
+        frappe.throw(_("Select a Project before selecting Budget Lines."))
+    by_name={row.name:row for row in lines}
+    scope=set()
+    invalid=[]
+    for selected_name in selected_lines:
+        selected=by_name.get(selected_name)
+        if not selected or selected.project!=project or selected.lft is None or selected.rgt is None:
+            invalid.append(selected_name)
+            continue
+        for candidate in lines:
+            if (candidate.project==project and candidate.lft is not None and candidate.rgt is not None
+                    and candidate.lft>=selected.lft and candidate.rgt<=selected.rgt):
+                scope.add(candidate.name)
+    if invalid:
+        frappe.throw(_("One or more selected Budget Lines do not belong to the selected Project or have an invalid tree position: {0}").format(", ".join(invalid)))
+    return scope
+
 def execute_legacy(filters=None):
     filters=frappe._dict(filters or {})
     company=filters.get("company"); project=filters.get("project")
@@ -26,7 +67,7 @@ def execute_legacy(filters=None):
       {"label":_("Utilization %"),"fieldname":"utilization_percentage","fieldtype":"Percent","width":110},
       {"label":_("Performance Status"),"fieldname":"performance_status","fieldtype":"Data","width":155},
     ]
-    lines=frappe.get_all("Budget Line",fields=["name","parent_budget_line","is_group","project","line_cost","lft"],order_by="lft asc",limit_page_length=0)
+    lines=frappe.get_all("Budget Line",fields=["name","parent_budget_line","is_group","project","line_cost","lft","rgt"],order_by="lft asc",limit_page_length=0)
     by_name={x.name:x for x in lines};children={}
     for x in lines:children.setdefault(x.parent_budget_line,[]).append(x.name)
     for values in children.values():values.sort(key=_sort_key)
@@ -38,6 +79,8 @@ def execute_legacy(filters=None):
         while cur and cur not in seen:
          seen.add(cur);included.add(cur);cur=by_name.get(cur).parent_budget_line if by_name.get(cur) else None
     else:included={x.name for x in lines}
+    selected_scope=_selected_budget_line_scope(lines,project,filters.get("budget_lines"))
+    if selected_scope is not None:included=selected_scope
     roots=sorted([x for x in included if not by_name[x].parent_budget_line or by_name[x].parent_budget_line not in included],key=_sort_key)
     ordered=[];stack=list(reversed(roots))
     while stack:
@@ -67,7 +110,7 @@ def execute_legacy(filters=None):
       b=budget[n];a=actual[n];variance=b-a;util=a*100/b if b else 0
       status="Unbudgeted Expense" if not b and a else ("Over Budget" if variance<0 else ("Fully Utilized" if util>=100 else ("Under Utilized" if util<threshold else "Within Budget")))
       accs=accounts_by_line.get(n,[]);account=accs[0].account if len(accs)==1 else None
-      rows.append({"budget_line":n,"account":account,"budget_amount":b,"actual_amount":a,"variance":variance,"utilization_percentage":util,"performance_status":status,"currency":currency,"parent":by_name[n].parent_budget_line,"is_account_row":0,"is_summary_row":int(by_name[n].is_group or len(accs)>1)})
+      rows.append({"budget_line":n,"account":account,"budget_amount":b,"actual_amount":a,"variance":variance,"utilization_percentage":util,"performance_status":status,"currency":currency,"parent":by_name[n].parent_budget_line if by_name[n].parent_budget_line in included else None,"is_account_row":0,"is_summary_row":int(by_name[n].is_group or len(accs)>1)})
       if int(filters.get("show_account_details") if filters.get("show_account_details") is not None else 1) and not by_name[n].is_group and len(accs)>1:
        for x in sorted(accs,key=lambda z:z.account):rows.append({"budget_line":n+"::"+x.account,"account":x.account,"actual_amount":flt(x.actual_amount),"currency":currency,"parent":n,"is_account_row":1,"performance_status":_("Selected Asset Account") if x.root_type=="Asset" else _("Expense Account")})
     roots_data=[x for x in rows if not x.get("parent") and not x.get("is_account_row")];tb=sum(flt(x.get("budget_amount")) for x in roots_data);ta=sum(flt(x.get("actual_amount")) for x in roots_data);rate=ta*100/tb if tb else 0
@@ -89,9 +132,11 @@ def execute_period_commitment(filters=None):
     if period.company!=company: frappe.throw(_("Budget Period does not belong to Company."))
     currency=frappe.db.get_value("Company",company,"default_currency")
     conditions=["p.company=%s"];values=[company]
-    if filters.get("project"):conditions.append("bl.project=%s");values.append(filters.project)
-    if filters.get("budget_line"):conditions.append("bl.name=%s");values.append(filters.budget_line)
-    lines=frappe.db.sql("select bl.name,bl.name1,bl.parent_budget_line,bl.is_group,bl.project,bl.lft from `tabBudget Line` bl inner join `tabProject` p on p.name=bl.project where "+" and ".join(conditions)+" order by bl.lft",values,as_dict=True)
+    project=filters.get("project")
+    if project:conditions.append("bl.project=%s");values.append(project)
+    lines=frappe.db.sql("select bl.name,bl.name1,bl.parent_budget_line,bl.is_group,bl.project,bl.lft,bl.rgt from `tabBudget Line` bl inner join `tabProject` p on p.name=bl.project where "+" and ".join(conditions)+" order by bl.lft",values,as_dict=True)
+    selected_scope=_selected_budget_line_scope(lines,project,filters.get("budget_lines"))
+    if selected_scope is not None:lines=[x for x in lines if x.name in selected_scope]
     names=[x.name for x in lines]
     if not names:return [],[],_("No Budget Lines match the selected filters."),None,[]
     allocations={x.parent:flt(x.amount) for x in frappe.db.sql("select parent,sum(allocated_amount) amount from `tabBudget Period Allocation` where budget_period=%s and parent in %s group by parent",(period.name,tuple(names)),as_dict=True)}
@@ -109,7 +154,7 @@ def execute_period_commitment(filters=None):
     for n in names:
         b,a,c=budget[n],actual[n],commit[n];used=a+c;available=b-used;util=(used/b*100) if b else 0
         status="Over Budget" if available<0 else "Warning" if util>=90 else "Healthy" if b else "Review Required"
-        rows.append({"budget_line":n,"budget_line__title":by[n].name1,"parent":by[n].parent_budget_line,"project":by[n].project,"is_group":by[n].is_group,"budget_period":period.name,"budget_amount":b,"actual_amount":a,"commitment_amount":c,"obligated_amount":used,"available_amount":available,"utilization_percentage":util,"performance_status":status,"currency":currency})
+        rows.append({"budget_line":n,"budget_line__title":by[n].name1,"parent":by[n].parent_budget_line if by[n].parent_budget_line in names else None,"project":by[n].project,"is_group":by[n].is_group,"budget_period":period.name,"budget_amount":b,"actual_amount":a,"commitment_amount":c,"obligated_amount":used,"available_amount":available,"utilization_percentage":util,"performance_status":status,"currency":currency})
     columns=[{"label":_("Budget Line"),"fieldname":"budget_line","fieldtype":"Link","options":"Budget Line","width":300,"sticky":True},{"label":_("Project"),"fieldname":"project","fieldtype":"Link","options":"Project","width":180,"sticky":True},{"label":_("Period Budget"),"fieldname":"budget_amount","fieldtype":"Currency","options":"currency","width":125},{"label":_("Actual Expense"),"fieldname":"actual_amount","fieldtype":"Currency","options":"currency","width":125},{"label":_("Open Commitment"),"fieldname":"commitment_amount","fieldtype":"Currency","options":"currency","width":135},{"label":_("Actual + Commitment"),"fieldname":"obligated_amount","fieldtype":"Currency","options":"currency","width":150},{"label":_("Available"),"fieldname":"available_amount","fieldtype":"Currency","options":"currency","width":125},{"label":_("Utilization %"),"fieldname":"utilization_percentage","fieldtype":"Percent","width":110},{"label":_("Status"),"fieldname":"performance_status","width":130}]
     leaves=[x for x in rows if not x["is_group"]]
     summary=[{"value":sum(x["budget_amount"] for x in leaves),"label":_("Period Budget"),"datatype":"Currency","currency":currency},{"value":sum(x["actual_amount"] for x in leaves),"label":_("Actual"),"datatype":"Currency","currency":currency},{"value":sum(x["commitment_amount"] for x in leaves),"label":_("Commitments"),"datatype":"Currency","currency":currency},{"value":sum(x["available_amount"] for x in leaves),"label":_("Available"),"datatype":"Currency","currency":currency}]
