@@ -2,11 +2,11 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKSPACES = ROOT / "qorg" / "workspace"
+WORKSPACE_ROOTS = [path / "workspace" for path in ROOT.iterdir() if (path / "workspace").is_dir()]
 
 
 def workspace_docs():
-    return [json.loads(path.read_text()) for path in WORKSPACES.glob("*/*.json")]
+    return [json.loads(path.read_text()) for workspace_root in WORKSPACE_ROOTS for path in workspace_root.glob("*/*.json")]
 
 
 def test_workspace_modules_are_professional_and_unique():
@@ -98,3 +98,17 @@ def test_replacement_workspace_is_not_deleted_by_legacy_patch():
     source=(ROOT/"qorg"/"patches"/"v6_7"/"retire_legacy_workspaces.py").read_text()
     legacy_tuple=source.split("LEGACY_WORKSPACES = (",1)[1].split(")",1)[0]
     assert '"Inventory and Assets"' not in legacy_tuple
+
+
+def test_every_modules_txt_entry_has_importable_python_package():
+    modules = [line.strip() for line in (ROOT / "modules.txt").read_text().splitlines() if line.strip()]
+    for module in modules:
+        slug = module.lower().replace(" ", "_")
+        assert (ROOT / slug / "__init__.py").is_file(), (module, slug)
+
+def test_each_workspace_is_stored_below_its_declared_module():
+    for workspace_root in WORKSPACE_ROOTS:
+        module_slug = workspace_root.parent.name
+        for path in workspace_root.glob("*/*.json"):
+            doc = json.loads(path.read_text())
+            assert doc["module"].lower().replace(" ", "_") == module_slug, path

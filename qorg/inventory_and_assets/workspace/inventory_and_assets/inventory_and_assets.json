@@ -1,0 +1,178 @@
+{
+  "charts": [],
+  "content": "[{\"id\":\"shortcut_1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Asset Custody\",\"col\":4}},{\"id\":\"shortcut_2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Asset Incident\",\"col\":4}},{\"id\":\"shortcut_3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Inspection Template\",\"col\":4}},{\"id\":\"shortcut_4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Physical Verification\",\"col\":4}},{\"id\":\"shortcut_5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Stock Handover\",\"col\":4}},{\"id\":\"card_0\",\"type\":\"card\",\"data\":{\"card_name\":\"Asset Management\",\"col\":4}},{\"id\":\"card_1\",\"type\":\"card\",\"data\":{\"card_name\":\"Inventory Control\",\"col\":4}},{\"id\":\"card_2\",\"type\":\"card\",\"data\":{\"card_name\":\"Inventory and Receipt Analysis\",\"col\":4}},{\"id\":\"card_3\",\"type\":\"card\",\"data\":{\"card_name\":\"Asset Custody and Maintenance Analysis\",\"col\":4}}]",
+  "custom_blocks": [],
+  "docstatus": 0,
+  "doctype": "Workspace",
+  "for_user": "",
+  "hide_custom": 0,
+  "icon": "stock",
+  "idx": 0,
+  "is_hidden": 0,
+  "label": "Inventory and Assets",
+  "links": [
+    {
+      "type": "Card Break",
+      "label": "Asset Management"
+    },
+    {
+      "type": "Link",
+      "label": "Asset Custody",
+      "link_type": "DocType",
+      "link_to": "Asset Custody"
+    },
+    {
+      "type": "Link",
+      "label": "Asset Incident",
+      "link_type": "DocType",
+      "link_to": "Asset Incident"
+    },
+    {
+      "type": "Card Break",
+      "label": "Inventory Control"
+    },
+    {
+      "type": "Link",
+      "label": "Inspection Template",
+      "link_type": "DocType",
+      "link_to": "Inspection Template"
+    },
+    {
+      "type": "Link",
+      "label": "Physical Verification",
+      "link_type": "DocType",
+      "link_to": "Physical Verification"
+    },
+    {
+      "type": "Link",
+      "label": "Stock Handover",
+      "link_type": "DocType",
+      "link_to": "Stock Handover"
+    },
+    {
+      "type": "Card Break",
+      "label": "Inventory and Receipt Analysis"
+    },
+    {
+      "type": "Link",
+      "label": "Asset Custody Status",
+      "link_type": "Report",
+      "link_to": "Asset Custody Status",
+      "is_query_report": 1
+    },
+    {
+      "type": "Link",
+      "label": "Asset Maintenance Status",
+      "link_type": "Report",
+      "link_to": "Asset Maintenance Status",
+      "is_query_report": 1
+    },
+    {
+      "type": "Link",
+      "label": "Damaged Missing Assets",
+      "link_type": "Report",
+      "link_to": "Damaged Missing Assets",
+      "is_query_report": 1
+    },
+    {
+      "type": "Link",
+      "label": "Donor Asset Register",
+      "link_type": "Report",
+      "link_to": "Donor Asset Register",
+      "is_query_report": 1
+    },
+    {
+      "type": "Link",
+      "label": "Handover Discrepancy",
+      "link_type": "Report",
+      "link_to": "Handover Discrepancy",
+      "is_query_report": 1
+    },
+    {
+      "type": "Link",
+      "label": "Overdue Custody",
+      "link_type": "Report",
+      "link_to": "Overdue Custody",
+      "is_query_report": 1
+    },
+    {
+      "type": "Card Break",
+      "label": "Asset Custody and Maintenance Analysis"
+    },
+    {
+      "type": "Link",
+      "label": "Pending Material Issue",
+      "link_type": "Report",
+      "link_to": "Pending Material Issue",
+      "is_query_report": 1
+    },
+    {
+      "type": "Link",
+      "label": "Physical Inventory Variance",
+      "link_type": "Report",
+      "link_to": "Physical Inventory Variance",
+      "is_query_report": 1
+    },
+    {
+      "type": "Link",
+      "label": "Purchase Receipt Status",
+      "link_type": "Report",
+      "link_to": "Purchase Receipt Status",
+      "is_query_report": 1
+    },
+    {
+      "type": "Link",
+      "label": "Stock Funding Status",
+      "link_type": "Report",
+      "link_to": "Stock Funding Status",
+      "is_query_report": 1
+    }
+  ],
+  "module": "Inventory and Assets",
+  "name": "Inventory and Assets",
+  "number_cards": [],
+  "parent_page": "",
+  "public": 1,
+  "quick_lists": [],
+  "roles": [],
+  "sequence_id": 40,
+  "shortcuts": [
+    {
+      "color": "Blue",
+      "doc_view": "List",
+      "label": "Asset Custody",
+      "link_to": "Asset Custody",
+      "type": "DocType"
+    },
+    {
+      "color": "Blue",
+      "doc_view": "List",
+      "label": "Asset Incident",
+      "link_to": "Asset Incident",
+      "type": "DocType"
+    },
+    {
+      "color": "Blue",
+      "doc_view": "List",
+      "label": "Inspection Template",
+      "link_to": "Inspection Template",
+      "type": "DocType"
+    },
+    {
+      "color": "Blue",
+      "doc_view": "List",
+      "label": "Physical Verification",
+      "link_to": "Physical Verification",
+      "type": "DocType"
+    },
+    {
+      "color": "Blue",
+      "doc_view": "List",
+      "label": "Stock Handover",
+      "link_to": "Stock Handover",
+      "type": "DocType"
+    }
+  ],
+  "title": "Inventory and Assets",
+  "type": "Workspace"
+}
