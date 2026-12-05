@@ -58,27 +58,24 @@ def execute_legacy(filters=None):
     if not company:return [],[],_("Select a Company."),None,[]
     if from_date>to_date:frappe.throw(_("From Date cannot be later than To Date."))
     currency=frappe.db.get_value("Company",company,"default_currency")
-    columns=[
-      {"label":_("Budget Line"),"fieldname":"budget_line","fieldtype":"Link","options":"Budget Line","width":330,"sticky":True},
-      {"label":_("Account"),"fieldname":"account","fieldtype":"Link","options":"Account","width":270,"sticky":True},
+    show_account_column=int(filters.get("show_account_column") or 0)
+    show_account_details=int(filters.get("show_account_details") if filters.get("show_account_details") is not None else 1)
+    if not show_account_column:show_account_details=0
+    columns=[{"label":_("Budget Line"),"fieldname":"budget_line","fieldtype":"Link","options":"Budget Line","width":330 if show_account_column else 600,"sticky":True}]
+    if show_account_column:
+        columns.append({"label":_("Account"),"fieldname":"account","fieldtype":"Link","options":"Account","width":270,"sticky":True})
+    columns.extend([
       {"label":_("Budget Amount"),"fieldname":"budget_amount","fieldtype":"Currency","options":"currency","width":135},
       {"label":_("Actual Expense"),"fieldname":"actual_amount","fieldtype":"Currency","options":"currency","width":135},
       {"label":_("Available Balance"),"fieldname":"variance","fieldtype":"Currency","options":"currency","width":140},
       {"label":_("Utilization %"),"fieldname":"utilization_percentage","fieldtype":"Percent","width":110},
       {"label":_("Performance Status"),"fieldname":"performance_status","fieldtype":"Data","width":155},
-    ]
+    ])
     lines=frappe.get_all("Budget Line",fields=["name","parent_budget_line","is_group","project","line_cost","lft","rgt"],order_by="lft asc",limit_page_length=0)
     by_name={x.name:x for x in lines};children={}
     for x in lines:children.setdefault(x.parent_budget_line,[]).append(x.name)
     for values in children.values():values.sort(key=_sort_key)
-    included=set()
-    if project:
-      for x in lines:
-       if x.project==project:
-        cur=x.name;seen=set()
-        while cur and cur not in seen:
-         seen.add(cur);included.add(cur);cur=by_name.get(cur).parent_budget_line if by_name.get(cur) else None
-    else:included={x.name for x in lines}
+    included={x.name for x in lines if not project or x.project==project}
     selected_scope=_selected_budget_line_scope(lines,project,filters.get("budget_lines"))
     if selected_scope is not None:included=selected_scope
     roots=sorted([x for x in included if not by_name[x].parent_budget_line or by_name[x].parent_budget_line not in included],key=_sort_key)
@@ -90,14 +87,31 @@ def execute_legacy(filters=None):
       stack.extend(reversed([x for x in children.get(name,[]) if x in included]))
     if not ordered:return columns,[],_("No Budget Lines match the selected filters."),None,[]
     args={"company":company,"from_date":from_date,"to_date":to_date,"budget_lines":tuple(ordered)}
-    account_clause="AND acc.root_type='Expense'"
-    selected_assets=filters.get("asset_accounts") or []
-    if isinstance(selected_assets,str):selected_assets=[selected_assets]
-    if int(filters.get("include_asset_expenses") or 0) and selected_assets:
+    eligible_clause="AND acc.root_type='Expense'"
+    scope_clause=""
+    selected_accounts=_normalize_multiselect(filters.get("accounts"))
+    if selected_accounts:
+      selected_rows=frappe.db.sql("select name,lft,rgt from `tabAccount` where company=%(company)s and name in %(names)s",{"company":company,"names":tuple(selected_accounts)},as_dict=True)
+      leaf_accounts=set()
+      for selected in selected_rows:
+        descendants=frappe.db.sql("select name from `tabAccount` where company=%(company)s and lft>=%(lft)s and rgt<=%(rgt)s and is_group=0 and disabled=0",{"company":company,"lft":selected.lft,"rgt":selected.rgt},as_dict=True)
+        leaf_accounts.update(row.name for row in descendants)
+      if not leaf_accounts:
+        return columns,[],_("The selected accounts do not contain enabled ledger accounts for the selected company."),None,[]
+      args["filtered_accounts"]=tuple(leaf_accounts)
+      scope_clause=" AND gle.account IN %(filtered_accounts)s"
+    include_assets=int(filters.get("include_asset_expenses") or 0)
+    selected_assets=_normalize_multiselect(filters.get("asset_accounts"))
+    if include_assets and not selected_assets:
+      frappe.throw(_("Select at least one Asset Account Group / Account when Include Selected Asset Accounts is enabled."))
+    if include_assets:
       asset_rows=frappe.db.sql("""select leaf.name from `tabAccount` root join `tabAccount` leaf on leaf.lft>=root.lft and leaf.rgt<=root.rgt where root.name in %(roots)s and root.company=%(company)s and leaf.is_group=0 and leaf.disabled=0 and leaf.root_type='Asset'""",{"roots":tuple(selected_assets),"company":company},as_dict=True)
       asset_names=tuple(x.name for x in asset_rows)
-      if asset_names:args["assets"]=asset_names;account_clause="AND (acc.root_type='Expense' OR gle.account IN %(assets)s)"
-    actuals=frappe.db.sql("""select gle.budget_line,gle.account,acc.root_type,sum(gle.debit-gle.credit) actual_amount from `tabGL Entry` gle join `tabAccount` acc on acc.name=gle.account where gle.docstatus=1 and gle.is_cancelled=0 and gle.company=%(company)s and gle.posting_date between %(from_date)s and %(to_date)s and gle.budget_line in %(budget_lines)s """+account_clause+" group by gle.budget_line,gle.account,acc.root_type",args,as_dict=True)
+      if not asset_names:
+        frappe.throw(_("The selected Asset accounts do not contain enabled non-group Asset ledger accounts for the selected company."))
+      args["assets"]=asset_names
+      eligible_clause="AND (acc.root_type='Expense' OR gle.account IN %(assets)s)"
+    actuals=frappe.db.sql("""select gle.budget_line,gle.account,acc.root_type,sum(gle.debit-gle.credit) actual_amount from `tabGL Entry` gle join `tabAccount` acc on acc.name=gle.account where gle.docstatus=1 and gle.is_cancelled=0 and gle.company=%(company)s and gle.posting_date between %(from_date)s and %(to_date)s and gle.budget_line in %(budget_lines)s """+eligible_clause+scope_clause+" group by gle.budget_line,gle.account,acc.root_type",args,as_dict=True)
     actual_by_line={};accounts_by_line={}
     for x in actuals:
       actual_by_line[x.budget_line]=flt(actual_by_line.get(x.budget_line))+flt(x.actual_amount);accounts_by_line.setdefault(x.budget_line,[]).append(x)
@@ -111,8 +125,20 @@ def execute_legacy(filters=None):
       status="Unbudgeted Expense" if not b and a else ("Over Budget" if variance<0 else ("Fully Utilized" if util>=100 else ("Under Utilized" if util<threshold else "Within Budget")))
       accs=accounts_by_line.get(n,[]);account=accs[0].account if len(accs)==1 else None
       rows.append({"budget_line":n,"account":account,"budget_amount":b,"actual_amount":a,"variance":variance,"utilization_percentage":util,"performance_status":status,"currency":currency,"parent":by_name[n].parent_budget_line if by_name[n].parent_budget_line in included else None,"is_account_row":0,"is_summary_row":int(by_name[n].is_group or len(accs)>1)})
-      if int(filters.get("show_account_details") if filters.get("show_account_details") is not None else 1) and not by_name[n].is_group and len(accs)>1:
+      if show_account_details and not by_name[n].is_group and len(accs)>1:
        for x in sorted(accs,key=lambda z:z.account):rows.append({"budget_line":n+"::"+x.account,"account":x.account,"actual_amount":flt(x.actual_amount),"currency":currency,"parent":n,"is_account_row":1,"performance_status":_("Selected Asset Account") if x.root_type=="Asset" else _("Expense Account")})
+    if int(filters.get("over_budget_only") or 0) or int(filters.get("under_utilized_only") or 0):
+      row_map={x.get("budget_line"):x for x in rows if not x.get("is_account_row")}
+      keep=set()
+      for row in rows:
+        if row.get("is_account_row"):continue
+        status=row.get("performance_status")
+        matched=(int(filters.get("over_budget_only") or 0) and status in ("Over Budget","Unbudgeted Expense")) or (int(filters.get("under_utilized_only") or 0) and status=="Under Utilized")
+        if matched:
+          current=row.get("budget_line");seen=set()
+          while current and current not in seen:
+            seen.add(current);keep.add(current);current=(row_map.get(current) or {}).get("parent")
+      rows=[x for x in rows if x.get("budget_line") in keep or (x.get("is_account_row") and x.get("parent") in keep)]
     roots_data=[x for x in rows if not x.get("parent") and not x.get("is_account_row")];tb=sum(flt(x.get("budget_amount")) for x in roots_data);ta=sum(flt(x.get("actual_amount")) for x in roots_data);rate=ta*100/tb if tb else 0
     summary=[{"value":tb,"indicator":"Blue","label":_("Approved Budget"),"datatype":"Currency","currency":currency},{"value":ta,"indicator":"Blue","label":_("Total Actual"),"datatype":"Currency","currency":currency},{"value":tb-ta,"indicator":"Red" if ta>tb else "Green","label":_("Available Balance"),"datatype":"Currency","currency":currency},{"value":rate,"indicator":"Red" if rate>100 else "Green","label":_("Utilization Rate"),"datatype":"Percent"}]
     counts={}
