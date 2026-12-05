@@ -174,12 +174,16 @@ def _new_mapping_values(role):
 
 
 def _reconcile_numbering_rules():
-    if not frappe.db.exists("DocType", "Q Org Design System Settings"):
+    # qorg_rules is a managed Custom Field on the standard Print Settings singleton.
+    # Do not use Q Org Design System Settings: that DocType does not own this child table.
+    if not frappe.db.exists("DocType", "Print Settings"):
         return
     if not frappe.db.exists("DocType", "Managed Print Format Rule"):
         return
+    if not frappe.get_meta("Print Settings").has_field("qorg_rules"):
+        return
 
-    settings = frappe.get_single("Q Org Design System Settings")
+    settings = frappe.get_single("Print Settings")
     rows = list(settings.get("qorg_rules") or [])
     changed = False
     for print_format, include_signatures in ((SIGNED, 1), (MANUAL, 0)):
