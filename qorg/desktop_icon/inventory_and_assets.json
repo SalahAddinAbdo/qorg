@@ -1,0 +1,16 @@
+{
+  "app": "qorg",
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon_type": "Link",
+  "idx": 1,
+  "label": "Inventory and Assets",
+  "link_to": "Inventory and Assets",
+  "link_type": "Workspace Sidebar",
+  "name": "Inventory and Assets",
+  "parent_icon": "Operations",
+  "restrict_removal": 1,
+  "roles": [],
+  "standard": 1
+}

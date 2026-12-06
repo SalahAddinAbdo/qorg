@@ -1,0 +1,16 @@
+{
+  "app": "qorg",
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon_type": "Link",
+  "idx": 1,
+  "label": "Finance and Funding",
+  "link_to": "Finance and Funding",
+  "link_type": "Workspace Sidebar",
+  "name": "Finance and Funding",
+  "parent_icon": "Finance",
+  "restrict_removal": 1,
+  "roles": [],
+  "standard": 1
+}

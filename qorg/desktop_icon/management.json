@@ -1,0 +1,16 @@
+{
+  "app": "qorg",
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon_type": "Link",
+  "idx": 1,
+  "label": "Management Overview",
+  "link_to": "Management",
+  "link_type": "Workspace Sidebar",
+  "name": "Management Overview",
+  "parent_icon": "Executive",
+  "restrict_removal": 1,
+  "roles": [],
+  "standard": 1
+}

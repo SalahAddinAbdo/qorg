@@ -1,0 +1,16 @@
+{
+  "app": "qorg",
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon_type": "Link",
+  "idx": 1,
+  "label": "Administration and Setup",
+  "link_to": "Administration and Setup",
+  "link_type": "Workspace Sidebar",
+  "name": "Administration and Setup",
+  "parent_icon": "Administration",
+  "restrict_removal": 1,
+  "roles": [],
+  "standard": 1
+}

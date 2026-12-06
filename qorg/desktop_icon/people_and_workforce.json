@@ -1,0 +1,16 @@
+{
+  "app": "qorg",
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon_type": "Link",
+  "idx": 1,
+  "label": "People and Workforce",
+  "link_to": "People and Workforce",
+  "link_type": "Workspace Sidebar",
+  "name": "People and Workforce",
+  "parent_icon": "People",
+  "restrict_removal": 1,
+  "roles": [],
+  "standard": 1
+}
