@@ -174,3 +174,48 @@ def test_app_launcher_is_present_without_legacy_qorg_desktop_icon():
     assert '"route": "/desk/management/management-overview"' in hooks
     assert not (ROOT/"desktop_icon"/"q_org.json").exists()
     assert (ROOT/"public"/"images"/"qorg_project_cycle.png").is_file()
+
+
+def test_qorg_uses_current_sidebar_doctype():
+    paths=list(ROOT.glob("*/sidebar/*/*.json"))
+    assert len(paths)==9
+    for path in paths:
+        doc=json.loads(path.read_text())
+        assert doc["doctype"]=="Sidebar"
+        assert doc["app"]=="qorg" and doc["standard"]==1
+        assert doc["name"]==doc["module"]
+        assert doc["items"][0]["label"]=="Home"
+        assert doc["items"][0]["link_type"]=="Workspace"
+        for i,row in enumerate(doc["items"]):
+            assert row["doctype"]=="Sidebar Item"
+            if row["type"]=="Section Break":
+                assert row["child"]==0 and row["indent"]==1 and row["keep_closed"]==1
+                assert i+1<len(doc["items"]) and doc["items"][i+1]["child"]==1
+            elif row.get("child"):
+                assert row["indent"]==0 and row["icon"] is None
+
+
+def test_boot_does_not_override_framework_sidebars():
+    source=(ROOT/"qorg"/"enterprise_foundation"/"boot.py").read_text()
+    assert "module_sidebars" not in source
+    assert "Workspace Sidebar" not in source
+    assert "_restore_qorg_module_sidebars" not in source
+
+
+def test_modern_sidebars_are_curated_unique_and_icon_complete():
+    for path in ROOT.glob("*/sidebar/*/*.json"):
+        doc=json.loads(path.read_text())
+        rows=doc["items"]
+        assert 2 <= len(rows) <= 24, (doc["name"], len(rows))
+        keys=[]
+        for row in rows:
+            if row["type"]=="Link" and row.get("link_to"):
+                key=(row["link_type"], row["link_to"])
+                assert key not in keys, (doc["name"], key)
+                keys.append(key)
+            if row["type"]=="Section Break" or not row.get("child"):
+                assert row.get("icon"), (doc["name"], row["label"])
+            else:
+                assert row.get("icon") is None, (doc["name"], row["label"])
+        top_links=[r for r in rows if r["type"]=="Link" and not r.get("child")]
+        assert len(top_links) <= 6, (doc["name"], len(top_links))

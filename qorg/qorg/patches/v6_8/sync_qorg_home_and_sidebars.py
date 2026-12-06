@@ -22,14 +22,13 @@ def _module_fixture_paths(pattern: str):
 
 
 def execute():
-    """Force-sync QOrg's standard analytics, Home workspaces and module sidebars."""
+    """Force-sync QOrg's standard analytics and Home workspaces."""
     # Import dependencies before the Workspaces that reference them, then the
     # Sidebar records that make each Workspace the module landing page.
     for pattern in (
         "*/dashboard_chart/*/*.json",
         "*/number_card/*/*.json",
         "*/workspace/*/*.json",
-        "*/sidebar/*/*.json",
     ):
         for path in _module_fixture_paths(pattern):
             import_file_by_path(str(path), force=True, reset_permissions=True)

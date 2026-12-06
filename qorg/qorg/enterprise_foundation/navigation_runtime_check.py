@@ -12,49 +12,55 @@ MODULES = (
 
 
 def run():
-    boot = frappe.sessions.get()
-    boot_sidebars = boot.get("module_sidebars") or {}
-    result = {"modules": {}, "ok": True}
+    result = {"modules": {}, "archived_workspace_sidebars": [], "ok": True}
+    if frappe.db.exists("DocType", "Workspace Sidebar"):
+        result["archived_workspace_sidebars"] = frappe.get_all(
+            "Workspace Sidebar", filters={"name": ("in", MODULES)}, pluck="name"
+        )
+    result["ok"] = not result["archived_workspace_sidebars"]
+
     for module in MODULES:
+        sidebar = frappe.get_doc("Sidebar", module) if frappe.db.exists("Sidebar", module) else None
         workspace_name = frappe.db.get_value(
             "Workspace", {"module": module, "public": 1, "is_hidden": 0}, "name"
         )
         workspace = frappe.get_doc("Workspace", workspace_name) if workspace_name else None
-        sidebar = frappe.get_doc("Workspace Sidebar", module) if frappe.db.exists("Workspace Sidebar", module) else None
-        boot_sidebar = boot_sidebars.get(module) or {}
-        boot_items = boot_sidebar.get("items") or []
-        chart_names = [row.chart_name for row in workspace.charts] if workspace else []
-        card_names = [row.number_card_name for row in workspace.number_cards] if workspace else []
-        missing_charts = [name for name in chart_names if not frappe.db.exists("Dashboard Chart", name)]
-        missing_cards = [name for name in card_names if not frappe.db.exists("Number Card", name)]
-        blocks = json.loads(workspace.content or "[]") if workspace else []
-        block_types = [block.get("type") for block in blocks]
-        expected = ["shortcut"] * min(len(workspace.shortcuts), 6) + ["chart"] * 2 + ["number_card"] * 3 if workspace else []
-        data = {
-            "workspace": workspace_name,
-            "database_sidebar_items": len(sidebar.items) if sidebar else 0,
-            "boot_sidebar_items": len(boot_items),
-            "boot_first_label": boot_items[0].get("label") if boot_items else None,
-            "charts": len(chart_names),
-            "number_cards": len(card_names),
-            "missing_charts": missing_charts,
-            "missing_number_cards": missing_cards,
-        }
-        section_positions = [i for i, row in enumerate(boot_items) if row.get("type") == "Section Break"]
+        items = sidebar.items if sidebar else []
+        first = items[0] if items else None
         section_layout_ok = all(
-            i + 1 < len(boot_items) and boot_items[i + 1].get("child")
-            for i in section_positions
+            row.idx < len(items) and items[row.idx].child == 1
+            for row in items if row.type == "Section Break"
         )
-        data["section_layout_ok"] = section_layout_ok
+        targets_ok = True
+        for row in items:
+            if row.type != "Link" or not row.link_to:
+                continue
+            if row.link_type in ("DocType", "Report", "Workspace", "Dashboard", "Page"):
+                targets_ok = targets_ok and bool(frappe.db.exists(row.link_type, row.link_to))
+        data = {
+            "sidebar_exists": bool(sidebar),
+            "doctype": sidebar.doctype if sidebar else None,
+            "app": sidebar.app if sidebar else None,
+            "module": sidebar.module if sidebar else None,
+            "items": len(items),
+            "first_label": first.label if first else None,
+            "first_link_type": first.link_type if first else None,
+            "first_link_to": first.link_to if first else None,
+            "section_layout_ok": section_layout_ok,
+            "targets_ok": targets_ok,
+            "workspace": workspace_name,
+            "charts": len(workspace.charts) if workspace else 0,
+            "number_cards": len(workspace.number_cards) if workspace else 0,
+        }
         data["ok"] = bool(
-            workspace and sidebar and 2 <= len(boot_items) <= 24
-            and data["boot_first_label"] == "Home"
-            and section_layout_ok
-            and len(chart_names) == 2 and len(card_names) == 3
-            and not missing_charts and not missing_cards
-            and block_types[:len(expected)] == expected
+            sidebar and sidebar.doctype == "Sidebar" and sidebar.app == "qorg"
+            and sidebar.module == module and sidebar.standard == 1
+            and 2 <= len(items) <= 24 and first and first.label == "Home"
+            and first.link_type == "Workspace" and section_layout_ok and targets_ok
+            and workspace and len(workspace.charts) == 2 and len(workspace.number_cards) == 3
         )
         result["modules"][module] = data
         result["ok"] = result["ok"] and data["ok"]
+
     print(frappe.as_json(result, indent=2))
     return result
