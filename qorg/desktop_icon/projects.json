@@ -1,0 +1,17 @@
+{
+  "app": "qorg",
+  "docstatus": 0,
+  "doctype": "Desktop Icon",
+  "hidden": 0,
+  "icon": "folder",
+  "icon_type": "Folder",
+  "idx": 50,
+  "label": "Projects",
+  "link_to": "",
+  "link_type": "Workspace Sidebar",
+  "name": "Projects",
+  "parent_icon": "",
+  "restrict_removal": 1,
+  "roles": [],
+  "standard": 1
+}

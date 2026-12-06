@@ -95,32 +95,41 @@ def test_each_workspace_is_stored_below_its_declared_module():
             assert doc["module"].lower().replace(" ", "_") == module_slug, path
 
 
-def test_each_domain_has_a_standard_v16_sidebar_and_desktop_icon():
-    docs = workspace_docs()
-    modules = {doc["module"]: doc for doc in docs}
-    sidebar_files = list((ROOT / "workspace_sidebar").glob("*.json"))
-    icon_files = list((ROOT / "desktop_icon").glob("*.json"))
-    assert len(sidebar_files) == len(modules) == 9
-    assert len(icon_files) == len(modules) == 9
-    for path in sidebar_files:
-        sidebar = json.loads(path.read_text())
-        assert sidebar["name"] in modules
-        assert sidebar["module"] == sidebar["name"]
-        assert sidebar["items"][0]["label"] == "Home"
-        assert sidebar["items"][0]["link_type"] == "Workspace"
-        assert sidebar["items"][0]["link_to"] == modules[sidebar["module"]]["name"]
-        assert any(row["type"] == "Section Break" for row in sidebar["items"])
-        assert any(row["child"] == 1 for row in sidebar["items"])
-    for path in icon_files:
-        icon = json.loads(path.read_text())
-        assert icon["name"] in modules
-        assert icon["link_type"] == "Workspace Sidebar"
-        assert icon["link_to"] == icon["name"]
-        assert icon["standard"] == 1 and not icon["hidden"]
 
+def test_each_domain_has_module_local_sidebar():
+    docs=workspace_docs()
+    for doc in docs:
+        slug=doc["module"].lower().replace(" ", "_")
+        path=ROOT/slug/"sidebar"/slug/f"{slug}.json"
+        assert path.is_file(), path
+        sidebar=json.loads(path.read_text())
+        assert sidebar["module"]==doc["module"]
+        assert sidebar["items"][0]["label"]=="Home"
+        assert sidebar["items"][0]["link_to"]==doc["name"]
+        assert any(row["type"]=="Section Break" for row in sidebar["items"])
+        assert any(row["child"]==1 for row in sidebar["items"])
 
-def test_legacy_single_navigation_shell_is_removed():
-    assert not (ROOT / "workspace_sidebar" / "q_org.json").exists()
-    assert not (ROOT / "desktop_icon" / "q_org.json").exists()
-    patches = (ROOT / "patches.txt").read_text()
-    assert "qorg.qorg.patches.v6_7.replace_legacy_navigation_shell" in patches
+def test_desktop_icons_use_folder_and_child_hierarchy():
+    icons=[json.loads(p.read_text()) for p in (ROOT/"desktop_icon").glob("*.json")]
+    folders=[x for x in icons if x["icon_type"]=="Folder"]
+    children=[x for x in icons if x["icon_type"]=="Link"]
+    assert len(folders)==9
+    assert len(children)==9
+    folder_names={x["name"] for x in folders}
+    assert all(not x["parent_icon"] for x in folders)
+    assert all(x["parent_icon"] in folder_names for x in children)
+    assert all(x["link_type"]=="Workspace Sidebar" for x in children)
+
+def test_obsolete_central_sidebars_and_qorg_navigation_are_removed():
+    assert not (ROOT/"workspace_sidebar").exists()
+    assert not (ROOT/"qorg"/"sidebar").exists()
+    assert not any(x.get("name")=="Q Org" for x in [json.loads(p.read_text()) for p in (ROOT/"desktop_icon").glob("*.json")])
+    patches=(ROOT/"patches.txt").read_text()
+    assert "qorg.qorg.patches.v6_7.rebuild_frappe16_navigation" in patches
+
+def test_qorg_remains_technical_only_until_controllers_are_migrated():
+    modules=(ROOT/"modules.txt").read_text().splitlines()
+    assert "QOrg" in modules
+    patch=(ROOT/"qorg"/"patches"/"v6_7"/"rebuild_frappe16_navigation.py").read_text()
+    assert '"Module Def", "QOrg"' in patch
+    assert '"hidden", 1' in patch

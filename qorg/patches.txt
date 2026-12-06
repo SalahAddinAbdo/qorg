@@ -49,3 +49,4 @@ qorg.qorg.patches.v6_6.migrate_company_feature_gates
 qorg.qorg.patches.v6_7.retire_legacy_workspaces
 
 qorg.qorg.patches.v6_7.replace_legacy_navigation_shell
+qorg.qorg.patches.v6_7.rebuild_frappe16_navigation
