@@ -115,67 +115,6 @@ def test_each_domain_has_module_local_sidebar():
         assert any(row["type"]=="Section Break" for row in sidebar["items"])
         assert any(row["child"]==1 for row in sidebar["items"])
 
-def test_desktop_icons_use_folder_and_child_hierarchy():
-    icons=[json.loads(p.read_text()) for p in (ROOT/"desktop_icon").glob("*.json")]
-    folders=[x for x in icons if x["icon_type"]=="Folder"]
-    children=[x for x in icons if x["icon_type"]=="Link"]
-    assert len(folders)==9
-    assert len(children)==9
-    folder_names={x["name"] for x in folders}
-    assert all(not x["parent_icon"] for x in folders)
-    assert all(x["parent_icon"] in folder_names for x in children)
-    assert all(x["link_type"]=="Workspace Sidebar" for x in children)
-
-def test_obsolete_central_sidebars_and_qorg_navigation_are_removed():
-    assert not (ROOT/"workspace_sidebar").exists()
-    assert not (ROOT/"qorg"/"sidebar").exists()
-    assert not any(x.get("name")=="Q Org" for x in [json.loads(p.read_text()) for p in (ROOT/"desktop_icon").glob("*.json")])
-    patches=(ROOT/"patches.txt").read_text()
-    assert "qorg.qorg.patches.v6_7.rebuild_frappe16_navigation" in patches
-
-def test_qorg_remains_technical_only_until_controllers_are_migrated():
-    modules=(ROOT/"modules.txt").read_text().splitlines()
-    assert "QOrg" in modules
-    navigation=(ROOT/"qorg"/"enterprise_foundation"/"navigation.py").read_text()
-    assert '"Module Def", "QOrg"' in navigation
-    assert '"hidden", 1' in navigation
-    hooks=(ROOT/"hooks.py").read_text()
-    assert '"name": "qorg"' in hooks
-    assert '"route": "/desk/management/management-overview"' in hooks
-    assert '"logo": "/assets/qorg/images/qorg_project_cycle.png"' in hooks
-    assert "provision_frappe16_navigation" not in hooks
-
-
-def test_navigation_rebuild_avoids_stale_document_updates():
-    source=(ROOT/"qorg"/"enterprise_foundation"/"navigation.py").read_text()
-    assert 'frappe.db.delete("Desktop Icon"' in source
-    assert 'frappe.clear_document_cache("Desktop Icon")' in source
-    assert '.insert(ignore_permissions=True' in source
-    assert '.save(ignore_permissions=True)' not in source
-    assert '0 if values.get("icon_type") == "Folder" else 1' in source
-
-
-def test_desktop_icon_filename_matches_document_name():
-    for path in (ROOT/"desktop_icon").glob("*.json"):
-        doc=json.loads(path.read_text())
-        expected=doc["name"].lower().replace(" ", "_")+".json"
-        assert path.name==expected, (path.name, doc["name"], expected)
-
-def test_navigation_is_not_recreated_in_after_migrate():
-    hooks=(ROOT/"hooks.py").read_text()
-    assert "navigation.provision_frappe16_navigation" not in hooks
-
-
-def test_app_launcher_is_present_without_legacy_qorg_desktop_icon():
-    hooks=(ROOT/"hooks.py").read_text()
-    assert "add_to_apps_screen = [" in hooks
-    assert '"name": "qorg"' in hooks
-    assert '"title": "QOrg"' in hooks
-    assert '"route": "/desk/management/management-overview"' in hooks
-    assert not (ROOT/"desktop_icon"/"q_org.json").exists()
-    assert (ROOT/"public"/"images"/"qorg_project_cycle.png").is_file()
-
-
 def test_qorg_uses_current_sidebar_doctype():
     paths=list(ROOT.glob("*/sidebar/*/*.json"))
     assert len(paths)==9
@@ -219,3 +158,19 @@ def test_modern_sidebars_are_curated_unique_and_icon_complete():
                 assert row.get("icon") is None, (doc["name"], row["label"])
         top_links=[r for r in rows if r["type"]=="Link" and not r.get("child")]
         assert len(top_links) <= 6, (doc["name"], len(top_links))
+
+
+def test_legacy_desktop_navigation_sources_are_removed():
+    assert not (ROOT/"desktop_icon").exists()
+    assert not (ROOT/"qorg"/"enterprise_foundation"/"navigation.py").exists()
+    patches=(ROOT/"patches.txt").read_text()
+    assert "v6_7.rebuild_frappe16_navigation" not in patches
+    assert "v6_7.replace_legacy_navigation_shell" not in patches
+    assert "v6_11.remove_legacy_desktop_navigation" in patches
+
+
+def test_active_navigation_provisioner_does_not_recreate_legacy_shell():
+    source=(ROOT/"qorg"/"project_management"/"navigation_provisioning.py").read_text()
+    body=source.split("def provision_q_org_navigation():",1)[1]
+    assert "_save_legacy_icon()" not in body
+    assert "_save_legacy_sidebar()" not in body

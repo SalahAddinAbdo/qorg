@@ -380,11 +380,4 @@ def provision_q_org_navigation():
 
     _integrate_standard_workspaces()
 
-    # Compatibility fallback only. The new app-owned Dock and Sidebar are
-    # synchronized from qorg/qorg/dock and qorg/qorg/sidebar by Frappe.
-    if frappe.db.exists("DocType", "Workspace Sidebar"):
-        _save_legacy_sidebar()
-    if frappe.db.exists("DocType", "Desktop Icon"):
-        _save_legacy_icon()
-
     frappe.clear_cache()
