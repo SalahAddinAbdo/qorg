@@ -91,3 +91,41 @@ def test_string_content_preserves_unmanaged_blocks():
     doc = Doc(content=json.dumps(original))
     assert patch._remove_managed_content_blocks(doc) is True
     assert json.loads(doc.content) == [original[0]]
+
+
+def test_execute_ignores_unrelated_stale_workspace_links(monkeypatch):
+    class Flags:
+        ignore_links = False
+
+    class Doc(dict):
+        def __init__(self):
+            super().__init__(
+                links=[
+                    {"type": "Card Break", "label": "Q Org - Planning Forms"},
+                    {"type": "Link", "label": "Project Result"},
+                    {"type": "Card Break", "label": "Existing"},
+                    {"type": "Link", "label": "Daily Work Summary Group"},
+                ],
+                content="[]",
+            )
+            self.flags = Flags()
+            self.saved = False
+
+        def save(self, ignore_permissions=False):
+            assert ignore_permissions is True
+            assert self.flags.ignore_links is True
+            self.saved = True
+
+    doc = Doc()
+    patch.frappe.db = types.SimpleNamespace(exists=lambda *args: True)
+    patch.frappe.get_all = lambda *args, **kwargs: ["Projects"]
+    patch.frappe.get_doc = lambda *args: doc
+    patch.frappe.clear_document_cache = lambda *args: None
+    patch.frappe.clear_cache = lambda: None
+
+    patch.execute()
+
+    assert doc.saved is True
+    assert [row["label"] for row in doc["links"]] == [
+        "Existing", "Daily Work Summary Group"
+    ]

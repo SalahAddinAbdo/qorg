@@ -131,6 +131,11 @@ def execute():
         links_changed = _remove_managed_link_groups(doc.get("links") or [])
         content_changed = _remove_managed_content_blocks(doc)
         if links_changed or content_changed:
+            # A standard Workspace may already contain unrelated stale links.
+            # This patch must not validate or repair those external records; it only
+            # removes QOrg-owned navigation rows. Keep normal Workspace validation
+            # while bypassing unrelated Link existence checks for this cleanup save.
+            doc.flags.ignore_links = True
             doc.save(ignore_permissions=True)
 
     frappe.clear_document_cache("Workspace")
