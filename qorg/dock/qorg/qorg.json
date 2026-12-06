@@ -4,15 +4,78 @@
   "doctype": "Dock",
   "idx": 0,
   "items": [
-    {"added": 0, "hidden": 0, "icon": "sliders-horizontal", "link_to": "Management", "link_type": "Module", "title": "Management"},
-    {"added": 0, "hidden": 0, "icon": "wallet", "link_to": "Finance and Funding", "link_type": "Module", "title": "Finance and Funding"},
-    {"added": 0, "hidden": 0, "icon": "shopping-cart", "link_to": "Procurement and Contracts", "link_type": "Module", "title": "Procurement and Contracts"},
-    {"added": 0, "hidden": 0, "icon": "package", "link_to": "Inventory and Assets", "link_type": "Module", "title": "Inventory and Assets"},
-    {"added": 0, "hidden": 0, "icon": "folder-kanban", "link_to": "Projects and Results", "link_type": "Module", "title": "Projects and Results"},
-    {"added": 0, "hidden": 0, "icon": "users", "link_to": "People and Workforce", "link_type": "Module", "title": "People and Workforce"},
-    {"added": 0, "hidden": 0, "icon": "car", "link_to": "Travel and Fleet Operations", "link_type": "Module", "title": "Travel and Fleet Operations"},
-    {"added": 0, "hidden": 0, "icon": "shield-check", "link_to": "Documents and Governance", "link_type": "Module", "title": "Documents and Governance"},
-    {"added": 0, "hidden": 0, "icon": "settings", "link_to": "Administration and Setup", "link_type": "Module", "title": "Administration and Setup"}
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "sliders-soft",
+      "link_to": "Management Overview",
+      "link_type": "Workspace",
+      "title": "Management"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "accounting",
+      "link_to": "Finance and Funding",
+      "link_type": "Workspace",
+      "title": "Finance and Funding"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "shopping-cart",
+      "link_to": "Procurement and Contracts",
+      "link_type": "Workspace",
+      "title": "Procurement and Contracts"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "stock",
+      "link_to": "Inventory and Assets",
+      "link_type": "Workspace",
+      "title": "Inventory and Assets"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "folder-kanban",
+      "link_to": "Projects and Results",
+      "link_type": "Workspace",
+      "title": "Projects and Results"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "users",
+      "link_to": "People and Workforce",
+      "link_type": "Workspace",
+      "title": "People and Workforce"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "car",
+      "link_to": "Travel and Fleet Operations",
+      "link_type": "Workspace",
+      "title": "Travel and Fleet Operations"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "shield",
+      "link_to": "Documents and Governance",
+      "link_type": "Workspace",
+      "title": "Documents and Governance"
+    },
+    {
+      "added": 0,
+      "hidden": 0,
+      "icon": "settings",
+      "link_to": "Administration and Setup",
+      "link_type": "Workspace",
+      "title": "Administration and Setup"
+    }
   ],
   "name": "qorg",
   "standard": 1,

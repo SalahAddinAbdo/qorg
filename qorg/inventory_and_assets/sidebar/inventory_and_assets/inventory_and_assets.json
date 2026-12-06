@@ -1,10 +1,8 @@
 {
-  "doctype": "Workspace Sidebar",
   "app": "qorg",
-  "title": "Inventory and Assets",
-  "name": "Inventory and Assets",
-  "module": "Inventory and Assets",
-  "header_icon": "warehouse",
+  "docstatus": 0,
+  "doctype": "Workspace Sidebar",
+  "header_icon": "stock",
   "items": [
     {
       "added": 0,
@@ -13,7 +11,7 @@
       "hidden": 0,
       "icon": "home",
       "indent": 0,
-      "is_default_module": 0,
+      "is_default_module": 1,
       "keep_closed": 0,
       "label": "Home",
       "link_to": "Inventory and Assets",
@@ -111,9 +109,41 @@
       "indent": 1,
       "is_default_module": 0,
       "keep_closed": 1,
+      "label": "Asset Management",
+      "link_to": "",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 1,
+      "type": "Section Break"
+    },
+    {
+      "added": 0,
+      "child": 0,
+      "collapsible": 1,
+      "hidden": 0,
+      "icon": "folder",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 1,
+      "label": "Inventory Control",
+      "link_to": "",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 1,
+      "type": "Section Break"
+    },
+    {
+      "added": 0,
+      "child": 0,
+      "collapsible": 1,
+      "hidden": 0,
+      "icon": "folder",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 1,
       "label": "Inventory and Receipt Analysis",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -225,7 +255,7 @@
       "keep_closed": 1,
       "label": "Asset Custody and Maintenance Analysis",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -295,6 +325,10 @@
       "type": "Link"
     }
   ],
+  "module": "Inventory and Assets",
+  "name": "Inventory and Assets",
+  "owner": "Administrator",
+  "sequence_id": 40,
   "standard": 1,
-  "sequence_id": 40
+  "title": "Inventory and Assets"
 }

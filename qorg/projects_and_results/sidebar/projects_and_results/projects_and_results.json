@@ -1,10 +1,8 @@
 {
-  "doctype": "Workspace Sidebar",
   "app": "qorg",
-  "title": "Projects and Results",
-  "name": "Projects and Results",
-  "module": "Projects and Results",
-  "header_icon": "folder",
+  "docstatus": 0,
+  "doctype": "Workspace Sidebar",
+  "header_icon": "folder-kanban",
   "items": [
     {
       "added": 0,
@@ -13,7 +11,7 @@
       "hidden": 0,
       "icon": "home",
       "indent": 0,
-      "is_default_module": 0,
+      "is_default_module": 1,
       "keep_closed": 0,
       "label": "Home",
       "link_to": "Projects and Results",
@@ -127,9 +125,25 @@
       "indent": 1,
       "is_default_module": 0,
       "keep_closed": 1,
+      "label": "Planning, Indicators and Change",
+      "link_to": "",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 1,
+      "type": "Section Break"
+    },
+    {
+      "added": 0,
+      "child": 0,
+      "collapsible": 1,
+      "hidden": 0,
+      "icon": "folder",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 1,
       "label": "Results, Risks and Workplans",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -193,7 +207,7 @@
       "keep_closed": 1,
       "label": "Funding and Performance Analysis",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -305,7 +319,7 @@
       "keep_closed": 1,
       "label": "Portfolio, Progress and Risk Analysis",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -359,6 +373,10 @@
       "type": "Link"
     }
   ],
+  "module": "Projects and Results",
+  "name": "Projects and Results",
+  "owner": "Administrator",
+  "sequence_id": 50,
   "standard": 1,
-  "sequence_id": 50
+  "title": "Projects and Results"
 }

@@ -1,9 +1,7 @@
 {
-  "doctype": "Workspace Sidebar",
   "app": "qorg",
-  "title": "Documents and Governance",
-  "name": "Documents and Governance",
-  "module": "Documents and Governance",
+  "docstatus": 0,
+  "doctype": "Workspace Sidebar",
   "header_icon": "shield",
   "items": [
     {
@@ -13,7 +11,7 @@
       "hidden": 0,
       "icon": "home",
       "indent": 0,
-      "is_default_module": 0,
+      "is_default_module": 1,
       "keep_closed": 0,
       "label": "Home",
       "link_to": "Documents and Governance",
@@ -129,7 +127,7 @@
       "keep_closed": 1,
       "label": "Documents and Approvals",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -223,9 +221,25 @@
       "indent": 1,
       "is_default_module": 0,
       "keep_closed": 1,
+      "label": "Accountability Administration",
+      "link_to": "",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 1,
+      "type": "Section Break"
+    },
+    {
+      "added": 0,
+      "child": 0,
+      "collapsible": 1,
+      "hidden": 0,
+      "icon": "folder",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 1,
       "label": "Risk and Assurance Controls",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -337,7 +351,7 @@
       "keep_closed": 1,
       "label": "Compliance and Risk Monitoring",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -449,7 +463,7 @@
       "keep_closed": 1,
       "label": "Policy Compliance Analysis",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -471,6 +485,10 @@
       "type": "Link"
     }
   ],
+  "module": "Documents and Governance",
+  "name": "Documents and Governance",
+  "owner": "Administrator",
+  "sequence_id": 80,
   "standard": 1,
-  "sequence_id": 80
+  "title": "Documents and Governance"
 }

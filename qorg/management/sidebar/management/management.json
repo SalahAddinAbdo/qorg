@@ -1,10 +1,8 @@
 {
-  "doctype": "Workspace Sidebar",
   "app": "qorg",
-  "title": "Management",
-  "name": "Management",
-  "module": "Management",
-  "header_icon": "dashboard",
+  "docstatus": 0,
+  "doctype": "Workspace Sidebar",
+  "header_icon": "sliders-soft",
   "items": [
     {
       "added": 0,
@@ -13,7 +11,7 @@
       "hidden": 0,
       "icon": "home",
       "indent": 0,
-      "is_default_module": 0,
+      "is_default_module": 1,
       "keep_closed": 0,
       "label": "Home",
       "link_to": "Management Overview",
@@ -127,9 +125,25 @@
       "indent": 1,
       "is_default_module": 0,
       "keep_closed": 1,
+      "label": "Management Controls",
+      "link_to": "",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 1,
+      "type": "Section Break"
+    },
+    {
+      "added": 0,
+      "child": 0,
+      "collapsible": 1,
+      "hidden": 0,
+      "icon": "folder",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 1,
       "label": "Operational Coordination",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -209,7 +223,7 @@
       "keep_closed": 1,
       "label": "Executive Performance",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -321,7 +335,7 @@
       "keep_closed": 1,
       "label": "Operational Monitoring",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -433,7 +447,7 @@
       "keep_closed": 1,
       "label": "Management Exceptions",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -545,7 +559,7 @@
       "keep_closed": 1,
       "label": "Strategic Follow-up",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -657,7 +671,7 @@
       "keep_closed": 1,
       "label": "Cross-functional Analysis",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -679,6 +693,10 @@
       "type": "Link"
     }
   ],
+  "module": "Management",
+  "name": "Management",
+  "owner": "Administrator",
+  "sequence_id": 10,
   "standard": 1,
-  "sequence_id": 10
+  "title": "Management"
 }

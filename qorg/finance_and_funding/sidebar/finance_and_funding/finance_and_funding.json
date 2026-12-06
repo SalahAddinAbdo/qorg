@@ -1,10 +1,8 @@
 {
-  "doctype": "Workspace Sidebar",
   "app": "qorg",
-  "title": "Finance and Funding",
-  "name": "Finance and Funding",
-  "module": "Finance and Funding",
-  "header_icon": "wallet",
+  "docstatus": 0,
+  "doctype": "Workspace Sidebar",
+  "header_icon": "accounting",
   "items": [
     {
       "added": 0,
@@ -13,7 +11,7 @@
       "hidden": 0,
       "icon": "home",
       "indent": 0,
-      "is_default_module": 0,
+      "is_default_module": 1,
       "keep_closed": 0,
       "label": "Home",
       "link_to": "Finance and Funding",
@@ -127,9 +125,25 @@
       "indent": 1,
       "is_default_module": 0,
       "keep_closed": 1,
+      "label": "Budget Structure and Donors",
+      "link_to": "",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 1,
+      "type": "Section Break"
+    },
+    {
+      "added": 0,
+      "child": 0,
+      "collapsible": 1,
+      "hidden": 0,
+      "icon": "folder",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 1,
       "label": "Funding Agreements and Workforce Plans",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -177,7 +191,7 @@
       "keep_closed": 1,
       "label": "Payroll, Allowances and Distribution",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -289,7 +303,7 @@
       "keep_closed": 1,
       "label": "Shared Cost Allocation",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -337,7 +351,7 @@
       "keep_closed": 1,
       "label": "Budget and Commitment Analysis",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -449,7 +463,7 @@
       "keep_closed": 1,
       "label": "Distribution, Funding and Grant Analysis",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -561,7 +575,7 @@
       "keep_closed": 1,
       "label": "Financial Exceptions and Reconciliation",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -673,7 +687,7 @@
       "keep_closed": 1,
       "label": "Payroll and Shared Cost Monitoring",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -785,7 +799,7 @@
       "keep_closed": 1,
       "label": "Service and Allowance Analysis",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -823,6 +837,10 @@
       "type": "Link"
     }
   ],
+  "module": "Finance and Funding",
+  "name": "Finance and Funding",
+  "owner": "Administrator",
+  "sequence_id": 20,
   "standard": 1,
-  "sequence_id": 20
+  "title": "Finance and Funding"
 }

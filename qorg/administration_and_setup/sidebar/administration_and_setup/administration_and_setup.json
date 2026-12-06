@@ -1,9 +1,7 @@
 {
-  "doctype": "Workspace Sidebar",
   "app": "qorg",
-  "title": "Administration and Setup",
-  "name": "Administration and Setup",
-  "module": "Administration and Setup",
+  "docstatus": 0,
+  "doctype": "Workspace Sidebar",
   "header_icon": "settings",
   "items": [
     {
@@ -13,7 +11,7 @@
       "hidden": 0,
       "icon": "home",
       "indent": 0,
-      "is_default_module": 0,
+      "is_default_module": 1,
       "keep_closed": 0,
       "label": "Home",
       "link_to": "Administration and Setup",
@@ -127,9 +125,25 @@
       "indent": 1,
       "is_default_module": 0,
       "keep_closed": 1,
+      "label": "Company and System Configuration",
+      "link_to": "",
+      "link_type": "DocType",
+      "open_in_new_tab": 0,
+      "show_arrow": 1,
+      "type": "Section Break"
+    },
+    {
+      "added": 0,
+      "child": 0,
+      "collapsible": 1,
+      "hidden": 0,
+      "icon": "folder",
+      "indent": 1,
+      "is_default_module": 0,
+      "keep_closed": 1,
       "label": "Locations, Partners and Categories",
       "link_to": "",
-      "link_type": "",
+      "link_type": "DocType",
       "open_in_new_tab": 0,
       "show_arrow": 1,
       "type": "Section Break"
@@ -199,6 +213,10 @@
       "type": "Link"
     }
   ],
+  "module": "Administration and Setup",
+  "name": "Administration and Setup",
+  "owner": "Administrator",
+  "sequence_id": 90,
   "standard": 1,
-  "sequence_id": 90
+  "title": "Administration and Setup"
 }
