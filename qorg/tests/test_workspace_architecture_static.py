@@ -136,3 +136,12 @@ def test_qorg_remains_technical_only_until_controllers_are_migrated():
     hooks=(ROOT/"hooks.py").read_text()
     assert "add_to_apps_screen = []" in hooks
     assert "provision_frappe16_navigation" in hooks
+
+
+def test_navigation_rebuild_avoids_stale_document_updates():
+    source=(ROOT/"qorg"/"enterprise_foundation"/"navigation.py").read_text()
+    assert 'frappe.db.delete("Desktop Icon"' in source
+    assert 'frappe.clear_document_cache("Desktop Icon")' in source
+    assert '.insert(ignore_permissions=True' in source
+    assert '.save(ignore_permissions=True)' not in source
+    assert '0 if values.get("icon_type") == "Folder" else 1' in source
