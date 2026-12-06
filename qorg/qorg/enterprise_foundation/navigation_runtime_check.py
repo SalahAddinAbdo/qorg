@@ -14,7 +14,11 @@ MODULES = (
 def run():
     boot = frappe.sessions.get()
     boot_sidebars = boot.get("module_sidebars") or {}
-    result = {"modules": {}, "ok": True}
+    result = {
+        "technical_qorg_sidebar_present": "QOrg" in boot_sidebars,
+        "modules": {},
+        "ok": "QOrg" not in boot_sidebars,
+    }
     for module in MODULES:
         workspace_name = frappe.db.get_value(
             "Workspace", {"module": module, "public": 1, "is_hidden": 0}, "name"
@@ -40,9 +44,16 @@ def run():
             "missing_charts": missing_charts,
             "missing_number_cards": missing_cards,
         }
+        section_positions = [i for i, row in enumerate(boot_items) if row.get("type") == "Section Break"]
+        section_layout_ok = all(
+            i + 1 < len(boot_items) and boot_items[i + 1].get("child")
+            for i in section_positions
+        )
+        data["section_layout_ok"] = section_layout_ok
         data["ok"] = bool(
-            workspace and sidebar and len(boot_items) > 1
+            workspace and sidebar and 2 <= len(boot_items) <= 24
             and data["boot_first_label"] == "Home"
+            and section_layout_ok
             and len(chart_names) == 2 and len(card_names) == 3
             and not missing_charts and not missing_cards
             and block_types[:len(expected)] == expected
