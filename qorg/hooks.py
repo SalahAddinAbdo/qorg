@@ -1233,5 +1233,3 @@ for _qorg_print_hooks in (after_install, after_migrate):
 
 
 
-if 'qorg.qorg.enterprise_foundation.navigation.provision_frappe16_navigation' not in after_migrate:
-    after_migrate.append('qorg.qorg.enterprise_foundation.navigation.provision_frappe16_navigation')

@@ -135,7 +135,7 @@ def test_qorg_remains_technical_only_until_controllers_are_migrated():
     assert '"hidden", 1' in navigation
     hooks=(ROOT/"hooks.py").read_text()
     assert "add_to_apps_screen = []" in hooks
-    assert "provision_frappe16_navigation" in hooks
+    assert "provision_frappe16_navigation" not in hooks
 
 
 def test_navigation_rebuild_avoids_stale_document_updates():
@@ -145,3 +145,14 @@ def test_navigation_rebuild_avoids_stale_document_updates():
     assert '.insert(ignore_permissions=True' in source
     assert '.save(ignore_permissions=True)' not in source
     assert '0 if values.get("icon_type") == "Folder" else 1' in source
+
+
+def test_desktop_icon_filename_matches_document_name():
+    for path in (ROOT/"desktop_icon").glob("*.json"):
+        doc=json.loads(path.read_text())
+        expected=doc["name"].lower().replace(" ", "_")+".json"
+        assert path.name==expected, (path.name, doc["name"], expected)
+
+def test_navigation_is_not_recreated_in_after_migrate():
+    hooks=(ROOT/"hooks.py").read_text()
+    assert "navigation.provision_frappe16_navigation" not in hooks
