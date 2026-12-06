@@ -31,12 +31,28 @@ add_to_apps_screen = [
     {
         "name": "qorg",
         "logo": "/assets/qorg/images/qorg_project_cycle.png",
-        "title": "Organization Management",
+        "title": "QOrg",
         "route": "/desk/management-overview",
     }
 ]
 
 required_apps = ['erpnext', 'hrms']
+
+# QOrg is a technical/code module. Its records are presented through the
+# nine business modules below, matching Frappe's modern module navigation.
+code_only_modules = {
+    "QOrg": [
+        "Management",
+        "Finance and Funding",
+        "Procurement and Contracts",
+        "Inventory and Assets",
+        "Projects and Results",
+        "People and Workforce",
+        "Travel and Fleet Operations",
+        "Documents and Governance",
+        "Administration and Setup",
+    ],
+}
 
 # ==============================================================================
 # BOOT AND FRAMEWORK EXTENSIONS

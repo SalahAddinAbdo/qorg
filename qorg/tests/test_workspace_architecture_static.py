@@ -164,7 +164,7 @@ def test_app_launcher_is_present_without_legacy_qorg_desktop_icon():
     hooks=(ROOT/"hooks.py").read_text()
     assert "add_to_apps_screen = [" in hooks
     assert '"name": "qorg"' in hooks
-    assert '"title": "Organization Management"' in hooks
+    assert '"title": "QOrg"' in hooks
     assert '"route": "/desk/management-overview"' in hooks
     assert not (ROOT/"desktop_icon"/"q_org.json").exists()
     assert (ROOT/"public"/"images"/"qorg_project_cycle.png").is_file()
