@@ -14,11 +14,7 @@ MODULES = (
 def run():
     boot = frappe.sessions.get()
     boot_sidebars = boot.get("module_sidebars") or {}
-    result = {
-        "technical_qorg_sidebar_present": "QOrg" in boot_sidebars,
-        "modules": {},
-        "ok": "QOrg" not in boot_sidebars,
-    }
+    result = {"modules": {}, "ok": True}
     for module in MODULES:
         workspace_name = frappe.db.get_value(
             "Workspace", {"module": module, "public": 1, "is_hidden": 0}, "name"

@@ -118,11 +118,6 @@ def _restore_qorg_module_sidebars(bootinfo) -> None:
     if module_sidebars is None:
         module_sidebars = {}
         bootinfo.module_sidebars = module_sidebars
-    # The technical QOrg module has no user-facing navigation. Its generated
-    # sidebar contains workspaces from several business modules and can steal
-    # the active route from Management Overview. Never expose it to Desk.
-    module_sidebars.pop("QOrg", None)
-
     for module in QORG_MODULES:
         sidebar = _curated_qorg_sidebar(module)
         if sidebar:
