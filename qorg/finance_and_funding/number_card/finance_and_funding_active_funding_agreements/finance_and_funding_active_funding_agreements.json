@@ -1,0 +1,22 @@
+{
+  "aggregate_function_based_on": "",
+  "color": "#5e64ff",
+  "docstatus": 0,
+  "doctype": "Number Card",
+  "document_type": "Funding Agreement",
+  "dynamic_filters_json": "[]",
+  "filters_json": "[[\"Funding Agreement\",\"status\",\"=\",\"Active\"]]",
+  "function": "Count",
+  "is_public": 1,
+  "is_standard": 1,
+  "label": "Active Funding Agreements",
+  "module": "Finance and Funding",
+  "name": "Finance and Funding - Active Funding Agreements",
+  "owner": "Administrator",
+  "report_field": "",
+  "report_function": "",
+  "report_name": "",
+  "show_percentage_stats": 1,
+  "stats_time_interval": "Monthly",
+  "type": "Document Type"
+}

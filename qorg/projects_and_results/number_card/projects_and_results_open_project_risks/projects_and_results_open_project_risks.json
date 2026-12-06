@@ -1,0 +1,22 @@
+{
+  "aggregate_function_based_on": "",
+  "color": "#5e64ff",
+  "docstatus": 0,
+  "doctype": "Number Card",
+  "document_type": "Project Risk",
+  "dynamic_filters_json": "[]",
+  "filters_json": "[[\"Project Risk\",\"status\",\"in\",[\"Open\",\"Under Mitigation\",\"Escalated\",\"Occurred\"]]]",
+  "function": "Count",
+  "is_public": 1,
+  "is_standard": 1,
+  "label": "Open Project Risks",
+  "module": "Projects and Results",
+  "name": "Projects and Results - Open Project Risks",
+  "owner": "Administrator",
+  "report_field": "",
+  "report_function": "",
+  "report_name": "",
+  "show_percentage_stats": 1,
+  "stats_time_interval": "Monthly",
+  "type": "Document Type"
+}

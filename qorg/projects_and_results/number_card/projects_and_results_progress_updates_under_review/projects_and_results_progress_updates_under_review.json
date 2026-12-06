@@ -1,0 +1,22 @@
+{
+  "aggregate_function_based_on": "",
+  "color": "#5e64ff",
+  "docstatus": 0,
+  "doctype": "Number Card",
+  "document_type": "Project Progress Update",
+  "dynamic_filters_json": "[]",
+  "filters_json": "[[\"Project Progress Update\",\"status\",\"in\",[\"Submitted\",\"Under Review\"]]]",
+  "function": "Count",
+  "is_public": 1,
+  "is_standard": 1,
+  "label": "Progress Updates Under Review",
+  "module": "Projects and Results",
+  "name": "Projects and Results - Progress Updates Under Review",
+  "owner": "Administrator",
+  "report_field": "",
+  "report_function": "",
+  "report_name": "",
+  "show_percentage_stats": 1,
+  "stats_time_interval": "Monthly",
+  "type": "Document Type"
+}

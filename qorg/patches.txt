@@ -50,3 +50,5 @@ qorg.qorg.patches.v6_7.retire_legacy_workspaces
 
 qorg.qorg.patches.v6_7.replace_legacy_navigation_shell
 qorg.qorg.patches.v6_7.rebuild_frappe16_navigation
+
+qorg.qorg.patches.v6_8.sync_qorg_home_and_sidebars

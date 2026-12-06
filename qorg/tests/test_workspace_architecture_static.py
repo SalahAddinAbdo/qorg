@@ -60,11 +60,17 @@ def test_content_references_declared_cards_and_shortcuts():
         blocks = json.loads(doc["content"])
         card_names = {r["label"] for r in doc["links"] if r["type"] == "Card Break"}
         shortcut_names = {r["label"] for r in doc["shortcuts"]}
+        chart_names = {r["chart_name"] for r in doc.get("charts", [])}
+        number_card_names = {r["number_card_name"] for r in doc.get("number_cards", [])}
         for block in blocks:
             if block["type"] == "card":
                 assert block["data"]["card_name"] in card_names
             elif block["type"] == "shortcut":
                 assert block["data"]["shortcut_name"] in shortcut_names
+            elif block["type"] == "chart":
+                assert block["data"]["chart_name"] in chart_names
+            elif block["type"] == "number_card":
+                assert block["data"]["number_card_name"] in number_card_names
             else:
                 raise AssertionError(block["type"])
 
@@ -135,7 +141,7 @@ def test_qorg_remains_technical_only_until_controllers_are_migrated():
     assert '"hidden", 1' in navigation
     hooks=(ROOT/"hooks.py").read_text()
     assert '"name": "qorg"' in hooks
-    assert '"route": "/desk/management-overview"' in hooks
+    assert '"route": "/desk/management/management-overview"' in hooks
     assert '"logo": "/assets/qorg/images/qorg_project_cycle.png"' in hooks
     assert "provision_frappe16_navigation" not in hooks
 
@@ -165,6 +171,6 @@ def test_app_launcher_is_present_without_legacy_qorg_desktop_icon():
     assert "add_to_apps_screen = [" in hooks
     assert '"name": "qorg"' in hooks
     assert '"title": "QOrg"' in hooks
-    assert '"route": "/desk/management-overview"' in hooks
+    assert '"route": "/desk/management/management-overview"' in hooks
     assert not (ROOT/"desktop_icon"/"q_org.json").exists()
     assert (ROOT/"public"/"images"/"qorg_project_cycle.png").is_file()

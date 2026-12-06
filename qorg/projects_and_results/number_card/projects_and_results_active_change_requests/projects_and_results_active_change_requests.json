@@ -1,0 +1,22 @@
+{
+  "aggregate_function_based_on": "",
+  "color": "#5e64ff",
+  "docstatus": 0,
+  "doctype": "Number Card",
+  "document_type": "Project Change Request",
+  "dynamic_filters_json": "[]",
+  "filters_json": "[[\"Project Change Request\",\"status\",\"in\",[\"Submitted\",\"Under Review\",\"Pending Donor Approval\",\"Approved\"]]]",
+  "function": "Count",
+  "is_public": 1,
+  "is_standard": 1,
+  "label": "Active Change Requests",
+  "module": "Projects and Results",
+  "name": "Projects and Results - Active Change Requests",
+  "owner": "Administrator",
+  "report_field": "",
+  "report_function": "",
+  "report_name": "",
+  "show_percentage_stats": 1,
+  "stats_time_interval": "Monthly",
+  "type": "Document Type"
+}

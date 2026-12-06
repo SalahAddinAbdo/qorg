@@ -1,0 +1,22 @@
+{
+  "aggregate_function_based_on": "",
+  "color": "#5e64ff",
+  "docstatus": 0,
+  "doctype": "Number Card",
+  "document_type": "Assurance Finding",
+  "dynamic_filters_json": "[]",
+  "filters_json": "[[\"Assurance Finding\",\"status\",\"not in\",[\"Closed\",\"Risk Accepted\"]]]",
+  "function": "Count",
+  "is_public": 1,
+  "is_standard": 1,
+  "label": "Open Assurance Findings",
+  "module": "Documents and Governance",
+  "name": "Documents and Governance - Open Assurance Findings",
+  "owner": "Administrator",
+  "report_field": "",
+  "report_function": "",
+  "report_name": "",
+  "show_percentage_stats": 1,
+  "stats_time_interval": "Monthly",
+  "type": "Document Type"
+}

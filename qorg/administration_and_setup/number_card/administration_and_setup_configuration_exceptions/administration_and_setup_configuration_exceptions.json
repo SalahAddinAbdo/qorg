@@ -1,0 +1,22 @@
+{
+  "aggregate_function_based_on": "",
+  "color": "#5e64ff",
+  "docstatus": 0,
+  "doctype": "Number Card",
+  "document_type": "Managed Configuration State",
+  "dynamic_filters_json": "[]",
+  "filters_json": "[[\"Managed Configuration State\",\"management_status\",\"in\",[\"Administrator Modified\",\"Conflict\",\"Missing\"]]]",
+  "function": "Count",
+  "is_public": 1,
+  "is_standard": 1,
+  "label": "Configuration Exceptions",
+  "module": "Administration and Setup",
+  "name": "Administration and Setup - Configuration Exceptions",
+  "owner": "Administrator",
+  "report_field": "",
+  "report_function": "",
+  "report_name": "",
+  "show_percentage_stats": 1,
+  "stats_time_interval": "Monthly",
+  "type": "Document Type"
+}

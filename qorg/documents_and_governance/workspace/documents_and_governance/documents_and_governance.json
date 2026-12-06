@@ -1,6 +1,15 @@
 {
-  "charts": [],
-  "content": "[{\"id\":\"shortcut_1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Accountability Case\",\"col\":4}},{\"id\":\"shortcut_2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Accountability Case Type\",\"col\":4}},{\"id\":\"shortcut_3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Accountability Category\",\"col\":4}},{\"id\":\"shortcut_4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Accountability Channel\",\"col\":4}},{\"id\":\"shortcut_5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Accountability Routing Rule\",\"col\":4}},{\"id\":\"shortcut_6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Accountability Settings\",\"col\":4}},{\"id\":\"card_0\",\"type\":\"card\",\"data\":{\"card_name\":\"Documents and Approvals\",\"col\":4}},{\"id\":\"card_1\",\"type\":\"card\",\"data\":{\"card_name\":\"Accountability Administration\",\"col\":4}},{\"id\":\"card_2\",\"type\":\"card\",\"data\":{\"card_name\":\"Risk and Assurance Controls\",\"col\":4}},{\"id\":\"card_3\",\"type\":\"card\",\"data\":{\"card_name\":\"Compliance and Risk Monitoring\",\"col\":4}},{\"id\":\"card_4\",\"type\":\"card\",\"data\":{\"card_name\":\"Policy Compliance Analysis\",\"col\":4}}]",
+  "charts": [
+    {
+      "chart_name": "Accountability Case Intake",
+      "label": "Accountability Case Intake"
+    },
+    {
+      "chart_name": "Assurance Findings Raised",
+      "label": "Assurance Findings Raised"
+    }
+  ],
+  "content": "[{\"id\":\"shortcut_1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Accountability Case\",\"col\":4}},{\"id\":\"shortcut_2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Accountability Case Type\",\"col\":4}},{\"id\":\"shortcut_3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Accountability Category\",\"col\":4}},{\"id\":\"shortcut_4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Accountability Channel\",\"col\":4}},{\"id\":\"shortcut_5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Accountability Routing Rule\",\"col\":4}},{\"id\":\"shortcut_6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Accountability Settings\",\"col\":4}},{\"id\":\"chart_1\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Accountability Case Intake\",\"col\":6}},{\"id\":\"chart_2\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Assurance Findings Raised\",\"col\":6}},{\"id\":\"number_card_1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Documents and Governance - Open Accountability Cases\",\"col\":4}},{\"id\":\"number_card_2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Documents and Governance - Open Assurance Findings\",\"col\":4}},{\"id\":\"number_card_3\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Documents and Governance - Open Enterprise Risks\",\"col\":4}},{\"id\":\"card_0\",\"type\":\"card\",\"data\":{\"card_name\":\"Documents and Approvals\",\"col\":4}},{\"id\":\"card_1\",\"type\":\"card\",\"data\":{\"card_name\":\"Accountability Administration\",\"col\":4}},{\"id\":\"card_2\",\"type\":\"card\",\"data\":{\"card_name\":\"Risk and Assurance Controls\",\"col\":4}},{\"id\":\"card_3\",\"type\":\"card\",\"data\":{\"card_name\":\"Compliance and Risk Monitoring\",\"col\":4}},{\"id\":\"card_4\",\"type\":\"card\",\"data\":{\"card_name\":\"Policy Compliance Analysis\",\"col\":4}}]",
   "custom_blocks": [],
   "docstatus": 0,
   "doctype": "Workspace",
@@ -185,7 +194,20 @@
   ],
   "module": "Documents and Governance",
   "name": "Documents and Governance",
-  "number_cards": [],
+  "number_cards": [
+    {
+      "number_card_name": "Documents and Governance - Open Accountability Cases",
+      "label": "Documents and Governance - Open Accountability Cases"
+    },
+    {
+      "number_card_name": "Documents and Governance - Open Assurance Findings",
+      "label": "Documents and Governance - Open Assurance Findings"
+    },
+    {
+      "number_card_name": "Documents and Governance - Open Enterprise Risks",
+      "label": "Documents and Governance - Open Enterprise Risks"
+    }
+  ],
   "parent_page": "",
   "public": 1,
   "quick_lists": [],
@@ -236,5 +258,6 @@
     }
   ],
   "title": "Documents and Governance",
-  "type": "Workspace"
+  "type": "Workspace",
+  "app": "qorg"
 }

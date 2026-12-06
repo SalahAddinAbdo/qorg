@@ -1,0 +1,22 @@
+{
+  "aggregate_function_based_on": "",
+  "color": "#5e64ff",
+  "docstatus": 0,
+  "doctype": "Number Card",
+  "document_type": "Physical Verification",
+  "dynamic_filters_json": "[]",
+  "filters_json": "[[\"Physical Verification\",\"docstatus\",\"=\",1]]",
+  "function": "Count",
+  "is_public": 1,
+  "is_standard": 1,
+  "label": "Submitted Physical Verifications",
+  "module": "Inventory and Assets",
+  "name": "Inventory and Assets - Submitted Physical Verifications",
+  "owner": "Administrator",
+  "report_field": "",
+  "report_function": "",
+  "report_name": "",
+  "show_percentage_stats": 1,
+  "stats_time_interval": "Monthly",
+  "type": "Document Type"
+}

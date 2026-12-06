@@ -1,0 +1,22 @@
+{
+  "aggregate_function_based_on": "",
+  "color": "#5e64ff",
+  "docstatus": 0,
+  "doctype": "Number Card",
+  "document_type": "Company Feature Settings",
+  "dynamic_filters_json": "[]",
+  "filters_json": "[[\"Company Feature Settings\",\"enabled\",\"=\",1]]",
+  "function": "Count",
+  "is_public": 1,
+  "is_standard": 1,
+  "label": "Enabled Company Settings",
+  "module": "Administration and Setup",
+  "name": "Administration and Setup - Enabled Company Settings",
+  "owner": "Administrator",
+  "report_field": "",
+  "report_function": "",
+  "report_name": "",
+  "show_percentage_stats": 1,
+  "stats_time_interval": "Monthly",
+  "type": "Document Type"
+}
