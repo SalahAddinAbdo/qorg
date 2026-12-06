@@ -14,6 +14,6 @@ class TestV14Closure(unittest.TestCase):
   source=(PKG/'lifecycle.py').read_text();self.assertIn('build_snapshot',source);self.assertIn('audit_snapshot_hash',source)
  def test_print_requires_permission(self): self.assertIn('has_permission("read")',(PKG/'printing.py').read_text())
  def test_indexes_workspace_translations(self):
-  source=(PKG/'provisioning.py').read_text();self.assertIn('_ensure_indexes',source);self.assertIn('_ensure_workspace_links',source);self.assertTrue((ROOT.parent/'translations/ar.csv').exists())
+  source=(PKG/'provisioning.py').read_text();self.assertIn('_ensure_indexes',source);self.assertTrue((ROOT.parent/'translations/ar.csv').exists())
  def test_python_parses(self):
   for p in PKG.rglob('*.py'):ast.parse(p.read_text(),filename=str(p))

@@ -170,13 +170,6 @@ def test_legacy_desktop_navigation_sources_are_removed():
     assert "v6_11.remove_legacy_desktop_navigation" in patches
 
 
-def test_active_navigation_provisioner_does_not_recreate_legacy_shell():
-    source=(ROOT/"qorg"/"project_management"/"navigation_provisioning.py").read_text()
-    body=source.split("def provision_q_org_navigation():",1)[1]
-    assert "_save_legacy_icon()" not in body
-    assert "_save_legacy_sidebar()" not in body
-
-
 def test_report_only_workspace_cards_are_explicitly_named_reports():
     for doc in workspace_docs():
         rows=doc["links"]

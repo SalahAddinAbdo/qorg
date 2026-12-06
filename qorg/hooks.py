@@ -395,8 +395,7 @@ scheduler_events = {'daily': ['qorg.qorg.unified_contracts.services.update_expir
 # INSTALLATION AND MIGRATION
 # ==============================================================================
 
-before_migrate = ['qorg.qorg.project_management.identity_migration.prepare_q_org_identity',
- 'qorg.qorg.project_management.workspace_migration.prepare_q_management_hub']
+before_migrate = ['qorg.qorg.project_management.identity_migration.prepare_q_org_identity']
 
 after_install = ['qorg.qorg.finance_budget_grants.provisioning.provision_finance_budget_grants',
  'qorg.qorg.workflow.provisioning.provision_workflow_responsibility_routing',
@@ -415,7 +414,6 @@ after_install = ['qorg.qorg.finance_budget_grants.provisioning.provision_finance
  'qorg.qorg.project_management.notification_provisioning.provision_project_notifications',
  'qorg.qorg.enterprise_foundation.provisioning.provision_enterprise_foundation',
  'qorg.qorg.design_system.provisioning.provision_login_experience',
- 'qorg.qorg.project_management.navigation_provisioning.provision_q_org_navigation',
  'qorg.qorg.procurement_contracting.provisioning.provision_procurement_contracting_v13_final',
  'qorg.qorg.inventory_asset_custody.custom_fields.provision_custom_fields',
  'qorg.qorg.inventory_asset_custody.communications.provision_communications',
@@ -444,7 +442,6 @@ after_migrate = ['qorg.qorg.unified_contracts.provisioning.provision_unified_con
  'qorg.qorg.enterprise_foundation.provisioning.provision_enterprise_foundation',
  'qorg.qorg.design_system.migration.migrate_login_experience',
  'qorg.qorg.design_system.provisioning.provision_login_experience',
- 'qorg.qorg.project_management.navigation_provisioning.provision_q_org_navigation',
  'qorg.qorg.procurement_contracting.provisioning.provision_procurement_contracting_v13_final',
  'qorg.qorg.inventory_asset_custody.custom_fields.provision_custom_fields',
  'qorg.qorg.inventory_asset_custody.communications.provision_communications',

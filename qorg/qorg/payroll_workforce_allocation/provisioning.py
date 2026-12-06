@@ -195,10 +195,6 @@ def _ensure_roles():
     for role in ("Payroll Manager","Payroll User","Grant Manager","Projects Manager","Auditor"):
         if not frappe.db.exists("Role",role): frappe.get_doc({"doctype":"Role","role_name":role}).insert(ignore_permissions=True)
 
-def _ensure_workspace_links():
-    # Navigation is managed by the central QOrg navigation provisioner.
-    return
-
 def _ensure_indexes():
     for doctype,fields in (("Payroll Allocation Run",["payroll_entry"]),("Workforce Funding Plan",["employee","effective_from","effective_to"]),("Payroll Cost Policy",["company","funding_agreement","effective_from","effective_to"]),("Payroll Allocation Result",["salary_slip","salary_component","project"]),("Monthly Effort Certification",["employee","start_date","end_date"])):
         if frappe.db.exists("DocType",doctype): frappe.db.add_index(doctype,fields,index_name=f"idx_{frappe.scrub(doctype)}_{'_'.join(fields)}"[:60])
@@ -207,5 +203,4 @@ def provision_payroll_workforce_allocation():
     """Provision managed payroll artifacts idempotently."""
     _provision_managed_artifacts()
     _ensure_roles()
-    _ensure_workspace_links()
     _ensure_indexes()
