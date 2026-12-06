@@ -25,11 +25,9 @@ app_logo_url = '/assets/qorg/images/qorg_project_cycle.png'
 
 app_home = '/desk/management-overview'
 
-add_to_apps_screen = [{'name': 'qorg',
-  'logo': '/assets/qorg/images/qorg_project_cycle.png',
-  'title': 'QOrg',
-  'route': '/desk/management-overview',
-  'sequence_id': 5}]
+# Domain navigation is shipped through standard Desktop Icon and module-local Sidebar records.
+# Do not create a legacy single-app shell through add_to_apps_screen.
+add_to_apps_screen = []
 
 required_apps = ['erpnext', 'hrms']
 
@@ -1234,3 +1232,6 @@ for _qorg_print_hooks in (after_install, after_migrate):
     _qorg_print_hooks.append(_qorg_final_print_reconciliation)
 
 
+
+if 'qorg.qorg.enterprise_foundation.navigation.provision_frappe16_navigation' not in after_migrate:
+    after_migrate.append('qorg.qorg.enterprise_foundation.navigation.provision_frappe16_navigation')

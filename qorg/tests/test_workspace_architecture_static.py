@@ -130,6 +130,9 @@ def test_obsolete_central_sidebars_and_qorg_navigation_are_removed():
 def test_qorg_remains_technical_only_until_controllers_are_migrated():
     modules=(ROOT/"modules.txt").read_text().splitlines()
     assert "QOrg" in modules
-    patch=(ROOT/"qorg"/"patches"/"v6_7"/"rebuild_frappe16_navigation.py").read_text()
-    assert '"Module Def", "QOrg"' in patch
-    assert '"hidden", 1' in patch
+    navigation=(ROOT/"qorg"/"enterprise_foundation"/"navigation.py").read_text()
+    assert '"Module Def", "QOrg"' in navigation
+    assert '"hidden", 1' in navigation
+    hooks=(ROOT/"hooks.py").read_text()
+    assert "add_to_apps_screen = []" in hooks
+    assert "provision_frappe16_navigation" in hooks
