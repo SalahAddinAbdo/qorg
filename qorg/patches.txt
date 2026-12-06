@@ -54,3 +54,7 @@ qorg.qorg.patches.v6_8.sync_qorg_home_and_sidebars
 qorg.qorg.patches.v6_10.migrate_qorg_to_sidebar
 
 qorg.qorg.patches.v6_11.remove_legacy_desktop_navigation
+
+qorg.qorg.patches.v6_12.sync_workspace_catalogs
+
+qorg.qorg.patches.v6_13.sync_short_workspace_card_titles

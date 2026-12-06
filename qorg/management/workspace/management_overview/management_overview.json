@@ -9,7 +9,7 @@
       "label": "Effort Certifications"
     }
   ],
-  "content": "[{\"id\":\"shortcut_1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Development Action\",\"col\":4}},{\"id\":\"shortcut_2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Monthly Effort Certification\",\"col\":4}},{\"id\":\"shortcut_3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Person Qualification\",\"col\":4}},{\"id\":\"shortcut_4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Procure Acceptance\",\"col\":4}},{\"id\":\"shortcut_5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Procure Committee\",\"col\":4}},{\"id\":\"shortcut_6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Q Org Design Preset\",\"col\":4}},{\"id\":\"chart_1\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Development Actions\",\"col\":6}},{\"id\":\"chart_2\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Effort Certifications\",\"col\":6}},{\"id\":\"number_card_1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Management - Active Development Actions\",\"col\":4}},{\"id\":\"number_card_2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Management - Pending Effort Certifications\",\"col\":4}},{\"id\":\"number_card_3\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Management - Submitted Procurement Acceptances\",\"col\":4}},{\"id\":\"card_0\",\"type\":\"card\",\"data\":{\"card_name\":\"Management Controls\",\"col\":4}},{\"id\":\"card_1\",\"type\":\"card\",\"data\":{\"card_name\":\"Operational Coordination\",\"col\":4}},{\"id\":\"card_2\",\"type\":\"card\",\"data\":{\"card_name\":\"Executive Performance\",\"col\":4}},{\"id\":\"card_3\",\"type\":\"card\",\"data\":{\"card_name\":\"Operational Monitoring\",\"col\":4}},{\"id\":\"card_4\",\"type\":\"card\",\"data\":{\"card_name\":\"Management Exceptions\",\"col\":4}},{\"id\":\"card_5\",\"type\":\"card\",\"data\":{\"card_name\":\"Strategic Follow-up\",\"col\":4}},{\"id\":\"card_6\",\"type\":\"card\",\"data\":{\"card_name\":\"Cross-functional Analysis\",\"col\":4}}]",
+  "content": "[{\"id\":\"shortcut_1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Development Action\",\"col\":4}},{\"id\":\"shortcut_2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Monthly Effort Certification\",\"col\":4}},{\"id\":\"shortcut_3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Person Qualification\",\"col\":4}},{\"id\":\"shortcut_4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Procure Acceptance\",\"col\":4}},{\"id\":\"shortcut_5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Procure Committee\",\"col\":4}},{\"id\":\"shortcut_6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Q Org Design Preset\",\"col\":4}},{\"id\":\"chart_1\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Development Actions\",\"col\":6}},{\"id\":\"chart_2\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Effort Certifications\",\"col\":6}},{\"id\":\"number_card_1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Management - Active Development Actions\",\"col\":4}},{\"id\":\"number_card_2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Management - Pending Effort Certifications\",\"col\":4}},{\"id\":\"number_card_3\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Management - Submitted Procurement Acceptances\",\"col\":4}},{\"id\":\"card_1\",\"type\":\"card\",\"data\":{\"card_name\":\"Management Controls\",\"col\":4}},{\"id\":\"card_2\",\"type\":\"card\",\"data\":{\"card_name\":\"Operational Coordination\",\"col\":4}},{\"id\":\"card_3\",\"type\":\"card\",\"data\":{\"card_name\":\"Executive Reports\",\"col\":4}},{\"id\":\"card_4\",\"type\":\"card\",\"data\":{\"card_name\":\"Operations Reports\",\"col\":4}},{\"id\":\"card_5\",\"type\":\"card\",\"data\":{\"card_name\":\"Exception Reports\",\"col\":4}},{\"id\":\"card_6\",\"type\":\"card\",\"data\":{\"card_name\":\"Strategy Reports\",\"col\":4}},{\"id\":\"card_7\",\"type\":\"card\",\"data\":{\"card_name\":\"Cross-functional Reports\",\"col\":4}}]",
   "custom_blocks": [],
   "docstatus": 0,
   "doctype": "Workspace",
@@ -90,7 +90,7 @@
     },
     {
       "type": "Card Break",
-      "label": "Executive Performance"
+      "label": "Executive Reports"
     },
     {
       "type": "Link",
@@ -136,7 +136,7 @@
     },
     {
       "type": "Card Break",
-      "label": "Operational Monitoring"
+      "label": "Operations Reports"
     },
     {
       "type": "Link",
@@ -182,7 +182,7 @@
     },
     {
       "type": "Card Break",
-      "label": "Management Exceptions"
+      "label": "Exception Reports"
     },
     {
       "type": "Link",
@@ -228,7 +228,7 @@
     },
     {
       "type": "Card Break",
-      "label": "Strategic Follow-up"
+      "label": "Strategy Reports"
     },
     {
       "type": "Link",
@@ -274,7 +274,7 @@
     },
     {
       "type": "Card Break",
-      "label": "Cross-functional Analysis"
+      "label": "Cross-functional Reports"
     },
     {
       "type": "Link",

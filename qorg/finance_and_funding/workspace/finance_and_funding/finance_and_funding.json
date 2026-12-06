@@ -9,7 +9,7 @@
       "label": "Funding Agreements Created"
     }
   ],
-  "content": "[{\"id\":\"shortcut_1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Budget Control Settings\",\"col\":4}},{\"id\":\"shortcut_2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Budget Line\",\"col\":4}},{\"id\":\"shortcut_3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Budget Period\",\"col\":4}},{\"id\":\"shortcut_4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Budget Period Resolution Rule\",\"col\":4}},{\"id\":\"shortcut_5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Donor\",\"col\":4}},{\"id\":\"shortcut_6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Donor Type\",\"col\":4}},{\"id\":\"chart_1\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Budget Lines Created\",\"col\":6}},{\"id\":\"chart_2\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Funding Agreements Created\",\"col\":6}},{\"id\":\"number_card_1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Finance and Funding - Approved Budget Lines\",\"col\":4}},{\"id\":\"number_card_2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Finance and Funding - Active Funding Agreements\",\"col\":4}},{\"id\":\"number_card_3\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Finance and Funding - Allocation Runs Requiring Action\",\"col\":4}},{\"id\":\"card_0\",\"type\":\"card\",\"data\":{\"card_name\":\"Budget Structure and Donors\",\"col\":4}},{\"id\":\"card_1\",\"type\":\"card\",\"data\":{\"card_name\":\"Funding Agreements and Workforce Plans\",\"col\":4}},{\"id\":\"card_2\",\"type\":\"card\",\"data\":{\"card_name\":\"Payroll, Allowances and Distribution\",\"col\":4}},{\"id\":\"card_3\",\"type\":\"card\",\"data\":{\"card_name\":\"Shared Cost Allocation\",\"col\":4}},{\"id\":\"card_4\",\"type\":\"card\",\"data\":{\"card_name\":\"Budget and Commitment Analysis\",\"col\":4}},{\"id\":\"card_5\",\"type\":\"card\",\"data\":{\"card_name\":\"Distribution, Funding and Grant Analysis\",\"col\":4}},{\"id\":\"card_6\",\"type\":\"card\",\"data\":{\"card_name\":\"Financial Exceptions and Reconciliation\",\"col\":4}},{\"id\":\"card_7\",\"type\":\"card\",\"data\":{\"card_name\":\"Payroll and Shared Cost Monitoring\",\"col\":4}},{\"id\":\"card_8\",\"type\":\"card\",\"data\":{\"card_name\":\"Service and Allowance Analysis\",\"col\":4}}]",
+  "content": "[{\"id\":\"shortcut_1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Budget Control Settings\",\"col\":4}},{\"id\":\"shortcut_2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Budget Line\",\"col\":4}},{\"id\":\"shortcut_3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Budget Period\",\"col\":4}},{\"id\":\"shortcut_4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Budget Period Resolution Rule\",\"col\":4}},{\"id\":\"shortcut_5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Donor\",\"col\":4}},{\"id\":\"shortcut_6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Donor Type\",\"col\":4}},{\"id\":\"chart_1\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Budget Lines Created\",\"col\":6}},{\"id\":\"chart_2\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Funding Agreements Created\",\"col\":6}},{\"id\":\"number_card_1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Finance and Funding - Approved Budget Lines\",\"col\":4}},{\"id\":\"number_card_2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Finance and Funding - Active Funding Agreements\",\"col\":4}},{\"id\":\"number_card_3\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Finance and Funding - Allocation Runs Requiring Action\",\"col\":4}},{\"id\":\"card_1\",\"type\":\"card\",\"data\":{\"card_name\":\"Budget and Donors\",\"col\":4}},{\"id\":\"card_2\",\"type\":\"card\",\"data\":{\"card_name\":\"Funding Plans\",\"col\":4}},{\"id\":\"card_3\",\"type\":\"card\",\"data\":{\"card_name\":\"Payroll Distribution\",\"col\":4}},{\"id\":\"card_4\",\"type\":\"card\",\"data\":{\"card_name\":\"Cost Allocation\",\"col\":4}},{\"id\":\"card_5\",\"type\":\"card\",\"data\":{\"card_name\":\"Budget Reports\",\"col\":4}},{\"id\":\"card_6\",\"type\":\"card\",\"data\":{\"card_name\":\"Commitment Reports\",\"col\":4}},{\"id\":\"card_7\",\"type\":\"card\",\"data\":{\"card_name\":\"Funding Reports\",\"col\":4}},{\"id\":\"card_8\",\"type\":\"card\",\"data\":{\"card_name\":\"Reconciliation Reports\",\"col\":4}},{\"id\":\"card_9\",\"type\":\"card\",\"data\":{\"card_name\":\"Payroll Reports\",\"col\":4}},{\"id\":\"card_10\",\"type\":\"card\",\"data\":{\"card_name\":\"Allowance Reports\",\"col\":4}},{\"id\":\"card_11\",\"type\":\"card\",\"data\":{\"card_name\":\"System Entry Points\",\"col\":4}},{\"id\":\"card_12\",\"type\":\"card\",\"data\":{\"card_name\":\"Ledger Records\",\"col\":4}}]",
   "custom_blocks": [],
   "docstatus": 0,
   "doctype": "Workspace",
@@ -22,7 +22,7 @@
   "links": [
     {
       "type": "Card Break",
-      "label": "Budget Structure and Donors"
+      "label": "Budget and Donors"
     },
     {
       "type": "Link",
@@ -62,7 +62,7 @@
     },
     {
       "type": "Card Break",
-      "label": "Funding Agreements and Workforce Plans"
+      "label": "Funding Plans"
     },
     {
       "type": "Link",
@@ -78,7 +78,7 @@
     },
     {
       "type": "Card Break",
-      "label": "Payroll, Allowances and Distribution"
+      "label": "Payroll Distribution"
     },
     {
       "type": "Link",
@@ -118,7 +118,7 @@
     },
     {
       "type": "Card Break",
-      "label": "Shared Cost Allocation"
+      "label": "Cost Allocation"
     },
     {
       "type": "Link",
@@ -134,7 +134,7 @@
     },
     {
       "type": "Card Break",
-      "label": "Budget and Commitment Analysis"
+      "label": "Budget Reports"
     },
     {
       "type": "Link",
@@ -180,7 +180,21 @@
     },
     {
       "type": "Card Break",
-      "label": "Distribution, Funding and Grant Analysis"
+      "label": "Commitment Reports"
+    },
+    {
+      "type": "Link",
+      "label": "Enhanced General Ledger",
+      "link_type": "Report",
+      "link_to": "Enhanced General Ledger",
+      "hidden": 0,
+      "is_query_report": 1,
+      "onboard": 0,
+      "dependencies": ""
+    },
+    {
+      "type": "Card Break",
+      "label": "Funding Reports"
     },
     {
       "type": "Link",
@@ -226,7 +240,7 @@
     },
     {
       "type": "Card Break",
-      "label": "Financial Exceptions and Reconciliation"
+      "label": "Reconciliation Reports"
     },
     {
       "type": "Link",
@@ -272,7 +286,7 @@
     },
     {
       "type": "Card Break",
-      "label": "Payroll and Shared Cost Monitoring"
+      "label": "Payroll Reports"
     },
     {
       "type": "Link",
@@ -318,7 +332,7 @@
     },
     {
       "type": "Card Break",
-      "label": "Service and Allowance Analysis"
+      "label": "Allowance Reports"
     },
     {
       "type": "Link",
@@ -333,6 +347,76 @@
       "link_type": "Report",
       "link_to": "Volunteer Allowance Register",
       "is_query_report": 1
+    },
+    {
+      "type": "Card Break",
+      "label": "System Entry Points",
+      "hidden": 0,
+      "is_query_report": 0,
+      "onboard": 0,
+      "link_type": "DocType",
+      "link_to": "",
+      "dependencies": ""
+    },
+    {
+      "type": "Link",
+      "label": "Journal Entry",
+      "link_type": "DocType",
+      "link_to": "Journal Entry",
+      "hidden": 0,
+      "is_query_report": 0,
+      "onboard": 0,
+      "dependencies": ""
+    },
+    {
+      "type": "Card Break",
+      "label": "Ledger Records",
+      "hidden": 0,
+      "is_query_report": 0,
+      "onboard": 0,
+      "link_type": "DocType",
+      "link_to": "",
+      "dependencies": ""
+    },
+    {
+      "type": "Link",
+      "label": "Budget Alert Log",
+      "link_type": "DocType",
+      "link_to": "Budget Alert Log",
+      "hidden": 0,
+      "is_query_report": 0,
+      "onboard": 0,
+      "dependencies": ""
+    },
+    {
+      "type": "Link",
+      "label": "Budget Transfer Audit",
+      "link_type": "DocType",
+      "link_to": "Budget Transfer Audit",
+      "hidden": 0,
+      "is_query_report": 0,
+      "onboard": 0,
+      "dependencies": ""
+    },
+    {
+      "type": "Link",
+      "label": "Commitment Ledger",
+      "link_type": "DocType",
+      "link_to": "Commitment Ledger",
+      "hidden": 0,
+      "is_query_report": 0,
+      "onboard": 0,
+      "dependencies": ""
+    },
+    {
+      "type": "Link",
+      "label": "Cost Distribution Ledger",
+      "link_type": "DocType",
+      "link_to": "Cost Distribution Ledger",
+      "hidden": 0,
+      "is_query_report": 0,
+      "onboard": 0,
+      "dependencies": ""
     }
   ],
   "module": "Finance and Funding",

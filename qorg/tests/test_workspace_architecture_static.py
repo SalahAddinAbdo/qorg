@@ -51,7 +51,8 @@ def test_workspace_links_resolve_to_shipped_doctypes_or_reports():
         for row in doc["links"]:
             if row["type"] != "Link":
                 continue
-            target = doctypes if row["link_type"] == "DocType" else reports
+            standard_doctypes = {"Material Request", "Stock Entry", "Asset", "Vehicle", "Vehicle Log", "Project", "Task", "Employee", "Journal Entry"}
+            target = (doctypes | standard_doctypes) if row["link_type"] == "DocType" else reports
             assert row["link_to"] in target, (doc["name"], row["link_to"])
 
 
@@ -174,3 +175,73 @@ def test_active_navigation_provisioner_does_not_recreate_legacy_shell():
     body=source.split("def provision_q_org_navigation():",1)[1]
     assert "_save_legacy_icon()" not in body
     assert "_save_legacy_sidebar()" not in body
+
+
+def test_report_only_workspace_cards_are_explicitly_named_reports():
+    for doc in workspace_docs():
+        rows=doc["links"]
+        for i,row in enumerate(rows):
+            if row["type"]!="Card Break":
+                continue
+            end=i+1
+            segment=[]
+            while end<len(rows) and rows[end]["type"]!="Card Break":
+                segment.append(rows[end]); end+=1
+            if segment and all(x.get("link_type")=="Report" for x in segment):
+                assert row["label"].endswith("Reports"), (doc["name"], row["label"])
+
+
+def test_all_qorg_reports_are_exposed_in_a_workspace():
+    report_names={
+        json.loads(p.read_text())["name"]
+        for p in ROOT.glob("**/report/*/*.json")
+        if json.loads(p.read_text()).get("doctype")=="Report"
+    }
+    shown={
+        row["link_to"] for doc in workspace_docs() for row in doc["links"]
+        if row.get("link_type")=="Report"
+    }
+    assert report_names <= shown, sorted(report_names-shown)
+
+
+def test_priority_standard_entry_points_are_exposed():
+    docs={doc["module"]:doc for doc in workspace_docs()}
+    expected={
+        "Procurement and Contracts":{"Material Request"},
+        "Inventory and Assets":{"Material Request","Stock Entry","Asset"},
+        "Travel and Fleet Operations":{"Vehicle","Vehicle Log"},
+        "Projects and Results":{"Project","Task"},
+        "People and Workforce":{"Employee"},
+        "Finance and Funding":{"Journal Entry"},
+    }
+    for module,names in expected.items():
+        links={row.get("link_to") for row in docs[module]["links"]}
+        assert names <= links, (module, sorted(names-links))
+
+
+def test_enhanced_general_ledger_is_in_finance_workspace_and_sidebar():
+    finance=next(doc for doc in workspace_docs() if doc["module"]=="Finance and Funding")
+    assert any(row.get("link_to")=="Enhanced General Ledger" for row in finance["links"])
+    sidebar=json.loads((ROOT/"finance_and_funding"/"sidebar"/"finance_and_funding"/"finance_and_funding.json").read_text())
+    assert any(row.get("link_to")=="Enhanced General Ledger" for row in sidebar["items"])
+
+
+def test_all_user_facing_qorg_doctypes_are_exposed_in_a_workspace():
+    user_facing=set()
+    for path in ROOT.glob("**/doctype/*/*.json"):
+        doc=json.loads(path.read_text())
+        if doc.get("doctype")=="DocType" and not doc.get("istable") and not doc.get("issingle") and not doc.get("is_virtual"):
+            user_facing.add(doc["name"])
+    shown={
+        row["link_to"] for doc in workspace_docs() for row in doc["links"]
+        if row.get("link_type")=="DocType"
+    }
+    assert user_facing <= shown, sorted(user_facing-shown)
+
+
+def test_workspace_card_titles_are_concise_and_unique():
+    for doc in workspace_docs():
+        labels=[row["label"] for row in doc["links"] if row["type"]=="Card Break"]
+        assert len(labels)==len(set(labels)), (doc["name"], labels)
+        for label in labels:
+            assert len(label.split()) <= 3, (doc["name"], label)
