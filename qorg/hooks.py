@@ -25,9 +25,16 @@ app_logo_url = '/assets/qorg/images/qorg_project_cycle.png'
 
 app_home = '/desk/management-overview'
 
-# Domain navigation is shipped through standard Desktop Icon and module-local Sidebar records.
-# Do not create a legacy single-app shell through add_to_apps_screen.
-add_to_apps_screen = []
+# Expose one application launcher tile. Domain navigation inside the app is
+# provided by the standard Desktop Icon hierarchy and module-local sidebars.
+add_to_apps_screen = [
+    {
+        "name": "qorg",
+        "logo": "/assets/qorg/images/qorg_project_cycle.png",
+        "title": "Organization Management",
+        "route": "/desk/management-overview",
+    }
+]
 
 required_apps = ['erpnext', 'hrms']
 

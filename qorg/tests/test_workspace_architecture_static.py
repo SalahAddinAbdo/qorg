@@ -134,7 +134,9 @@ def test_qorg_remains_technical_only_until_controllers_are_migrated():
     assert '"Module Def", "QOrg"' in navigation
     assert '"hidden", 1' in navigation
     hooks=(ROOT/"hooks.py").read_text()
-    assert "add_to_apps_screen = []" in hooks
+    assert '"name": "qorg"' in hooks
+    assert '"route": "/desk/management-overview"' in hooks
+    assert '"logo": "/assets/qorg/images/qorg_project_cycle.png"' in hooks
     assert "provision_frappe16_navigation" not in hooks
 
 
@@ -156,3 +158,13 @@ def test_desktop_icon_filename_matches_document_name():
 def test_navigation_is_not_recreated_in_after_migrate():
     hooks=(ROOT/"hooks.py").read_text()
     assert "navigation.provision_frappe16_navigation" not in hooks
+
+
+def test_app_launcher_is_present_without_legacy_qorg_desktop_icon():
+    hooks=(ROOT/"hooks.py").read_text()
+    assert "add_to_apps_screen = [" in hooks
+    assert '"name": "qorg"' in hooks
+    assert '"title": "Organization Management"' in hooks
+    assert '"route": "/desk/management-overview"' in hooks
+    assert not (ROOT/"desktop_icon"/"q_org.json").exists()
+    assert (ROOT/"public"/"images"/"qorg_project_cycle.png").is_file()
