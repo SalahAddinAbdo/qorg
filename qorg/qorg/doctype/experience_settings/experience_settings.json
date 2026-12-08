@@ -1,0 +1,191 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-07 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "general_section",
+  "enabled",
+  "general_column",
+  "default_profile",
+  "fallback_section",
+  "safe_fallback",
+  "fallback_column",
+  "diagnostics_enabled",
+  "safety_column_3",
+  "cache_ttl",
+  "context_section",
+  "enable_language_profiles",
+  "enable_device_profiles",
+  "context_column",
+  "default_device_class",
+  "max_inheritance_depth",
+  "home_section",
+  "show_company_selector",
+  "show_quick_actions",
+  "home_column",
+  "show_open_items",
+  "show_attention_center"
+ ],
+ "fields": [
+  {
+   "fieldname": "general_section",
+   "fieldtype": "Section Break",
+   "label": "General"
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enable Enhanced Experience",
+   "default": "1",
+   "description": "Enables the QOrg enhanced experience. Disable it to keep the standard Frappe Desk experience."
+  },
+  {
+   "fieldname": "general_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "default_profile",
+   "fieldtype": "Link",
+   "label": "Default Experience Profile",
+   "options": "Experience Profile",
+   "depends_on": "eval:doc.enabled",
+   "description": "Fallback profile used when no user, role, company, or site-default profile matches. The provisioner selects the professional site default on a clean installation."
+  },
+  {
+   "fieldname": "fallback_section",
+   "fieldtype": "Section Break",
+   "label": "Safety and Diagnostics"
+  },
+  {
+   "fieldname": "safe_fallback",
+   "fieldtype": "Check",
+   "label": "Use Standard Frappe Experience on Failure",
+   "default": "1",
+   "description": "Returns users to standard Frappe behavior when an enhanced experience component cannot be resolved."
+  },
+  {
+   "fieldname": "fallback_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "diagnostics_enabled",
+   "fieldtype": "Check",
+   "label": "Enable Experience Diagnostics",
+   "default": "0",
+   "description": "Allows System Managers to view detailed provider and resolution diagnostics. Keep disabled for ordinary operation."
+  },
+  {
+   "fieldname": "safety_column_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cache_ttl",
+   "fieldtype": "Int",
+   "label": "Configuration Cache Duration (Seconds)",
+   "default": "120",
+   "description": "Lifetime of permission-filtered effective configuration in Redis. Allowed range: 60 to 300 seconds; 120 is the balanced default.",
+   "reqd": 1
+  },
+  {
+   "fieldname": "context_section",
+   "fieldtype": "Section Break",
+   "label": "Context Resolution"
+  },
+  {
+   "fieldname": "enable_language_profiles",
+   "fieldtype": "Check",
+   "label": "Enable Language-specific Profiles",
+   "default": "1",
+   "description": "Includes language in profile resolution. Profiles set to Any remain language-neutral."
+  },
+  {
+   "fieldname": "enable_device_profiles",
+   "fieldtype": "Check",
+   "label": "Enable Device-specific Profiles",
+   "default": "1",
+   "description": "Includes Desktop, Tablet, or Mobile in profile resolution. Profiles set to Any remain device-neutral."
+  },
+  {
+   "fieldname": "context_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "default_device_class",
+   "fieldtype": "Select",
+   "label": "Default Device Class",
+   "options": "Desktop\nTablet\nMobile",
+   "default": "Desktop",
+   "description": "Server-side fallback when the client does not supply a valid device class.",
+   "reqd": 1
+  },
+  {
+   "fieldname": "max_inheritance_depth",
+   "fieldtype": "Int",
+   "label": "Maximum Profile Inheritance Depth",
+   "default": "5",
+   "description": "Maximum permitted profile inheritance levels. Allowed range: 1 to 10; 5 is the safe default.",
+   "reqd": 1
+  },
+  {
+   "fieldname": "home_section",
+   "fieldtype": "Section Break",
+   "label": "Smart Home"
+  },
+  {
+   "fieldname": "show_company_selector",
+   "fieldtype": "Check",
+   "label": "Show Company Selector",
+   "default": "1",
+   "depends_on": "eval:doc.enabled",
+   "description": "Shows the company selector by default when the effective profile uses the global value."
+  },
+  {
+   "fieldname": "show_quick_actions",
+   "fieldtype": "Check",
+   "label": "Show Quick Actions",
+   "default": "1",
+   "depends_on": "eval:doc.enabled",
+   "description": "Shows permission-filtered Quick Create actions by default when the effective profile uses the global value."
+  },
+  {
+   "fieldname": "home_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "show_open_items",
+   "fieldtype": "Check",
+   "label": "Show Favorite Resources",
+   "default": "1",
+   "depends_on": "eval:doc.enabled",
+   "description": "Shows permission-filtered Open actions by default when the effective profile uses the global value."
+  },
+  {
+   "fieldname": "show_attention_center",
+   "fieldtype": "Check",
+   "label": "Show Attention Center",
+   "default": "1",
+   "depends_on": "eval:doc.enabled",
+   "description": "Shows the attention center by default when the effective profile uses the global value."
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-07 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "QOrg",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "role": "System Manager"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "name": "Experience Settings",
+ "issingle": 1
+}

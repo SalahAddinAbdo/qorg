@@ -18,15 +18,19 @@ def test_semantic_tokens_are_centralized_once():
     assert "--qorg-web-card-radius" in tokens
 
 
-def test_desk_adapter_covers_standard_contracts_without_local_doctypes():
+def test_desk_adapter_covers_supported_global_contracts_without_local_doctypes():
     source = (ROOT / "qorg/public/css/qorg_component_theme_adapter.css").read_text()
     for marker in (
         ".control-input input.form-control", ".awesomplete > ul > li",
-        ".list-row", ".grid-body .grid-row", ".grid-static-col",
-        "table.embedded-list-table", ".datatable .dt-row", ".dt-cell",
+        ".dropdown-menu .dropdown-item", ".number-card", ".shortcut-widget-box",
+        ".standard-sidebar-item.active-sidebar",
     ):
         assert marker in source
-    for forbidden in ('tasks_html', 'data-fieldname=', 'Project', 'Document Cycles'):
+    for forbidden in (
+        "table.embedded-list-table tbody tr", ".datatable .dt-row",
+        ".grid-body .grid-row", ".form-grid .grid-row", ".report-list .list-row",
+        "tasks_html", "data-fieldname=", "Project", "Document Cycles",
+    ):
         assert forbidden not in source
 
 
@@ -56,10 +60,22 @@ def test_island_adapter_covers_shadow_and_frappe_ui_contracts_globally():
     source = (ROOT / "islands/src/shared/theme.css").read_text()
     for marker in (
         ":host", ".frappe-island-root", 'data-slot="trigger"',
-        'data-slot="input"', 'data-slot="list-row"', 'data-interactive',
+        'data-slot="input"', 'data-slot="list-row"',
         'data-slot="content"', 'data-slot="item"', 'data-highlighted',
         'data-state="checked"', 'data-slot="item-list-row"',
     ):
         assert marker in source
     for forbidden in ("data-fieldname", "tasks_html", "Document Cycles"):
         assert forbidden not in source
+
+def test_legacy_theme_fix_layers_are_consolidated_and_retired():
+    hooks = (ROOT / "qorg/hooks.py").read_text()
+    runtime = (ROOT / "qorg/public/css/qorg_theme_runtime.css").read_text()
+    for legacy_name, marker in (
+        ("qorg_theme_runtime_v133_fix.css", "MERGED SOURCE: qorg_theme_runtime_v133_fix.css"),
+        ("qorg_theme_runtime_v135_fix.css", "MERGED SOURCE: qorg_theme_runtime_v135_fix.css"),
+    ):
+        assert marker in runtime
+        assert legacy_name not in hooks
+        assert not (ROOT / "qorg/public/css" / legacy_name).exists()
+

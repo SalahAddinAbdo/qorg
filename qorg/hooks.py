@@ -77,6 +77,7 @@ app_include_js = ['/assets/qorg/js/browser_print_page_numbering_v3.js',
  '/assets/qorg/js/qorg_open_action.js',
  '/assets/qorg/js/qorg_ui_tokens.js',
  '/assets/qorg/js/qorg_theme_runtime.js',
+ '/assets/qorg/js/qorg_smart_header.js',
  '/assets/qorg/js/procurement_reports.js',
  '/assets/qorg/js/procurement_communications.js',
  '/assets/qorg/js/inventory_cycle.js']
@@ -86,6 +87,8 @@ app_include_css = ['/assets/qorg/css/browser_print_page_numbering_v3.css','/asse
  '/assets/qorg/css/qorg_ui_tokens.css',
  '/assets/qorg/css/qorg_theme_runtime.css',
  '/assets/qorg/css/qorg_desk_controls.css',
+ '/assets/qorg/css/qorg_smart_home.css',
+ '/assets/qorg/css/qorg_smart_header.css',
  '/assets/qorg/css/procurement_reports.css',
  '/assets/qorg/css/governance_reports.css',
  '/assets/qorg/css/qorg_component_theme_adapter.css']
@@ -1237,3 +1240,9 @@ for _qorg_print_hooks in (after_install, after_migrate):
 
 
 
+
+# Experience Platform professional first-install defaults.
+_qorg_experience_defaults = "qorg.qorg.experience.provisioning.provision_experience_defaults"
+for _qorg_lifecycle_hooks in (after_install, after_migrate):
+    if _qorg_experience_defaults not in _qorg_lifecycle_hooks:
+        _qorg_lifecycle_hooks.append(_qorg_experience_defaults)

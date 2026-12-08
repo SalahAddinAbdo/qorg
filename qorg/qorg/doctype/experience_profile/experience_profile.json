@@ -1,0 +1,431 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-07 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "identity_section",
+  "profile_name",
+  "preset",
+  "identity_column_2",
+  "status",
+  "priority",
+  "enabled",
+  "identity_column_3",
+  "version",
+  "owner_user",
+  "scope_section",
+  "company",
+  "is_site_default",
+  "scope_column_2",
+  "effective_from",
+  "effective_to",
+  "inheritance_section",
+  "inherits_from",
+  "language",
+  "inheritance_column_2",
+  "device_class",
+  "role_scope_section",
+  "roles",
+  "user_scope_section",
+  "users",
+  "presentation_section",
+  "landing_workspace",
+  "density",
+  "presentation_column_2",
+  "theme_mode",
+  "card_variant",
+  "presentation_column_3",
+  "mobile_layout",
+  "show_mobile_navigation",
+  "home_visibility_section",
+  "show_company_selector",
+  "show_quick_actions",
+  "home_visibility_column",
+  "show_open_items",
+  "show_attention_center",
+  "validation_section",
+  "change_note",
+  "validation_column",
+  "last_validated_on",
+  "validation_result",
+  "modules_section",
+  "modules",
+  "attention_provider_control_section",
+  "attention_provider_mode",
+  "attention_provider_section",
+  "attention_providers"
+ ],
+ "fields": [
+  {
+   "fieldname": "identity_section",
+   "fieldtype": "Section Break",
+   "label": "Identity"
+  },
+  {
+   "fieldname": "profile_name",
+   "fieldtype": "Data",
+   "label": "Profile Name",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "description": "Clear administrative name for this profile. Use a distinct name that describes its audience or operating context."
+  },
+  {
+   "fieldname": "preset",
+   "fieldtype": "Select",
+   "label": "Preset",
+   "options": "Custom\nSales and Procurement\nFinance and Inventory\nProjects and Tasks\nNonprofit and Grants\nGovernance and Compliance\nHR and Workforce",
+   "default": "Nonprofit and Grants",
+   "in_list_view": 1,
+   "description": "Template copied into the module table. Copied rows remain independent and editable after selection."
+  },
+  {
+   "fieldname": "identity_column_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Draft\nActive\nInactive",
+   "default": "Active",
+   "in_list_view": 1,
+   "description": "Controls availability. Only Active profiles participate in runtime resolution.",
+   "reqd": 1
+  },
+  {
+   "fieldname": "priority",
+   "fieldtype": "Int",
+   "label": "Priority",
+   "default": "100",
+   "in_list_view": 1,
+   "description": "Tie-breaker within the same scope specificity. Higher values win; value must be between 0 and 10000.",
+   "reqd": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1",
+   "in_list_view": 1,
+   "hidden": 1,
+   "read_only": 1,
+   "description": "Compatibility value derived automatically from Status. It is not edited directly."
+  },
+  {
+   "fieldname": "identity_column_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "version",
+   "fieldtype": "Data",
+   "label": "Version",
+   "default": "1.0",
+   "description": "Administrative major.minor version, for example 1.0. It does not replace the central cache configuration version.",
+   "reqd": 1
+  },
+  {
+   "fieldname": "owner_user",
+   "fieldtype": "Link",
+   "label": "Profile Administrator",
+   "options": "User",
+   "description": "Administrative owner for review and change coordination. This field does not grant access or override Frappe permissions.",
+   "default": "__user"
+  },
+  {
+   "fieldname": "scope_section",
+   "fieldtype": "Section Break",
+   "label": "Applicability"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "in_list_view": 1,
+   "description": "Optional company restriction. Leave blank for all permitted companies."
+  },
+  {
+   "fieldname": "is_site_default",
+   "fieldtype": "Check",
+   "label": "Site Default",
+   "default": "0",
+   "description": "Marks this profile as the general site-level candidate. Only one active site-default profile is permitted."
+  },
+  {
+   "fieldname": "scope_column_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "effective_from",
+   "fieldtype": "Date",
+   "label": "Effective From",
+   "description": "Optional first active date. Leave blank for immediate availability."
+  },
+  {
+   "fieldname": "effective_to",
+   "fieldtype": "Date",
+   "label": "Effective To",
+   "description": "Optional last active date. Leave blank for no expiry."
+  },
+  {
+   "fieldname": "inheritance_section",
+   "fieldtype": "Section Break",
+   "label": "Inheritance and Context"
+  },
+  {
+   "fieldname": "inherits_from",
+   "fieldtype": "Link",
+   "label": "Inherits From",
+   "options": "Experience Profile",
+   "description": "Optional parent profile. Inheritance is cycle-safe and limited by Experience Settings."
+  },
+  {
+   "fieldname": "language",
+   "fieldtype": "Select",
+   "label": "Language",
+   "options": "Any\nEnglish\nArabic",
+   "description": "Any applies to all languages. English or Arabic restricts the profile when language-specific resolution is enabled.",
+   "default": "Any"
+  },
+  {
+   "fieldname": "inheritance_column_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "device_class",
+   "fieldtype": "Select",
+   "label": "Device Class",
+   "options": "Any\nDesktop\nTablet\nMobile",
+   "default": "Any",
+   "description": "Any applies to all screen classes. Desktop, Tablet, or Mobile restricts the profile when device-specific resolution is enabled.",
+   "reqd": 1
+  },
+  {
+   "fieldname": "role_scope_section",
+   "fieldtype": "Section Break",
+   "label": "Applicable Roles"
+  },
+  {
+   "fieldname": "roles",
+   "fieldtype": "Table",
+   "label": "Applicable Roles",
+   "options": "Experience Profile Role",
+   "description": "Optional role scope. Leave empty to avoid role restriction."
+  },
+  {
+   "fieldname": "user_scope_section",
+   "fieldtype": "Section Break",
+   "label": "Applicable Users"
+  },
+  {
+   "fieldname": "users",
+   "fieldtype": "Table",
+   "label": "Applicable Users",
+   "options": "Experience Profile User",
+   "description": "Optional user scope. Leave empty to avoid user restriction."
+  },
+  {
+   "fieldname": "presentation_section",
+   "fieldtype": "Section Break",
+   "label": "Presentation"
+  },
+  {
+   "fieldname": "landing_workspace",
+   "fieldtype": "Link",
+   "label": "Landing Workspace",
+   "options": "Workspace",
+   "description": "Preferred first workspace when it exists and the user has permission. Leave blank to use normal routing."
+  },
+  {
+   "fieldname": "density",
+   "fieldtype": "Select",
+   "label": "Density",
+   "options": "Comfortable\nCompact",
+   "default": "Comfortable",
+   "description": "Comfortable is the professional default. Compact reduces spacing while preserving mobile touch targets.",
+   "reqd": 1
+  },
+  {
+   "fieldname": "presentation_column_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "theme_mode",
+   "fieldtype": "Select",
+   "label": "Default Theme Mode",
+   "options": "System\nLight\nDark",
+   "default": "System",
+   "description": "Used only when the user theme is Automatic. An explicit user Light or Dark preference takes precedence.",
+   "reqd": 1
+  },
+  {
+   "fieldname": "card_variant",
+   "fieldtype": "Select",
+   "label": "Card Variant",
+   "options": "Standard\nCompact\nElevated",
+   "default": "Elevated",
+   "description": "Standard uses borders, Compact reduces card space, and Elevated adds the managed QOrg shadow.",
+   "reqd": 1
+  },
+  {
+   "fieldname": "presentation_column_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "mobile_layout",
+   "fieldtype": "Select",
+   "label": "Mobile Layout",
+   "options": "Responsive Grid\nCompact List",
+   "default": "Responsive Grid",
+   "description": "Responsive Grid adapts to screen width. Compact List uses single-row mobile cards.",
+   "reqd": 1
+  },
+  {
+   "fieldname": "show_mobile_navigation",
+   "fieldtype": "Check",
+   "label": "Show Mobile Navigation",
+   "default": "1",
+   "description": "Shows up to five permitted profile modules in the mobile navigation surface."
+  },
+  {
+   "fieldname": "home_visibility_section",
+   "fieldtype": "Section Break",
+   "label": "Smart Home Sections"
+  },
+  {
+   "fieldname": "show_company_selector",
+   "fieldtype": "Select",
+   "label": "Company Selector",
+   "options": "Use Global\nShow\nHide",
+   "default": "Show",
+   "description": "Use Global inherits Experience Settings; Show or Hide overrides it for this profile."
+  },
+  {
+   "fieldname": "show_quick_actions",
+   "fieldtype": "Select",
+   "label": "Quick Actions",
+   "options": "Use Global\nShow\nHide",
+   "default": "Show",
+   "description": "Use Global inherits Experience Settings; Show or Hide overrides it for this profile."
+  },
+  {
+   "fieldname": "home_visibility_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "show_open_items",
+   "fieldtype": "Select",
+   "label": "Favorite Resources",
+   "options": "Use Global\nShow\nHide",
+   "default": "Show",
+   "description": "Use Global inherits Experience Settings; Show or Hide overrides it for this profile."
+  },
+  {
+   "fieldname": "show_attention_center",
+   "fieldtype": "Select",
+   "label": "Attention Center",
+   "options": "Use Global\nShow\nHide",
+   "default": "Show",
+   "description": "Use Global inherits Experience Settings; Show or Hide overrides it for this profile."
+  },
+  {
+   "fieldname": "validation_section",
+   "fieldtype": "Section Break",
+   "label": "Validation and Change Control"
+  },
+  {
+   "fieldname": "change_note",
+   "fieldtype": "Small Text",
+   "label": "Change Note",
+   "description": "Required when an active profile configuration changes. Record the operational reason for the change."
+  },
+  {
+   "fieldname": "validation_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "last_validated_on",
+   "fieldtype": "Datetime",
+   "label": "Last Validated On",
+   "read_only": 1,
+   "description": "Timestamp of the latest explicitly recorded validation. Preview alone does not write this field."
+  },
+  {
+   "fieldname": "validation_result",
+   "fieldtype": "Small Text",
+   "label": "Validation Result",
+   "read_only": 1,
+   "description": "Latest explicitly recorded validation result."
+  },
+  {
+   "fieldname": "modules_section",
+   "fieldtype": "Section Break",
+   "label": "Modules"
+  },
+  {
+   "fieldname": "modules",
+   "fieldtype": "Table",
+   "label": "Profile Modules",
+   "options": "Experience Profile Module",
+   "description": "Ordered, independent module rows copied from a preset or maintained manually."
+  },
+  {
+   "fieldname": "attention_provider_control_section",
+   "fieldtype": "Section Break",
+   "label": "Attention Provider Configuration"
+  },
+  {
+   "fieldname": "attention_provider_mode",
+   "fieldtype": "Select",
+   "label": "Attention Provider Mode",
+   "options": "Inherit\nUse Configured Rows\nDisable All",
+   "default": "Use Configured Rows",
+   "description": "Inherit uses the nearest configured ancestor; Use Configured Rows uses this table; Disable All runs no providers.",
+   "reqd": 1
+  },
+  {
+   "fieldname": "attention_provider_section",
+   "fieldtype": "Section Break",
+   "label": "Attention Provider Rows",
+   "depends_on": "eval:doc.show_attention_center!='Hide' && doc.attention_provider_mode=='Use Configured Rows'"
+  },
+  {
+   "fieldname": "attention_providers",
+   "fieldtype": "Table",
+   "label": "Attention Providers",
+   "options": "Experience Profile Provider",
+   "description": "Ordered provider rows used only when Attention Provider Mode is Use Configured Rows.",
+   "depends_on": "eval:doc.show_attention_center!='Hide' && doc.attention_provider_mode=='Use Configured Rows'"
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-07 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "QOrg",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 0,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 0,
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "name": "Experience Profile",
+ "autoname": "field:profile_name",
+ "title_field": "profile_name",
+ "search_fields": "profile_name,company,preset"
+}

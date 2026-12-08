@@ -1,0 +1,104 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-07 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "enabled",
+  "module_key",
+  "label",
+  "module_column_break",
+  "workspace",
+  "feature_key",
+  "display_column_break",
+  "sequence",
+  "show_on_mobile"
+ ],
+ "fields": [
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1",
+   "in_list_view": 1,
+   "columns": 1,
+   "description": "Includes this module in effective navigation when workspace and feature permissions pass."
+  },
+  {
+   "fieldname": "module_key",
+   "fieldtype": "Data",
+   "label": "Module Key",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2,
+   "unique": 0,
+   "description": "Stable technical key used for deduplication and profile resolution."
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Display Label",
+   "in_list_view": 1,
+   "translatable": 1,
+   "columns": 2,
+   "description": "User-facing translated module label.",
+   "reqd": 1
+  },
+  {
+   "fieldname": "module_column_break",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "workspace",
+   "fieldtype": "Link",
+   "label": "Workspace",
+   "options": "Workspace",
+   "in_list_view": 1,
+   "columns": 2,
+   "description": "Existing Frappe Workspace opened by this module. Leave blank only for a deliberately non-routing module."
+  },
+  {
+   "fieldname": "feature_key",
+   "fieldtype": "Data",
+   "label": "Required Feature Key",
+   "description": "Optional key from the Experience Feature Registry. Invalid keys are rejected.",
+   "columns": 2
+  },
+  {
+   "fieldname": "display_column_break",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sequence",
+   "fieldtype": "Int",
+   "label": "Sequence",
+   "default": "10",
+   "in_list_view": 1,
+   "columns": 1,
+   "description": "Display order. Lower values appear first; value cannot be negative.",
+   "reqd": 1
+  },
+  {
+   "fieldname": "show_on_mobile",
+   "fieldtype": "Check",
+   "label": "Show on Mobile",
+   "default": "1",
+   "columns": 1,
+   "description": "Allows the module into mobile navigation. Runtime displays at most five permitted modules."
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-07 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "QOrg",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "name": "Experience Profile Module",
+ "istable": 1,
+ "editable_grid": 1
+}

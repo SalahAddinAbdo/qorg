@@ -8,6 +8,7 @@ from frappe import _
 from frappe.utils import cint
 
 from qorg.qorg.document_cycles.api import get_project_document_cycles
+from qorg.qorg.experience.journeys import get_project_journey
 from qorg.qorg.project_management.complete_api import (
     get_employee_complete_workspace,
     get_project_finance_workspace,
@@ -30,7 +31,7 @@ def _page_args(start=0, page_length=20):
 def _text_match(row, query):
     if not query:
         return True
-    token = str(query).strip().lower()
+    token = str(query).strip().lower()[:200]
     return any(token in str(value or "").lower() for value in row.values())
 
 
@@ -141,7 +142,10 @@ def get_employee_workload_rows(employee, section, start=0, page_length=20, searc
 
 @frappe.whitelist()
 def get_project_cycle_page(project, cycle="Procurement", start=0, page_length=20, search=None, status=None, stage=None):
-    graph = get_project_document_cycles(project, cycle)
+    from qorg.qorg.experience.journeys import JOURNEY_REGISTRY
+    if cycle not in JOURNEY_REGISTRY:
+        frappe.throw(_("Unsupported document cycle."))
+    graph = get_project_journey(project, cycle)
     nodes = [dict(row) for row in (graph.get("nodes") or [])]
     if status:
         nodes = [row for row in nodes if row.get("normalized_status") == status or row.get("status") == status]
@@ -156,7 +160,9 @@ def get_project_cycle_page(project, cycle="Procurement", start=0, page_length=20
         "summary": graph.get("summary") or {},
         "edges": graph.get("edges") or [],
         "findings": graph.get("findings") or [],
-        "stages": sorted({row.get("stage") for row in nodes if row.get("stage")}),
-        "statuses": sorted({row.get("normalized_status") for row in nodes if row.get("normalized_status")}),
+        "stages": graph.get("stages") or [],
+        "stage_summary": graph.get("stage_summary") or [],
+        "mode": graph.get("mode") or "Standard Only",
+        "statuses": sorted({row.get("normalized_status") for row in (graph.get("nodes") or []) if row.get("normalized_status")}),
     })
     return payload

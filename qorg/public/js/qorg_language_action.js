@@ -13,6 +13,8 @@
         if (!data.show_language_action) { window.qorgActionRail?.unregister("language"); return; }
         window.qorgActionRail?.register({id: "language", label: "Lang", tooltip: "Language", icon: "language", variant: "language", order: 20, onClick: openDialog});
     }
+window.qorgLanguageAction = {open: openDialog, refresh: () => { config = null; }};
+
     function start() { if (window.qorgActionRail) register(); else window.addEventListener("qorg-action-rail-ready", register, {once: true}); }
     frappe.router?.on?.("change", () => requestAnimationFrame(start));
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, {once: true}); else start();

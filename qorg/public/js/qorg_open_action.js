@@ -91,6 +91,8 @@
         });
     }
 
+window.qorgOpenAction = {open: async () => openDialog(await getItems()), refresh: () => { items = null; }};
+
     function start() {
         if (window.qorgActionRail) register();
         else window.addEventListener("qorg-action-rail-ready", register, {once: true});

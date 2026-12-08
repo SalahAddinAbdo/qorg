@@ -55,3 +55,88 @@ USD,دولار أمريكي
 SAR,ريال سعودي
 YER,ريال يمني
 EUR,يورو
+Experience Settings,إعدادات تجربة المستخدم
+Experience Profile,ملف تجربة المستخدم
+Experience Profile Role,دور ملف التجربة
+Experience Profile User,مستخدم ملف التجربة
+Experience Profile Module,وحدة ملف التجربة
+Experience Profile Provider,مزود ملف التجربة
+General,عام
+Safety and Diagnostics,الأمان والتشخيص
+Performance,الأداء
+Smart Home,الرئيسية الذكية
+Enable Enhanced Experience,تفعيل تجربة المستخدم المحسّنة
+Default Experience Profile,ملف التجربة الافتراضي
+Use Standard Frappe Experience on Failure,استخدام تجربة Frappe القياسية عند الفشل
+Enable Experience Diagnostics,تفعيل تشخيص التجربة
+Configuration Cache Duration (Seconds),مدة تخزين الإعدادات مؤقتًا (بالثواني)
+Show Company Selector,إظهار محدد الشركة
+Show Quick Actions,إظهار الإجراءات السريعة
+Show Favorite Resources,إظهار الموارد المفضلة
+Show Attention Center,إظهار مركز المتابعة
+Identity,الهوية
+Profile Name,اسم الملف
+Enabled,مفعّل
+Priority,الأولوية
+Preset,الإعداد المسبق
+Applicability,نطاق التطبيق
+Site Default,الافتراضي للموقع
+Effective From,ساري من
+Effective To,ساري حتى
+Applicable Roles,الأدوار المشمولة
+Applicable Users,المستخدمون المشمولون
+Presentation,العرض
+Landing Workspace,مساحة العمل الرئيسية
+Density,كثافة العرض
+Default Theme Mode,وضع السمة الافتراضي
+Smart Home Sections,أقسام الرئيسية الذكية
+Modules,الوحدات
+Profile Modules,وحدات الملف
+Attention Providers,مزودو المتابعة
+Role,الدور
+User,المستخدم
+Module Key,مفتاح الوحدة
+Display Label,الاسم الظاهر
+Workspace,مساحة العمل
+Required Feature Key,مفتاح الميزة المطلوبة
+Sequence,الترتيب
+Show on Mobile,إظهار على الهاتف
+Provider Key,مفتاح المزود
+Item Limit,حد العناصر
+Use Global,استخدام الإعداد العام
+Show,إظهار
+Hide,إخفاء
+Comfortable,مريح
+Compact,مضغوط
+System,النظام
+Light,فاتح
+Dark,داكن
+Workspace Home,الرئيسية
+Needs your attention,تحتاج إلى متابعتك
+Role snapshot,ملخص الدور
+Quick actions,إجراءات سريعة
+Favorite resources,الموارد المفضلة
+Company,الشركة
+Critical,حرج
+Overdue,متأخر
+Pending,معلّق
+Completed,مكتمل
+Active,نشط
+Blocked,محجوب
+Standard Only,قياسي فقط
+Extended,موسع
+Your workspace,مساحة عملك
+The standard workspace remains available.,تظل مساحة العمل القياسية متاحة.
+Workspace Home failed to load,تعذر تحميل الصفحة الرئيسية.
+Attention Provider Mode,وضع مزودي المتابعة
+Inherit,وراثة
+Use Configured Rows,استخدام الصفوف المعدة
+Disable All,تعطيل الكل
+Profile Administrator,مسؤول ملف التجربة
+Theme could not be changed.,تعذر تغيير السمة.
+Safety and Diagnostics,السلامة والتشخيص
+Cache TTL (seconds),مدة التخزين المؤقت (بالثواني)
+Standard Organization Experience,تجربة المؤسسة القياسية
+Any,الكل
+Initial professional experience configuration.,إعداد تجربة احترافية أولية.
+Initial professional experience defaults provisioned by the application.,إعدادات تجربة احترافية أولية جهزها التطبيق.

@@ -13,7 +13,7 @@ def test_theme_targets_actual_frappe_ui_dom_contract():
     source = (ROOT / "islands/src/shared/theme.css").read_text()
     for marker in (
         'data-slot="trigger"', 'role="combobox"', 'data-slot="input"',
-        'data-slot="list-row"', 'data-interactive', 'data-slot="content"',
+        'data-slot="list-row"', 'data-slot="content"',
         'data-slot="item"', 'data-slot="item-list-row"', 'data-highlighted',
         'data-state="checked"',
     ):
@@ -28,3 +28,10 @@ def test_theme_uses_qorg_design_system_sources():
         "--qorg-component-radius", "--qorg-brand-primary",
     ):
         assert marker in source
+
+
+def test_list_contract_does_not_require_obsolete_data_interactive_marker():
+    source = (ROOT / "islands/src/shared/theme.css").read_text()
+    assert 'data-slot="list-row"' in source
+    assert 'data-slot="item-list-row"' in source
+    assert 'data-interactive' not in source

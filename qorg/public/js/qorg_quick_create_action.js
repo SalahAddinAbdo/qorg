@@ -25,6 +25,8 @@
         if (!availableItems.length) { window.qorgActionRail?.unregister("create"); return; }
         window.qorgActionRail?.register({id: "create", label: "New", tooltip: "Create", icon: "add", variant: "create", order: 10, onClick: () => openCreateDialog(availableItems)});
     }
+window.qorgQuickCreateAction = {open: async () => openCreateDialog(await getItems()), refresh: () => { items = null; }};
+
     function start() { if (window.qorgActionRail) register(); else window.addEventListener("qorg-action-rail-ready", register, {once: true}); }
     frappe.router?.on?.("change", () => requestAnimationFrame(start));
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, {once: true}); else start();
