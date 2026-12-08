@@ -657,3 +657,11 @@ def test_batch26_v14_default_profile_form_copies_rows_before_save():
     assert 'get_default_profile_rows' in js and 'get_default_profile_rows' in api
     assert 'frm.add_child("modules")' in js
     assert 'frm.add_child("attention_providers")' in js
+
+def test_batch26_v15_default_profile_does_not_inherit_user_default_company():
+    source=(ROOT/'qorg/qorg/experience/provisioning.py').read_text()
+    assert 'frappe.new_doc(PROFILE)' not in source
+    assert 'frappe.get_doc({' in source
+    assert '"doctype": PROFILE' in source
+    assert 'doc.company = None' in source
+    assert 'doc.is_site_default = 1' in source

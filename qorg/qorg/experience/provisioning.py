@@ -38,8 +38,11 @@ def _landing_workspace(modules: list[dict]) -> str | None:
 
 def _create_default_profile() -> str:
     modules = _default_modules()
-    doc = frappe.new_doc(PROFILE)
-    doc.update({
+    # Do not use frappe.new_doc here. During migrate it applies User Defaults,
+    # including a default Company, which would incorrectly scope the site-default
+    # profile and fail Experience Profile validation.
+    doc = frappe.get_doc({
+        "doctype": PROFILE,
         "profile_name": DEFAULT_PROFILE_NAME,
         "preset": DEFAULT_PRESET,
         "status": "Active",
@@ -76,6 +79,9 @@ def _create_default_profile() -> str:
             "sequence": sequence,
             "item_limit": item_limit,
         })
+    # Defensive normalization in case another app mutates new documents through hooks.
+    doc.company = None
+    doc.is_site_default = 1
     doc.insert(ignore_permissions=True)
     return doc.name
 
