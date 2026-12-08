@@ -665,3 +665,12 @@ def test_batch26_v15_default_profile_does_not_inherit_user_default_company():
     assert '"doctype": PROFILE' in source
     assert 'doc.company = None' in source
     assert 'doc.is_site_default = 1' in source
+
+def test_batch26_v16_provisioning_flag_clears_company_in_before_validate():
+    provisioning=(ROOT/'qorg/qorg/experience/provisioning.py').read_text()
+    controller=(ROOT/'qorg/qorg/doctype/experience_profile/experience_profile.py').read_text()
+    assert 'doc.flags.qorg_provisioning_site_default = True' in provisioning
+    assert 'def before_validate(self):' in controller
+    assert 'self.flags.get("qorg_provisioning_site_default")' in controller
+    assert 'self.company = None' in controller
+    assert controller.index('def before_validate(self):') < controller.index('def validate(self):')

@@ -11,6 +11,12 @@ from qorg.qorg.experience import attention_providers  # noqa: F401
 
 
 class ExperienceProfile(Document):
+    def before_validate(self):
+        # Frappe may re-apply User Defaults (including Company) during insert.
+        # Only the trusted first-install provisioner sets this transient flag.
+        if self.flags.get("qorg_provisioning_site_default") and self.is_site_default:
+            self.company = None
+
     def validate(self):
         self.priority = cint(self.priority)
         if self.priority < 0 or self.priority > 10000:

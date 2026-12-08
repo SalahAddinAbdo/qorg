@@ -80,6 +80,7 @@ def _create_default_profile() -> str:
             "item_limit": item_limit,
         })
     # Defensive normalization in case another app mutates new documents through hooks.
+    doc.flags.qorg_provisioning_site_default = True
     doc.company = None
     doc.is_site_default = 1
     doc.insert(ignore_permissions=True)
