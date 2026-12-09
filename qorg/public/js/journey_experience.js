@@ -40,7 +40,12 @@
             host.className = CLASS;
             host.dataset.document = `${frm.doctype}:${frm.doc.name}`;
             host.setAttribute("aria-label", __("Document journey"));
-            point.insertBefore(host, point.querySelector(".form-layout, .form-page") || null);
+            const anchor = point.querySelector(":scope > .form-layout, :scope > .form-page");
+            if (anchor && anchor.parentNode === point) {
+                point.insertBefore(host, anchor);
+            } else {
+                point.prepend(host);
+            }
         }
         host.innerHTML = `<div class="experience-journey__error">${esc(__("Loading document journey"))}</div>`;
         try {

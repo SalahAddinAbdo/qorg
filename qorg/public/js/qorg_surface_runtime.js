@@ -47,7 +47,14 @@
         requestAnimationFrame(apply);
     }
 
-    frappe.ready(schedule);
+    const onReady = (callback) => {
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", callback, { once: true });
+        } else {
+            callback();
+        }
+    };
+    onReady(schedule);
     frappe.after_ajax?.(schedule);
     frappe.router?.on?.("change", schedule);
 

@@ -38,13 +38,15 @@ JOURNEY_REGISTRY = {
         "extended_stages": tuple(CYCLE_REGISTRY["Contracts"]["stages"]),
         "fallback": "Hide",
     },
-    "Shared Cost Allocation": {
+}
+
+if "Shared Cost Allocation" in CYCLE_REGISTRY:
+    JOURNEY_REGISTRY["Shared Cost Allocation"] = {
         "feature_key": "shared_cost_allocation",
         "standard_stages": (),
         "extended_stages": tuple(CYCLE_REGISTRY["Shared Cost Allocation"]["stages"]),
         "fallback": "Hide",
-    },
-}
+    }
 
 
 def _project_company(project: str) -> str | None:
