@@ -50,7 +50,7 @@ frappe.ready(async () => {
                             Languages: ${profile.language_count || 0} &nbsp;|&nbsp;
                             Skills: ${profile.skill_count || 0}
                         </div>
-                        <button class="btn btn-primary" type="submit">Save Profile</button>
+                        <button class="btn btn-primary" type="submit">${__("Save Profile")}</button>
                         <span id="profile-message" class="ml-3"></span>
                     </form>
                 </div>
@@ -61,14 +61,14 @@ frappe.ready(async () => {
             const form = new FormData(event.currentTarget);
             const values = Object.fromEntries(form.entries());
             const message = document.getElementById("profile-message");
-            message.textContent = "Saving...";
+            message.textContent = __("Saving...");
             const saved = await frappe.call({
                 method: "qorg.qorg.people_and_opportunities.portal_api.update_profile",
                 type: "POST",
                 args: { name, values: JSON.stringify(values) },
                 freeze: true
             });
-            message.textContent = "Saved";
+            message.textContent = __("Saved");
             render(saved.message || profile);
         });
     }

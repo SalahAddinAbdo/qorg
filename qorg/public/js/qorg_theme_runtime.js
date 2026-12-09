@@ -241,14 +241,15 @@
 
     function scheduleQueryReportCompatibility() {
         let attempts = 0;
-        const timer = window.setInterval(() => {
+        const install = () => {
             attempts += 1;
             const collapseReady = installQueryReportCollapseCompatibility();
             const chartReady = installQueryReportChartCompatibility();
-            if ((collapseReady && chartReady) || attempts >= 40) {
-                window.clearInterval(timer);
+            if (!(collapseReady && chartReady) && attempts < 40) {
+                window.setTimeout(() => requestAnimationFrame(install), 50);
             }
-        }, 50);
+        };
+        requestAnimationFrame(install);
     }
 
     function load() {

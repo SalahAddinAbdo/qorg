@@ -1,4 +1,4 @@
-// Q Org global form bootstrap.
+// Global form bootstrap.
 // Accounting dimensions and workflow are detected and initialized independently.
 (() => {
     if (window.__qorg_form_bootstrap_loaded) return;
@@ -98,19 +98,19 @@
 
     frappe.router.on("change", () => {
         initialize_current_form().catch((error) =>
-            console.error("Q Org form bootstrap failed", error)
+            console.error("Form bootstrap failed", error)
         );
     });
 
     $(document).on("form-refresh", () => {
         initialize_current_form().catch((error) =>
-            console.error("Q Org form bootstrap failed", error)
+            console.error("Form bootstrap failed", error)
         );
     });
 
     if (window.cur_frm) {
         initialize_current_form().catch((error) =>
-            console.error("Q Org form bootstrap failed", error)
+            console.error("Form bootstrap failed", error)
         );
     }
 })();

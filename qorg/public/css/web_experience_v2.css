@@ -1,0 +1,73 @@
+@layer qorg-tokens, qorg-components, qorg-surfaces {
+    @layer qorg-tokens {
+        :root {
+            --experience-web-border: color-mix(in srgb, currentColor 12%, transparent);
+            --experience-web-radius: 1rem;
+            --experience-web-control: 2.75rem;
+            --experience-web-shadow: 0 1rem 2.5rem rgb(15 23 42 / 10%);
+            --experience-web-gutter: clamp(1rem, 3vw, 2rem);
+        }
+    }
+
+    @layer qorg-components {
+        html[data-experience-web-surface] :where(.form-control, .input-with-feedback, .btn, button, [role="button"]) {
+            min-block-size: var(--experience-web-control);
+            border-radius: .65rem;
+        }
+        html[data-experience-web-surface] :where(a, button, .btn, .form-control, [tabindex]):focus-visible {
+            outline: 3px solid color-mix(in srgb, var(--primary-color, var(--primary)) 28%, transparent);
+            outline-offset: 2px;
+        }
+        html.experience-portal .experience-web-form {
+            overflow: clip;
+            background: var(--card-bg, var(--fg-color, #fff));
+            border: 1px solid var(--experience-web-border);
+            border-radius: var(--experience-web-radius);
+            box-shadow: var(--experience-web-shadow);
+        }
+    }
+
+    @layer qorg-surfaces {
+        html.experience-authentication body {
+            min-block-size: 100dvh;
+            padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+        }
+        html.experience-authentication :where(.for-login, .for-forgot, .for-signup, .for-email-login) {
+            max-inline-size: 30rem;
+            margin-inline: auto;
+        }
+        html.experience-portal .experience-web-content {
+            max-inline-size: 88rem;
+            margin-inline: auto;
+            padding-inline: var(--experience-web-gutter);
+        }
+        html.experience-portal :where(.qorg-supplier-nav, .qorg-people-nav) {
+            overflow-x: auto;
+            overscroll-behavior-inline: contain;
+            scrollbar-width: thin;
+        }
+        html.experience-print :where(.navbar, .web-footer, .page-header, .qorg-supplier-nav, .qorg-people-nav) {
+            display: none;
+        }
+        @media (max-width: 767px) {
+            html.experience-authentication :where(.for-login, .for-forgot, .for-signup, .for-email-login) {
+                inline-size: auto;
+                margin-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px));
+            }
+            html.experience-portal .experience-web-content { padding-inline: max(1rem, env(safe-area-inset-left, 0px)) max(1rem, env(safe-area-inset-right, 0px)); }
+        }
+        @media print {
+            html, body { background: #fff; }
+            html.experience-print body { margin: 0; }
+            html.experience-print :where(a, button, input, select, textarea):focus { outline: none; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            html[data-experience-web-surface] * { scroll-behavior: auto; }
+        }
+    }
+}
+@layer qorg-surfaces {
+.experience-webform-steps{display:grid;gap:1rem;margin-block-end:1.25rem;padding:1rem;background:var(--qorg-v2-surface);border:1px solid var(--qorg-v2-border);border-radius:var(--qorg-v2-radius-lg)}
+.experience-webform-steps ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(7rem,1fr));gap:.5rem;padding:0;margin:0;list-style:none}.experience-webform-steps li{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.45rem;color:var(--qorg-v2-muted)}.experience-webform-steps li span{display:grid;place-items:center;inline-size:1.75rem;block-size:1.75rem;border-radius:999px;border:1px solid var(--qorg-v2-border)}.experience-webform-steps li[data-state="current"]{color:var(--text-color);font-weight:650}.experience-webform-steps li[data-state="current"] span,.experience-webform-steps li[data-state="complete"] span{background:var(--primary);border-color:var(--primary);color:var(--primary-contrast,#fff)}.experience-webform-steps__controls{display:flex;justify-content:space-between;gap:.75rem}.experience-webform-steps__controls .btn{min-block-size:var(--qorg-v2-touch-target);min-inline-size:7rem}.experience-step-native-submit{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:767px){.experience-webform-steps ol{grid-template-columns:1fr}.experience-webform-steps li[data-state="upcoming"]{display:none}.experience-webform-steps__controls{display:grid;grid-template-columns:1fr 1fr}.experience-webform-steps__controls .btn:last-child{grid-column:2}}
+}

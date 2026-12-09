@@ -1,0 +1,162 @@
+@layer qorg-surfaces {
+    html.qorg-smart-desktop-active {
+        --qorg-desktop-ink: var(--qorg-color-neutral-900, var(--text-color));
+        --qorg-desktop-muted: var(--qorg-color-neutral-600, var(--text-muted));
+        --qorg-desktop-surface: var(--qorg-surface-raised, var(--card-bg));
+        --qorg-desktop-border: var(--qorg-border-subtle, var(--border-color));
+        --qorg-desktop-accent: var(--qorg-color-primary-600, var(--primary));
+        --qorg-desktop-accent-soft: color-mix(in srgb, var(--qorg-desktop-accent) 10%, transparent);
+    }
+
+    html.qorg-smart-desktop-active body {
+        background:
+            radial-gradient(circle at 8% 0%, var(--qorg-desktop-accent-soft), transparent 28rem),
+            var(--bg-color);
+    }
+
+    html.qorg-smart-desktop-active #page-desktop .page-head,
+    html.qorg-smart-desktop-active .page-container[data-page-route="desktop"] .page-head {
+        background: color-mix(in srgb, var(--qorg-desktop-surface) 86%, transparent);
+        border-block-end: 1px solid var(--qorg-desktop-border);
+        backdrop-filter: blur(16px);
+    }
+
+    .qorg-smart-desktop-hero {
+        position: relative;
+        isolation: isolate;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: clamp(1.25rem, 3vw, 3rem);
+        align-items: center;
+        max-inline-size: 88rem;
+        min-block-size: clamp(12rem, 24vw, 18rem);
+        margin: clamp(1rem, 3vw, 2.5rem) auto clamp(1.5rem, 4vw, 3rem);
+        padding: clamp(1.5rem, 4vw, 3.75rem);
+        overflow: hidden;
+        color: var(--qorg-desktop-ink);
+        background:
+            linear-gradient(135deg, color-mix(in srgb, var(--qorg-desktop-accent) 17%, var(--qorg-desktop-surface)), var(--qorg-desktop-surface) 68%);
+        border: 1px solid color-mix(in srgb, var(--qorg-desktop-accent) 20%, var(--qorg-desktop-border));
+        border-radius: clamp(1.25rem, 2vw, 2rem);
+        box-shadow: 0 1.5rem 4rem rgb(15 23 42 / 10%);
+    }
+
+    .qorg-smart-desktop-hero::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        inset: auto -7rem -10rem auto;
+        inline-size: 25rem;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: color-mix(in srgb, var(--qorg-desktop-accent) 18%, transparent);
+        filter: blur(1px);
+    }
+
+    .qorg-smart-desktop-eyebrow {
+        display: block;
+        margin-block-end: .75rem;
+        color: var(--qorg-desktop-accent);
+        font-size: .75rem;
+        font-weight: 750;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+    }
+
+    .qorg-smart-desktop-hero h1 {
+        margin: 0;
+        max-inline-size: 18ch;
+        color: inherit;
+        font-size: clamp(1.85rem, 4vw, 3.5rem);
+        font-weight: 780;
+        letter-spacing: -.035em;
+        line-height: 1.08;
+    }
+
+    .qorg-smart-desktop-hero__copy p {
+        margin: 1rem 0 0;
+        color: var(--qorg-desktop-muted);
+        font-size: clamp(.95rem, 1.5vw, 1.1rem);
+    }
+
+    .qorg-smart-desktop-hero__meta {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(7rem, 1fr));
+        gap: .75rem;
+        min-inline-size: min(100%, 22rem);
+    }
+
+    .qorg-smart-desktop-hero__meta > span {
+        display: grid;
+        align-content: center;
+        min-block-size: 5rem;
+        padding: 1rem;
+        background: color-mix(in srgb, var(--qorg-desktop-surface) 82%, transparent);
+        border: 1px solid var(--qorg-desktop-border);
+        border-radius: 1rem;
+    }
+
+    .qorg-smart-desktop-hero__meta strong { font-size: 1rem; }
+    .qorg-smart-desktop-hero__meta small { margin-block-start: .25rem; color: var(--qorg-desktop-muted); }
+    .qorg-smart-desktop-open { grid-column: 1 / -1; min-block-size: 2.75rem; border-radius: .8rem; }
+
+    .qorg-smart-desktop-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+        gap: clamp(1rem, 2vw, 1.5rem);
+        max-inline-size: 88rem;
+        margin-inline: auto;
+        padding-inline: clamp(.25rem, 2vw, 1rem);
+    }
+
+    .qorg-smart-desktop-card {
+        min-inline-size: 0;
+        min-block-size: 10.5rem;
+        padding: clamp(1rem, 2.4vw, 1.5rem);
+        background: var(--qorg-desktop-surface);
+        border: 1px solid var(--qorg-desktop-border);
+        border-radius: 1.25rem;
+        box-shadow: 0 .75rem 2rem rgb(15 23 42 / 7%);
+        transition: translate 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+    }
+
+    .qorg-smart-desktop-card:hover,
+    .qorg-smart-desktop-card:focus-visible {
+        translate: 0 -.25rem;
+        border-color: color-mix(in srgb, var(--qorg-desktop-accent) 45%, var(--qorg-desktop-border));
+        box-shadow: 0 1.25rem 3rem rgb(15 23 42 / 12%);
+    }
+
+    .qorg-smart-desktop-card__icon {
+        inline-size: 3.5rem;
+        block-size: 3.5rem;
+        border-radius: 1rem;
+        object-fit: contain;
+    }
+
+    .qorg-smart-desktop-card__title {
+        color: var(--qorg-desktop-ink);
+        font-weight: 700;
+    }
+
+    html.qorg-smart-desktop-active .qorg-action-rail,
+    html.qorg-smart-desktop-active #qorg-smart-header-actions {
+        display: none;
+    }
+
+    @media (max-width: 767px) {
+        .qorg-smart-desktop-hero { grid-template-columns: 1fr; min-block-size: auto; margin-block-start: .75rem; }
+        .qorg-smart-desktop-hero__meta { grid-template-columns: 1fr 1fr; min-inline-size: 0; }
+        .qorg-smart-desktop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .qorg-smart-desktop-card { min-block-size: 8.5rem; }
+    }
+
+    @media (max-width: 419px) {
+        .qorg-smart-desktop-hero__meta { grid-template-columns: 1fr; }
+        .qorg-smart-desktop-open { grid-column: auto; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .qorg-smart-desktop-card { transition: none; }
+    }
+}

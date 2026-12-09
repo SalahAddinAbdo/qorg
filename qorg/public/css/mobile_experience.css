@@ -1,0 +1,98 @@
+@layer qorg-surfaces, qorg-utilities {
+    @layer qorg-surfaces {
+        :root {
+            --experience-safe-top: env(safe-area-inset-top, 0px);
+            --experience-safe-right: env(safe-area-inset-right, 0px);
+            --experience-safe-bottom: env(safe-area-inset-bottom, 0px);
+            --experience-safe-left: env(safe-area-inset-left, 0px);
+            --experience-mobile-nav-height: 4.25rem;
+        }
+
+        html.experience-mobile body {
+            min-block-size: var(--experience-viewport-height, 100dvh);
+            padding-inline: var(--experience-safe-left) var(--experience-safe-right);
+        }
+
+        html.experience-mobile :where(.page-container, .layout-main, .layout-main-section, .form-layout, .list-view-container) {
+            min-inline-size: 0;
+            max-inline-size: 100%;
+        }
+
+        html.experience-mobile :where(.page-head, .navbar) {
+            padding-inline-start: max(var(--qorg-v2-space-3), var(--experience-safe-left));
+            padding-inline-end: max(var(--qorg-v2-space-3), var(--experience-safe-right));
+        }
+
+        html.experience-mobile :where(.page-actions, .standard-actions, .custom-actions) {
+            gap: var(--qorg-v2-space-2);
+        }
+
+        html.experience-mobile :where(.btn, button, [role="button"], .dropdown-toggle, .list-row, .form-tabs-item) {
+            min-block-size: var(--qorg-v2-touch-target);
+        }
+
+        html.experience-mobile .qorg-home-mobile-nav {
+            inset-inline: max(var(--qorg-v2-space-2), var(--experience-safe-left)) max(var(--qorg-v2-space-2), var(--experience-safe-right));
+            inset-block-end: max(var(--qorg-v2-space-2), var(--experience-safe-bottom));
+            min-block-size: var(--experience-mobile-nav-height);
+            padding-block-end: var(--experience-safe-bottom);
+            background: color-mix(in srgb, var(--qorg-v2-surface) 94%, transparent);
+            border: 1px solid var(--qorg-v2-border);
+            border-radius: var(--qorg-v2-radius-xl);
+            box-shadow: 0 1rem 2.5rem rgb(15 23 42 / 18%);
+            backdrop-filter: blur(18px);
+        }
+
+        html.experience-mobile .qorg-smart-home:has(.qorg-home-mobile-nav) {
+            padding-block-end: calc(var(--experience-mobile-nav-height) + var(--experience-safe-bottom) + 2rem);
+        }
+
+        html.experience-mobile :where(.qorg-action-rail, #qorg-smart-header-actions) {
+            display: none;
+        }
+
+        html.experience-mobile .experience-mobile-dialog {
+            inline-size: auto;
+            max-inline-size: none;
+            margin: max(var(--qorg-v2-space-2), var(--experience-safe-top)) max(var(--qorg-v2-space-2), var(--experience-safe-right)) max(var(--qorg-v2-space-2), var(--experience-safe-bottom)) max(var(--qorg-v2-space-2), var(--experience-safe-left));
+        }
+
+        html.experience-mobile .experience-mobile-dialog .modal-content {
+            max-block-size: calc(var(--experience-viewport-height, 100dvh) - var(--experience-safe-top) - var(--experience-safe-bottom) - 1rem);
+        }
+
+        html.experience-mobile :where(.datatable, .grid-body, .report-wrapper, .experience-journey__rail) {
+            overscroll-behavior-inline: contain;
+            scrollbar-width: thin;
+        }
+
+        html.experience-tablet .layout-main-section {
+            min-inline-size: 0;
+        }
+
+        @media (max-width: 419px) {
+            html.experience-mobile .qorg-smart-desktop-grid { grid-template-columns: 1fr; }
+            html.experience-mobile :where(.page-actions, .standard-actions, .custom-actions) .btn:not(.btn-primary):not(.dropdown-toggle) { max-inline-size: 8rem; }
+            html.experience-mobile .experience-document-context__facts { grid-template-columns: 1fr; }
+            html.experience-mobile .experience-journey__summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media (orientation: landscape) and (max-height: 500px) {
+            html.experience-mobile { --experience-mobile-nav-height: 3.75rem; }
+            html.experience-mobile .qorg-home-mobile-nav { position: sticky; inset-block-end: var(--experience-safe-bottom); }
+        }
+    }
+
+    @layer qorg-utilities {
+        html.experience-mobile .experience-mobile-only { display: initial; }
+        html:not(.experience-mobile) .experience-mobile-only { display: none; }
+        html.experience-mobile .experience-desktop-only { display: none; }
+    }
+}
+@layer qorg-surfaces {
+@media (max-width: 767px) {
+    .experience-mobile-actions{position:fixed;z-index:1050;inset-inline:0;inset-block-end:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem;padding:.65rem max(.75rem,var(--experience-safe-right)) calc(.65rem + var(--experience-safe-bottom)) max(.75rem,var(--experience-safe-left));background:color-mix(in srgb,var(--qorg-v2-surface) 94%,transparent);border-block-start:1px solid var(--qorg-v2-border);box-shadow:0 -8px 24px rgba(0,0,0,.12);backdrop-filter:blur(14px)}
+    .experience-mobile-actions .btn{min-block-size:var(--qorg-v2-touch-target);font-weight:650}.experience-mobile-actions__more{min-inline-size:var(--qorg-v2-touch-target);font-size:1.35rem}.experience-mobile-actions__sheet{display:grid;gap:.65rem}.experience-mobile-actions__sheet .btn{min-block-size:var(--qorg-v2-touch-target);white-space:normal;text-align:start}
+    body:has(.experience-mobile-actions){padding-block-end:calc(var(--qorg-v2-touch-target) + 1.8rem + var(--experience-safe-bottom))}
+}
+}

@@ -77,6 +77,13 @@ app_include_js = ['/assets/qorg/js/browser_print_page_numbering_v3.js',
  '/assets/qorg/js/qorg_open_action.js',
  '/assets/qorg/js/qorg_ui_tokens.js',
  '/assets/qorg/js/qorg_theme_runtime.js',
+ '/assets/qorg/js/qorg_smart_desktop.js',
+ '/assets/qorg/js/qorg_surface_runtime.js',
+ '/assets/qorg/js/experience_component_runtime.js',
+ '/assets/qorg/js/document_experience.js',
+ '/assets/qorg/js/journey_experience.js',
+ '/assets/qorg/js/mobile_experience.js',
+ '/assets/qorg/js/mobile_primary_action.js',
  '/assets/qorg/js/qorg_smart_header.js',
  '/assets/qorg/js/procurement_reports.js',
  '/assets/qorg/js/procurement_communications.js',
@@ -86,12 +93,22 @@ app_include_css = ['/assets/qorg/css/browser_print_page_numbering_v3.css','/asse
  '/assets/qorg/css/qorg_action_rail.css',
  '/assets/qorg/css/qorg_ui_tokens.css',
  '/assets/qorg/css/qorg_theme_runtime.css',
+ '/assets/qorg/css/qorg_smart_desktop.css',
+ '/assets/qorg/css/qorg_design_system_v2.css',
+ '/assets/qorg/css/qorg_native_navigation.css',
+ '/assets/qorg/css/experience_components_v2.css',
+ '/assets/qorg/css/document_experience.css',
+ '/assets/qorg/css/journey_experience.css',
+ '/assets/qorg/css/mobile_experience.css',
+ '/assets/qorg/css/executive_brief.css',
+ '/assets/qorg/css/experience_preview.css',
  '/assets/qorg/css/qorg_desk_controls.css',
  '/assets/qorg/css/qorg_smart_home.css',
+ '/assets/qorg/css/qorg_overview_v2.css',
  '/assets/qorg/css/qorg_smart_header.css',
  '/assets/qorg/css/procurement_reports.css',
  '/assets/qorg/css/governance_reports.css',
- '/assets/qorg/css/qorg_component_theme_adapter.css']
+ '/assets/qorg/css/web_experience_v2.css']
 
 # ==============================================================================
 # WEBSITE ASSETS AND ROUTING
@@ -101,18 +118,17 @@ web_include_css = ['/assets/qorg/css/browser_print_page_numbering_v3.css','/asse
  '/assets/qorg/css/qorg_theme_runtime.css',
  '/assets/qorg/css/qorg_portal.css',
  'qorg_login_experience.bundle.css',
- '/assets/qorg/css/qorg_login_experience_hotfix.css',
  '/assets/qorg/css/qorg_field_controls.css',
- '/assets/qorg/css/procurement_portal.css',
- '/assets/qorg/css/qorg_component_theme_adapter.css']
+ '/assets/qorg/css/procurement_portal.css']
 
 web_include_js = ['/assets/qorg/js/browser_print_page_numbering_v3.js','/assets/qorg/js/qorg_ui_tokens.js',
  '/assets/qorg/js/qorg_theme_runtime.js',
  'qorg_login_experience.bundle.js',
- '/assets/qorg/js/qorg_login_experience_hotfix.js',
  '/assets/qorg/js/qorg_supplier_portal_nav.js',
  '/assets/qorg/js/qorg_people_portal_nav.js',
- '/assets/qorg/js/qorg_web_select.js']
+ '/assets/qorg/js/qorg_web_select.js',
+ '/assets/qorg/js/web_surface_runtime.js',
+ '/assets/qorg/js/portal_step_experience.js']
 
 # Custom renderer runs before Frappe's built-in renderers and only claims the
 # standalone /printview route. It preserves Frappe's template/controller and
@@ -392,7 +408,8 @@ scheduler_events = {'daily': ['qorg.qorg.unified_contracts.services.update_expir
            'qorg.qorg.finance_budget_grants.scheduled_tasks.send_funding_reminders',
            'qorg.qorg.governance_accountability.retention.run_daily_retention_jobs',
  'qorg.qorg.governance_accountability.scheduled_tasks.daily_case_sla_and_updates'],
- 'cron': {'*/15 * * * *': ['qorg.qorg.task_management.scheduler.run_scheduled_task_summary']}}
+ 'cron': {'*/15 * * * *': ['qorg.qorg.task_management.scheduler.run_scheduled_task_summary',
+                                      'qorg.qorg.experience.executive_brief_delivery.run_due_schedules']}}
 
 # ==============================================================================
 # INSTALLATION AND MIGRATION

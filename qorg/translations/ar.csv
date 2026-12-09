@@ -1,4 +1,4 @@
-Workforce Funding Plan,خطة تمويل القوى العاملة
+﻿Workforce Funding Plan,خطة تمويل القوى العاملة
 Workforce Funding Destination,وجهة تمويل القوى العاملة
 Payroll Cost Policy,سياسة تكلفة الرواتب
 Payroll Component Rule,قاعدة مكون الراتب
@@ -62,7 +62,7 @@ Experience Profile User,مستخدم ملف التجربة
 Experience Profile Module,وحدة ملف التجربة
 Experience Profile Provider,مزود ملف التجربة
 General,عام
-Safety and Diagnostics,الأمان والتشخيص
+Safety and Diagnostics,السلامة والتشخيص
 Performance,الأداء
 Smart Home,الرئيسية الذكية
 Enable Enhanced Experience,تفعيل تجربة المستخدم المحسّنة
@@ -134,9 +134,840 @@ Use Configured Rows,استخدام الصفوف المعدة
 Disable All,تعطيل الكل
 Profile Administrator,مسؤول ملف التجربة
 Theme could not be changed.,تعذر تغيير السمة.
-Safety and Diagnostics,السلامة والتشخيص
 Cache TTL (seconds),مدة التخزين المؤقت (بالثواني)
 Standard Organization Experience,تجربة المؤسسة القياسية
 Any,الكل
 Initial professional experience configuration.,إعداد تجربة احترافية أولية.
 Initial professional experience defaults provisioned by the application.,إعدادات تجربة احترافية أولية جهزها التطبيق.
+Allow Customer Override,السماح بتخصيص العميل
+Allowed Roles,الأدوار المسموح بها
+As of,حتى تاريخ
+At least one enabled recipient is required.,يلزم تحديد مستلم مفعّل واحد على الأقل.
+Attempt Count,عدد المحاولات
+Available,متاح
+Back,رجوع
+Blank allows all languages.,اتركه فارغًا للسماح بجميع اللغات.
+Blank applies to all companies; a company record takes precedence.,يُطبّق الحقل الفارغ على جميع الشركات، وتكون الأولوية للسجل المحدد لشركة.
+Blank uses normal provider permissions.,يستخدم الحقل الفارغ صلاحيات المزوّد المعتادة.
+Branch Key,مفتاح الفرع
+Budget Line,بند الميزانية
+Cancelled,ملغى
+Change,التغير
+Change Percent,نسبة التغير
+"Comma-separated stage keys. Standard stages are reconnected, never deleted from the source definition.",مفاتيح المراحل مفصولة بفواصل. يُعاد ربط المراحل القياسية ولا تُحذف من تعريف المصدر.
+Comma-separated stage keys. Unknown or duplicate keys are rejected.,مفاتيح المراحل مفصولة بفواصل. تُرفض المفاتيح غير المعروفة أو المكررة.
+Comma-separated surface keys.,مفاتيح الأسطح مفصولة بفواصل.
+Comparison Period,فترة المقارنة
+Condition,الشرط
+Configuration,الإعداد
+Correlation ID,معرّف الارتباط
+Day of Month,يوم الشهر
+Day of Month must be between 1 and 28.,يجب أن يكون يوم الشهر بين 1 و28.
+Day of Week,يوم الأسبوع
+Default Language,اللغة الافتراضية
+Default Route,المسار الافتراضي
+Default Route must be a JSON list.,يجب أن يكون المسار الافتراضي قائمة JSON.
+Default Route must be valid JSON.,يجب أن يكون المسار الافتراضي JSON صالحًا.
+Definition,التعريف
+Definition Version,إصدار التعريف
+Delivery,التسليم
+Device,الجهاز
+Device Classes,فئات الأجهزة
+Document actions,إجراءات المستند
+Document context,سياق المستند
+Document journey,رحلة المستند
+Document {0} {1} does not exist.,المستند {0} {1} غير موجود.
+Dotted Python method path. Validation rejects private names and non-application namespaces.,مسار دالة Python منقّط. يرفض التحقق الأسماء الخاصة والمسارات خارج نطاق التطبيق.
+Draft,مسودة
+Effective modules,الوحدات الفعالة
+Enter a valid IANA timezone.,أدخل منطقة زمنية صالحة وفق IANA.
+Executive Brief,الملخص التنفيذي
+Executive brief is unavailable,الملخص التنفيذي غير متاح
+Experience Preview,معاينة التجربة
+Experience preview is unavailable,معاينة التجربة غير متاحة
+Failure Reason,سبب الفشل
+Filter Hash,بصمة المرشح
+Filters,المرشحات
+Form progress,تقدم النموذج
+Frequency,التكرار
+From Stage,من المرحلة
+Generated At,وقت الإنشاء
+Generated under the recipient permissions.,أُنشئ وفق صلاحيات المستلم.
+Governance,الحوكمة
+Hidden,مخفي
+Hidden Stage Keys,مفاتيح المراحل المخفية
+IANA timezone such as Asia/Aden.,منطقة زمنية وفق IANA مثل Asia/Aden.
+Interaction,التفاعل
+Join Policy,سياسة الدمج
+Journey,الرحلة
+Journey Key,مفتاح الرحلة
+"Journey Key must use lowercase letters, numbers and underscores.",يجب أن يستخدم مفتاح الرحلة أحرفًا لاتينية صغيرة وأرقامًا وشرطات سفلية.
+Journey Type,نوع الرحلة
+Journey stages,مراحل الرحلة
+Key indicators,المؤشرات الرئيسية
+Label,التسمية
+Language,اللغة
+Languages,اللغات
+Last Run,آخر تشغيل
+Last Status,آخر حالة
+Loading document context,جارٍ تحميل سياق المستند
+Loading document journey,جارٍ تحميل رحلة المستند
+Loading executive brief,جارٍ تحميل الملخص التنفيذي
+Loading experience preview,جارٍ تحميل معاينة التجربة
+Maximum Attempts,الحد الأقصى للمحاولات
+Maximum Attempts must be between 1 and 5.,يجب أن يكون الحد الأقصى للمحاولات بين 1 و5.
+Message ID,معرّف الرسالة
+Metric Key,مفتاح المؤشر
+Metrics,المؤشرات
+More actions,إجراءات إضافية
+Needs attention,يحتاج إلى متابعة
+New document,مستند جديد
+Next,التالي
+Next Retry At,موعد المحاولة التالية
+Next Run,التشغيل التالي
+No,لا
+No attention items are currently visible.,لا توجد عناصر متابعة ظاهرة حاليًا.
+No indicators are available for the current permissions.,لا توجد مؤشرات متاحة للصلاحيات الحالية.
+No modules resolved,لم تُحدد أي وحدات
+No summary information available,لا تتوفر معلومات ملخصة
+Opt Out,إلغاء الاشتراك
+Optional,اختياري
+Optional key from the Experience Feature Registry.,مفتاح اختياري من سجل ميزات التجربة.
+Organization snapshot,ملخص المؤسسة
+Parallel Group,المجموعة المتوازية
+Partial,جزئي
+Payload,الحمولة
+Period From,الفترة من
+Period To,الفترة إلى
+Permission Mode,وضع الصلاحيات
+Permission Result,نتيجة الصلاحيات
+Permitted records,السجلات المسموح بها
+Placement,موضع العرض
+Placement Override,تجاوز موضع العرض
+Please sign in to preview the experience.,يرجى تسجيل الدخول لمعاينة التجربة.
+Please sign in to view the executive brief.,يرجى تسجيل الدخول لعرض الملخص التنفيذي.
+Previous Value,القيمة السابقة
+Provider,المزوّد
+"Provider Key must use lowercase letters, numbers and underscores.",يجب أن يستخدم مفتاح المزوّد أحرفًا لاتينية صغيرة وأرقامًا وشرطات سفلية.
+Provider Method,دالة المزوّد
+Provider Method must be a public application method.,يجب أن تكون دالة المزوّد دالة عامة داخل التطبيق.
+Provider Method must be a public method inside the application namespace.,يجب أن تكون دالة المزوّد عامة وضمن نطاق التطبيق.
+Queued At,وقت الإدراج في قائمة الانتظار
+Recipient Email,بريد المستلم
+Recipient Type,نوع المستلم
+Recipient User,المستخدم المستلم
+Recipients,المستلمون
+Reconnect Policy,سياسة إعادة الربط
+Reference Document Type,نوع المستند المرجعي
+Refresh,تحديث
+Refresh Override,تجاوز سياسة التحديث
+Refresh Policy,سياسة التحديث
+Related documents,المستندات المرتبطة
+Restricted expression evaluated by frappe.safe_eval against a read-only context.,تعبير مقيّد يُقيّم عبر frappe.safe_eval ضمن سياق للقراءة فقط.
+Retry Delay (Minutes),تأخير إعادة المحاولة (بالدقائق)
+Retry Delay must be between 5 and 1440 minutes.,يجب أن يكون تأخير إعادة المحاولة بين 5 و1440 دقيقة.
+Returned,مُعاد
+Review required,تتطلب مراجعة
+Saved,تم الحفظ
+Schedule,الجدول
+Schedule Name,اسم الجدول
+Scope,النطاق
+Send Time,وقت الإرسال
+Sent At,وقت الإرسال
+Snapshot,لقطة
+"Stable technical key; lowercase letters, numbers and underscores only.",مفتاح تقني ثابت؛ أحرف لاتينية صغيرة وأرقام وشرطات سفلية فقط.
+Stage Key,مفتاح المرحلة
+Stage Order,ترتيب المراحل
+Stage Type,نوع المرحلة
+Stages,المراحل
+Stages in the same non-empty group may run in parallel.,يمكن تشغيل المراحل في المجموعة غير الفارغة نفسها بالتوازي.
+Stale After (Seconds),يصبح قديمًا بعد (بالثواني)
+Stale After must be between 60 and 86400 seconds.,يجب أن تكون مدة التقادم بين 60 و86400 ثانية.
+Standard experience,التجربة القياسية
+States,الحالات
+Step,الخطوة
+Subject Template,قالب الموضوع
+Submit,إرسال
+Submitted,مُرسل
+Supported States,الحالات المدعومة
+Surfaces,الأسطح
+Timezone,المنطقة الزمنية
+Timing,التوقيت
+To Stage,إلى المرحلة
+Transition Type,نوع الانتقال
+Transitions,الانتقالات
+Trend,الاتجاه
+Valid,صالح
+Validation,التحقق
+Value,القيمة
+Version,الإصدار
+Visibility,الظهور
+Widget,الأداة
+Widget Key,مفتاح الأداة
+"Widget Key must use lowercase letters, numbers and underscores.",يجب أن يستخدم مفتاح الأداة أحرفًا لاتينية صغيرة وأرقامًا وشرطات سفلية.
+Widget Type,نوع الأداة
+Yes,نعم
+You are not permitted to read {0} {1}.,لا تملك صلاحية قراءة {0} {1}.
+Saving...,جارٍ الحفظ...
+Search,بحث
+Professional Summary,الملخص المهني
+Education,التعليم
+Professional Experience,الخبرة المهنية
+Training and Certifications,التدريب والشهادات
+Skills,المهارات
+Volunteering,العمل التطوعي
+Save Profile,حفظ الملف الشخصي
+Actions,الإجراءات
+Assessment,التقييم
+Asset Custody,عهدة الأصل
+Budget,الميزانية
+CC,نسخة إلى
+Close,إغلاق
+Communication,التواصل
+Create,إنشاء
+Create / Open,إنشاء / فتح
+Criteria,المعايير
+Decision,القرار
+Document Type,نوع المستند
+Donors,المانحون
+Driver,السائق
+Effective Date,تاريخ السريان
+Email queued,أُدرج البريد في قائمة الإرسال
+Employee Lifecycle,دورة حياة الموظف
+End Date,تاريخ الانتهاء
+Expected Hours,الساعات المتوقعة
+From Date,من تاريخ
+Funding Agreement,اتفاقية التمويل
+Open,فتح
+Percentage,النسبة المئوية
+Project,المشروع
+Projects,المشاريع
+Reason,السبب
+Remarks,الملاحظات
+Required,مطلوب
+Reset Filters,إعادة ضبط المرشحات
+Responsible Person,الشخص المسؤول
+Result,النتيجة
+Retry Reason,سبب إعادة المحاولة
+Send,إرسال
+Stage,المرحلة
+Start Date,تاريخ البدء
+Status,الحالة
+Stock Handover,تسليم المخزون
+Task,المهمة
+To Date,إلى تاريخ
+Training Event,فعالية التدريب
+Travel Report,تقرير السفر
+Type,النوع
+Vehicle,المركبة
+Vehicle Request,طلب مركبة
+Vehicle Trip,رحلة المركبة
+View,عرض
+Actual Hours,الساعات الفعلية
+Assignment,التكليف
+Attendance,الحضور
+Attendance unavailable,الحضور غير متاح
+Clearance,إخلاء الطرف
+Communications,المراسلات
+Contract Amendment,تعديل العقد
+Cost Distribution,توزيع التكلفة
+Message,الرسالة
+Preview,معاينة
+Recruitment,التوظيف
+Requirement,المتطلب
+Return,إرجاع
+Selection Priority,أولوية الاختيار
+Supplier Portal,بوابة الموردين
+Asset Repair,إصلاح الأصل
+Assignments,التكليفات
+Development,التطوير
+Evaluation,التقييم
+Expected End Date cannot be before Expected Start Date.,لا يمكن أن يكون تاريخ الانتهاء المتوقع قبل تاريخ البدء المتوقع.
+Feedback,التغذية الراجعة
+Fiscal Year,السنة المالية
+Lifecycle,دورة الحياة
+Module,الوحدة
+Primary Recipient,المستلم الرئيسي
+Progress,التقدم
+Record,السجل
+Reopen,إعادة فتح
+Response,الاستجابة
+Send New Employee Announcement,إرسال إعلان الموظف الجديد
+Skill,المهارة
+Success Measure,مقياس النجاح
+Supervisor Remark,ملاحظة المشرف
+Training Program,برنامج التدريب
+Vehicle Log,سجل المركبة
+A workflow action is already being processed. Please wait.,تجري معالجة إجراء في مسار العمل بالفعل. يرجى الانتظار.
+Assign,تعيين
+Assigned Employee,الموظف المعيّن
+Attendance Request,طلب حضور
+Cancel Assessment,إلغاء التقييم
+Check in,تسجيل الحضور
+Check out,تسجيل الانصراف
+Closing Fuel,الوقود عند الإغلاق
+Closing Odometer,عداد المسافة عند الإغلاق
+Comma-separated email addresses,عناوين بريد إلكتروني مفصولة بفواصل
+Communication Type,نوع التواصل
+Compliant,ممتثل
+Continue,متابعة
+Conversion,التحويل
+Conversion Mode,وضع التحويل
+Convert,تحويل
+Created On,تاريخ الإنشاء
+Document,المستند
+End Location,موقع الانتهاء
+End Time,وقت الانتهاء
+Evidence-based Rationale,مبررات مستندة إلى الأدلة
+Expense Claim,مطالبة مصروفات
+From,من
+Gap,الفجوة
+Generate Assignments,إنشاء التكليفات
+Good afternoon,مساء الخير
+Good evening,مساء الخير
+Good morning,صباح الخير
+Learning,التعلم
+Leave,الإجازة
+Location permission is required,يلزم السماح بالوصول إلى الموقع
+Main Task,المهمة الرئيسية
+Next Responsible User,المستخدم المسؤول التالي
+None,لا شيء
+Nothing needs your attention right now.,لا يوجد ما يحتاج إلى متابعتك الآن.
+Open Created Task,فتح المهمة المنشأة
+Open Design System Settings,فتح إعدادات نظام التصميم
+Open Management Overview,فتح النظرة الإدارية العامة
+Open items,العناصر المفتوحة
+Organization Overview,نظرة عامة على المؤسسة
+Payroll,الرواتب
+People Portal,بوابة الأفراد
+Post-trip Inspection,فحص ما بعد الرحلة
+Pre-trip Inspection,فحص ما قبل الرحلة
+Preview / Send Result,معاينة / إرسال النتيجة
+Preview ERPNext Sync,معاينة مزامنة ERPNext
+Preview Email,معاينة البريد الإلكتروني
+Preview or Send Communication,معاينة المراسلة أو إرسالها
+Procurement,المشتريات
+Project Workplans,خطط عمل المشاريع
+QOrg Portal,بوابة QOrg
+Record Return,تسجيل الإرجاع
+Reopen Travel,إعادة فتح السفر
+Replace Reviewer,استبدال المراجع
+Retry,إعادة المحاولة
+Select a Project before selecting a Budget Line.,حدد مشروعًا قبل اختيار بند الميزانية.
+Send Again,إعادة الإرسال
+Skill Gaps,فجوات المهارات
+Start Time,وقت البدء
+Target Date,التاريخ المستهدف
+The document contains unsaved changes. Please save it before continuing.,يحتوي المستند على تغييرات غير محفوظة. يرجى حفظه قبل المتابعة.
+The selected Employee is not linked to a User.,الموظف المحدد غير مرتبط بمستخدم.
+Unsaved Changes,تغييرات غير محفوظة
+Verified when submitting,يُتحقق منه عند الإرسال
+add,إضافة
+remove,إزالة
+A concise view of open work by your prioritized modules.,عرض موجز للأعمال المفتوحة حسب الوحدات ذات الأولوية.
+All Companies,جميع الشركات
+All attention items,جميع عناصر المتابعة
+Areas,المجالات
+Back to Apps,العودة إلى التطبيقات
+"Continue with permitted pages, reports, and lists.",تابع إلى الصفحات والتقارير والقوائم المسموح بها.
+Create common records without searching the menus.,أنشئ السجلات الشائعة دون البحث في القوائم.
+Default Experience,التجربة الافتراضية
+Effective profile,الملف الفعّال
+Explore modules,استعراض الوحدات
+Favorites,المفضلة
+Management Overview,نظرة إدارية عامة
+Module access,الوصول إلى الوحدات
+My Work,عملي
+Open Work,العمل المفتوح
+Quick Create,إنشاء سريع
+Recent items,العناصر الأخيرة
+Role-aligned workspace,مساحة عمل متوافقة مع الدور
+Search modules,البحث في الوحدات
+Your prioritized modules,وحداتك ذات الأولوية
+Accepted,مقبول
+Account,الحساب
+Accountability Case,حالة مساءلة
+Accrual Lines,بنود الاستحقاق
+Accrual Type,نوع الاستحقاق
+Action,الإجراء
+Activity,النشاط
+Actual,الفعلي
+Additional Details,تفاصيل إضافية
+Additional Information,معلومات إضافية
+Allocated Amount,المبلغ المخصص
+Allow Retry,السماح بإعادة المحاولة
+Amended From,معدّل من
+Anonymous,مجهول الهوية
+Approval Date,تاريخ الاعتماد
+Approved By,اعتمد بواسطة
+Approved On,تاريخ الاعتماد
+Assessment Type,نوع التقييم
+Asset Incident,حادث أصل
+Attachment,المرفق
+Audit,التدقيق
+Base Amount,المبلغ الأساسي
+Basic Information,المعلومات الأساسية
+Branch,الفرع
+Budget Period,فترة الميزانية
+Case Type,نوع الحالة
+Category,الفئة
+Channel,القناة
+Classification,التصنيف
+Closed By,أغلق بواسطة
+Closed On,تاريخ الإغلاق
+Closing Date,تاريخ الإقفال
+Closure Notes,ملاحظات الإغلاق
+Completed By,أكمل بواسطة
+Completed On,تاريخ الإكمال
+Compliance Status,حالة الامتثال
+Configuration and Rules,الإعداد والقواعد
+Contact,جهة الاتصال
+Corrective Action,الإجراء التصحيحي
+Cost Center,مركز التكلفة
+Country,الدولة
+Criterion,المعيار
+Current Responsible User,المستخدم المسؤول الحالي
+Dates and Attachments,التواريخ والمرفقات
+Department,الإدارة
+Designation,المسمى الوظيفي
+Destination,الوجهة
+Details and Evidence,التفاصيل والأدلة
+Disabled,معطل
+District,المديرية
+Donor,المانح
+Due Date,تاريخ الاستحقاق
+Eligibility Status,حالة الأهلية
+Employee,الموظف
+Employee Name,اسم الموظف
+Evaluation Criteria,معايير التقييم
+Evaluation Type,نوع التقييم
+Evidence,الدليل
+Exception Reason,سبب الاستثناء
+Exceptions,الاستثناءات
+Exchange Rate,سعر الصرف
+Expected Joining Date,تاريخ الالتحاق المتوقع
+External Opportunity,فرصة خارجية
+External Person,شخص خارجي
+Full Name,الاسم الكامل
+Funding End Date,تاريخ انتهاء التمويل
+Funding Source,مصدر التمويل
+Governorate,المحافظة
+Gross Amount,المبلغ الإجمالي
+Identity and Reference,الهوية والمرجع
+Instructions,التعليمات
+Item,الصنف
+Item Code,رمز الصنف
+Job Applicant,متقدم للوظيفة
+Job Offer,عرض وظيفي
+Job Opening,شاغر وظيفي
+Journal Entry,قيد يومية
+Key Achievements,الإنجازات الرئيسية
+Location,الموقع
+Locked,مقفل
+Mandatory,إلزامي
+Maximum Score,الدرجة القصوى
+Mobile Number,رقم الهاتف المحمول
+Naming Series,سلسلة التسمية
+Net Payable,صافي المستحق
+Next Action,الإجراء التالي
+Next Review Date,تاريخ المراجعة التالية
+Organization,المؤسسة
+Outcome,المحصلة
+Overview,نظرة عامة
+Page Break,فاصل صفحة
+Page Break After,فاصل صفحة بعد
+Page Break After This Row,فاصل صفحة بعد هذا الصف
+Participation Engagement,مشاركة وانخراط
+Participation Type,نوع المشاركة
+Party,الطرف
+Passing Score %,نسبة النجاح %
+Payee / Beneficiary,المستفيد / المدفوع له
+Payment Status,حالة الدفع
+Payroll Allocation,توزيع الرواتب
+Period End,نهاية الفترة
+Period Start,بداية الفترة
+Posting Date,تاريخ القيد
+Previous Responsible User,المستخدم المسؤول السابق
+Procurement Process,عملية الشراء
+Profile,الملف
+Project Currency,عملة المشروع
+Project Indicator,مؤشر المشروع
+Question / Task,السؤال / المهمة
+Rating,التقدير
+Recommendation,التوصية
+Records,السجلات
+Reference Check,التحقق من المرجع
+Reference DocType,نوع المستند المرجعي
+Reference Name,اسم المرجع
+Reference Type,نوع المرجع
+Rejection Reason,سبب الرفض
+Requirements,المتطلبات
+Responsible Department,الإدارة المسؤولة
+Responsible Employee,الموظف المسؤول
+Responsible User,المستخدم المسؤول
+Retry Requires Approval,إعادة المحاولة تتطلب اعتمادًا
+Review Notes,ملاحظات المراجعة
+Reviewed By,راجع بواسطة
+Reviewer,المراجع
+Risk,المخاطر
+Run Type,نوع التشغيل
+Salary Component,مكوّن الراتب
+Score,الدرجة
+Screening,الفرز
+Screening Criteria,معايير الفرز
+Sector,القطاع
+Series,السلسلة
+Severity,درجة الخطورة
+Signatures,التوقيعات
+Source,المصدر
+Source Account,حساب المصدر
+Source Document,مستند المصدر
+Source Document Type,نوع مستند المصدر
+Source Row,صف المصدر
+Source Type,نوع المصدر
+Stage Name,اسم المرحلة
+Submission,الإرسال
+Summary,الملخص
+Supplier,المورد
+Supplier Profile,ملف المورد
+Supporting Information,معلومات مساندة
+System Control,ضبط النظام
+Tax Withheld,الضريبة المستقطعة
+Title,العنوان
+Travel Request,طلب سفر
+Unit of Measure,وحدة القياس
+Usage Guidance,إرشادات الاستخدام
+Vehicle Type,نوع المركبة
+Verification,التحقق
+Verification Method,طريقة التحقق
+Verification Notes,ملاحظات التحقق
+Verified By,تحقق بواسطة
+Verified On,تاريخ التحقق
+Weight,الوزن
+Weight %,الوزن %
+Weight (%),الوزن (%)
+Workflow,مسار العمل
+Workflow State,حالة مسار العمل
+Action Type,نوع الإجراء
+Allocation,التوزيع
+Allocation %,نسبة التوزيع %
+Allocation Basis,أساس التوزيع
+Allocation Method,طريقة التوزيع
+Approved,معتمد
+Assessment Method,طريقة التقييم
+Assessment Score %,درجة التقييم %
+Asset,الأصل
+Attempt Number,رقم المحاولة
+Award Recommendation,توصية الترسية
+Certification,الشهادة
+Change Reason,سبب التغيير
+Change Type,نوع التغيير
+Comments,التعليقات
+Committee,اللجنة
+Company Currency,عملة الشركة
+Completion Date,تاريخ الإكمال
+Component,المكوّن
+Confidentiality,السرية
+Date and Time,التاريخ والوقت
+Development Action,إجراء تطويري
+Donor Approval Reference,مرجع اعتماد المانح
+Donor Currency,عملة المانح
+Donor Type,نوع المانح
+Effectiveness,الفعالية
+Employment Type,نوع التوظيف
+Enterprise Risk,مخاطر المؤسسة
+Evaluation Assignment,تكليف التقييم
+Evaluation Summary,ملخص التقييم
+Feedback Items,بنود التغذية الراجعة
+Impact,الأثر
+Include,تضمين
+Inspection Items,بنود الفحص
+Inspection Template,قالب الفحص
+Interface Components,مكونات الواجهة
+Maximum Amount,الحد الأقصى للمبلغ
+Method,الطريقة
+Monitoring Days,أيام المتابعة
+Monitoring Message,رسالة المتابعة
+Monitoring Status,حالة المتابعة
+Opening Date,تاريخ الفتح
+Overall Score %,الدرجة الإجمالية %
+Participation Application,طلب مشاركة
+Party Type,نوع الطرف
+Period Budget,ميزانية الفترة
+Permission Type,نوع الصلاحية
+Physical Verification,التحقق الميداني
+Policy,السياسة
+Procurement Method,طريقة الشراء
+Procurement Type,نوع الشراء
+Project Change Request,طلب تغيير المشروع
+Project Result,نتيجة المشروع
+Qualification,المؤهل
+Rate,المعدل
+Rationale,المبررات
+Received On,تاريخ الاستلام
+Reconciliation Status,حالة المطابقة
+Reference Number,الرقم المرجعي
+Requested By,طُلب بواسطة
+Rule Name,اسم القاعدة
+Screening Score %,درجة الفرز %
+Service Description,وصف الخدمة
+Source Cost Center,مركز تكلفة المصدر
+Source Fingerprint,بصمة المصدر
+Status and Internal Controls,الحالة والضوابط الداخلية
+Supervisor,المشرف
+Supporting Document,مستند مساند
+Supporting Documents,مستندات مساندة
+Task Type,نوع المهمة
+Type Name,اسم النوع
+Valid From,صالح من
+Valid To,صالح حتى
+Verification Evidence,دليل التحقق
+Accepted On,تاريخ القبول
+Action Plan,خطة العمل
+Activity Status,حالة النشاط
+Actual Households,الأسر الفعلية
+Actual Individuals,الأفراد الفعليون
+Actual PWD,الأشخاص ذوو الإعاقة الفعليون
+Aggregation Method,طريقة التجميع
+Agreement Document,مستند الاتفاقية
+Agreement Reference,مرجع الاتفاقية
+Agreement Title,عنوان الاتفاقية
+Allocation Percentage,نسبة التوزيع
+Allocation Results,نتائج التوزيع
+Allow Manual Override,السماح بالتجاوز اليدوي
+Application Instructions,تعليمات الطلب
+Appointment Letter,خطاب التعيين
+Appraisal,تقييم الأداء
+Approved Amount,المبلغ المعتمد
+Legacy value retained for automatic migration to Login Slides.,قيمة قديمة محفوظة للترحيل التلقائي إلى شرائح تسجيل الدخول.
+Legacy value retained for migration to Desk and Web theme tokens.,قيمة قديمة محفوظة للترحيل إلى رموز سمة المكتب والويب.
+Starts a new printed page after this row in managed print formats.,يبدأ صفحة مطبوعة جديدة بعد هذا الصف في تنسيقات الطباعة المُدارة.
+Use the full-width grid for key values. Open a row for complete details.,استخدم الشبكة كاملة العرض للقيم الرئيسية، وافتح الصف لعرض التفاصيل الكاملة.
+Use Global inherits Experience Settings; Show or Hide overrides it for this profile.,يرث خيار استخدام الإعداد العام إعدادات التجربة، بينما يتجاوز خيار الإظهار أو الإخفاء ذلك لهذا الملف.
+Accounting,المحاسبة
+Allocated,مخصص
+Effective To cannot be before Effective From.,لا يمكن أن يكون تاريخ السريان إلى قبل تاريخ السريان من.
+Implementing Partners,الشركاء المنفذون
+Ledger,دفتر الأستاذ
+Not permitted to view this report.,لا تملك صلاحية عرض هذا التقرير.
+Open or Pending,مفتوح أو معلق
+Party or Asset,الطرف أو الأصل
+Project Managers,مديرو المشاريع
+Run,تشغيل
+Sectors,القطاعات
+Total Quantity,إجمالي الكمية
+Views,طرق العرض
+Budget Lines,بنود الميزانية
+Chart By,الرسم حسب
+Companies,الشركات
+Districts,المديريات
+Effective To cannot precede Effective From.,لا يمكن أن يسبق تاريخ السريان إلى تاريخ السريان من.
+Exception,استثناء
+Governorates,المحافظات
+Include Closed,تضمين المغلق
+Period End cannot be before Period Start.,لا يمكن أن تكون نهاية الفترة قبل بدايتها.
+Reconciliation,المطابقة
+Audit Snapshot,لقطة التدقيق
+Available Balance,الرصيد المتاح
+Beneficiary Plan,خطة المستفيدين
+Budget Impact,أثر الميزانية
+Budget Line Code,رمز بند الميزانية
+Business Justification,مبررات العمل
+Change Effective Date,تاريخ سريان التغيير
+Difference,الفرق
+Donor Approval Required,يتطلب موافقة المانح
+Donors in Column,المانحون في الأعمدة
+Efficiency,الكفاءة
+Eligibility End Date,تاريخ انتهاء الأهلية
+Eligibility Start Date,تاريخ بدء الأهلية
+Entries,القيود
+Exchange Rate Audit,تدقيق سعر الصرف
+Expense Account,حساب المصروف
+Flexibility (%),المرونة (%)
+Health Statuses,حالات الصحة
+Household Achievement %,نسبة إنجاز الأسر
+Implementation Status,حالة التنفيذ
+Individual Achievement %,نسبة إنجاز الأفراد
+Latest Approved Progress Update,آخر تحديث تقدم معتمد
+Need Attention Only,ما يحتاج متابعة فقط
+Open Commitment,التزام مفتوح
+Outstanding,مستحق
+Partners in Column,الشركاء في الأعمدة
+Planned Households,الأسر المخططة
+Planned Individuals,الأفراد المخططون
+Planned PWD,الأشخاص ذوو الإعاقة المخططون
+Project Budget,ميزانية المشروع
+Project {0} does not exist.,المشروع {0} غير موجود.
+Request Date,تاريخ الطلب
+Responsibility,المسؤولية
+Reviewed On,تاريخ المراجعة
+Rule,القاعدة
+Sectors in Column,القطاعات في الأعمدة
+Sent On,تاريخ الإرسال
+Source Amount,مبلغ المصدر
+Source Hash,بصمة المصدر
+Source Reference,مرجع المصدر
+Source Voucher,سند المصدر
+Specific Location,الموقع المحدد
+Use Custom Code,استخدام رمز مخصص
+Utilization %,نسبة الاستخدام
+You are not permitted to read Project {0}.,لا تملك صلاحية قراءة المشروع {0}.
+{0} cannot be before {1}.,لا يمكن أن يكون {0} قبل {1}.
+{0} is required.,{0} مطلوب.
+Account {0} does not belong to Company {1}.,الحساب {0} لا يتبع الشركة {1}.
+Accounting and Reconciliation,المحاسبة والمطابقة
+Achievement %,نسبة الإنجاز
+Active Only,النشط فقط
+Activities Progress %,نسبة تقدم الأنشطة
+Activity Code,رمز النشاط
+Activity Description,وصف النشاط
+Actual + Commitment,الفعلي + الالتزام
+Actual Expense,المصروف الفعلي
+Additional Recipients,مستلمون إضافيون
+Adjustment Reason,سبب التعديل
+Agreement,الاتفاقية
+Agreement Amount,مبلغ الاتفاقية
+Agreement Identity,هوية الاتفاقية
+Agreements,الاتفاقيات
+Allocation Category,فئة التوزيع
+Allocation Profile,ملف التوزيع
+Allocation percentages must equal 100%. Current total: {0}%. Difference: {1}%.,يجب أن تساوي نسب التوزيع 100%. الإجمالي الحالي: {0}%. الفرق: {1}%.
+Applied On,تاريخ التطبيق
+Approval Notes,ملاحظات الاعتماد
+Approved Budget Amount cannot be negative.,لا يمكن أن يكون مبلغ الميزانية المعتمدة سالبًا.
+Archive Reference,مرجع الأرشيف
+Auto Apply,تطبيق تلقائي
+Beneficiary Actuals Finalized,تم اعتماد القيم الفعلية للمستفيدين
+Budget Amount,مبلغ الميزانية
+Budget Line Code is required when Use Donor Code is enabled.,يلزم رمز بند الميزانية عند تفعيل استخدام رمز المانح.
+Budget Line Name,اسم بند الميزانية
+Budget Line {0} does not exist.,بند الميزانية {0} غير موجود.
+Budget Status,حالة الميزانية
+Challenges and Deviations,التحديات والانحرافات
+Change Details,تفاصيل التغيير
+Closeout Completed,اكتمل الإقفال
+Commitment,الالتزام
+Composite driver weights must equal 100%. Current total: {0}%.,يجب أن تساوي أوزان محركات التوزيع المركبة 100%. الإجمالي الحالي: {0}%.
+Controls,الضوابط
+Period Start Date,تاريخ بدء الفترة
+Planned,المخطط
+Planned Quantity,الكمية المخططة
+Precise Definition,التعريف الدقيق
+Processed By,عولج بواسطة
+Processed On,تاريخ المعالجة
+Profile Version,إصدار الملف
+Project Core Team,الفريق الأساسي للمشروع
+Project Health,صحة المشروع
+Project Locations,مواقع المشروع
+Project Sectors,قطاعات المشروع
+Project Stage,مرحلة المشروع
+Project is required.,المشروع مطلوب.
+Project must belong to the selected Company.,يجب أن يتبع المشروع الشركة المحددة.
+Proposed Change,التغيير المقترح
+Received,مستلم
+Recommended Improvements,التحسينات الموصى بها
+Refundable Balance,الرصيد القابل للاسترداد
+Requires Prior Approval,يتطلب موافقة مسبقة
+Result Statement,بيان النتيجة
+Reversal Journal Entry,قيد يومية عكسي
+Reversal Posting Date,تاريخ قيد العكس
+Reversal Reference,مرجع العكس
+Reversed By,عُكس بواسطة
+Reversed On,تاريخ العكس
+Review Date,تاريخ المراجعة
+Right,يمين
+Rollback Allocation,التراجع عن التوزيع
+Root Cause,السبب الجذري
+Rounding,التقريب
+Rounding Method,طريقة التقريب
+Rule Snapshot,لقطة القاعدة
+Run Status,حالة التشغيل
+Runs,عمليات التشغيل
+Select Company and Budget Period,حدد الشركة وفترة الميزانية
+Select a Company.,حدد شركة.
+Selected Vouchers,السندات المحددة
+Source Budget Line,بند ميزانية المصدر
+Source Description,وصف المصدر
+Source GL Entry,قيد الأستاذ العام للمصدر
+Source Key,مفتاح المصدر
+Source New Amount,المبلغ الجديد للمصدر
+Source Previous Amount,المبلغ السابق للمصدر
+Source Project,مشروع المصدر
+Source Row Type,نوع صف المصدر
+Source Snapshot,لقطة المصدر
+Stock Entry Purpose,غرض حركة المخزون
+Submission Date,تاريخ الإرسال
+Sync Message,رسالة المزامنة
+Target Budget Line,بند الميزانية المستهدف
+Target New Amount,المبلغ الجديد المستهدف
+Target Previous Amount,المبلغ السابق المستهدف
+Target Snapshot,لقطة الهدف
+Targets,الأهداف
+The selected Project Output does not have a Sector.,مخرج المشروع المحدد لا يحتوي على قطاع.
+Transfer Amount,مبلغ التحويل
+Transfer Audit Rows,صفوف تدقيق التحويل
+Transfer Control,ضبط التحويل
+Transfer Details,تفاصيل التحويل
+Under-Utilized Below %,منخفض الاستخدام لأقل من %
+Unspecified,غير محدد
+Utilization Alerts,تنبيهات الاستخدام
+Voucher No,رقم السند
+Weight must be between 0 and 100.,يجب أن يكون الوزن بين 0 و100.
+What Did Not Work Well,ما لم يعمل جيدًا
+{0} must belong to the selected Project.,يجب أن يتبع {0} المشروع المحدد.
+A Budget Line cannot be its own parent.,لا يمكن أن يكون بند الميزانية أصلًا لنفسه.
+A Progress Update already exists for this Project and reporting period.,يوجد بالفعل تحديث تقدم لهذا المشروع وفترة التقرير.
+A cycle was detected in the Budget Line hierarchy.,تم اكتشاف حلقة في التسلسل الهرمي لبنود الميزانية.
+A group Budget Line cannot be deleted while it has child Budget Lines.,لا يمكن حذف بند ميزانية تجميعي ما دامت لديه بنود فرعية.
+A group Budget Line cannot receive an allocation.,لا يمكن تخصيص مبلغ لبند ميزانية تجميعي.
+A group with active child Budget Lines cannot be made Inactive.,لا يمكن تعطيل مجموعة لديها بنود ميزانية فرعية نشطة.
+A later submitted allocation run depends on this rule sequence.,يعتمد تشغيل توزيع مُرسل لاحقًا على تسلسل هذه القاعدة.
+A positive approved exchange rate is required for {0}.,يلزم سعر صرف معتمد موجب لـ {0}.
+A reversal Journal Entry already exists. Complete or cancel it first.,يوجد بالفعل قيد يومية عكسي. أكمله أو ألغِه أولًا.
+A submitted active allocation rule is required.,يلزم وجود قاعدة توزيع نشطة ومُرسلة.
+A {0} Regular Run cannot exceed {1} days.,لا يمكن أن يتجاوز التشغيل العادي لـ {0} مدة {1} يومًا.
+Account Filters,مرشحات الحساب
+Account Rule,قاعدة الحساب
+Account Rule Mode,وضع قاعدة الحساب
+Account Rules,قواعد الحساب
+Account must belong to the selected Company.,يجب أن يتبع الحساب الشركة المحددة.
+Account rule priority must be between 0 and 999.,يجب أن تكون أولوية قاعدة الحساب بين 0 و999.
+Account {0} does not exist.,الحساب {0} غير موجود.
+Accounting and Currency,المحاسبة والعملة
+Active Change Requests,طلبات التغيير النشطة
+Active Funding Agreements,اتفاقيات التمويل النشطة
+Active target percentages must equal 100%. Current total: {0}%.,يجب أن تساوي نسب الأهداف النشطة 100%. الإجمالي الحالي: {0}%.
+Activities Summary,ملخص الأنشطة
+Activity Code already exists in this Project.,رمز النشاط موجود بالفعل في هذا المشروع.
+Activity Code could not be generated.,تعذر إنشاء رمز النشاط.
+Activity Code is required when Use Custom Code is enabled.,يلزم رمز النشاط عند تفعيل استخدام رمز مخصص.
+Activity Code is required.,رمز النشاط مطلوب.
+Activity Health,صحة النشاط
+Activity ID {0} already exists.,معرّف النشاط {0} موجود بالفعل.
+Activity Material Usage,استخدام مواد النشاط
+Activity Name,اسم النشاط
+Activity Progress,تقدم النشاط
+Activity Progress Entries,قيود تقدم النشاط
+Approved Budget,الميزانية المعتمدة
+Approved Budget Lines,بنود الميزانية المعتمدة
+Approved Cumulative Actual,القيمة الفعلية التراكمية المعتمدة
+Approved Cumulative Denominator,المقام التراكمي المعتمد
+Approved Cumulative Numerator,البسط التراكمي المعتمد
+Approved Funding Amount,مبلغ التمويل المعتمد
+Approved Progress %,نسبة التقدم المعتمدة
+Approved Progress must be between 0 and 100.,يجب أن تكون نسبة التقدم المعتمدة بين 0 و100.
+Approved donor authorization is required.,يلزم تفويض معتمد من المانح.
+Assessed Indicators,المؤشرات المقيمة
+Asset Account Groups / Accounts,مجموعات حسابات الأصول / الحسابات
+Assets and Inventory,الأصول والمخزون
+Assumptions,الافتراضات
+Assumptions and Notes,الافتراضات والملاحظات
+At Risk Activities,الأنشطة المعرضة للخطر
+At least one active Transaction Type is required.,يلزم نوع معاملة نشط واحد على الأقل.
+At least one active distribution target is required.,يلزم هدف توزيع نشط واحد على الأقل.
+At least one effective-dated indirect cost rate is required.,يلزم معدل تكلفة غير مباشرة واحد على الأقل ساري التاريخ.
+At least one eligible allocation target is required.,يلزم هدف توزيع مؤهل واحد على الأقل.
+At least one included source voucher is required.,يلزم سند مصدر مضمن واحد على الأقل.
+At least one valid recipient role or additional recipient is required when utilization notifications are enabled.,يلزم دور مستلم صالح واحد على الأقل أو مستلم إضافي عند تفعيل إشعارات الاستخدام.
+Scheduled For,مجدول في
+Delivery Key,مفتاح التسليم

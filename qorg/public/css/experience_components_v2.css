@@ -1,0 +1,316 @@
+@layer qorg-components, qorg-surfaces {
+    @layer qorg-components {
+        html[data-qorg-scope="desk"] .experience-form-surface :where(.control-label, .grid-heading-row) {
+            color: var(--text-color);
+            font-weight: 650;
+        }
+
+        html[data-qorg-scope="desk"] .experience-control-required > :where(.form-group, .control-input-wrapper) {
+            position: relative;
+        }
+
+        html[data-qorg-scope="desk"] :where(.form-control, .input-with-feedback, .awesomplete > input, .ql-editor) {
+            color: var(--text-color);
+            background: var(--control-bg, var(--qorg-v2-surface));
+            border-color: var(--qorg-v2-border);
+            transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+        }
+
+        html[data-qorg-scope="desk"] :where(.form-control, .input-with-feedback, .awesomplete > input):hover:not(:disabled) {
+            border-color: color-mix(in srgb, var(--text-color) 22%, transparent);
+        }
+
+        html[data-qorg-scope="desk"] :where(.form-control, .input-with-feedback, .awesomplete > input):focus {
+            border-color: color-mix(in srgb, var(--primary) 62%, var(--qorg-v2-border));
+            box-shadow: var(--qorg-v2-focus);
+        }
+
+        html[data-qorg-scope="desk"] :where(.form-control, .input-with-feedback):disabled,
+        html[data-qorg-scope="desk"] :where(.form-control, .input-with-feedback)[readonly] {
+            color: var(--qorg-v2-muted);
+            background: var(--qorg-v2-surface-soft);
+            opacity: .9;
+        }
+
+        html[data-qorg-scope="desk"] .experience-tabs-surface {
+            gap: var(--qorg-v2-space-2);
+            border-block-end-color: var(--qorg-v2-border);
+        }
+
+        html[data-qorg-scope="desk"] .experience-tabs-surface :where(.nav-link, .form-tabs-list .form-tabs-item) {
+            min-block-size: var(--qorg-v2-touch-target);
+            padding-inline: var(--qorg-v2-space-4);
+            border-radius: var(--qorg-v2-radius-sm) var(--qorg-v2-radius-sm) 0 0;
+        }
+
+        html[data-qorg-scope="desk"] .experience-tabs-surface :where(.active, [aria-selected="true"]) {
+            color: var(--primary);
+            font-weight: 680;
+        }
+
+        html[data-qorg-scope="desk"] .experience-grid-surface {
+            overflow: clip;
+            border: 1px solid var(--qorg-v2-border);
+            border-radius: var(--qorg-v2-radius-md);
+        }
+
+        html[data-qorg-scope="desk"] .experience-grid-surface :where(.grid-heading-row, .grid-row) {
+            border-color: var(--qorg-v2-border);
+        }
+
+        html[data-qorg-scope="desk"] .experience-grid-surface .grid-heading-row {
+            background: var(--qorg-v2-surface-soft);
+        }
+
+        html[data-qorg-scope="desk"] .experience-component-state {
+            min-block-size: 8rem;
+            padding: clamp(var(--qorg-v2-space-5), 4vw, 3rem);
+            color: var(--qorg-v2-muted);
+            text-align: center;
+            background: var(--qorg-v2-surface-soft);
+            border: 1px dashed var(--qorg-v2-border);
+            border-radius: var(--qorg-v2-radius-lg);
+        }
+    }
+
+    @layer qorg-surfaces {
+        html.qorg-surface-form .experience-form-surface :where(.form-section, .form-dashboard-section) {
+            background: var(--qorg-v2-surface);
+            border: 1px solid var(--qorg-v2-border);
+            border-radius: var(--qorg-v2-radius-lg);
+            box-shadow: var(--qorg-v2-shadow-sm);
+        }
+
+        html.qorg-surface-form .experience-form-surface .section-head {
+            min-block-size: var(--qorg-v2-touch-target);
+            padding-inline: var(--qorg-v2-space-4);
+            border-block-end: 1px solid transparent;
+        }
+
+        html.qorg-surface-form .experience-form-surface .section-body {
+            padding-inline: clamp(var(--qorg-v2-space-3), 2vw, var(--qorg-v2-space-5));
+            padding-block-end: var(--qorg-v2-space-4);
+        }
+
+        html.qorg-surface-list .experience-list-surface :where(.list-row-head, .list-row-container) {
+            padding-inline: clamp(var(--qorg-v2-space-3), 2vw, var(--qorg-v2-space-5));
+        }
+
+        html.qorg-surface-list .experience-list-surface .list-row-head {
+            color: var(--qorg-v2-muted);
+            background: var(--qorg-v2-surface-soft);
+            font-size: .75rem;
+            font-weight: 700;
+            letter-spacing: .02em;
+        }
+
+        html.qorg-surface-report .experience-report-surface :where(.datatable, .dt-scrollable) {
+            border-color: var(--qorg-v2-border);
+            border-radius: var(--qorg-v2-radius-md);
+        }
+
+        html[data-qorg-scope="desk"] .experience-filter-surface {
+            gap: var(--qorg-v2-space-3);
+            padding: var(--qorg-v2-space-3);
+            background: var(--qorg-v2-surface-soft);
+            border: 1px solid var(--qorg-v2-border);
+            border-radius: var(--qorg-v2-radius-md);
+        }
+
+        html[data-qorg-scope="desk"] .experience-dialog-surface .modal-title {
+            color: var(--text-color);
+            font-weight: 720;
+        }
+
+        html[data-qorg-scope="desk"] .experience-dialog-surface .modal-footer .btn-primary {
+            min-inline-size: 6rem;
+        }
+
+        @media (max-width: 767px) {
+            html.qorg-surface-form .experience-form-surface :where(.form-section, .form-dashboard-section) {
+                border-inline: 0;
+                border-radius: var(--qorg-v2-radius-md);
+            }
+            html[data-qorg-scope="desk"] .experience-filter-surface {
+                align-items: stretch;
+            }
+            html[data-qorg-scope="desk"] .experience-dialog-surface {
+                margin: var(--qorg-v2-space-2);
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html[data-qorg-scope="desk"] :where(.form-control, .input-with-feedback, .awesomplete > input) {
+                transition: none;
+            }
+        }
+    }
+}
+
+
+/* v4.0 consolidated native component adapter */
+/*
+ * Q Org central adapter for Frappe Desk/Web component contracts.
+ * Visual values come only from the semantic tokens in qorg_ui_tokens.css.
+ */
+
+/* Editable controls. Target actual input surfaces, not generic wrappers. */
+html[data-qorg-theme-runtime="1"] :is(
+    .control-input input.form-control,
+    .control-input textarea.form-control,
+    .control-input select.form-control,
+    .control-input .input-with-feedback,
+    .control-input .select-input,
+    .awesomplete > input,
+    input.form-control,
+    textarea.form-control,
+    select.form-control
+) {
+    background: var(--qorg-control-background) !important;
+    border-color: var(--qorg-control-border) !important;
+    border-radius: var(--qorg-control-radius) !important;
+    color: var(--qorg-component-text) !important;
+}
+html[data-qorg-theme-runtime="1"] :is(
+    .control-input input.form-control,
+    .control-input textarea.form-control,
+    .control-input select.form-control,
+    .control-input .input-with-feedback,
+    .control-input .select-input,
+    .awesomplete > input,
+    input.form-control,
+    textarea.form-control,
+    select.form-control
+):is(:focus,:focus-visible) {
+    border-color: var(--qorg-control-focus-border) !important;
+    box-shadow: 0 0 0 2px var(--qorg-control-focus-ring) !important;
+    outline: none !important;
+}
+
+/* Standard Desk dropdowns and autocomplete results. */
+html[data-qorg-theme-runtime="1"] :is(
+    .dropdown-menu .dropdown-item,
+    .awesomplete > ul > li
+):is(:hover,:focus),
+html[data-qorg-theme-runtime="1"] .awesomplete > ul > li[aria-selected="true"] {
+    background: var(--qorg-option-hover-background) !important;
+    color: var(--qorg-option-hover-text) !important;
+}
+
+/* Table and list rows deliberately keep native Frappe interaction colors.
+   No List, Grid, EmbeddedList or DataTable row background is overridden. */
+
+/* Common component surfaces. Do not force a background on semantic status
+   cards or indicators; only inherit border and radius. */
+html[data-qorg-theme-runtime="1"] :is(
+    .card,
+    .card-section,
+    .form-section.card-section,
+    .widget,
+    .number-card
+) {
+    border-color: var(--qorg-component-border) !important;
+    border-radius: var(--qorg-component-radius) !important;
+}
+
+/* Workspace cards: retain configured motion but use a restrained shadow. */
+html[data-qorg-theme-runtime="1"] :is(
+    .widget.shortcut-widget-box,
+    .shortcut-widget-box,
+    .shortcut-widget,
+    .widget.number-widget-box,
+    .number-widget-box,
+    .widget.links-widget-box,
+    .links-widget-box,
+    .widget.dashboard-widget-box,
+    .dashboard-widget-box
+):hover {
+    box-shadow: 0 5px 14px rgb(0 0 0 / .055) !important;
+}
+
+/* Active Desk sidebar item. The current shell marks the selected route with
+   .active-sidebar. Support the class both on the standard item and on an inner
+   anchor/container without changing any table or list-row behavior. */
+html[data-qorg-theme-runtime="1"] .body-sidebar :is(
+    .standard-sidebar-item.active-sidebar,
+    .standard-sidebar-item:has(.active-sidebar),
+    .active-sidebar.standard-sidebar-item,
+    .active-sidebar
+) {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--qorg-brand-primary) 12%, var(--qorg-sidebar-bg, var(--qorg-surface-bg))) 0%,
+        color-mix(in srgb, var(--qorg-secondary-color) 10%, var(--qorg-sidebar-bg, var(--qorg-surface-bg))) 100%
+    ) !important;
+    color: var(--qorg-brand-primary) !important;
+    border: 1px solid color-mix(in srgb, var(--qorg-brand-primary) 16%, var(--qorg-secondary-color)) !important;
+    border-radius: var(--qorg-sidebar-item-radius) !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* Logical-start accent automatically mirrors in RTL. */
+html[data-qorg-theme-runtime="1"] .body-sidebar :is(
+    .standard-sidebar-item.active-sidebar,
+    .standard-sidebar-item:has(.active-sidebar),
+    .active-sidebar.standard-sidebar-item,
+    .active-sidebar
+)::before {
+    content: "";
+    position: absolute;
+    z-index: 0;
+    inset-block: 7px;
+    inset-inline-start: 0;
+    width: 3px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--qorg-brand-primary), var(--qorg-secondary-color));
+    pointer-events: none;
+}
+
+html[data-qorg-theme-runtime="1"] .body-sidebar :is(
+    .standard-sidebar-item.active-sidebar,
+    .standard-sidebar-item:has(.active-sidebar),
+    .active-sidebar.standard-sidebar-item,
+    .active-sidebar
+) > *,
+html[data-qorg-theme-runtime="1"] .body-sidebar :is(
+    .standard-sidebar-item.active-sidebar,
+    .standard-sidebar-item:has(.active-sidebar),
+    .active-sidebar.standard-sidebar-item,
+    .active-sidebar
+) :is(.item-anchor,.sidebar-item-label,.icon,.es-icon,svg) {
+    position: relative;
+    z-index: 1;
+    color: var(--qorg-brand-primary) !important;
+}
+
+html[data-qorg-theme-runtime="1"] .body-sidebar :is(
+    .standard-sidebar-item.active-sidebar,
+    .standard-sidebar-item:has(.active-sidebar),
+    .active-sidebar.standard-sidebar-item,
+    .active-sidebar
+):hover {
+    background: linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--qorg-brand-primary) 16%, var(--qorg-sidebar-bg, var(--qorg-surface-bg))) 0%,
+        color-mix(in srgb, var(--qorg-secondary-color) 13%, var(--qorg-sidebar-bg, var(--qorg-surface-bg))) 100%
+    ) !important;
+    box-shadow: none !important;
+}
+
+/* Accessible keyboard focus stays inside the item and does not recreate the
+   old floating-card halo. */
+html[data-qorg-theme-runtime="1"] .body-sidebar :is(
+    .standard-sidebar-item.active-sidebar,
+    .standard-sidebar-item:has(.active-sidebar),
+    .active-sidebar.standard-sidebar-item,
+    .active-sidebar
+):focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--qorg-brand-primary) 42%, transparent) !important;
+    outline-offset: -2px !important;
+    box-shadow: none !important;
+}
+

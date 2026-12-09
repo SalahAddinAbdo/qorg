@@ -209,3 +209,512 @@ html[data-qorg-login-experience="1"] {
 @media (prefers-reduced-motion: reduce) {
     .qorg-login-slide { transition: none; }
 }
+
+
+/* v4.0 consolidated compatibility rules; formerly qorg_login_experience_hotfix.css */
+/* Hide Frappe's original authentication card before the Q Org shell is mounted.
+   The page background remains visible, so the legacy card cannot flash on a cold load. */
+html:not([data-qorg-login-ready="1"]) body:has(.for-login) .for-login,
+html:not([data-qorg-login-ready="1"]) body:has(.for-forgot) .for-forgot,
+html:not([data-qorg-login-ready="1"]) body:has(.for-signup) .for-signup,
+html:not([data-qorg-login-ready="1"]) body:has(.for-email-login) .for-email-login,
+html:not([data-qorg-login-ready="1"]) body:has(.for-login-with-email-link) .for-login-with-email-link,
+html:not([data-qorg-login-ready="1"]) body:has(.for-reset-password) .for-reset-password {
+    visibility: hidden !important;
+}
+
+html[data-qorg-login-ready="1"] .qorg-login-shell .for-login,
+html[data-qorg-login-ready="1"] .qorg-login-shell .for-forgot,
+html[data-qorg-login-ready="1"] .qorg-login-shell .for-signup,
+html[data-qorg-login-ready="1"] .qorg-login-shell .for-email-login,
+html[data-qorg-login-ready="1"] .qorg-login-shell .for-login-with-email-link,
+html[data-qorg-login-ready="1"] .qorg-login-shell .for-reset-password {
+    visibility: visible !important;
+    justify-items: center;
+}
+
+html,
+body {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+body .page-content-wrapper,
+body .page_content,
+body .page-content,
+body main.page-content,
+body .page-content-wrapper > .container,
+body .page-content-wrapper .container,
+body .page_content > .container,
+body main.container {
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 100svh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.qorg-login-shell,
+.qorg-login-shell[data-qorg-direction="rtl"],
+.qorg-login-shell[data-qorg-direction="ltr"] {
+    direction: ltr !important;
+    grid-template-areas: "visual form" !important;
+    align-items: stretch;
+    margin: 0 !important;
+}
+
+.qorg-login-shell[data-qorg-direction="rtl"] {
+    grid-template-areas: "form visual" !important;
+}
+
+.qorg-login-shell .qorg-login-visual {
+    grid-area: visual !important;
+    order: initial !important;
+}
+
+.qorg-login-shell .qorg-login-form-panel {
+    grid-area: form !important;
+    order: initial !important;
+}
+
+.qorg-login-shell[data-qorg-direction="rtl"] .qorg-login-form-panel,
+.qorg-login-shell[data-qorg-direction="rtl"] .qorg-login-form-host,
+.qorg-login-shell[data-qorg-direction="rtl"] .page-card,
+.qorg-login-shell[data-qorg-direction="rtl"] .page-card-head,
+.qorg-login-shell[data-qorg-direction="rtl"] .page-card-body,
+.qorg-login-shell[data-qorg-direction="rtl"] .page-card-actions,
+.qorg-login-shell[data-qorg-direction="rtl"] .form-group {
+    direction: rtl !important;
+    text-align: right !important;
+}
+
+.qorg-login-shell[data-qorg-direction="ltr"] .qorg-login-form-panel,
+.qorg-login-shell[data-qorg-direction="ltr"] .qorg-login-form-host,
+.qorg-login-shell[data-qorg-direction="ltr"] .page-card,
+.qorg-login-shell[data-qorg-direction="ltr"] .page-card-head,
+.qorg-login-shell[data-qorg-direction="ltr"] .page-card-body,
+.qorg-login-shell[data-qorg-direction="ltr"] .page-card-actions,
+.qorg-login-shell[data-qorg-direction="ltr"] .form-group {
+    direction: ltr !important;
+    text-align: left !important;
+}
+
+.qorg-login-shell .for-login,
+.qorg-login-shell .for-forgot,
+.qorg-login-shell .for-signup,
+.qorg-login-shell .for-email-login,
+.qorg-login-shell .for-login-with-email-link,
+.qorg-login-shell .for-reset-password {
+    width: 100% !important;
+    max-width: 590px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+}
+
+.qorg-login-shell .page-card {
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.qorg-login-shell .form-control {
+    border-color: var(--border-color) !important;
+    border-radius: var(--border-radius) !important;
+    background: var(--control-bg) !important;
+    color: var(--text-color) !important;
+}
+
+.qorg-login-shell .for-forgot .page-card-actions .btn,
+.qorg-login-shell .for-forgot .page-card-actions button,
+.qorg-login-shell .for-forgot button[type="submit"],
+.qorg-login-shell .for-forgot .btn-forgot,
+.qorg-login-shell .for-forgot .es-button[data-variant="solid"],
+.qorg-login-shell .for-signup button[type="submit"],
+.qorg-login-shell .for-email-login button[type="submit"],
+.qorg-login-shell .for-login-with-email-link button[type="submit"],
+.qorg-login-shell .for-reset-password button[type="submit"] {
+    width: 100% !important;
+    min-height: 56px !important;
+    border: 1px solid var(--primary-color) !important;
+    border-radius: var(--border-radius) !important;
+    background: var(--primary-color) !important;
+    background-image: none !important;
+    color: var(--primary-btn-color, #fff) !important;
+    font-family: var(--qorg-font-family, inherit) !important;
+    font-size: var(--font-size-base, 14px) !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+}
+
+@media (max-width: 920px) {
+    .qorg-login-shell,
+    .qorg-login-shell[data-qorg-direction="rtl"],
+    .qorg-login-shell[data-qorg-direction="ltr"] {
+        grid-template-areas: "form" "visual" !important;
+        min-height: 100svh !important;
+        overflow-x: clip;
+    }
+
+    .qorg-login-form-panel {
+        min-height: auto !important;
+        padding: 86px 20px 28px !important;
+    }
+
+    /* The shell owns viewport height on mobile. Authentication cards must size to content,
+       otherwise Frappe's page-card min-height adds an empty screen below the action button. */
+    .qorg-login-shell .for-login .page-card,
+    .qorg-login-shell .for-forgot .page-card,
+    .qorg-login-shell .for-login-with-email-link .page-card,
+    .qorg-login-shell .for-signup .page-card,
+    .qorg-login-shell .for-email-login .page-card,
+    .qorg-login-shell .for-reset-password .page-card {
+        min-height: 0 !important;
+        height: auto !important;
+        padding: 0 !important;
+    }
+
+    .qorg-login-form-host .page-card-head,
+    .qorg-login-form-panel .page-card-head {
+        display: flex;
+        flex-direction: column;
+        align-items: center !important;
+        margin-bottom: 0 !important;
+        text-align: center !important;
+    }
+
+    .qorg-login-form-host .page-card-head h1,
+    .qorg-login-form-host .page-card-head h2,
+    .qorg-login-form-host .page-card-head h4,
+    .qorg-login-form-host .page-card-head p,
+    .qorg-login-form-panel .page-card-head h1,
+    .qorg-login-form-panel .page-card-head h2,
+    .qorg-login-form-panel .page-card-head h4,
+    .qorg-login-form-panel .page-card-head p {
+        width: 100%;
+        margin-inline: auto !important;
+        text-align: center !important;
+    }
+
+    .qorg-login-form-host .page-card-head img,
+    .qorg-login-form-panel .page-card-head img,
+    .qorg-login-form-host .page-card-head .app-logo,
+    .qorg-login-form-panel .page-card-head .app-logo {
+        margin-inline: auto !important;
+        align-self: center !important;
+    }
+
+    .qorg-login-utility {
+        inset-block-start: 16px !important;
+        inset-inline: 16px !important;
+        width: auto !important;
+        max-width: calc(100vw - 32px);
+    }
+
+    .qorg-language-menu {
+        width: min(100%, 260px);
+        margin-inline-start: auto;
+    }
+
+    .qorg-language-trigger {
+        width: 100%;
+        min-width: 0 !important;
+    }
+
+    .qorg-language-options {
+        position: absolute;
+        inset-inline: auto 0 !important;
+        width: min(260px, calc(100vw - 32px)) !important;
+        max-width: calc(100vw - 32px) !important;
+        box-sizing: border-box;
+    }
+
+    .qorg-login-visual {
+        position: relative !important;
+        margin-bottom: 0 !important;
+    }
+
+    .qorg-login-visual__header {
+        position: absolute !important;
+        inset-block-start: 18px !important;
+        inset-inline: 18px !important;
+        align-items: flex-start !important;
+        transform: none !important;
+    }
+
+    .qorg-login-return {
+        position: relative !important;
+        inset: auto !important;
+        margin: 0 !important;
+        transform: none !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .qorg-login-form-panel {
+        padding: 82px 16px 24px !important;
+    }
+
+    .qorg-language-options {
+        inset-inline-end: 0 !important;
+        inset-inline-start: auto !important;
+    }
+}
+
+/* Login welcome and utility placement refinement. */
+
+.qorg-login-visual__header .qorg-login-utility{
+    position:relative !important;
+    inset:auto !important;
+    margin-inline-start:auto;
+    width:min(270px,46%);
+    max-width:270px;
+    z-index:8;
+}
+.qorg-login-visual__header .qorg-language-menu,
+.qorg-login-visual__header .qorg-language-trigger{width:100%;min-width:0}
+.qorg-login-return{display:none !important}
+
+@media (max-width:920px){
+    .qorg-login-shell,
+    .qorg-login-shell[data-qorg-direction="rtl"],
+    .qorg-login-shell[data-qorg-direction="ltr"]{
+        display:flex !important;
+        flex-direction:column !important;
+        gap:22px !important;
+        padding:14px 14px 26px !important;
+        min-height:100svh !important;
+    }
+    .qorg-login-visual{
+        order:1 !important;
+        display:block !important;
+        width:100% !important;
+        min-height:clamp(300px,58vw,430px) !important;
+        margin:0 !important;
+        border-radius:var(--qorg-default-card-radius,12px) !important;
+        overflow:hidden !important;
+    }
+    .qorg-login-form-panel{
+        order:2 !important;
+        width:100% !important;
+        min-height:0 !important;
+        padding:12px clamp(2px,2vw,14px) 24px !important;
+    }
+    .qorg-login-visual__header{
+        position:absolute !important;
+        inset-block-start:16px !important;
+        inset-inline:16px !important;
+        display:flex !important;
+        align-items:flex-start !important;
+        justify-content:space-between !important;
+        gap:12px !important;
+    }
+    .qorg-login-visual__header .qorg-login-utility{
+        width:min(250px,65%) !important;
+        max-width:250px !important;
+        margin-inline-start:auto !important;
+    }
+    
+    .qorg-login-form-host{width:100%;max-width:560px;margin-inline:auto}
+}
+
+@media (max-width:575.98px){
+    .qorg-login-shell,
+    .qorg-login-shell[data-qorg-direction="rtl"],
+    .qorg-login-shell[data-qorg-direction="ltr"]{
+        gap:18px !important;
+        padding:4px 14px 24px !important;
+    }
+    .qorg-login-visual{min-height:420px !important;border-radius:12px !important}
+    .qorg-login-visual__header{inset-block-start:18px !important;inset-inline:18px !important}
+    .qorg-login-brand{display:none !important}
+    .qorg-login-visual__header .qorg-login-utility{width:min(230px,72%) !important;max-width:230px !important}
+    .qorg-language-trigger{min-height:52px !important;padding-inline:14px !important;background:rgb(255 255 255 / 92%) !important;color:#1f272e !important;border-color:rgb(255 255 255 / 45%) !important;box-shadow:0 8px 24px rgb(0 0 0 / 14%) !important}
+    
+    .qorg-login-form-panel{padding:0 0 18px !important}
+    .qorg-login-form-host .page-card,.qorg-login-form-panel .page-card{padding-inline:0 !important}
+}
+
+/* Final targeted refinement: preserve the proven login layout and adjust only
+   mobile visual height and the language control translucency. */
+.qorg-login-shell .qorg-login-visual__header .qorg-language-trigger {
+    color: var(--qorg-text, var(--text-color, #1f272e)) !important;
+    background-color: color-mix(
+        in srgb,
+        var(--qorg-surface-bg, var(--card-bg, #fff)) 78%,
+        transparent
+    ) !important;
+    background: color-mix(
+        in srgb,
+        var(--qorg-surface-bg, var(--card-bg, #fff)) 78%,
+        transparent
+    ) !important;
+    border-color: color-mix(
+        in srgb,
+        var(--qorg-border, var(--border-color, #dfe2e5)) 72%,
+        transparent
+    ) !important;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 14%) !important;
+    backdrop-filter: blur(12px) saturate(125%) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(125%) !important;
+}
+
+.qorg-login-shell .qorg-login-visual__header .qorg-language-options {
+    color: var(--qorg-text, var(--text-color, #1f272e)) !important;
+    background-color: color-mix(
+        in srgb,
+        var(--qorg-elevated-bg, var(--card-bg, #fff)) 84%,
+        transparent
+    ) !important;
+    background: color-mix(
+        in srgb,
+        var(--qorg-elevated-bg, var(--card-bg, #fff)) 84%,
+        transparent
+    ) !important;
+    border-color: color-mix(
+        in srgb,
+        var(--qorg-border, var(--border-color, #dfe2e5)) 76%,
+        transparent
+    ) !important;
+    box-shadow: 0 16px 36px rgb(0 0 0 / 18%) !important;
+    backdrop-filter: blur(16px) saturate(130%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(130%) !important;
+}
+
+.qorg-login-shell .qorg-login-visual__header .qorg-language-option {
+    color: var(--qorg-text, var(--text-color, #1f272e)) !important;
+    background: transparent !important;
+}
+
+.qorg-login-shell .qorg-login-visual__header .qorg-language-option:hover,
+.qorg-login-shell .qorg-login-visual__header .qorg-language-option:focus-visible {
+    color: var(--qorg-menu-hover-text, var(--qorg-link, var(--primary-color))) !important;
+    background: color-mix(
+        in srgb,
+        var(--qorg-menu-hover-bg, var(--control-bg, #edf6f7)) 64%,
+        transparent
+    ) !important;
+}
+
+.qorg-login-shell .qorg-login-visual__header .qorg-language-option.is-active {
+    color: var(--qorg-menu-active-text, var(--qorg-link, var(--primary-color))) !important;
+    background: color-mix(
+        in srgb,
+        var(--qorg-menu-active-bg, var(--control-bg, #dceff3)) 68%,
+        transparent
+    ) !important;
+}
+
+@media (max-width: 920px) {
+    .qorg-login-shell .qorg-login-visual {
+        min-height: clamp(320px, 52vw, 380px) !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .qorg-login-shell .qorg-login-visual {
+        min-height: 350px !important;
+        height: 350px !important;
+    }
+
+    .qorg-login-shell .qorg-login-visual__header .qorg-login-utility {
+        width: min(220px, 68%) !important;
+        max-width: 220px !important;
+    }
+
+    .qorg-login-shell .qorg-login-visual__header .qorg-language-trigger {
+        min-height: 48px !important;
+        padding-inline: 13px !important;
+    }
+
+    .qorg-login-shell .qorg-login-visual__header .qorg-language-options {
+        width: min(230px, calc(100vw - 48px)) !important;
+        max-width: calc(100vw - 48px) !important;
+        padding: 7px !important;
+    }
+
+    .qorg-login-shell .qorg-login-visual__header .qorg-language-option {
+        min-height: 42px !important;
+        padding: 9px 12px !important;
+    }
+}
+
+/* v1.7 definitive authentication-panel guard. The JS selects the active Frappe
+   auth section; these rules guarantee that the host and form panel remain visible. */
+.qorg-login-shell .qorg-login-form-panel{
+    display:flex !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    position:relative !important;
+    z-index:2 !important;
+}
+.qorg-login-shell .qorg-login-form-host{
+    display:block !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    width:100% !important;
+    min-width:0 !important;
+}
+.qorg-login-shell .qorg-login-form-host > .for-login:not([hidden]),
+.qorg-login-shell .qorg-login-form-host > .for-forgot:not([hidden]),
+.qorg-login-shell .qorg-login-form-host > .for-signup:not([hidden]),
+.qorg-login-shell .qorg-login-form-host > .for-email-login:not([hidden]),
+.qorg-login-shell .qorg-login-form-host > .for-login-with-email-link:not([hidden]),
+.qorg-login-shell .qorg-login-form-host > .for-reset-password:not([hidden]){
+    display:block !important;
+    visibility:visible !important;
+    opacity:1 !important;
+}
+
+/* v1.8 root/hash authentication routing and viewport-height correction. */
+html:has(.qorg-login-shell),
+body:has(.qorg-login-shell),
+body:has(.qorg-login-shell) .page-content-wrapper,
+body:has(.qorg-login-shell) .page_content,
+body:has(.qorg-login-shell) .page-content,
+body:has(.qorg-login-shell) main.page-content,
+body:has(.qorg-login-shell) .page-content-wrapper > .container,
+body:has(.qorg-login-shell) .page-content-wrapper .container,
+body:has(.qorg-login-shell) .page_content > .container,
+body:has(.qorg-login-shell) main.container {
+    min-height: 100svh !important;
+    height: auto !important;
+}
+
+.qorg-login-shell,
+.qorg-login-shell[data-qorg-direction="rtl"],
+.qorg-login-shell[data-qorg-direction="ltr"] {
+    width: 100% !important;
+    min-height: 100svh !important;
+    height: auto !important;
+    align-items: stretch !important;
+}
+
+@media (min-width: 921px) {
+    .qorg-login-shell .qorg-login-visual,
+    .qorg-login-shell .qorg-login-form-panel {
+        min-height: 100svh !important;
+        height: auto !important;
+    }
+
+    .qorg-login-shell .qorg-login-form-panel {
+        align-items: center !important;
+        justify-content: center !important;
+    }
+}
+
+/* Only the JS-selected Frappe authentication section may occupy layout space. */
+.qorg-login-shell .qorg-login-form-host > [hidden] {
+    display: none !important;
+    visibility: hidden !important;
+    opacity: 0 !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+
