@@ -1,0 +1,77 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "widget",
+  "enabled",
+  "sequence",
+  "placement",
+  "column",
+  "hidden",
+  "item_limit",
+  "refresh_policy"
+ ],
+ "fields": [
+  {
+   "fieldname": "widget",
+   "fieldtype": "Link",
+   "label": "Widget",
+   "options": "Widget Definition",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sequence",
+   "fieldtype": "Int",
+   "label": "Sequence",
+   "default": "10",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "placement",
+   "fieldtype": "Select",
+   "label": "Placement Override",
+   "options": "\nOverview\nExecutive Brief\nDocument Context\nAttention Center\nJourney Rail"
+  },
+  {
+   "fieldname": "column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "hidden",
+   "fieldtype": "Check",
+   "label": "Hidden",
+   "default": "0"
+  },
+  {
+   "fieldname": "item_limit",
+   "fieldtype": "Int",
+   "label": "Item Limit",
+   "default": "6"
+  },
+  {
+   "fieldname": "refresh_policy",
+   "fieldtype": "Select",
+   "label": "Refresh Override",
+   "options": "\nOn Load\nManual\nEvery 5 Minutes\nEvery 15 Minutes\nHourly"
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "module": "QOrg",
+ "name": "Widget Profile Row",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

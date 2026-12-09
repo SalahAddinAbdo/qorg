@@ -1,0 +1,208 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:widget_key",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "identity",
+  "widget_key",
+  "label",
+  "widget_type",
+  "enabled",
+  "provider_column",
+  "provider_method",
+  "permission_mode",
+  "presentation",
+  "placement",
+  "interaction",
+  "refresh_policy",
+  "stale_after_seconds",
+  "presentation_column",
+  "route_json",
+  "definition",
+  "visibility",
+  "surfaces",
+  "device_classes",
+  "languages",
+  "required_feature",
+  "allowed_roles",
+  "states_section",
+  "states"
+ ],
+ "fields": [
+  {
+   "fieldname": "identity",
+   "fieldtype": "Section Break",
+   "label": "Identity"
+  },
+  {
+   "fieldname": "widget_key",
+   "fieldtype": "Data",
+   "label": "Widget Key",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Display Label",
+   "reqd": 1,
+   "translatable": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "widget_type",
+   "fieldtype": "Select",
+   "label": "Widget Type",
+   "options": "Metric\nList\nAttention\nAction\nJourney\nDocument Summary\nModule Counter",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "provider_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "provider_method",
+   "fieldtype": "Data",
+   "label": "Provider Method",
+   "reqd": 1
+  },
+  {
+   "fieldname": "permission_mode",
+   "fieldtype": "Select",
+   "label": "Permission Mode",
+   "options": "Current User\nSystem Manager Only",
+   "default": "Current User",
+   "reqd": 1
+  },
+  {
+   "fieldname": "presentation",
+   "fieldtype": "Section Break",
+   "label": "Presentation"
+  },
+  {
+   "fieldname": "placement",
+   "fieldtype": "Select",
+   "label": "Placement",
+   "options": "Overview\nExecutive Brief\nDocument Context\nAttention Center\nJourney Rail",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "interaction",
+   "fieldtype": "Select",
+   "label": "Interaction",
+   "options": "None\nRoute\nDialog\nInline Expand",
+   "default": "Route",
+   "reqd": 1
+  },
+  {
+   "fieldname": "refresh_policy",
+   "fieldtype": "Select",
+   "label": "Refresh Policy",
+   "options": "On Load\nManual\nEvery 5 Minutes\nEvery 15 Minutes\nHourly",
+   "default": "On Load",
+   "reqd": 1
+  },
+  {
+   "fieldname": "stale_after_seconds",
+   "fieldtype": "Int",
+   "label": "Stale After (Seconds)",
+   "default": "900",
+   "reqd": 1
+  },
+  {
+   "fieldname": "presentation_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "route_json",
+   "fieldtype": "Code",
+   "label": "Default Route",
+   "options": "JSON"
+  },
+  {
+   "fieldname": "definition",
+   "fieldtype": "Small Text",
+   "label": "Definition",
+   "translatable": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "visibility",
+   "fieldtype": "Section Break",
+   "label": "Visibility"
+  },
+  {
+   "fieldname": "surfaces",
+   "fieldtype": "Small Text",
+   "label": "Surfaces",
+   "description": "Comma-separated surface keys."
+  },
+  {
+   "fieldname": "device_classes",
+   "fieldtype": "Small Text",
+   "label": "Device Classes",
+   "default": "Desktop,Tablet,Mobile"
+  },
+  {
+   "fieldname": "languages",
+   "fieldtype": "Small Text",
+   "label": "Languages",
+   "description": "Blank allows all languages."
+  },
+  {
+   "fieldname": "required_feature",
+   "fieldtype": "Data",
+   "label": "Required Feature Key"
+  },
+  {
+   "fieldname": "allowed_roles",
+   "fieldtype": "Small Text",
+   "label": "Allowed Roles",
+   "description": "Blank uses normal provider permissions."
+  },
+  {
+   "fieldname": "states_section",
+   "fieldtype": "Section Break",
+   "label": "Supported States"
+  },
+  {
+   "fieldname": "states",
+   "fieldtype": "Data",
+   "label": "States",
+   "default": "loading,ready,empty,stale,restricted,error",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "module": "QOrg",
+ "name": "Widget Definition",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "title_field": "label"
+}

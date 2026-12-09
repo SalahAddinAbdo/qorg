@@ -1,0 +1,117 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "transition_route_section",
+  "from_stage",
+  "to_stage",
+  "transition_type",
+  "transition_column",
+  "priority",
+  "enabled",
+  "branch_key",
+  "transition_coordination_section",
+  "parallel_group",
+  "join_policy",
+  "transition_condition_section",
+  "condition"
+ ],
+ "fields": [
+  {
+   "fieldname": "transition_route_section",
+   "fieldtype": "Section Break",
+   "label": "Transition Route"
+  },
+  {
+   "fieldname": "from_stage",
+   "fieldtype": "Data",
+   "label": "From Stage",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "to_stage",
+   "fieldtype": "Data",
+   "label": "To Stage",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "transition_type",
+   "fieldtype": "Select",
+   "label": "Transition Type",
+   "options": "Next\nBranch\nParallel\nJoin\nReturn\nReopen",
+   "default": "Next",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "transition_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "priority",
+   "fieldtype": "Int",
+   "label": "Priority",
+   "default": "10",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "branch_key",
+   "fieldtype": "Data",
+   "label": "Branch Key"
+  },
+  {
+   "fieldname": "transition_coordination_section",
+   "fieldtype": "Section Break",
+   "label": "Parallel and Join"
+  },
+  {
+   "fieldname": "parallel_group",
+   "fieldtype": "Data",
+   "label": "Parallel Group"
+  },
+  {
+   "fieldname": "join_policy",
+   "fieldtype": "Select",
+   "label": "Join Policy",
+   "options": "All\nAny",
+   "default": "All"
+  },
+  {
+   "fieldname": "transition_condition_section",
+   "fieldtype": "Section Break",
+   "label": "Transition Condition"
+  },
+  {
+   "fieldname": "condition",
+   "fieldtype": "Code",
+   "label": "Condition",
+   "options": "Python",
+   "description": "Restricted expression evaluated by frappe.safe_eval against a read-only context."
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "module": "QOrg",
+ "name": "Journey Transition",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

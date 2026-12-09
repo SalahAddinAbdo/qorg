@@ -1,0 +1,93 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "recipient_identity_section",
+  "recipient_type",
+  "user",
+  "role",
+  "recipient_column",
+  "enabled",
+  "opt_out",
+  "language",
+  "recipient_notes_section",
+  "notes"
+ ],
+ "fields": [
+  {
+   "fieldname": "recipient_identity_section",
+   "fieldtype": "Section Break",
+   "label": "Recipient"
+  },
+  {
+   "fieldname": "recipient_type",
+   "fieldtype": "Select",
+   "label": "Recipient Type",
+   "options": "User\nRole",
+   "default": "User",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "user",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User",
+   "depends_on": "eval:doc.recipient_type==\"User\"",
+   "mandatory_depends_on": "eval:doc.recipient_type==\"User\"",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "role",
+   "fieldtype": "Link",
+   "label": "Role",
+   "options": "Role",
+   "depends_on": "eval:doc.recipient_type==\"Role\"",
+   "mandatory_depends_on": "eval:doc.recipient_type==\"Role\"",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "recipient_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "opt_out",
+   "fieldtype": "Check",
+   "label": "Opt Out",
+   "default": "0"
+  },
+  {
+   "fieldname": "language",
+   "fieldtype": "Link",
+   "label": "Language",
+   "options": "Language"
+  },
+  {
+   "fieldname": "recipient_notes_section",
+   "fieldtype": "Section Break",
+   "label": "Notes"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Small Text",
+   "label": "Notes"
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "module": "QOrg",
+ "name": "Executive Brief Recipient",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

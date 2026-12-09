@@ -1,0 +1,116 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "metric_identity_section",
+  "metric_key",
+  "label",
+  "scope",
+  "metric_identity_column",
+  "value",
+  "trend",
+  "comparison_section",
+  "previous_value",
+  "change_value",
+  "comparison_column",
+  "change_percent",
+  "metric_details_section",
+  "definition",
+  "filters_json"
+ ],
+ "fields": [
+  {
+   "fieldname": "metric_identity_section",
+   "fieldtype": "Section Break",
+   "label": "Metric Identity"
+  },
+  {
+   "fieldname": "metric_key",
+   "fieldtype": "Data",
+   "label": "Metric Key",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Label",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "scope",
+   "fieldtype": "Data",
+   "label": "Scope"
+  },
+  {
+   "fieldname": "metric_identity_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "value",
+   "fieldtype": "Float",
+   "label": "Value",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "trend",
+   "fieldtype": "Select",
+   "label": "Trend",
+   "options": "Up\nDown\nFlat\nUnavailable",
+   "default": "Unavailable",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "comparison_section",
+   "fieldtype": "Section Break",
+   "label": "Comparison"
+  },
+  {
+   "fieldname": "previous_value",
+   "fieldtype": "Float",
+   "label": "Previous Value"
+  },
+  {
+   "fieldname": "change_value",
+   "fieldtype": "Float",
+   "label": "Change"
+  },
+  {
+   "fieldname": "comparison_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "change_percent",
+   "fieldtype": "Percent",
+   "label": "Change Percent"
+  },
+  {
+   "fieldname": "metric_details_section",
+   "fieldtype": "Section Break",
+   "label": "Definition and Filters"
+  },
+  {
+   "fieldname": "definition",
+   "fieldtype": "Small Text",
+   "label": "Definition"
+  },
+  {
+   "fieldname": "filters_json",
+   "fieldtype": "Code",
+   "label": "Filters",
+   "options": "JSON"
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "module": "QOrg",
+ "name": "Executive Brief Metric Snapshot",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

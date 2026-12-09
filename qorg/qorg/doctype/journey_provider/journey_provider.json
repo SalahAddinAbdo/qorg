@@ -1,0 +1,91 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:provider_key",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "provider_identity_section",
+  "provider_key",
+  "label",
+  "provider_column",
+  "enabled",
+  "method",
+  "provider_description_section",
+  "description"
+ ],
+ "fields": [
+  {
+   "fieldname": "provider_identity_section",
+   "fieldtype": "Section Break",
+   "label": "Provider Identity"
+  },
+  {
+   "fieldname": "provider_key",
+   "fieldtype": "Data",
+   "label": "Provider Key",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Display Label",
+   "reqd": 1,
+   "translatable": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "provider_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "method",
+   "fieldtype": "Data",
+   "label": "Provider Method",
+   "reqd": 1,
+   "description": "Dotted Python method path. Validation rejects private names and non-application namespaces."
+  },
+  {
+   "fieldname": "provider_description_section",
+   "fieldtype": "Section Break",
+   "label": "Description"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description",
+   "translatable": 1
+  }
+ ],
+ "links": [],
+ "module": "QOrg",
+ "name": "Journey Provider",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1,
+   "print": 1,
+   "email": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "title_field": "label"
+}

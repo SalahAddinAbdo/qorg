@@ -55,7 +55,11 @@
   "attention_provider_control_section",
   "attention_provider_mode",
   "attention_provider_section",
-  "attention_providers"
+  "attention_providers",
+  "journey_profiles_section",
+  "journey_profiles",
+  "widgets_section",
+  "widgets"
  ],
  "fields": [
   {
@@ -399,6 +403,30 @@
    "options": "Experience Profile Provider",
    "description": "Ordered provider rows used only when Attention Provider Mode is Use Configured Rows.",
    "depends_on": "eval:doc.show_attention_center!='Hide' && doc.attention_provider_mode=='Use Configured Rows'"
+  },
+  {
+   "fieldname": "journey_profiles_section",
+   "fieldtype": "Section Break",
+   "label": "Journey Configuration"
+  },
+  {
+   "fieldname": "journey_profiles",
+   "fieldtype": "Table",
+   "label": "Journey Profiles",
+   "options": "Journey Profile Row",
+   "description": "Company/customer presentation overrides. Business status and permissions remain provider-controlled."
+  },
+  {
+   "fieldname": "widgets_section",
+   "fieldtype": "Section Break",
+   "label": "Widget Configuration"
+  },
+  {
+   "fieldname": "widgets",
+   "fieldtype": "Table",
+   "label": "Widgets",
+   "options": "Widget Profile Row",
+   "description": "Optional placement, visibility and refresh overrides for registered widgets."
   }
  ],
  "links": [],

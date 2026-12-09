@@ -1,0 +1,16 @@
+from __future__ import annotations
+import json,re
+import frappe
+from frappe import _
+from frappe.model.document import Document
+KEY=re.compile(r"^[a-z][a-z0-9_]{1,63}$")
+class WidgetDefinition(Document):
+    def validate(self):
+        if not KEY.fullmatch(self.widget_key or ""): frappe.throw(_("Widget Key must use lowercase letters, numbers and underscores."))
+        method=(self.provider_method or "").strip()
+        if not method.startswith("qorg.") or "._" in method: frappe.throw(_("Provider Method must be a public application method."))
+        if int(self.stale_after_seconds or 0) not in range(60,86401): frappe.throw(_("Stale After must be between 60 and 86400 seconds."))
+        if self.route_json:
+            try: value=json.loads(self.route_json)
+            except Exception: frappe.throw(_("Default Route must be valid JSON."))
+            if not isinstance(value,list): frappe.throw(_("Default Route must be a JSON list."))

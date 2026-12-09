@@ -1,0 +1,132 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "stage_identity_section",
+  "stage_key",
+  "label",
+  "stage_type",
+  "document_type",
+  "stage_identity_column",
+  "sequence",
+  "enabled",
+  "optional",
+  "stage_governance_section",
+  "feature_key",
+  "parallel_group",
+  "stage_condition_section",
+  "condition"
+ ],
+ "fields": [
+  {
+   "fieldname": "stage_identity_section",
+   "fieldtype": "Section Break",
+   "label": "Stage Identity"
+  },
+  {
+   "fieldname": "stage_key",
+   "fieldtype": "Data",
+   "label": "Stage Key",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2,
+   "description": "Stable technical key; lowercase letters, numbers and underscores only."
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Display Label",
+   "reqd": 1,
+   "in_list_view": 1,
+   "translatable": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "stage_type",
+   "fieldtype": "Select",
+   "label": "Stage Type",
+   "options": "Standard\nExtension\nCustom",
+   "default": "Custom",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "document_type",
+   "fieldtype": "Link",
+   "label": "Document Type",
+   "options": "DocType",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "stage_identity_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sequence",
+   "fieldtype": "Int",
+   "label": "Sequence",
+   "default": "10",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "optional",
+   "fieldtype": "Check",
+   "label": "Optional",
+   "default": "0",
+   "columns": 1
+  },
+  {
+   "fieldname": "stage_governance_section",
+   "fieldtype": "Section Break",
+   "label": "Stage Governance"
+  },
+  {
+   "fieldname": "feature_key",
+   "fieldtype": "Data",
+   "label": "Required Feature Key",
+   "description": "Optional key from the Experience Feature Registry."
+  },
+  {
+   "fieldname": "parallel_group",
+   "fieldtype": "Data",
+   "label": "Parallel Group",
+   "description": "Stages in the same non-empty group may run in parallel."
+  },
+  {
+   "fieldname": "stage_condition_section",
+   "fieldtype": "Section Break",
+   "label": "Stage Condition"
+  },
+  {
+   "fieldname": "condition",
+   "fieldtype": "Code",
+   "label": "Condition",
+   "options": "Python",
+   "description": "Restricted expression evaluated by frappe.safe_eval against a read-only context."
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "module": "QOrg",
+ "name": "Journey Stage",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
