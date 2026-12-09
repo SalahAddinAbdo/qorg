@@ -57,3 +57,29 @@ def test_journey_settings_are_validated_delivered_and_consumed():
    assert name in SERVICE or name in runtime
   assert "--qorg-"+name.replace("_","-") in CSS or name in runtime
  assert "journey_marker_size" in controller and "journey_stage_min_width" in controller
+
+def test_selectively_restored_sidebar_and_widget_contracts():
+ for token in (
+  ".body-sidebar", ".standard-sidebar-item.active-sidebar", ".active-sidebar",
+  "inset-inline-start", ".links-widget-box", ".dashboard-widget-box",
+  ".number-card", ".dropdown-menu .dropdown-item", ".awesomplete > ul > li",
+  ".experience-document-context__state", '.experience-document-attention [data-severity="danger"]',
+ ):
+  assert token in CSS
+ assert "qorg-smart-home" not in CSS
+ assert "qorg-home-module-card" not in CSS
+
+def test_all_still_used_legacy_experience_classes_are_migrated():
+ for token in (
+  ".qorg-component-dialog", ".qorg-component-list-row", ".experience-form-surface",
+  ".experience-dialog-surface", ".experience-grid-surface", ".experience-tabs-surface",
+  ".experience-filter-surface", ".experience-list-surface", ".experience-report-surface",
+  ".form-dashboard-section", ".experience-document-context__identity",
+  ".experience-document-context__doctype", ".experience-document-context__facts",
+  ".experience-document-context__empty", ".experience-document-related",
+ ):
+  assert token in CSS
+
+def test_runtime_state_and_workspace_surface_classes_are_migrated():
+ assert ".experience-component-state" in CSS
+ assert ".qorg-surface-workspace" in CSS
