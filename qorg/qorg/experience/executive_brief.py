@@ -13,7 +13,7 @@ from frappe import _
 from frappe.utils import now_datetime
 
 from qorg.qorg.experience.attention import collect_attention
-from qorg.qorg.experience.service import get_effective_experience
+from qorg.qorg.experience.profile_service import get_effective_experience
 from qorg.qorg.experience.widget_registry import resolve_widgets, decorate
 
 CONTRACT_VERSION = "executive-brief-v2"
