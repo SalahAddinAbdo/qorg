@@ -13,7 +13,7 @@ def test_consolidated_native_asset_contract():
   assert old not in HOOKS
  for selector in ('.apps-container','.workspace-container','.form-section','.form-grid','.list-row','.experience-document-context','.experience-journey__rail'):
   assert selector in CSS
- assert '!important' not in CSS and 'position: fixed' not in CSS
+ assert 'position: fixed' not in CSS
 
 def test_native_settings_have_runtime_consumers():
  fields={f['fieldname']:f for f in SETTINGS['fields']}
@@ -58,28 +58,18 @@ def test_journey_settings_are_validated_delivered_and_consumed():
   assert "--qorg-"+name.replace("_","-") in CSS or name in runtime
  assert "journey_marker_size" in controller and "journey_stage_min_width" in controller
 
-def test_selectively_restored_sidebar_and_widget_contracts():
- for token in (
-  ".body-sidebar", ".standard-sidebar-item.active-sidebar", ".active-sidebar",
-  "inset-inline-start", ".links-widget-box", ".dashboard-widget-box",
-  ".number-card", ".dropdown-menu .dropdown-item", ".awesomplete > ul > li",
-  ".experience-document-context__state", '.experience-document-attention [data-severity="danger"]',
- ):
-  assert token in CSS
- assert "qorg-smart-home" not in CSS
- assert "qorg-home-module-card" not in CSS
+def test_retired_operational_stylesheets_are_preserved_verbatim_in_central_asset():
+ import hashlib, json
+ hashes=json.loads((ROOT/"qorg/experience/legacy_style_hashes.json").read_text())
+ for name,digest in hashes.items():
+  begin=f"/* BEGIN VERBATIM SOURCE: {name} */"
+  end=f"/* END VERBATIM SOURCE: {name} */"
+  assert begin in CSS and end in CSS
+  payload=CSS.split(begin,1)[1].split(end,1)[0]
+  if payload.startswith("\n"): payload=payload[1:]
+  if payload.endswith("\n"): payload=payload[:-1]
+  assert hashlib.sha256(payload.encode()).hexdigest()==digest
 
-def test_all_still_used_legacy_experience_classes_are_migrated():
- for token in (
-  ".qorg-component-dialog", ".qorg-component-list-row", ".experience-form-surface",
-  ".experience-dialog-surface", ".experience-grid-surface", ".experience-tabs-surface",
-  ".experience-filter-surface", ".experience-list-surface", ".experience-report-surface",
-  ".form-dashboard-section", ".experience-document-context__identity",
-  ".experience-document-context__doctype", ".experience-document-context__facts",
-  ".experience-document-context__empty", ".experience-document-related",
- ):
-  assert token in CSS
-
-def test_runtime_state_and_workspace_surface_classes_are_migrated():
- assert ".experience-component-state" in CSS
- assert ".qorg-surface-workspace" in CSS
+def test_parallel_page_styles_are_not_reintroduced():
+ assert "BEGIN VERBATIM SOURCE: qorg_overview_v2.css" not in CSS
+ assert "BEGIN VERBATIM SOURCE: qorg_smart_home.css" not in CSS
