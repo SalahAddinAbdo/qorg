@@ -1,9 +1,8 @@
-"""Built-in QOrg experience presets.
+"""Built-in organization experience presets.
 
-Presets are templates only. Runtime selection uses persisted Experience Profiles,
-so customers may change ordering without forking application code.
+Presets are presentation templates only. They order existing Workspaces and never
+change roles, permissions, workflows or company features.
 """
-from copy import deepcopy
 
 WORKSPACES = {
     "management": "Management Overview",
@@ -18,12 +17,12 @@ WORKSPACES = {
 }
 
 PRESETS = {
-    "Sales and Procurement": ("procurement", "finance", "inventory", "projects", "management"),
-    "Finance and Inventory": ("finance", "inventory", "procurement", "management", "administration"),
-    "Projects and Tasks": ("projects", "people", "finance", "management", "governance"),
-    "Nonprofit and Grants": ("projects", "finance", "management", "people", "governance"),
-    "Governance and Compliance": ("governance", "management", "projects", "people", "administration"),
-    "HR and Workforce": ("people", "projects", "management", "finance", "administration"),
+    "Standard Organization": ("management", "projects", "finance", "people", "procurement", "inventory", "governance", "travel", "administration"),
+    "Projects and Grants": ("projects", "finance", "management", "procurement", "governance", "people", "inventory", "travel", "administration"),
+    "Operations and Assets": ("inventory", "travel", "procurement", "projects", "finance", "management", "people", "governance", "administration"),
+    "People and Workforce": ("people", "projects", "management", "finance", "travel", "governance", "procurement", "inventory", "administration"),
+    "Governance and Assurance": ("governance", "management", "projects", "finance", "people", "procurement", "inventory", "travel", "administration"),
+    "Commercial and Supply": ("procurement", "inventory", "finance", "projects", "management", "people", "governance", "travel", "administration"),
 }
 
 FEATURES_BY_MODULE = {

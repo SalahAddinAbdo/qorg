@@ -9,6 +9,7 @@ from qorg.qorg.experience.profile_service import get_effective_experience
 from qorg.qorg.experience.attention import collect_attention
 from qorg.qorg.experience import attention_providers  # noqa: F401
 from qorg.qorg.experience.snapshot import build_module_counters, build_role_snapshot
+from qorg.qorg.experience.widget_registry import resolve_widgets, decorate
 
 
 def get_permitted_companies() -> list[dict]:
@@ -33,6 +34,7 @@ def get_home_payload(company: str | None = None, language: str | None = None, de
     experience = get_effective_experience(company=company, user=frappe.session.user, language=language, device_class=device_class)
     if not experience.get("enabled"):
         experience.update({"companies": [], "quick_actions": [], "open_items": [], "attention": {"total": 0, "visible": 0, "counts": {}, "items": [], "diagnostics": []}, "module_counters": {}, "role_snapshot": []})
+        experience["widget_registry"] = {"contract_version": "widget-contract-v1", "widgets": []}
         return experience
     provider_config = experience.get("attention_providers")
     if provider_config is None:
@@ -43,7 +45,14 @@ def get_home_payload(company: str | None = None, language: str | None = None, de
     if not may_diagnose:
         attention["diagnostics"] = []
     experience.update({
+        "payload_schema": "qorg.overview.v2",
         "generated_at": now_datetime(),
+        "widget_registry": {"contract_version": "widget-contract-v1", "widgets": resolve_widgets(surface="organization-overview", user=frappe.session.user, company=company, language=language, device_class=device_class)},
+        "widget_states": {
+            "overview_quick_actions": decorate("overview_quick_actions", _safe_menu(get_quick_create_menu, 6)),
+            "overview_open_items": decorate("overview_open_items", _safe_menu(get_open_menu, 8)),
+            "attention_center": decorate("attention_center", attention.get("items") or []),
+        },
         "context": {"language": language, "device_class": device_class},
         "companies": get_permitted_companies(),
         "quick_actions": _safe_menu(get_quick_create_menu, 6),

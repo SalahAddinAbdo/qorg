@@ -1,7 +1,7 @@
 frappe.pages["qorg-home"].on_page_load = function (wrapper) {
     const page = frappe.ui.make_app_page({
         parent: wrapper,
-        title: __("Workspace Home"),
+        title: __("Organization Overview"),
         single_column: true,
     });
     wrapper.qorg_home = new QOrgHome(page, wrapper);
@@ -20,6 +20,7 @@ class QOrgHome {
         this.device_class = this.get_device_class();
         this.$root = $("<section class='qorg-smart-home' aria-live='polite'></section>").appendTo(page.main);
         this.page.set_primary_action(__("Refresh"), () => this.refresh(), "refresh");
+        this.page.add_menu_item(__("Back to Apps"), () => frappe.set_route("desktop"));
         this.resize_handler = frappe.utils.debounce(() => {
             const next = this.get_device_class();
             if (next !== this.device_class) {
@@ -95,14 +96,21 @@ class QOrgHome {
         const company = frappe.utils.escape_html(config.company || frappe.defaults.get_user_default("Company") || __("All Companies"));
         const modules = Array.isArray(config.modules) ? config.modules : [];
         this.$root.html(`
-            <header class="qorg-home-hero">
-                <div>
-                    <p class="qorg-home-eyebrow">${frappe.utils.escape_html(__("Your workspace"))}</p>
+            <header class="qorg-home-hero qorg-overview-hero">
+                <div class="qorg-overview-hero__copy">
+                    <p class="qorg-home-eyebrow">${frappe.utils.escape_html(__("Organization overview"))}</p>
                     <h2>${frappe.utils.escape_html(this.greeting())}</h2>
                     <p class="qorg-home-context">${profile} · ${company}</p>
                     <p class="qorg-home-updated">${frappe.utils.escape_html(__("Last updated"))}: ${frappe.utils.escape_html(this.formatted_updated_at(config.generated_at))}</p>
                 </div>
-                <div class="qorg-home-company-slot"></div>
+                <div class="qorg-overview-hero__aside">
+                    <div class="qorg-home-company-slot"></div>
+                    <dl class="qorg-overview-summary" aria-label="${frappe.utils.escape_html(__("Overview summary"))}">
+                        <div><dt>${frappe.utils.escape_html(__("Areas"))}</dt><dd>${modules.length}</dd></div>
+                        <div><dt>${frappe.utils.escape_html(__("Needs attention"))}</dt><dd>${Number(config.attention?.total || 0)}</dd></div>
+                        <div><dt>${frappe.utils.escape_html(__("Quick actions"))}</dt><dd>${Array.isArray(config.quick_actions) ? config.quick_actions.length : 0}</dd></div>
+                    </dl>
+                </div>
             </header>
             <section class="qorg-home-section" aria-labelledby="qorg-home-modules-title">
                 <div class="qorg-home-section-heading">
@@ -174,7 +182,7 @@ class QOrgHome {
         const blocks = [];
         if (sections.attention) blocks.push(this.attention_section(config.attention || {}));
         if (sections.quick_actions) blocks.push(this.action_section(__("Quick actions"), __("Create common records without searching the menus."), config.quick_actions || [], "create"));
-        if (sections.open_items) blocks.push(this.action_section(__("Favorite resources"), __("Open frequently used pages, reports, and lists."), config.open_items || [], "open"));
+        if (sections.open_items) blocks.push(this.action_section(__("Open items"), __("Continue with permitted pages, reports, and lists."), config.open_items || [], "open"));
         if (!blocks.length) return;
         const $area = $("<div class='qorg-home-v2-grid'></div>");
         blocks.forEach((block) => $area.append(block));
@@ -310,11 +318,11 @@ class QOrgHome {
     }
 
     render_error(error) {
-        console.error("Workspace Home failed to load", error);
+        console.error("Organization Overview failed to load", error);
         this.$root.attr("aria-busy", "false").html(`
             <div class="qorg-home-fallback qorg-home-fallback--error">
                 <span aria-hidden="true">${frappe.utils.icon("warning", "xl")}</span>
-                <h2>${frappe.utils.escape_html(__("Workspace Home could not be loaded"))}</h2>
+                <h2>${frappe.utils.escape_html(__("Organization Overview could not be loaded"))}</h2>
                 <p>${frappe.utils.escape_html(__("You can retry or continue to the standard workspace."))}</p>
                 <div class="qorg-home-fallback-actions">
                     <button type="button" class="btn btn-primary qorg-home-retry">${frappe.utils.escape_html(__("Retry"))}</button>

@@ -1,0 +1,128 @@
+"""Permission-filtered evidence resolver for generic document journeys.
+
+Evidence is intentionally conservative: direct Link fields and explicit outgoing
+links only. Results use frappe.get_list (user permissions applied), never
+frappe.get_all. Child-table and accounting-reference resolvers can be added as
+explicit, tested adapters without weakening this contract.
+"""
+from __future__ import annotations
+
+from collections import defaultdict
+
+import frappe
+
+from qorg.qorg.experience.journey_metrics import get_document_metrics, completion_from_metrics
+
+MAX_EVIDENCE_PER_STAGE = 20
+STATUS_FIELDS = ("workflow_state", "status")
+COMPLETED = {"completed", "closed", "approved", "paid", "settled", "submitted", "finished", "accepted"}
+BLOCKED = {"blocked", "rejected", "on hold", "failed"}
+CANCELLED = {"cancelled", "canceled"}
+
+
+def _can_read(doctype, name=None):
+    return bool(frappe.has_permission(doctype, "read", name))
+
+
+def _state(row):
+    if int(row.get("docstatus") or 0) == 2:
+        return "cancelled"
+    value = str(row.get("workflow_state") or row.get("status") or "").strip().lower()
+    if value in BLOCKED:
+        return "blocked"
+    if value in CANCELLED:
+        return "cancelled"
+    if value in COMPLETED or int(row.get("docstatus") or 0) == 1:
+        return "completed"
+    return "active"
+
+
+def _display_fields(doctype):
+    meta = frappe.get_meta(doctype)
+    fields = ["name", "docstatus", "modified"]
+    for fieldname in STATUS_FIELDS:
+        if meta.has_field(fieldname):
+            fields.append(fieldname)
+    title_field = meta.title_field
+    if title_field and meta.has_field(title_field):
+        fields.append(title_field)
+    return list(dict.fromkeys(fields))
+
+
+def _direct_incoming(stage_doctype, source_doctype, source_name):
+    if not frappe.db.exists("DocType", stage_doctype) or not _can_read(stage_doctype):
+        return []
+    meta = frappe.get_meta(stage_doctype)
+    link_fields = [field.fieldname for field in meta.fields if field.fieldtype == "Link" and field.options == source_doctype]
+    if not link_fields:
+        return []
+    filters = [[stage_doctype, fieldname, "=", source_name] for fieldname in link_fields]
+    # OR across all direct links to the source document.
+    return frappe.get_list(
+        stage_doctype,
+        or_filters=filters,
+        fields=_display_fields(stage_doctype),
+        order_by="modified desc",
+        limit_page_length=MAX_EVIDENCE_PER_STAGE,
+    )
+
+
+def _outgoing(doc, stage_doctype):
+    rows = []
+    for field in doc.meta.fields:
+        if field.fieldtype != "Link" or field.options != stage_doctype:
+            continue
+        name = doc.get(field.fieldname)
+        if not name or not frappe.db.exists(stage_doctype, name) or not _can_read(stage_doctype, name):
+            continue
+        values = frappe.db.get_value(stage_doctype, name, _display_fields(stage_doctype), as_dict=True)
+        if values:
+            rows.append(values)
+    return rows[:MAX_EVIDENCE_PER_STAGE]
+
+
+def _deduplicate(rows):
+    result = []
+    seen = set()
+    for row in rows:
+        name = row.get("name")
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        result.append(row)
+    return result
+
+
+def resolve_stage_evidence(doc, stages):
+    evidence = defaultdict(list)
+    for stage in stages:
+        target = stage.get("doctype")
+        if not target or target == doc.doctype:
+            continue
+        rows = _outgoing(doc, target)
+        rows.extend(_direct_incoming(target, doc.doctype, doc.name))
+        for row in _deduplicate(rows):
+            metrics = get_document_metrics(target, row.get("name"))
+            evidence[stage["key"]].append({
+                "doctype": target,
+                "name": row.get("name"),
+                "state": completion_from_metrics(target, metrics) or _state(row),
+                "modified": row.get("modified"),
+                "metrics": metrics,
+            })
+    return dict(evidence)
+
+
+def summarize_evidence(items):
+    states = {item.get("state") for item in items}
+    if states and states <= {"completed", "cancelled"}:
+        return "completed"
+    if "blocked" in states:
+        return "blocked"
+    if "returned" in states:
+        return "returned"
+    if "partial" in states:
+        return "partial"
+    if items:
+        return "active"
+    return "available"

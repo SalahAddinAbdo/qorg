@@ -55,6 +55,36 @@ FEATURE_REGISTRY = {
         "fallback": STANDARD_ONLY,
         "required_doctypes": ("Company Feature Settings",),
     },
+    "inventory_acceptance": {
+        "label": "Inventory Acceptance Controls",
+        "source": {"type": "company_field", "fieldname": "enable_inventory_acceptance_controls", "default": 0},
+        "scope": "Company", "surfaces": ("form", "journey"), "fallback": STANDARD_ONLY,
+        "required_doctypes": ("Company Feature Settings",),
+    },
+    "grants_controls": {
+        "label": "Grant Controls",
+        "source": {"type": "company_field", "fieldname": "enable_grants_controls", "default": 0},
+        "scope": "Company", "surfaces": ("workspace", "form", "journey", "brief"), "fallback": STANDARD_ONLY,
+        "required_doctypes": ("Company Feature Settings",),
+    },
+    "project_results_framework": {
+        "label": "Project Results and Workplan Controls",
+        "source": {"type": "company_field", "fieldname": "enable_project_results_framework", "default": 0},
+        "scope": "Company", "surfaces": ("workspace", "form", "journey"), "fallback": STANDARD_ONLY,
+        "required_doctypes": ("Company Feature Settings",),
+    },
+    "extended_employee_lifecycle": {
+        "label": "Extended Employee Lifecycle",
+        "source": {"type": "company_field", "fieldname": "enable_extended_employee_lifecycle", "default": 0},
+        "scope": "Company", "surfaces": ("workspace", "form", "journey"), "fallback": STANDARD_ONLY,
+        "required_doctypes": ("Company Feature Settings",),
+    },
+    "asset_custody": {
+        "label": "Asset Custody Controls",
+        "source": {"type": "company_field", "fieldname": "enable_asset_custody_controls", "default": 0},
+        "scope": "Company", "surfaces": ("workspace", "form", "journey"), "fallback": STANDARD_ONLY,
+        "required_doctypes": ("Company Feature Settings",),
+    },
     "extended_procurement": {
         "label": "Extended Procurement",
         "source": {"type": "feature_row", "key": "extended_procurement"},

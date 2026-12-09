@@ -1,0 +1,9 @@
+{
+ "doctype": "Page",
+ "module": "QOrg",
+ "name": "executive-brief",
+ "page_name": "executive-brief",
+ "title": "Executive Brief",
+ "standard": "Yes",
+ "system_page": 0
+}
