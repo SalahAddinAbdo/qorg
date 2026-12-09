@@ -134,6 +134,7 @@
 
         const colors = theme.colors || {};
         const sizes = theme.sizes || {};
+        document.documentElement.dataset.qorgJourneyShowSummary = String(theme.journey_show_summary ?? 1);
         const style = document.getElementById("qorg-theme-runtime") || document.head.appendChild(
             Object.assign(document.createElement("style"), {id: "qorg-theme-runtime"})
         );

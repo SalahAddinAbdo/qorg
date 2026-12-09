@@ -76,9 +76,9 @@
             <div class="qorg-smart-desktop-hero__meta" aria-label="${escape(__("Experience status"))}">
                 <span><strong>${escape(profile)}</strong><small>${escape(__("Experience profile"))}</small></span>
                 ${modules ? `<span><strong>${modules}</strong><small>${escape(__("Available areas"))}</small></span>` : ""}
-                <button type="button" class="btn btn-primary qorg-smart-desktop-open">${escape(__("Open organization overview"))}</button>
+                <button type="button" class="btn btn-primary qorg-smart-desktop-open">${escape(__("Open management workspace"))}</button>
             </div>`;
-        hero.querySelector(".qorg-smart-desktop-open")?.addEventListener("click", () => frappe.set_route("qorg-home"));
+        hero.querySelector(".qorg-smart-desktop-open")?.addEventListener("click", () => frappe.set_route("workspace", "management-overview"));
     }
 
     function decorateCards(root) {

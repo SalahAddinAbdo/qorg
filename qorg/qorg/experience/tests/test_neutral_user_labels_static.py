@@ -7,8 +7,6 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def test_new_experience_surfaces_use_neutral_user_labels():
     files = [
-        ROOT / "qorg/page/qorg_home/qorg_home.js",
-        ROOT / "qorg/page/qorg_home/qorg_home.json",
         ROOT / "public/js/qorg_smart_desktop.js",
     ]
     forbidden = re.compile(r'''__\(["'](?:QOrg|Q Org)[^"']*["']\)|"title"\s*:\s*"(?:QOrg|Q Org)''')
@@ -17,6 +15,6 @@ def test_new_experience_surfaces_use_neutral_user_labels():
 
 
 def test_technical_module_identity_is_preserved():
-    page = json.loads((ROOT / "qorg/page/qorg_home/qorg_home.json").read_text(encoding="utf-8"))
-    assert page["module"] == "QOrg"
-    assert page["title"] == "Organization Overview"
+    hooks=(ROOT / "hooks.py").read_text(encoding="utf-8")
+    assert "app_name = 'qorg'" in hooks
+    assert "app_title = 'QOrg'" in hooks

@@ -23,7 +23,7 @@ def test_navigation_css_is_registered_and_scoped():
     hooks = (ROOT / "hooks.py").read_text(encoding="utf-8")
     css = (ROOT / "public/css/qorg_native_navigation.css").read_text(encoding="utf-8")
     assert "/assets/qorg/css/qorg_native_navigation.css" in hooks
-    assert hooks.index("qorg_design_system_v2.css") < hooks.index("qorg_native_navigation.css")
+    assert hooks.index("qorg_native_navigation.css") < hooks.index("qorg_native_workspace_experience.css")
     assert 'html[data-qorg-scope="desk"]' in css
     assert "border-inline-end" in css
     assert "margin-inline" in css

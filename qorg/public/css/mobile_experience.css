@@ -31,22 +31,6 @@
             min-block-size: var(--qorg-v2-touch-target);
         }
 
-        html.experience-mobile .qorg-home-mobile-nav {
-            inset-inline: max(var(--qorg-v2-space-2), var(--experience-safe-left)) max(var(--qorg-v2-space-2), var(--experience-safe-right));
-            inset-block-end: max(var(--qorg-v2-space-2), var(--experience-safe-bottom));
-            min-block-size: var(--experience-mobile-nav-height);
-            padding-block-end: var(--experience-safe-bottom);
-            background: color-mix(in srgb, var(--qorg-v2-surface) 94%, transparent);
-            border: 1px solid var(--qorg-v2-border);
-            border-radius: var(--qorg-v2-radius-xl);
-            box-shadow: 0 1rem 2.5rem rgb(15 23 42 / 18%);
-            backdrop-filter: blur(18px);
-        }
-
-        html.experience-mobile .qorg-smart-home:has(.qorg-home-mobile-nav) {
-            padding-block-end: calc(var(--experience-mobile-nav-height) + var(--experience-safe-bottom) + 2rem);
-        }
-
         html.experience-mobile :where(.qorg-action-rail, #qorg-smart-header-actions) {
             display: none;
         }
@@ -79,7 +63,6 @@
 
         @media (orientation: landscape) and (max-height: 500px) {
             html.experience-mobile { --experience-mobile-nav-height: 3.75rem; }
-            html.experience-mobile .qorg-home-mobile-nav { position: sticky; inset-block-end: var(--experience-safe-bottom); }
         }
     }
 

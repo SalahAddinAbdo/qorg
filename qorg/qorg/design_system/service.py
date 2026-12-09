@@ -211,13 +211,15 @@ def get_login_configuration():
     config["font_stylesheet_url"] = get_font_stylesheet_url()
     return config
 
-THEME_COLOR_PREFIXES = ("desk_light_", "desk_dark_", "web_light_", "web_dark_", "light_sidebar_", "dark_sidebar_", "light_menu_", "dark_menu_")
+THEME_COLOR_PREFIXES = ("desk_light_", "desk_dark_", "web_light_", "web_dark_", "light_sidebar_", "dark_sidebar_", "light_menu_", "dark_menu_", "journey_")
 THEME_SIZE_FIELDS = (
     "default_field_radius", "default_button_radius", "default_card_radius", "default_menu_radius",
     "desk_field_radius", "desk_field_height", "desk_button_radius", "desk_button_height", "desk_card_radius",
     "web_field_radius", "web_field_height", "web_button_radius", "web_button_height", "web_card_radius",
     "sidebar_item_height", "sidebar_item_radius", "sidebar_item_padding", "menu_radius", "menu_item_height",
     "menu_item_radius", "menu_item_padding", "workspace_widget_radius", "workspace_widget_hover_lift",
+    "native_content_max_width", "native_page_padding", "native_section_spacing", "native_surface_radius",
+    "native_surface_shadow", "native_hover_lift", "journey_marker_size", "journey_stage_min_width",
 )
 
 
@@ -244,4 +246,5 @@ def get_theme_configuration():
         "sizes": sizes,
         "primary_color": _color(doc, "primary_color"),
         "secondary_color": _color(doc, "secondary_color"),
+        "journey_show_summary": int(doc.get("journey_show_summary") if doc.get("journey_show_summary") is not None else 1),
     }

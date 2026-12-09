@@ -214,6 +214,23 @@
   "workspace_widget_radius",
   "workspace_motion_col_2",
   "workspace_widget_hover_lift",
+  "native_experience_section",
+  "native_content_max_width",
+  "native_page_padding",
+  "native_section_spacing",
+  "native_experience_column",
+  "native_surface_radius",
+  "native_surface_shadow",
+  "native_hover_lift",
+  "journey_design_section",
+  "journey_show_summary",
+  "journey_marker_size",
+  "journey_stage_min_width",
+  "journey_design_column",
+  "journey_completed_color",
+  "journey_partial_color",
+  "journey_returned_color",
+  "journey_blocked_color",
   "web_theme_tab",
   "web_light_section",
   "web_light_page_bg",
@@ -1517,6 +1534,111 @@
    "default": "2"
   },
   {
+   "fieldname": "native_experience_section",
+   "fieldtype": "Section Break",
+   "label": "Native Workspace and Form Experience"
+  },
+  {
+   "fieldname": "native_content_max_width",
+   "fieldtype": "Int",
+   "label": "Content Maximum Width (px)",
+   "default": "1440",
+   "description": "Maximum width for native Workspaces and primary Desk content. Use 0 for no limit."
+  },
+  {
+   "fieldname": "native_page_padding",
+   "fieldtype": "Int",
+   "label": "Page Horizontal Padding (px)",
+   "default": "24",
+   "description": "Horizontal breathing space used by native Desk pages."
+  },
+  {
+   "fieldname": "native_section_spacing",
+   "fieldtype": "Int",
+   "label": "Section Spacing (px)",
+   "default": "16",
+   "description": "Vertical spacing between form sections and Workspace groups."
+  },
+  {
+   "fieldname": "native_experience_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "native_surface_radius",
+   "fieldtype": "Int",
+   "label": "Surface Radius (px)",
+   "default": "12",
+   "description": "Radius for native Workspaces, forms, lists and journey surfaces."
+  },
+  {
+   "fieldname": "native_surface_shadow",
+   "fieldtype": "Int",
+   "label": "Surface Shadow Strength (%)",
+   "default": "6",
+   "description": "Subtle surface shadow strength from 0 to 20."
+  },
+  {
+   "fieldname": "native_hover_lift",
+   "fieldtype": "Int",
+   "label": "Interactive Hover Lift (px)",
+   "default": "2",
+   "description": "Vertical lift for native application and Workspace cards from 0 to 4."
+  },
+  {
+   "fieldname": "journey_design_section",
+   "fieldtype": "Section Break",
+   "label": "Document Journey and Cycle Progress"
+  },
+  {
+   "fieldname": "journey_show_summary",
+   "fieldtype": "Check",
+   "label": "Show Journey Summary Counters",
+   "default": "1",
+   "description": "Show completed, current, remaining and exception counters above the stage rail."
+  },
+  {
+   "fieldname": "journey_marker_size",
+   "fieldtype": "Int",
+   "label": "Stage Marker Size (px)",
+   "default": "22",
+   "description": "Diameter of journey stage markers."
+  },
+  {
+   "fieldname": "journey_stage_min_width",
+   "fieldtype": "Int",
+   "label": "Stage Minimum Width (px)",
+   "default": "164",
+   "description": "Minimum width allocated to each journey stage on desktop."
+  },
+  {
+   "fieldname": "journey_design_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "journey_completed_color",
+   "fieldtype": "Color",
+   "label": "Completed Stage Color",
+   "default": "#2E7D32"
+  },
+  {
+   "fieldname": "journey_partial_color",
+   "fieldtype": "Color",
+   "label": "Partial Stage Color",
+   "default": "#B45309"
+  },
+  {
+   "fieldname": "journey_returned_color",
+   "fieldtype": "Color",
+   "label": "Returned Stage Color",
+   "default": "#7C3AED"
+  },
+  {
+   "fieldname": "journey_blocked_color",
+   "fieldtype": "Color",
+   "label": "Blocked Stage Color",
+   "default": "#B42318"
+  },
+  {
    "fieldname": "web_theme_tab",
    "fieldtype": "Tab Break",
    "label": "Web and Portal"
@@ -1911,7 +2033,8 @@
    "label": "Background Image",
    "hidden": 1,
    "read_only": 1,
-   "description": "Legacy value retained for automatic migration to Login Slides."
+   "description": "Legacy value retained for automatic migration to Login Slides.",
+   "default": "/assets/qorg/images/qorg_project_cycle.png"
   },
   {
    "fieldname": "login_background_position",
@@ -1994,7 +2117,8 @@
   {
    "fieldname": "login_brand_logo",
    "fieldtype": "Attach Image",
-   "label": "Login Logo"
+   "label": "Login Logo",
+   "default": "/assets/qorg/images/qorg_project_cycle.png"
   },
   {
    "fieldname": "login_brand_col_2",
@@ -2003,7 +2127,8 @@
   {
    "fieldname": "login_footer_text",
    "fieldtype": "Small Text",
-   "label": "Footer Text"
+   "label": "Footer Text",
+   "default": "Q Org Enterprise Platform"
   },
   {
    "fieldname": "login_slides_section",
@@ -2085,7 +2210,8 @@
    "fieldname": "font_stylesheet_url",
    "fieldtype": "Data",
    "label": "Font Stylesheet URL",
-   "depends_on": "eval:[\"Google Fonts\", \"Custom Web Font\"].includes(doc.font_source)"
+   "depends_on": "eval:[\"Google Fonts\", \"Custom Web Font\"].includes(doc.font_source)",
+   "default": ""
   },
   {
    "fieldname": "font_weights",
@@ -2207,13 +2333,15 @@
    "fieldname": "primary_font_family",
    "fieldtype": "Data",
    "label": "Primary Font Family",
-   "depends_on": "eval:doc.font_source != \"Frappe Default\""
+   "depends_on": "eval:doc.font_source != \"Frappe Default\"",
+   "default": "Inter, Arial, sans-serif"
   },
   {
    "fieldname": "arabic_font_family",
    "fieldtype": "Data",
    "label": "Arabic Font Family",
-   "depends_on": "eval:doc.font_source != \"Frappe Default\""
+   "depends_on": "eval:doc.font_source != \"Frappe Default\"",
+   "default": "Noto Sans Arabic, Arial, sans-serif"
   },
   {
    "fieldname": "qorg_font_scale_section_2_more_1",

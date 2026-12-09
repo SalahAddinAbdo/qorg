@@ -94,17 +94,12 @@ app_include_css = ['/assets/qorg/css/browser_print_page_numbering_v3.css','/asse
  '/assets/qorg/css/qorg_ui_tokens.css',
  '/assets/qorg/css/qorg_theme_runtime.css',
  '/assets/qorg/css/qorg_smart_desktop.css',
- '/assets/qorg/css/qorg_design_system_v2.css',
  '/assets/qorg/css/qorg_native_navigation.css',
- '/assets/qorg/css/experience_components_v2.css',
- '/assets/qorg/css/document_experience.css',
- '/assets/qorg/css/journey_experience.css',
+ '/assets/qorg/css/qorg_native_workspace_experience.css',
  '/assets/qorg/css/mobile_experience.css',
  '/assets/qorg/css/executive_brief.css',
  '/assets/qorg/css/experience_preview.css',
  '/assets/qorg/css/qorg_desk_controls.css',
- '/assets/qorg/css/qorg_smart_home.css',
- '/assets/qorg/css/qorg_overview_v2.css',
  '/assets/qorg/css/qorg_smart_header.css',
  '/assets/qorg/css/procurement_reports.css',
  '/assets/qorg/css/governance_reports.css',
@@ -1259,6 +1254,10 @@ for _qorg_print_hooks in (after_install, after_migrate):
 
 
 # Experience Platform professional first-install defaults.
+_qorg_native_consolidation = "qorg.qorg.experience.native_consolidation.remove_retired_parallel_home"
+if _qorg_native_consolidation not in _qorg_lifecycle_hooks:
+    _qorg_lifecycle_hooks.append(_qorg_native_consolidation)
+
 _qorg_experience_defaults = "qorg.qorg.experience.provisioning.provision_experience_defaults"
 for _qorg_lifecycle_hooks in (after_install, after_migrate):
     if _qorg_experience_defaults not in _qorg_lifecycle_hooks:

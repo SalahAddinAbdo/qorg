@@ -20,10 +20,6 @@
         document.querySelectorAll(".modal-dialog").forEach((dialog) => {
             dialog.classList.toggle("experience-mobile-dialog", QUERY.matches);
         });
-        document.querySelectorAll(".qorg-home-mobile-nav").forEach((nav) => {
-            nav.setAttribute("role", "navigation");
-            nav.setAttribute("aria-label", __("Primary navigation"));
-        });
     }
 
     function schedule() {

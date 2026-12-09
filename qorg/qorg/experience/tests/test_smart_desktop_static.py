@@ -14,7 +14,8 @@ def test_smart_desktop_progressively_enhances_native_surface():
     assert "#page-desktop" in source
     assert "qorg.qorg.experience.api.get_effective_experience" in source
     assert "frappe.router?.on?.(\"change\"" in source
-    assert "frappe.set_route(\"qorg-home\")" in source
+    assert 'frappe.set_route("workspace", "management-overview")' in source
+    assert 'frappe.set_route("qorg-home")' not in source
     assert "innerHTML" in source
     assert "replaceChildren" not in source
     assert "document.body.innerHTML" not in source

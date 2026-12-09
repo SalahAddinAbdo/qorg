@@ -41,6 +41,19 @@ class QOrgDesignSystemSettings(Document):
                 frappe.throw(_("{0} must be between 0 and 32 pixels.").format(field.label))
             if name == "workspace_widget_hover_lift" and not 0 <= value <= 8:
                 frappe.throw(_("{0} must be between 0 and 8 pixels.").format(field.label))
+            native_ranges = {
+                "native_content_max_width": (960, 1920, "pixels"),
+                "native_page_padding": (8, 64, "pixels"),
+                "native_section_spacing": (8, 40, "pixels"),
+                "native_surface_shadow": (0, 20, "percent"),
+                "native_hover_lift": (0, 4, "pixels"),
+                "journey_marker_size": (16, 36, "pixels"),
+                "journey_stage_min_width": (120, 280, "pixels"),
+            }
+            if name in native_ranges:
+                minimum, maximum, unit = native_ranges[name]
+                if not minimum <= value <= maximum:
+                    frappe.throw(_("{0} must be between {1} and {2} {3}.").format(field.label, minimum, maximum, unit))
 
     def _validate_typography(self):
         ordered = ["font_size_xs", "font_size_sm", "font_size_base", "font_size_h6", "font_size_lg", "font_size_h5", "font_size_h4", "font_size_h3", "font_size_h2", "font_size_h1", "font_size_display"]
