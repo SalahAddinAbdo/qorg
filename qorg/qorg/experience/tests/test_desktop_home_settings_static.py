@@ -4,7 +4,7 @@ ROOT = Path(__file__).resolve().parents[3]
 META = json.loads((ROOT / "qorg/doctype/q_org_design_system_settings/q_org_design_system_settings.json").read_text())
 CONTROLLER = (ROOT / "qorg/doctype/q_org_design_system_settings/q_org_design_system_settings.py").read_text()
 SERVICE = (ROOT / "qorg/experience/home_service.py").read_text()
-JS = (ROOT / "public/js/qorg_smart_desktop.js").read_text()
+JS = (ROOT / "public/js/qorg_smart_desktop_v220.js").read_text()
 
 def test_desktop_home_fields_have_defaults_and_consumers():
     fields = {field["fieldname"]: field for field in META["fields"]}

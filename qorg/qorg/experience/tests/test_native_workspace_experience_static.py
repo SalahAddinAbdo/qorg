@@ -3,7 +3,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
 HOOKS=(ROOT/'hooks.py').read_text()
 CSS=(ROOT/'public/css/qorg_native_workspace_experience.css').read_text()
-SMART=(ROOT/'public/js/qorg_smart_desktop.js').read_text()
+SMART=(ROOT/'public/js/qorg_smart_desktop_v220.js').read_text()
 SERVICE=(ROOT/'qorg/design_system/service.py').read_text()
 SETTINGS=json.loads((ROOT/'qorg/doctype/q_org_design_system_settings/q_org_design_system_settings.json').read_text())
 

@@ -1,15 +1,16 @@
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
 HOOKS=(ROOT/'hooks.py').read_text()
-DESKTOP=(ROOT/'public/js/qorg_smart_desktop.js').read_text()
+DESKTOP=(ROOT/'public/js/qorg_smart_desktop_v220.js').read_text()
 DESKTOP_CSS=(ROOT/'public/css/qorg_smart_desktop.css').read_text()
 JOURNEY=(ROOT/'public/js/journey_experience.js').read_text()
 UX=(ROOT/'public/css/qorg_native_workspace_experience.css').read_text()
 
 def test_desktop_home_replaces_old_hero_augmentation():
-    assert 'qorg-native-home-v21' in DESKTOP
-    assert 'desktop_screen' in DESKTOP
+    assert 'qorg-native-home-v2' in DESKTOP
+    assert 'qorg-home-shell' in DESKTOP
     assert 'Open management workspace' not in DESKTOP
+    assert 'available areas' not in DESKTOP.lower()
     assert 'Search documents, reports, and actions' in DESKTOP
 
 def test_redundant_document_context_frontend_is_retired():

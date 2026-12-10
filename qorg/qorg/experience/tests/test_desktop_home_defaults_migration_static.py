@@ -31,7 +31,7 @@ def test_repository_lifecycle_runs_defaults_on_install_and_migrate():
     assert 'for _qorg_lifecycle_hooks in (after_install, after_migrate)' in HOOKS
 
 def test_actual_desktop_dom_and_diagnostics_are_supported():
-    js=(ROOT/'public/js/qorg_smart_desktop.js').read_text()
+    js=(ROOT/'public/js/qorg_smart_desktop_v220.js').read_text()
     assert '.desktop-container > .icons-container > .icons' in js
     assert 'document.documentElement.dataset.qorgSmartDesktop = "2.2.0"' in js
     assert 'disabled-in-settings' in js

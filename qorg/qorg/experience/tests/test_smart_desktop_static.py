@@ -1,11 +1,11 @@
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
-JS = (ROOT / "public/js/qorg_smart_desktop.js").read_text(encoding="utf-8")
+JS = (ROOT / "public/js/qorg_smart_desktop_v220.js").read_text(encoding="utf-8")
 CSS = (ROOT / "public/css/qorg_smart_desktop.css").read_text(encoding="utf-8")
 HOOKS = (ROOT / "hooks.py").read_text(encoding="utf-8")
 
 def test_assets_are_registered_once():
-    assert HOOKS.count("/assets/qorg/js/qorg_smart_desktop.js") == 1
+    assert HOOKS.count("/assets/qorg/js/qorg_smart_desktop_v220.js") == 1
     assert HOOKS.count("/assets/qorg/css/qorg_smart_desktop.css") == 1
 
 def test_home_owns_one_native_shell_and_reuses_apps_grid():
