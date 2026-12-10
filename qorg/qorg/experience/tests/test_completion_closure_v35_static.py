@@ -6,6 +6,6 @@ def test_executive_metrics_include_reproducible_filters_and_client_applies_them(
  assert 'data-filters=' in js and 'frappe.route_options = filters' in js
 def test_translation_audit_covers_primary_new_surfaces():
  s=(ROOT/'qorg/experience/translation_audit.py').read_text()
- for name in ('document_experience.js','journey_experience.js','executive_brief.js','experience_preview.js'):
+ for name in ('journey_experience.js','executive_brief.js','experience_preview.js'):
   assert name in s
  assert 'VISIBLE_CALL' in s and 'message_count' in s

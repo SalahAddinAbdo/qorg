@@ -680,3 +680,27 @@ html[data-qorg-theme-runtime="1"] .body-sidebar :is(
 @layer qorg-surfaces{.experience-journey__rail [data-state="partial"] i{background:var(--orange-500,#ef6c00)}.experience-journey__rail [data-state="returned"] i{background:var(--purple-500,#7b1fa2)}}
 
 /* END VERBATIM SOURCE: journey_experience.css */
+
+/* v1.5 focused journey presentation: native cycle value, themed selector, no active-card halo. */
+@layer qorg-native {
+.experience-journey__rail [aria-current="step"] { box-shadow:none !important; }
+.experience-journey__rail [aria-current="step"] b { color:var(--qorg-brand-primary); }
+.experience-journey__select {
+  appearance:none;
+  min-block-size:42px;
+  padding:.55rem 2.5rem .55rem .85rem;
+  border:1px solid color-mix(in srgb,var(--qorg-brand-primary) 30%,var(--qorg-v2-border,var(--qorg-native-line)));
+  border-radius:10px;
+  color:var(--qorg-v2-text,var(--qorg-text-color));
+  background-color:var(--qorg-control-background,var(--qorg-native-surface));
+  background-image:linear-gradient(45deg,transparent 50%,var(--qorg-brand-primary) 50%),linear-gradient(135deg,var(--qorg-brand-primary) 50%,transparent 50%);
+  background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;
+  background-size:5px 5px,5px 5px;
+  background-repeat:no-repeat;
+  font-weight:620;
+  box-shadow:0 1px 2px rgb(15 23 42 / 4%);
+}
+html[dir="rtl"] .experience-journey__select { padding:.55rem .85rem .55rem 2.5rem; background-position:17px 50%,12px 50%; }
+.experience-journey__select:hover { border-color:color-mix(in srgb,var(--qorg-brand-primary) 52%,var(--qorg-native-line)); }
+.experience-journey__select:focus { outline:3px solid color-mix(in srgb,var(--qorg-brand-primary) 14%,transparent); outline-offset:1px; border-color:var(--qorg-brand-primary); }
+}

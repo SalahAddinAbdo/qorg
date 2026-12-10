@@ -12,6 +12,9 @@ def test_smart_desktop_assets_are_registered():
 def test_smart_desktop_progressively_enhances_native_surface():
     source = (ROOT / "public/js/qorg_smart_desktop.js").read_text(encoding="utf-8")
     assert "#page-desktop" in source
+    assert "#page-apps" in source
+    assert '["desktop", "apps"]' in source
+    assert "qorg-smart-desktop-search" in source
     assert "qorg.qorg.experience.api.get_effective_experience" in source
     assert "frappe.router?.on?.(\"change\"" in source
     assert 'frappe.set_route("workspace", "management-overview")' in source

@@ -17,16 +17,16 @@
     function isDesktopRoute() {
         const current = route();
         const path = location.pathname.replace(/\/+$/, "") || "/";
-        if (path === "/desk" || path === "/app") return current.length === 0 || current[0] === "desktop";
-        return current[0] === "desktop";
+        if (path === "/desk" || path === "/app") return current.length === 0 || ["desktop", "apps"].includes(current[0]);
+        return ["desktop", "apps"].includes(current[0]);
     }
 
     function desktopRoot() {
-        return document.querySelector("#page-desktop, .page-container[data-page-route='desktop'], .desktop-page");
+        return document.querySelector("#page-desktop, #page-apps, .page-container[data-page-route='desktop'], .page-container[data-page-route='apps'], .desktop-page, .apps-page");
     }
 
     function appGrid(root) {
-        return root?.querySelector(".apps-container, .app-list, .desktop-icons, .desktop-list, [data-apps-container]") || null;
+        return root?.querySelector(".apps-container, .app-list, .desktop-icons, .desktop-list, [data-apps-container], .app-list-container") || null;
     }
 
     async function configuration() {
@@ -72,6 +72,9 @@
                 <span class="qorg-smart-desktop-eyebrow">${escape(__("Your workspace"))}</span>
                 <h1 id="qorg-smart-desktop-title">${escape(greeting())}, ${escape(userName())}</h1>
                 <p>${escape(company || profile)}</p>
+                <button type="button" class="qorg-smart-desktop-search" aria-label="${escape(__("Search"))}">
+                    <span>${escape(__("Search applications, documents, and actions"))}</span><kbd>Ctrl K</kbd>
+                </button>
             </div>
             <div class="qorg-smart-desktop-hero__meta" aria-label="${escape(__("Experience status"))}">
                 <span><strong>${escape(profile)}</strong><small>${escape(__("Experience profile"))}</small></span>
@@ -79,6 +82,11 @@
                 <button type="button" class="btn btn-primary qorg-smart-desktop-open">${escape(__("Open management workspace"))}</button>
             </div>`;
         hero.querySelector(".qorg-smart-desktop-open")?.addEventListener("click", () => frappe.set_route("workspace", "management-overview"));
+        hero.querySelector(".qorg-smart-desktop-search")?.addEventListener("click", () => {
+            const nativeSearch = document.querySelector(".search-bar input, [data-target='navbar-search'], .awesomebar input, input#navbar-search");
+            if (nativeSearch) { nativeSearch.focus(); nativeSearch.click(); return; }
+            document.dispatchEvent(new KeyboardEvent("keydown", {key: "k", code: "KeyK", ctrlKey: true, bubbles: true}));
+        });
     }
 
     function decorateCards(root) {
