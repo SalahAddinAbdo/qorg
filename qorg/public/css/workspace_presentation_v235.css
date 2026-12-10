@@ -1,5 +1,5 @@
 @layer qorg-workspace-presentation {
-.qorg-wp{display:grid;gap:0;margin:0 auto 12px;max-width:1380px;padding-inline:var(--padding-md,16px);font-family:var(--font-stack)}
+.qorg-wp{display:grid;gap:0;margin:0 auto 12px;max-width:1380px;padding-inline:var(--padding-md,16px);font-family:var(--font-stack);padding-top: var(--margin-sm)}
 .qorg-wp-header{display:flex;flex-flow:row nowrap;align-items:center;justify-content:space-between;gap:24px;min-height:128px;padding:24px 28px;margin-bottom:var(--margin-sm,8px);border-radius:var(--qorg-component-radius)!important;background:linear-gradient(120deg,var(--qorg-wp-primary),color-mix(in srgb,var(--qorg-wp-primary) 42%,var(--qorg-wp-secondary)));color:#fff;box-shadow:0 14px 34px rgb(15 23 42 / 12%)}
 .qorg-wp[data-style="solid"] .qorg-wp-header{background:var(--qorg-wp-primary)}
 .qorg-wp[data-style="soft"] .qorg-wp-header{background:color-mix(in srgb,var(--qorg-wp-primary) 12%,var(--card-bg));border:1px solid var(--border-color)}
