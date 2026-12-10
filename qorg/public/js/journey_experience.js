@@ -6,7 +6,11 @@
     const labels = {completed: __("Completed"), active: __("Active"), blocked: __("Blocked"), partial: __("Partial"), returned: __("Returned"), available: __("Available")};
 
     function mount(frm) {
-        return frm.page?.wrapper?.get?.(0)?.querySelector(".experience-document-context")?.parentElement || null;
+        const wrapper = frm.page?.wrapper?.get?.(0);
+        if (!wrapper) return null;
+        const formLayout = wrapper.querySelector(".form-layout");
+        if (formLayout?.parentElement) return formLayout.parentElement;
+        return wrapper.querySelector(".form-page, .layout-main-section, .page-content") || wrapper;
     }
 
     function render(host, payload, selectedKey) {
@@ -40,12 +44,9 @@
             host.className = CLASS;
             host.dataset.document = `${frm.doctype}:${frm.doc.name}`;
             host.setAttribute("aria-label", __("Document journey"));
-            const anchor = point.querySelector(":scope > .form-layout, :scope > .form-page");
-            if (anchor && anchor.parentNode === point) {
-                point.insertBefore(host, anchor);
-            } else {
-                point.prepend(host);
-            }
+            const anchor = point.querySelector(":scope > .form-layout, :scope > .form-page, :scope > .form-dashboard");
+            if (anchor && anchor.parentNode === point) point.insertBefore(host, anchor);
+            else point.prepend(host);
         }
         host.innerHTML = `<div class="experience-journey__error">${esc(__("Loading document journey"))}</div>`;
         try {

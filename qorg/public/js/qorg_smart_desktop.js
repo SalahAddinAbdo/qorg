@@ -14,19 +14,42 @@
         return window.frappe?.get_route?.() || [];
     }
 
+    const APP_GRID_SELECTOR = [
+        ".apps-container", ".app-list", ".desktop-icons", ".desktop-list",
+        "[data-apps-container]", ".app-list-container", ".app-switcher",
+        ".app-grid", "[data-page-route='apps'] .layout-main-section"
+    ].join(", ");
+
+    function visibleAppGrid(scope = document) {
+        return [...scope.querySelectorAll(APP_GRID_SELECTOR)].find((element) =>
+            element && element.getClientRects().length && element.querySelector("a, .app-icon, .desktop-icon, .app-card, img")
+        ) || null;
+    }
+
     function isDesktopRoute() {
         const current = route();
         const path = location.pathname.replace(/\/+$/, "") || "/";
-        if (path === "/desk" || path === "/app") return current.length === 0 || ["desktop", "apps"].includes(current[0]);
-        return ["desktop", "apps"].includes(current[0]);
+        if (visibleAppGrid()) return true;
+        if (!["/desk", "/app"].includes(path)) return false;
+        return current.length === 0 || !current[0] || ["desktop", "apps"].includes(current[0]);
     }
 
     function desktopRoot() {
-        return document.querySelector("#page-desktop, #page-apps, .page-container[data-page-route='desktop'], .page-container[data-page-route='apps'], .desktop-page, .apps-page");
+        const grid = visibleAppGrid();
+        return grid?.closest(".page-container, #page-desktop, #page-apps, .desktop-page, .apps-page")
+            || grid?.parentElement
+            || document.querySelector("#page-desktop, #page-apps, .page-container[data-page-route='desktop'], .page-container[data-page-route='apps'], .desktop-page, .apps-page")
+            || ((route().length === 0 || ["desktop", "apps"].includes(route()[0]))
+                ? document.querySelector(".page-container:not(.hide) .layout-main-section, .layout-main-section")
+                : null);
     }
 
     function appGrid(root) {
-        return root?.querySelector(".apps-container, .app-list, .desktop-icons, .desktop-list, [data-apps-container], .app-list-container") || null;
+        if (!root) return null;
+        const discovered = visibleAppGrid(root) || (root.matches?.(APP_GRID_SELECTOR) ? root : null);
+        if (discovered) return discovered;
+        const iconLinks = root.querySelectorAll("a[href^='/app/'], a[href^='#/app/'], .app-icon, .desktop-icon");
+        return iconLinks.length >= 3 ? root : null;
     }
 
     async function configuration() {
