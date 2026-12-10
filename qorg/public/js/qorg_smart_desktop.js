@@ -44,11 +44,13 @@
     }
 
     function appAnchors(scope) {
-        return [...scope.querySelectorAll("a[href], button[data-route]")].filter((element) => {
+        const selector = "a.desktop-icon, .desktop-icon a[href], a[data-logo], a[data-id], a[href], button[data-route]";
+        return [...scope.querySelectorAll(selector)].filter((element) => {
             if (!visible(element) || element.closest(`#${SHELL_ID}, .navbar, .dropdown-menu`)) return false;
-            const media = element.querySelector("img, svg, .app-icon, .desktop-icon, .app-logo");
-            const label = (element.getAttribute("aria-label") || element.textContent || "").trim();
-            return Boolean(media && label && label.length < 100);
+            const isDesktopIcon = element.matches(".desktop-icon, [data-logo], [data-id]") || Boolean(element.closest(".desktop-icon"));
+            const media = element.querySelector("img, svg, .app-icon, .desktop-icon, .app-logo, [style*='background-image']");
+            const label = (element.dataset.label || element.getAttribute("aria-label") || element.getAttribute("title") || element.querySelector(".desktop-icon-name,.app-title,.app-name,.title")?.textContent || element.textContent || "").trim();
+            return Boolean((isDesktopIcon || media) && label && label.length < 100);
         });
     }
 
@@ -77,8 +79,11 @@
             const key = `${href}|${label}`;
             if (!label || seen.has(key)) return null;
             seen.add(key);
-            const image = anchor.querySelector("img")?.getAttribute("src") || "";
-            const icon = image ? `<img src="${escape(image)}" alt="">` : (anchor.querySelector("svg,.app-icon,.desktop-icon,.app-logo")?.outerHTML || "");
+            const image = anchor.dataset.logo || anchor.querySelector("img")?.getAttribute("src") || "";
+            const iconName = anchor.dataset.icon || "";
+            const icon = image
+                ? `<img src="${escape(image)}" alt="">`
+                : (anchor.querySelector("svg,.app-icon,.app-logo")?.outerHTML || (iconName && window.frappe?.utils?.icon ? frappe.utils.icon(iconName, "lg") : ""));
             return {href, label, icon};
         }).filter(Boolean);
     }
@@ -196,11 +201,24 @@
         bind(shellElement);
     }
 
+    function currentDesktopInstance() {
+        return frappe.pages?.desktop?.desktop || frappe.pages?.desktop?.page?.desktop || null;
+    }
+
+    function enhanceRenderedDesktopFallback() {
+        if (active || document.getElementById(SHELL_ID)) return;
+        const root = document.querySelector("#page-desktop:not(.hide), .page-container[data-page-route='desktop']:not(.hide), .desktop-page:not(.hide)");
+        if (!root || !sourceGrid(root)) return;
+        enhance(currentDesktopInstance() || {page: root});
+    }
+
     function register() {
         if (!window.jQuery) return;
         $(document).off(`desktop_screen${NAMESPACE}`).on(`desktop_screen${NAMESPACE}`,(event,payload)=>enhance(payload?.desktop));
-        frappe.router?.on?.("change",()=>{ generation += 1; configPromise = null; cleanup(); });
-        if (frappe.pages?.desktop?.desktop) enhance(frappe.pages.desktop.desktop);
+        frappe.router?.on?.("change",()=>{ generation += 1; configPromise = null; cleanup(); requestAnimationFrame(enhanceRenderedDesktopFallback); });
+        frappe.after_ajax?.(()=>requestAnimationFrame(enhanceRenderedDesktopFallback));
+        if (currentDesktopInstance()) enhance(currentDesktopInstance());
+        else requestAnimationFrame(()=>requestAnimationFrame(enhanceRenderedDesktopFallback));
     }
 
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded",register,{once:true});

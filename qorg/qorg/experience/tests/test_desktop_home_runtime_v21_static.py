@@ -22,3 +22,14 @@ def test_cleanup_restores_native_grid():
     assert 'active.sourceGrid.hidden = false' in JS
     assert 'removeAttribute("data-qorg-home-root")' in JS
     assert 'classList.remove(ROOT_CLASS,"qorg-home-hide-navbar-search")' in JS
+
+def test_legacy_desktop_icons_are_first_class_inputs():
+    assert 'a.desktop-icon' in JS
+    assert 'anchor.dataset.logo' in JS
+    assert 'anchor.dataset.icon' in JS
+    assert 'desktop-icon-name' in JS
+
+def test_late_loaded_legacy_desktop_has_targeted_fallback():
+    assert 'enhanceRenderedDesktopFallback' in JS
+    assert 'frappe.after_ajax' in JS
+    assert 'MutationObserver' not in JS
