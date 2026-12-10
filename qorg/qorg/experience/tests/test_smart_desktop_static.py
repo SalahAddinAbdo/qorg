@@ -1,34 +1,46 @@
 from pathlib import Path
-
 ROOT = Path(__file__).resolve().parents[3]
+JS = (ROOT / "public/js/qorg_smart_desktop.js").read_text(encoding="utf-8")
+CSS = (ROOT / "public/css/qorg_smart_desktop.css").read_text(encoding="utf-8")
+HOOKS = (ROOT / "hooks.py").read_text(encoding="utf-8")
 
+def test_assets_are_registered_once():
+    assert HOOKS.count("/assets/qorg/js/qorg_smart_desktop.js") == 1
+    assert HOOKS.count("/assets/qorg/css/qorg_smart_desktop.css") == 1
 
-def test_smart_desktop_assets_are_registered():
-    hooks = (ROOT / "hooks.py").read_text(encoding="utf-8")
-    assert "/assets/qorg/js/qorg_smart_desktop.js" in hooks
-    assert "/assets/qorg/css/qorg_smart_desktop.css" in hooks
+def test_home_owns_one_native_shell_and_reuses_apps_grid():
+    for token in ("qorg-native-home-v2", "qorg-home-shell", "qorg-home-app-grid-placeholder", "movedGrid.parentNode.insertBefore", "replaceChild(movedGrid, gridPlaceholder)"):
+        assert token in JS
+    assert "document.body.innerHTML" not in JS
+    assert "replaceChildren" not in JS
 
+def test_home_reuses_native_frappe_controls_and_permission_aware_data():
+    for token in ("get_effective_experience", "config.quick_actions", "config.attention", ".search-bar input", "Ctrl K"):
+        assert token in JS
 
-def test_smart_desktop_progressively_enhances_native_surface():
-    source = (ROOT / "public/js/qorg_smart_desktop.js").read_text(encoding="utf-8")
-    assert "#page-desktop" in source
-    assert "#page-apps" in source
-    assert '["desktop", "apps"]' in source
-    assert "qorg-smart-desktop-search" in source
-    assert "qorg.qorg.experience.api.get_effective_experience" in source
-    assert "frappe.router?.on?.(\"change\"" in source
-    assert 'frappe.set_route("workspace", "management-overview")' in source
-    assert 'frappe.set_route("qorg-home")' not in source
-    assert "innerHTML" in source
-    assert "replaceChildren" not in source
-    assert "document.body.innerHTML" not in source
+def test_home_is_responsive_accessible_and_theme_aware():
+    for token in ("@media (max-width:1023px)", "@media (max-width:767px)", "prefers-reduced-motion", "focus-visible", "margin-inline", "data-backdrop", "data-strength"):
+        assert token in CSS
 
+def test_home_prevents_duplicate_shells_and_cleans_routes():
+    assert "document.getElementById(SHELL_ID)" in JS
+    assert "function cleanup()" in JS
+    assert "frappe.router?.on?.(\"change\"" in JS
+    assert "data-qorg-home-root" in CSS
 
-def test_smart_desktop_has_accessible_responsive_fallbacks():
-    css = (ROOT / "public/css/qorg_smart_desktop.css").read_text(encoding="utf-8")
-    assert "@media (max-width: 767px)" in css
-    assert "@media (prefers-reduced-motion: reduce)" in css
-    assert "focus-visible" in css
-    assert "margin-inline" in css
-    assert "padding-inline" in css
-    assert "qorg-action-rail" in css
+def test_cleanup_reverses_all_grid_mutations():
+    assert 'classList.remove("qorg-home-app-grid")' in JS
+    assert 'classList.remove("qorg-home-app-card")' in JS
+
+def test_native_rerendered_grid_is_preferred_over_owned_grid():
+    native_index = JS.index("if (nativeGrid) return nativeGrid")
+    owned_index = JS.index("if (scope === document && movedGrid")
+    assert native_index < owned_index
+
+def test_api_failure_preserves_native_apps():
+    assert 'catch(() => null)' in JS
+    assert 'if (!config) return;' in JS
+
+def test_quick_actions_use_frappe_new_doc():
+    assert 'data-doctype=' in JS
+    assert 'frappe.new_doc(doctype)' in JS

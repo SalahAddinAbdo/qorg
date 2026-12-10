@@ -214,6 +214,25 @@
   "workspace_widget_radius",
   "workspace_motion_col_2",
   "workspace_widget_hover_lift",
+  "desktop_home_section",
+  "desktop_home_enabled",
+  "desktop_home_layout",
+  "desktop_home_backdrop",
+  "desktop_home_color_strength",
+  "desktop_home_column",
+  "desktop_home_show_photo",
+  "desktop_home_show_company",
+  "desktop_home_show_search",
+  "desktop_home_hide_navbar_search",
+  "desktop_home_content_section",
+  "desktop_home_show_attention",
+  "desktop_home_metric_limit",
+  "desktop_home_show_quick_actions",
+  "desktop_home_quick_action_limit",
+  "desktop_home_content_column",
+  "desktop_home_app_columns",
+  "desktop_home_tablet_columns",
+  "desktop_home_mobile_columns",
   "native_experience_section",
   "native_content_max_width",
   "native_page_padding",
@@ -1531,6 +1550,118 @@
    "fieldname": "workspace_widget_hover_lift",
    "fieldtype": "Int",
    "label": "Widget Hover Lift (px)",
+   "default": "2"
+  },
+  {
+   "fieldname": "desktop_home_section",
+   "fieldtype": "Section Break",
+   "label": "Desktop Home Experience"
+  },
+  {
+   "fieldname": "desktop_home_enabled",
+   "fieldtype": "Check",
+   "label": "Enable Enhanced Desktop Home",
+   "default": "1",
+   "description": "Transform the native Apps launcher into the Q Org home experience."
+  },
+  {
+   "fieldname": "desktop_home_layout",
+   "fieldtype": "Select",
+   "label": "Home Layout",
+   "options": "Executive\nCompact",
+   "default": "Executive"
+  },
+  {
+   "fieldname": "desktop_home_backdrop",
+   "fieldtype": "Select",
+   "label": "Backdrop Style",
+   "options": "Silk\nAurora\nMesh\nNone",
+   "default": "Silk"
+  },
+  {
+   "fieldname": "desktop_home_color_strength",
+   "fieldtype": "Select",
+   "label": "Color Strength",
+   "options": "Subtle\nBold",
+   "default": "Subtle"
+  },
+  {
+   "fieldname": "desktop_home_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "desktop_home_show_photo",
+   "fieldtype": "Check",
+   "label": "Show User Photo",
+   "default": "1"
+  },
+  {
+   "fieldname": "desktop_home_show_company",
+   "fieldtype": "Check",
+   "label": "Show Company",
+   "default": "1"
+  },
+  {
+   "fieldname": "desktop_home_show_search",
+   "fieldtype": "Check",
+   "label": "Show Home Search",
+   "default": "1"
+  },
+  {
+   "fieldname": "desktop_home_hide_navbar_search",
+   "fieldtype": "Check",
+   "label": "Hide Navbar Search on Home",
+   "default": "1"
+  },
+  {
+   "fieldname": "desktop_home_content_section",
+   "fieldtype": "Section Break",
+   "label": "Home Content"
+  },
+  {
+   "fieldname": "desktop_home_show_attention",
+   "fieldtype": "Check",
+   "label": "Show Attention Metrics",
+   "default": "1"
+  },
+  {
+   "fieldname": "desktop_home_metric_limit",
+   "fieldtype": "Int",
+   "label": "Attention Metric Limit",
+   "default": "4"
+  },
+  {
+   "fieldname": "desktop_home_show_quick_actions",
+   "fieldtype": "Check",
+   "label": "Show Quick Actions",
+   "default": "1"
+  },
+  {
+   "fieldname": "desktop_home_quick_action_limit",
+   "fieldtype": "Int",
+   "label": "Quick Action Limit",
+   "default": "6"
+  },
+  {
+   "fieldname": "desktop_home_content_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "desktop_home_app_columns",
+   "fieldtype": "Int",
+   "label": "Desktop Application Columns",
+   "default": "4"
+  },
+  {
+   "fieldname": "desktop_home_tablet_columns",
+   "fieldtype": "Int",
+   "label": "Tablet Application Columns",
+   "default": "3"
+  },
+  {
+   "fieldname": "desktop_home_mobile_columns",
+   "fieldtype": "Int",
+   "label": "Mobile Application Columns",
    "default": "2"
   },
   {

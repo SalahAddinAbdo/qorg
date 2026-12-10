@@ -24,7 +24,7 @@ def test_native_settings_have_runtime_consumers():
   assert '--qorg-'+name.replace('_','-') in CSS
 
 def test_parallel_home_is_retired_without_breaking_profile_api():
- assert 'frappe.set_route("workspace", "management-overview")' in SMART
+ assert 'qorg-native-home-v2' in SMART
  assert 'frappe.set_route("qorg-home")' not in SMART
  assert (ROOT/'qorg/experience/home_service.py').exists()
  assert not (ROOT/'qorg/page/qorg_home/qorg_home.json').exists()

@@ -26,14 +26,28 @@ def _safe_menu(builder, limit: int) -> list[dict]:
     try:
         payload = builder() or {}
         return list(payload.get("items") or [])[:limit]
-    except (frappe.DoesNotExistError, frappe.PermissionError):
+    except (frappe.DoesNotExistError, frappe.PermissionError, frappe.ValidationError):
         return []
 
+
+
+def _desktop_home_settings() -> dict:
+    doc = frappe.get_cached_doc("Q Org Design System Settings")
+    keys = (
+        "desktop_home_enabled", "desktop_home_layout", "desktop_home_backdrop",
+        "desktop_home_color_strength", "desktop_home_show_photo",
+        "desktop_home_show_company", "desktop_home_show_search",
+        "desktop_home_hide_navbar_search", "desktop_home_show_attention",
+        "desktop_home_metric_limit", "desktop_home_show_quick_actions",
+        "desktop_home_quick_action_limit", "desktop_home_app_columns",
+        "desktop_home_tablet_columns", "desktop_home_mobile_columns",
+    )
+    return {key: doc.get(key) for key in keys}
 
 def get_home_payload(company: str | None = None, language: str | None = None, device_class: str | None = None) -> dict:
     experience = get_effective_experience(company=company, user=frappe.session.user, language=language, device_class=device_class)
     if not experience.get("enabled"):
-        experience.update({"companies": [], "quick_actions": [], "open_items": [], "attention": {"total": 0, "visible": 0, "counts": {}, "items": [], "diagnostics": []}, "module_counters": {}, "role_snapshot": []})
+        experience.update({"companies": [], "quick_actions": [], "open_items": [], "attention": {"total": 0, "visible": 0, "counts": {}, "items": [], "diagnostics": []}, "module_counters": {}, "role_snapshot": [], "desktop_home": _desktop_home_settings()})
         experience["widget_registry"] = {"contract_version": "widget-contract-v1", "widgets": []}
         return experience
     provider_config = experience.get("attention_providers")
@@ -60,5 +74,6 @@ def get_home_payload(company: str | None = None, language: str | None = None, de
         "attention": {key: value for key, value in attention.items() if key != "all_items"},
         "module_counters": build_module_counters(attention, experience.get("modules") or []),
         "role_snapshot": build_role_snapshot(attention, experience.get("modules") or []),
+        "desktop_home": _desktop_home_settings(),
     })
     return experience

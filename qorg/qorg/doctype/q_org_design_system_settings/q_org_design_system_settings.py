@@ -54,6 +54,17 @@ class QOrgDesignSystemSettings(Document):
                 minimum, maximum, unit = native_ranges[name]
                 if not minimum <= value <= maximum:
                     frappe.throw(_("{0} must be between {1} and {2} {3}.").format(field.label, minimum, maximum, unit))
+            desktop_home_ranges = {
+                "desktop_home_metric_limit": (1, 6),
+                "desktop_home_quick_action_limit": (1, 8),
+                "desktop_home_app_columns": (3, 6),
+                "desktop_home_tablet_columns": (2, 4),
+                "desktop_home_mobile_columns": (1, 3),
+            }
+            if name in desktop_home_ranges:
+                minimum, maximum = desktop_home_ranges[name]
+                if not minimum <= value <= maximum:
+                    frappe.throw(_("{0} must be between {1} and {2}.").format(field.label, minimum, maximum))
 
     def _validate_typography(self):
         ordered = ["font_size_xs", "font_size_sm", "font_size_base", "font_size_h6", "font_size_lg", "font_size_h5", "font_size_h4", "font_size_h3", "font_size_h2", "font_size_h1", "font_size_display"]
