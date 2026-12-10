@@ -39,7 +39,14 @@ def get_workspace_presentation(route_key=None,workspace=None):
  actions=[_action(r) for r in doc.actions if r.enabled and _allowed(r)][:3]; light=[settings.get(f'desk_light_number_widget_{i}_bg') for i in range(1,5)];dark=[settings.get(f'desk_dark_number_widget_{i}_bg') for i in range(1,5)];metrics=[]
  for i,row in enumerate(r for r in doc.metrics if r.enabled):
   if not frappe.has_permission(row.doctype_name,'read'):continue
-  filters=_filters(row);item=row.as_dict();item['filters']=filters;result=frappe.get_list(row.doctype_name,filters=filters,fields=['count(name) as value'],limit_page_length=1);item['value']=int((result[0].get('value') if result else 0) or 0)
+  filters=_filters(row);item=row.as_dict();item['filters']=filters
+  try:
+   result=frappe.get_list(row.doctype_name,filters=filters,fields=[{'COUNT':'name','as':'value'}],limit_page_length=1)
+   item['value']=int((result[0].get('value') if result else 0) or 0)
+  except Exception:
+   frappe.log_error(title=f'Workspace metric failed: {row.doctype_name}',message=frappe.get_traceback())
+   item['value']=0
+   item['unavailable']=1
   source=row.color_source or 'Auto by Position';pair=0 if source=='Palette 1-2' or (source=='Auto by Position' and i%2==0) else 2
   item['click_reference']=row.report or row.workspace or row.doctype_name;item['light_colors']=[row.primary_color,row.secondary_color] if source=='Custom' else light[pair:pair+2];item['dark_colors']=[row.primary_color,row.secondary_color] if source=='Custom' else dark[pair:pair+2];metrics.append(item)
  return {'workspace':workspace,'title':doc.title or workspace,'subtitle':doc.subtitle,'icon':doc.icon,'header_style':doc.header_style,'metric_columns':doc.metric_columns,'primary_color':settings.primary_color if doc.use_theme_colors else doc.primary_color,'secondary_color':settings.secondary_color if doc.use_theme_colors else doc.secondary_color,'button_radius':settings.desk_button_radius,'button_height':settings.desk_button_height,'card_radius':settings.workspace_widget_radius or 10,'hover_lift':settings.workspace_widget_hover_lift or 2,'actions':actions,'metrics':metrics[:4]}
