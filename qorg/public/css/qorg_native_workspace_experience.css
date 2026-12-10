@@ -89,9 +89,9 @@ html[data-qorg-theme-runtime="1"] .list-row-head { background: var(--qorg-native
 .experience-journey__summary small { overflow:hidden; text-overflow:ellipsis; color:var(--qorg-native-muted); }
 .experience-journey__rail { display:flex; gap:0; overflow-x:auto; padding:8px 4px 2px; scroll-snap-type:x proximity; }
 .experience-journey__rail > span { position:relative; display:grid; grid-template-columns:24px minmax(112px,1fr); grid-template-areas:"mark title" "mark meta"; gap:2px 8px; min-inline-size:var(--qorg-journey-stage-min-width, 164px); padding:11px 16px 11px 0; border:0; background:transparent; scroll-snap-align:start; }
-.experience-journey__rail > span::after { content:""; position:absolute; inset-inline:24px 0; height:2px; background:var(--qorg-native-line); }
+.experience-journey__rail > span::after { content:""; position:absolute; inset-inline:24px 0; height:2px; background:color-mix(in srgb, var(--qorg-secondary-color) 50%, transparent); }
 .experience-journey__rail > span:last-child::after { display:none; }
-.experience-journey__rail i { grid-area:mark; z-index:1; inline-size:var(--qorg-journey-marker-size, 22px); block-size:var(--qorg-journey-marker-size, 22px); border:5px solid var(--qorg-native-surface); border-radius:50%; background:var(--qorg-native-line); box-shadow:0 0 0 1px var(--qorg-native-line); }
+.experience-journey__rail i { grid-area:mark; z-index:1; inline-size:var(--qorg-journey-marker-size, 22px); block-size:var(--qorg-journey-marker-size, 22px); border:5px solid var(--qorg-native-surface); border-radius:50%; background:color-mix(in srgb, var(--qorg-secondary-color) 50%, transparent); box-shadow:0 0 0 1px color-mix(in srgb, var(--qorg-secondary-color) 50%, transparent); }
 .experience-journey__rail b { grid-area:title; z-index:1; font-size:.82rem; font-weight:620; }
 .experience-journey__rail em,.experience-journey__rail small { grid-area:meta; color:var(--qorg-native-muted); font-size:.72rem; font-style:normal; }
 .experience-journey__rail [data-state="completed"] i { background:var(--qorg-journey-completed-color, #2e7d32); box-shadow:0 0 0 1px var(--qorg-journey-completed-color, #2e7d32); }
