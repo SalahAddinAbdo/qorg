@@ -1257,6 +1257,11 @@ _qorg_native_consolidation = "qorg.qorg.experience.native_consolidation.remove_r
 if _qorg_native_consolidation not in _qorg_lifecycle_hooks:
     _qorg_lifecycle_hooks.append(_qorg_native_consolidation)
 
+_qorg_desktop_home_defaults = "qorg.qorg.experience.desktop_home_defaults.provision_desktop_home_defaults"
+for _qorg_lifecycle_hooks in (after_install, after_migrate):
+    if _qorg_desktop_home_defaults not in _qorg_lifecycle_hooks:
+        _qorg_lifecycle_hooks.append(_qorg_desktop_home_defaults)
+
 _qorg_experience_defaults = "qorg.qorg.experience.provisioning.provision_experience_defaults"
 for _qorg_lifecycle_hooks in (after_install, after_migrate):
     if _qorg_experience_defaults not in _qorg_lifecycle_hooks:

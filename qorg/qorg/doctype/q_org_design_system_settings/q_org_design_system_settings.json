@@ -215,6 +215,7 @@
   "workspace_motion_col_2",
   "workspace_widget_hover_lift",
   "desktop_home_section",
+  "desktop_home_defaults_version",
   "desktop_home_enabled",
   "desktop_home_layout",
   "desktop_home_backdrop",
@@ -1556,6 +1557,14 @@
    "fieldname": "desktop_home_section",
    "fieldtype": "Section Break",
    "label": "Desktop Home Experience"
+  },
+  {
+   "fieldname": "desktop_home_defaults_version",
+   "fieldtype": "Int",
+   "label": "Desktop Home Defaults Version",
+   "default": "0",
+   "hidden": 1,
+   "description": "Internal idempotency marker for repository-managed Desktop Home defaults."
   },
   {
    "fieldname": "desktop_home_enabled",
