@@ -2,9 +2,14 @@ import json, re, frappe
 OP={'Equals':'=','Not Equals':'!=','Greater Than':'>','Greater Than or Equal':'>=','Less Than':'<','Less Than or Equal':'<=','Contains':'like','Not Contains':'not like','Is Set':'is','Is Not Set':'is'}
 def _slug(value): return re.sub(r'[^a-z0-9]+','_',str(value or '').lower()).strip('_')
 def _resolve_workspace(route_key):
- rows=frappe.get_all('Workspace',fields=['name','label','route'],limit_page_length=0)
+ route_key=str(route_key or '').strip().strip('/')
+ if not route_key:return None
+ route_key=route_key.split('/')[-1]
+ rows=frappe.get_all('Workspace',fields=['name','label'],limit_page_length=0)
+ normalized=_slug(route_key)
  for row in rows:
-  if route_key in (row.name,row.route,_slug(row.name),_slug(row.label),_slug(row.route)): return row.name
+  if route_key in (row.name,row.label) or normalized in (_slug(row.name),_slug(row.label)):
+   return row.name
  return None
 def _filters(row):
  out={}
