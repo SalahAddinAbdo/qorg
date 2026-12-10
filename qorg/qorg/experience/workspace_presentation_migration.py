@@ -1,6 +1,6 @@
 import json, frappe
 OP_REV={'=':'Equals','!=':'Not Equals','>':'Greater Than','>=':'Greater Than or Equal','<':'Less Than','<=':'Less Than or Equal','like':'Contains','not like':'Not Contains','is':'Is Set'}
-def migrate_workspace_presentations_v232():
+def migrate_workspace_presentations_v235():
  if not frappe.db.exists('DocType','Workspace Presentation'): return
  for name in frappe.get_all('Workspace Presentation',pluck='name'):
   doc=frappe.get_doc('Workspace Presentation',name);changed=False
@@ -15,6 +15,8 @@ def migrate_workspace_presentations_v232():
     else: row.route=old
     changed=True
   for row in doc.metrics:
+   if row.color_source in ('Auto by Position','Palette 1-2','Palette 3-4'):
+    row.color_source='Theme Colors';changed=True
    if row.filters_json and row.filters_json!='{}' and not row.filter_1_field:
     try: filters=json.loads(row.filters_json)
     except Exception: filters={}

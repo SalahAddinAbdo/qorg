@@ -13,6 +13,7 @@
   "filter_2_field",
   "filter_2_operator",
   "filter_2_value",
+  "only_my_records",
   "click_action",
   "report",
   "workspace",
@@ -85,6 +86,13 @@
    "depends_on": "eval:doc.filter_2_field && ![\"Is Set\",\"Is Not Set\"].includes(doc.filter_2_operator)"
   },
   {
+   "fieldname": "only_my_records",
+   "fieldtype": "Check",
+   "label": "Only Records Created by Current User",
+   "default": "0",
+   "description": "Counts and opens only records whose Owner is the signed-in user."
+  },
+  {
    "fieldname": "click_action",
    "fieldtype": "Select",
    "label": "When Clicked",
@@ -116,8 +124,8 @@
    "fieldname": "color_source",
    "fieldtype": "Select",
    "label": "Color Source",
-   "options": "Auto by Position\nPalette 1-2\nPalette 3-4\nCustom",
-   "default": "Auto by Position",
+   "options": "Theme Colors\nCustom",
+   "default": "Theme Colors",
    "in_list_view": 1
   },
   {
