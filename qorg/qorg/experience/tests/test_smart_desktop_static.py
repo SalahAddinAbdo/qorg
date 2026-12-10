@@ -1,12 +1,12 @@
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
-JS = (ROOT / "public/js/qorg_smart_desktop_v220.js").read_text(encoding="utf-8")
-CSS = (ROOT / "public/css/qorg_smart_desktop.css").read_text(encoding="utf-8")
+JS = (ROOT / "public/js/qorg_smart_desktop_v223.js").read_text(encoding="utf-8")
+CSS = (ROOT / "public/css/qorg_smart_desktop_v223.css").read_text(encoding="utf-8")
 HOOKS = (ROOT / "hooks.py").read_text(encoding="utf-8")
 
 def test_assets_are_registered_once():
-    assert HOOKS.count("/assets/qorg/js/qorg_smart_desktop_v220.js") == 1
-    assert HOOKS.count("/assets/qorg/css/qorg_smart_desktop.css") == 1
+    assert HOOKS.count("/assets/qorg/js/qorg_smart_desktop_v223.js") == 1
+    assert HOOKS.count("/assets/qorg/css/qorg_smart_desktop_v223.css") == 1
 
 def test_home_owns_one_native_shell_and_reuses_apps_grid():
     for token in ("qorg-native-home-v2", "qorg-home-shell", "qorg-home-app-grid-placeholder", "movedGrid.parentNode.insertBefore", "replaceChild(movedGrid, gridPlaceholder)"):
@@ -15,11 +15,11 @@ def test_home_owns_one_native_shell_and_reuses_apps_grid():
     assert "replaceChildren" not in JS
 
 def test_home_reuses_native_frappe_controls_and_permission_aware_data():
-    for token in ("get_effective_experience", "config.quick_actions", "config.attention", ".search-bar input", "Ctrl K"):
+    for token in ("get_effective_experience", "config.quick_actions", "config.attention", "frappe.ui?.toolbar?.awesome_bar", "Ctrl K"):
         assert token in JS
 
 def test_home_is_responsive_accessible_and_theme_aware():
-    for token in ("@media (max-width:1023px)", "@media (max-width:767px)", "prefers-reduced-motion", "focus-visible", "margin-inline", "data-backdrop", "data-strength"):
+    for token in ("@media (max-width:1050px)", "@media (max-width:767px)", "prefers-reduced-motion", "focus-visible", "margin-inline", "data-backdrop", "data-strength"):
         assert token in CSS
 
 def test_home_prevents_duplicate_shells_and_cleans_routes():

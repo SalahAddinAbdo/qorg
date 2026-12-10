@@ -2,7 +2,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 
 def test_desk_runtime_does_not_depend_on_frappe_ready():
-    for name in ("qorg_smart_desktop_v220.js", "qorg_surface_runtime.js", "experience_component_runtime.js", "mobile_experience.js"):
+    for name in ("qorg_smart_desktop_v223.js", "qorg_surface_runtime.js", "experience_component_runtime.js", "mobile_experience.js"):
         text=(ROOT/"public/js"/name).read_text()
         assert "frappe.ready(" not in text
         assert "DOMContentLoaded" in text
