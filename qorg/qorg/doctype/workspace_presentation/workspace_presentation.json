@@ -58,7 +58,7 @@
   },
   {
    "fieldname": "icon",
-   "fieldtype": "Autocomplete",
+   "fieldtype": "Icon",
    "label": "Icon",
    "default": "folder-normal",
    "description": "Choose a Frappe system icon. The list is loaded from the active icon sprite."

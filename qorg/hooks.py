@@ -78,7 +78,7 @@ app_include_js = ['/assets/qorg/js/browser_print_page_numbering_v3.js',
  '/assets/qorg/js/qorg_ui_tokens.js',
  '/assets/qorg/js/qorg_theme_runtime.js',
  '/assets/qorg/js/qorg_smart_desktop_v223.js',
- '/assets/qorg/js/workspace_presentation_v230.js',
+ '/assets/qorg/js/workspace_presentation_v232.js',
  '/assets/qorg/js/qorg_surface_runtime.js',
  '/assets/qorg/js/experience_component_runtime.js',
  '/assets/qorg/js/journey_experience.js',
@@ -94,7 +94,7 @@ app_include_css = ['/assets/qorg/css/browser_print_page_numbering_v3.css','/asse
  '/assets/qorg/css/qorg_ui_tokens.css',
  '/assets/qorg/css/qorg_theme_runtime.css',
  '/assets/qorg/css/qorg_smart_desktop_v223.css',
- '/assets/qorg/css/workspace_presentation_v230.css',
+ '/assets/qorg/css/workspace_presentation_v232.css',
  '/assets/qorg/css/qorg_native_navigation.css',
  '/assets/qorg/css/qorg_native_workspace_experience.css',
  '/assets/qorg/css/mobile_experience.css',
@@ -1273,3 +1273,7 @@ _qorg_workspace_presentations = "qorg.qorg.experience.workspace_presentation_def
 for _qorg_lifecycle_hooks in (after_install, after_migrate):
     if _qorg_workspace_presentations not in _qorg_lifecycle_hooks:
         _qorg_lifecycle_hooks.append(_qorg_workspace_presentations)
+
+_qorg_workspace_presentation_migration = "qorg.qorg.experience.workspace_presentation_migration.migrate_workspace_presentations_v232"
+if _qorg_workspace_presentation_migration not in after_migrate:
+    after_migrate.append(_qorg_workspace_presentation_migration)

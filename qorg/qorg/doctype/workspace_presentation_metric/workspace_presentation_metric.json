@@ -6,13 +6,23 @@
  "field_order": [
   "label",
   "doctype_name",
-  "filters_json",
-  "route",
+  "filter_section",
+  "filter_1_field",
+  "filter_1_operator",
+  "filter_1_value",
+  "filter_2_field",
+  "filter_2_operator",
+  "filter_2_value",
+  "click_action",
+  "report",
+  "workspace",
+  "appearance_section",
   "color_source",
   "primary_color",
   "secondary_color",
   "icon",
-  "enabled"
+  "enabled",
+  "filters_json"
  ],
  "fields": [
   {
@@ -32,17 +42,75 @@
    "in_list_view": 1
   },
   {
-   "fieldname": "filters_json",
-   "fieldtype": "Code",
-   "label": "Filters JSON",
-   "default": "{}",
-   "options": "JSON",
-   "description": "Frappe filters as a JSON object, for example {\"status\":\"Open\"}."
+   "fieldname": "filter_section",
+   "fieldtype": "Section Break",
+   "label": "Optional Filters"
   },
   {
-   "fieldname": "route",
+   "fieldname": "filter_1_field",
+   "fieldtype": "Autocomplete",
+   "label": "First Filter Field"
+  },
+  {
+   "fieldname": "filter_1_operator",
+   "fieldtype": "Select",
+   "label": "Operator",
+   "options": "Equals\nNot Equals\nGreater Than\nGreater Than or Equal\nLess Than\nLess Than or Equal\nContains\nNot Contains\nIs Set\nIs Not Set",
+   "default": "Equals",
+   "depends_on": "eval:doc.filter_1_field"
+  },
+  {
+   "fieldname": "filter_1_value",
    "fieldtype": "Data",
-   "label": "Route"
+   "label": "Value",
+   "depends_on": "eval:doc.filter_1_field && ![\"Is Set\",\"Is Not Set\"].includes(doc.filter_1_operator)"
+  },
+  {
+   "fieldname": "filter_2_field",
+   "fieldtype": "Autocomplete",
+   "label": "Second Filter Field"
+  },
+  {
+   "fieldname": "filter_2_operator",
+   "fieldtype": "Select",
+   "label": "Operator",
+   "options": "Equals\nNot Equals\nGreater Than\nGreater Than or Equal\nLess Than\nLess Than or Equal\nContains\nNot Contains\nIs Set\nIs Not Set",
+   "default": "Equals",
+   "depends_on": "eval:doc.filter_2_field"
+  },
+  {
+   "fieldname": "filter_2_value",
+   "fieldtype": "Data",
+   "label": "Value",
+   "depends_on": "eval:doc.filter_2_field && ![\"Is Set\",\"Is Not Set\"].includes(doc.filter_2_operator)"
+  },
+  {
+   "fieldname": "click_action",
+   "fieldtype": "Select",
+   "label": "When Clicked",
+   "options": "Open Filtered List\nOpen Report\nOpen Workspace\nNo Action",
+   "default": "Open Filtered List"
+  },
+  {
+   "fieldname": "report",
+   "fieldtype": "Link",
+   "label": "Report",
+   "options": "Report",
+   "depends_on": "eval:doc.click_action==\"Open Report\"",
+   "mandatory_depends_on": "eval:doc.click_action==\"Open Report\""
+  },
+  {
+   "fieldname": "workspace",
+   "fieldtype": "Link",
+   "label": "Workspace",
+   "options": "Workspace",
+   "depends_on": "eval:doc.click_action==\"Open Workspace\"",
+   "mandatory_depends_on": "eval:doc.click_action==\"Open Workspace\""
+  },
+  {
+   "fieldname": "appearance_section",
+   "fieldtype": "Section Break",
+   "label": "Appearance"
   },
   {
    "fieldname": "color_source",
@@ -68,15 +136,22 @@
   },
   {
    "fieldname": "icon",
-   "fieldtype": "Autocomplete",
-   "label": "Icon",
-   "description": "Optional Frappe system icon."
+   "fieldtype": "Icon",
+   "label": "Icon"
   },
   {
    "fieldname": "enabled",
    "fieldtype": "Check",
    "label": "Enabled",
    "default": "1"
+  },
+  {
+   "fieldname": "filters_json",
+   "fieldtype": "Small Text",
+   "label": "Legacy Filters",
+   "hidden": 1,
+   "read_only": 1,
+   "default": "{}"
   }
  ],
  "istable": 1,
