@@ -1,0 +1,140 @@
+{
+ "actions": [],
+ "allow_rename": 1,
+ "autoname": "field:workspace",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "workspace",
+  "enabled",
+  "use_theme_colors",
+  "title",
+  "subtitle",
+  "icon",
+  "appearance_section",
+  "primary_color",
+  "secondary_color",
+  "header_style",
+  "metric_columns",
+  "actions_tab",
+  "actions",
+  "metrics_tab",
+  "metrics"
+ ],
+ "fields": [
+  {
+   "fieldname": "workspace",
+   "fieldtype": "Link",
+   "label": "Workspace",
+   "options": "Workspace",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "use_theme_colors",
+   "fieldtype": "Check",
+   "label": "Use Theme Colors",
+   "default": "1"
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Display Title",
+   "translatable": 1
+  },
+  {
+   "fieldname": "subtitle",
+   "fieldtype": "Data",
+   "label": "Subtitle",
+   "translatable": 1
+  },
+  {
+   "fieldname": "icon",
+   "fieldtype": "Autocomplete",
+   "label": "Icon",
+   "default": "folder-normal",
+   "description": "Choose a Frappe system icon. The list is loaded from the active icon sprite."
+  },
+  {
+   "fieldname": "appearance_section",
+   "fieldtype": "Section Break",
+   "label": "Appearance"
+  },
+  {
+   "fieldname": "primary_color",
+   "fieldtype": "Color",
+   "label": "Primary Color",
+   "default": "#137690",
+   "depends_on": "eval:!doc.use_theme_colors",
+   "description": "Used only when Use Theme Colors is disabled."
+  },
+  {
+   "fieldname": "secondary_color",
+   "fieldtype": "Color",
+   "label": "Secondary Color",
+   "default": "#CBAE66",
+   "depends_on": "eval:!doc.use_theme_colors",
+   "description": "Used only when Use Theme Colors is disabled."
+  },
+  {
+   "fieldname": "header_style",
+   "fieldtype": "Select",
+   "label": "Header Style",
+   "options": "Gradient\nSolid\nSoft",
+   "default": "Gradient"
+  },
+  {
+   "fieldname": "metric_columns",
+   "fieldtype": "Int",
+   "label": "Metric Columns",
+   "default": "4",
+   "description": "Responsive maximum number of metric columns, from 1 to 4."
+  },
+  {
+   "fieldname": "actions_tab",
+   "fieldtype": "Tab Break",
+   "label": "Actions"
+  },
+  {
+   "fieldname": "actions",
+   "fieldtype": "Table",
+   "label": "Header Actions",
+   "options": "Workspace Presentation Action"
+  },
+  {
+   "fieldname": "metrics_tab",
+   "fieldtype": "Tab Break",
+   "label": "Metrics"
+  },
+  {
+   "fieldname": "metrics",
+   "fieldtype": "Table",
+   "label": "Metric Cards",
+   "options": "Workspace Presentation Metric"
+  }
+ ],
+ "module": "QOrg",
+ "name": "Workspace Presentation",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
+  },
+  {
+   "role": "Workspace Manager",
+   "read": 1
+  }
+ ],
+ "track_changes": 1
+}

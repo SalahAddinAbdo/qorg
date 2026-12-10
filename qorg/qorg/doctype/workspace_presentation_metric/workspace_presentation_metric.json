@@ -1,0 +1,86 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "label",
+  "doctype_name",
+  "filters_json",
+  "route",
+  "color_source",
+  "primary_color",
+  "secondary_color",
+  "icon",
+  "enabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Label",
+   "reqd": 1,
+   "in_list_view": 1,
+   "translatable": 1
+  },
+  {
+   "fieldname": "doctype_name",
+   "fieldtype": "Link",
+   "label": "DocType",
+   "options": "DocType",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "filters_json",
+   "fieldtype": "Code",
+   "label": "Filters JSON",
+   "default": "{}",
+   "options": "JSON",
+   "description": "Frappe filters as a JSON object, for example {\"status\":\"Open\"}."
+  },
+  {
+   "fieldname": "route",
+   "fieldtype": "Data",
+   "label": "Route"
+  },
+  {
+   "fieldname": "color_source",
+   "fieldtype": "Select",
+   "label": "Color Source",
+   "options": "Auto by Position\nPalette 1-2\nPalette 3-4\nCustom",
+   "default": "Auto by Position",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "primary_color",
+   "fieldtype": "Color",
+   "label": "Card Primary Color",
+   "depends_on": "eval:doc.color_source==\"Custom\"",
+   "mandatory_depends_on": "eval:doc.color_source==\"Custom\""
+  },
+  {
+   "fieldname": "secondary_color",
+   "fieldtype": "Color",
+   "label": "Card Secondary Color",
+   "depends_on": "eval:doc.color_source==\"Custom\"",
+   "mandatory_depends_on": "eval:doc.color_source==\"Custom\""
+  },
+  {
+   "fieldname": "icon",
+   "fieldtype": "Autocomplete",
+   "label": "Icon",
+   "description": "Optional Frappe system icon."
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1"
+  }
+ ],
+ "istable": 1,
+ "module": "QOrg",
+ "name": "Workspace Presentation Metric",
+ "permissions": []
+}

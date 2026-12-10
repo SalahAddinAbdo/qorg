@@ -1,0 +1,84 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "label",
+  "action_type",
+  "reference_doctype",
+  "reference",
+  "route",
+  "icon",
+  "style",
+  "enabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Label",
+   "reqd": 1,
+   "in_list_view": 1,
+   "translatable": 1
+  },
+  {
+   "fieldname": "action_type",
+   "fieldtype": "Select",
+   "label": "Action Type",
+   "options": "New Document\nOpen List\nOpen Report\nOpen Page\nOpen Workspace\nRoute",
+   "default": "New Document",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "reference_doctype",
+   "fieldtype": "Link",
+   "label": "Reference Type",
+   "options": "DocType",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "reference",
+   "fieldtype": "Dynamic Link",
+   "label": "Reference",
+   "reqd": 1,
+   "in_list_view": 1,
+   "options": "reference_doctype",
+   "description": "Select a record from the type determined by Action Type. For Route, enter a Desk route in Route instead."
+  },
+  {
+   "fieldname": "route",
+   "fieldtype": "Data",
+   "label": "Route",
+   "depends_on": "eval:doc.action_type==\"Route\"",
+   "mandatory_depends_on": "eval:doc.action_type==\"Route\"",
+   "description": "Desk route without domain, for example /desk/project."
+  },
+  {
+   "fieldname": "icon",
+   "fieldtype": "Autocomplete",
+   "label": "Icon",
+   "default": "add",
+   "description": "Frappe system icon."
+  },
+  {
+   "fieldname": "style",
+   "fieldtype": "Select",
+   "label": "Style",
+   "options": "Primary\nSecondary\nGhost",
+   "default": "Secondary"
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1"
+  }
+ ],
+ "istable": 1,
+ "module": "QOrg",
+ "name": "Workspace Presentation Action",
+ "permissions": []
+}
