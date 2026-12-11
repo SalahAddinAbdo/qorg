@@ -6,26 +6,13 @@
     function navbar() { return document.querySelector("header.navbar, nav.navbar, .navbar"); }
     function deskReady() { return window.frappe && frappe.session?.user && frappe.session.user !== "Guest" && navbar(); }
     function icon(name) { return frappe.utils?.icon ? frappe.utils.icon(name, "sm") : ""; }
-    function getStandardSearch() {
-        if (window.qorgAwesomeBarInstance) return window.qorgAwesomeBarInstance;
-        const AwesomeBar = frappe.search?.AwesomeBar;
-        if (typeof AwesomeBar !== "function") return null;
-        const instance = new AwesomeBar();
-        instance.setup();
-        window.qorgAwesomeBarInstance = instance;
-        return instance;
+    function standardSearchButton() {
+        return document.querySelector("header.desktop-navbar #search-widget-button, .desktop-navbar #search-widget-button, #search-widget-button");
     }
     function openStandardSearch() {
-        const instance = getStandardSearch();
-        if (!instance) return false;
-        instance.open?.();
-        if (!instance.is_open?.() && typeof instance.search_modal?.modal === "function") {
-            instance.search_modal.modal("show");
-        }
-        window.setTimeout(() => {
-            const modal = instance.search_modal?.[0];
-            modal?.querySelector("#navbar-search")?.focus();
-        }, 0);
+        const control = standardSearchButton();
+        if (!control) return false;
+        control.click();
         return true;
     }
     function button(id, label, iconName, handler) {

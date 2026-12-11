@@ -33,14 +33,15 @@ def test_masthead_stacks_on_mobile():
     assert ".qorg-home-masthead>.qorg-home-shortcuts{justify-self:start}" in CSS
 
 
-def test_search_uses_one_initialized_frappe_awesome_bar_instance():
-    assert "frappe.search?.AwesomeBar" in JS
-    assert "window.qorgAwesomeBarInstance" in JS
-    assert "instance.setup()" in JS
-    assert 'instance.search_modal.modal("show")' in JS
-    assert 'querySelector("#navbar-search")?.focus()' in JS
+def test_search_delegates_to_frappe_native_search_widget_button():
+    assert "#search-widget-button" in JS
+    assert 'window.qorgSmartHeader?.openSearch?.()' in JS
+    assert '?.click()' in JS
+    assert "new AwesomeBar" not in JS
+    assert "new frappe.search.AwesomeBar" not in JS
+    assert "qorgAwesomeBarInstance" not in JS
+    assert 'search_modal.modal("show")' not in JS
     assert 'querySelector(".qorg-home-search")?.addEventListener("click",nativeSearch)' in JS
-    assert 'document.querySelector("#navbar-search")' not in JS
     assert "searchShortcut" not in JS
     assert 'addEventListener("keydown"' not in JS
 
@@ -53,4 +54,4 @@ def test_native_tooltip_artifacts_are_removed():
 
 def test_runtime_version_and_cache_are_current():
     assert 'qorg.desktop.home.v249' in JS
-    assert 'version:"2.4.11"' in JS
+    assert 'version:"2.4.12"' in JS
