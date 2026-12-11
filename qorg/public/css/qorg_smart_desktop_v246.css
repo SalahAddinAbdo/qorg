@@ -29,3 +29,6 @@ html.qorg-home-active .navbar{margin:10px 14px 0;border:1px solid var(--qorg-hom
 .qorg-home-welcome{grid-column:1;grid-row:1}.qorg-home-shortcuts{grid-column:2;grid-row:1;align-self:center}.qorg-home-search-row{grid-column:1/-1;grid-row:2;width:100%}.qorg-home-search-row .qorg-home-search{width:100%}.qorg-home-attention{grid-column:1/-1}.qorg-home-applications{grid-column:1/-1}
 .qorg-home-app-card [data-toggle="tooltip"],.qorg-home-app-card [data-bs-toggle="tooltip"]{pointer-events:auto}
 @media(max-width:1050px){.qorg-home-welcome,.qorg-home-shortcuts,.qorg-home-search-row{grid-column:1;grid-row:auto}.qorg-home-shortcuts{align-self:auto}}
+body.desktop-page .desktop-container {
+    display: block;
+}
