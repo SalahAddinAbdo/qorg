@@ -11,9 +11,15 @@
             .find((node) => !node.closest(`#${ROOT_ID}`)) || null;
     }
     function openStandardSearch() {
+        if (frappe.ui?.toolbar?.awesome_bar?.show) {
+            frappe.ui.toolbar.awesome_bar.show();
+            return;
+        }
         const control = standardSearchControl(navbar());
-        if (control) { control.click(); return; }
-        if (frappe.ui?.toolbar?.awesome_bar?.show) frappe.ui.toolbar.awesome_bar.show();
+        if (!control) return;
+        control.click();
+        const input = control.matches?.("input") ? control : control.querySelector?.("input");
+        input?.focus();
     }
     function button(id, label, iconName, handler) {
         const node = document.createElement("button");
