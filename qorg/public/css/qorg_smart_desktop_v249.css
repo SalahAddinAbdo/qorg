@@ -31,6 +31,7 @@ html.qorg-home-active .navbar{margin:10px 14px 0;border:1px solid var(--qorg-hom
 @media(max-width:1050px){.qorg-home-welcome,.qorg-home-shortcuts,.qorg-home-search-row{grid-column:1;grid-row:auto}.qorg-home-shortcuts{align-self:auto}}
 body.desktop-page .desktop-container {
     display: block;
+    align-items: unset !important;
 }
 
 /* v2.4.8: deterministic two-column masthead with responsive stacking. */
