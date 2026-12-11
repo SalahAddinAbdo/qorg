@@ -31,6 +31,39 @@ def _safe_menu(builder, limit: int) -> list[dict]:
 
 
 
+
+def _clamp_int(value, default: int, minimum: int, maximum: int) -> int:
+    try:
+        return max(minimum, min(maximum, int(value or default)))
+    except (TypeError, ValueError):
+        return default
+
+
+def _desktop_shortcuts(settings=None) -> list[dict]:
+    """Return permission-aware, desktop-only document creation shortcuts."""
+    settings = settings or frappe.get_cached_doc("Q Org Design System Settings")
+    limit = _clamp_int(settings.get("desktop_home_quick_action_limit"), 6, 1, 12)
+    items = []
+    for row in settings.get("desktop_home_shortcuts") or []:
+        doctype = row.get("reference_doctype")
+        if not row.get("enabled") or not doctype or not frappe.db.exists("DocType", doctype):
+            continue
+        meta = frappe.get_meta(doctype)
+        if meta.istable or not frappe.has_permission(doctype, "create"):
+            continue
+        items.append({
+            "reference_doctype": doctype,
+            "doctype": doctype,
+            "label": row.get("display_label") or meta.get_label(),
+            "description": row.get("description") or frappe._("Create new {0}").format(meta.get_label()),
+            "group": row.get("menu_group") or "",
+            "icon": row.get("icon") or "add",
+            "sequence": _clamp_int(row.get("sequence"), 10, 0, 9999),
+            "favorite": bool(row.get("is_favorite")),
+        })
+    items.sort(key=lambda item: (not item["favorite"], item["group"], item["sequence"], item["label"]))
+    return items[:limit]
+
 def _desktop_home_settings() -> dict:
     doc = frappe.get_cached_doc("Q Org Design System Settings")
     keys = (
@@ -69,7 +102,7 @@ def get_home_payload(company: str | None = None, language: str | None = None, de
         },
         "context": {"language": language, "device_class": device_class},
         "companies": get_permitted_companies(),
-        "quick_actions": _safe_menu(get_quick_create_menu, 6),
+        "quick_actions": _desktop_shortcuts(),
         "open_items": _safe_menu(get_open_menu, 6),
         "attention": {key: value for key, value in attention.items() if key != "all_items"},
         "module_counters": build_module_counters(attention, experience.get("modules") or []),

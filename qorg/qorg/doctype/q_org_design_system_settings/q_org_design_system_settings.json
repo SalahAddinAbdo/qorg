@@ -230,6 +230,7 @@
   "desktop_home_metric_limit",
   "desktop_home_show_quick_actions",
   "desktop_home_quick_action_limit",
+  "desktop_home_shortcuts",
   "desktop_home_content_column",
   "desktop_home_app_columns",
   "desktop_home_tablet_columns",
@@ -1578,21 +1579,24 @@
    "fieldtype": "Select",
    "label": "Home Layout",
    "options": "Executive\nCompact",
-   "default": "Executive"
+   "default": "Executive",
+   "description": "Executive uses a split greeting and shortcut layout. Compact stacks content with reduced spacing."
   },
   {
    "fieldname": "desktop_home_backdrop",
    "fieldtype": "Select",
    "label": "Backdrop Style",
    "options": "Silk\nAurora\nMesh\nNone",
-   "default": "Silk"
+   "default": "Silk",
+   "description": "Controls the decorative desktop background pattern."
   },
   {
    "fieldname": "desktop_home_color_strength",
    "fieldtype": "Select",
    "label": "Color Strength",
    "options": "Subtle\nBold",
-   "default": "Subtle"
+   "default": "Subtle",
+   "description": "Controls the intensity of desktop accent colors."
   },
   {
    "fieldname": "desktop_home_column",
@@ -1602,7 +1606,8 @@
    "fieldname": "desktop_home_show_photo",
    "fieldtype": "Check",
    "label": "Show User Photo",
-   "default": "1"
+   "default": "1",
+   "description": "Show the user photo or initials. When disabled, no avatar is rendered."
   },
   {
    "fieldname": "desktop_home_show_company",
@@ -1619,8 +1624,8 @@
   {
    "fieldname": "desktop_home_hide_navbar_search",
    "fieldtype": "Check",
-   "label": "Hide Navbar Search on Home",
-   "default": "1"
+   "label": "Hide Navbar Search on Desktop Home",
+   "default": "0"
   },
   {
    "fieldname": "desktop_home_content_section",
@@ -1630,26 +1635,38 @@
   {
    "fieldname": "desktop_home_show_attention",
    "fieldtype": "Check",
-   "label": "Show Attention Metrics",
-   "default": "1"
+   "label": "Show My Work",
+   "default": "0",
+   "description": "Show assigned work and attention indicators on the desktop home."
   },
   {
    "fieldname": "desktop_home_metric_limit",
    "fieldtype": "Int",
    "label": "Attention Metric Limit",
-   "default": "4"
+   "default": "4",
+   "depends_on": "desktop_home_show_attention"
   },
   {
    "fieldname": "desktop_home_show_quick_actions",
    "fieldtype": "Check",
-   "label": "Show Quick Actions",
-   "default": "1"
+   "label": "Show Shortcuts",
+   "default": "1",
+   "description": "Show the independent desktop shortcuts configured below."
   },
   {
    "fieldname": "desktop_home_quick_action_limit",
    "fieldtype": "Int",
-   "label": "Quick Action Limit",
-   "default": "6"
+   "label": "Create Shortcut Limit",
+   "default": "6",
+   "depends_on": "desktop_home_show_quick_actions"
+  },
+  {
+   "fieldname": "desktop_home_shortcuts",
+   "fieldtype": "Table",
+   "label": "Desktop Create Shortcuts",
+   "options": "Q Org Quick Create Item",
+   "description": "Independent permission-aware shortcuts that create new documents. Group is used for sorting; Description is exposed as accessible help and tooltip.",
+   "depends_on": "desktop_home_show_quick_actions"
   },
   {
    "fieldname": "desktop_home_content_column",
@@ -1659,19 +1676,22 @@
    "fieldname": "desktop_home_app_columns",
    "fieldtype": "Int",
    "label": "Desktop Application Columns",
-   "default": "4"
+   "default": "5",
+   "non_negative": 1
   },
   {
    "fieldname": "desktop_home_tablet_columns",
    "fieldtype": "Int",
    "label": "Tablet Application Columns",
-   "default": "3"
+   "default": "3",
+   "non_negative": 1
   },
   {
    "fieldname": "desktop_home_mobile_columns",
    "fieldtype": "Int",
    "label": "Mobile Application Columns",
-   "default": "2"
+   "default": "2",
+   "non_negative": 1
   },
   {
    "fieldname": "native_experience_section",
