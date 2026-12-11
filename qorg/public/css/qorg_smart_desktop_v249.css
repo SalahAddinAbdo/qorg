@@ -46,9 +46,9 @@ body.desktop-page .desktop-container {
 .qorg-home-applications,.qorg-home-applications__mount{display:flex!important;justify-content:center!important;width:100%!important;min-width:0}
 body.desktop-page .qorg-home-app-grid,html[dir="ltr"] body.desktop-page .qorg-home-app-grid,html[dir="rtl"] body.desktop-page .qorg-home-app-grid{display:flex!important;flex-flow:row wrap!important;justify-content:center!important;align-items:flex-start!important;align-content:flex-start!important;gap:14px 22px!important;width:fit-content!important;max-width:100%!important;margin-inline:auto!important;grid-template-columns:none!important;grid-template-rows:none!important}
 body.desktop-page .qorg-home-app-grid>.qorg-home-app-card{flex:0 1 150px!important;width:150px!important;max-width:150px!important}
-@media(max-width:1050px){body.desktop-page .qorg-home-app-grid>.qorg-home-app-card{flex-basis:164px!important;width:164px!important;max-width:164px!important}}
-@media(max-width:767px){body.desktop-page .qorg-home-app-grid{gap:12px 8px!important;width:100%!important}body.desktop-page .qorg-home-app-grid>.qorg-home-app-card{flex:0 1 calc(50% - 8px)!important;width:calc(50% - 8px)!important;max-width:210px!important}}
-@media(max-width:390px){body.desktop-page .qorg-home-app-grid>.qorg-home-app-card{flex-basis:min(100%,240px)!important;width:min(100%,240px)!important;max-width:240px!important}}
+@media(max-width:1050px){}
+@media(max-width:767px){body.desktop-page .qorg-home-app-grid{gap:12px 8px!important;width:100%!important}}
+@media(max-width:390px){}
 
 /* v2.4.10: one structural masthead row on desk, native responsive stacking. */
 .qorg-home-masthead{grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px 28px;min-width:0;width:100%}
