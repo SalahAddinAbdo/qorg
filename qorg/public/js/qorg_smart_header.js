@@ -6,20 +6,27 @@
     function navbar() { return document.querySelector("header.navbar, nav.navbar, .navbar"); }
     function deskReady() { return window.frappe && frappe.session?.user && frappe.session.user !== "Guest" && navbar(); }
     function icon(name) { return frappe.utils?.icon ? frappe.utils.icon(name, "sm") : ""; }
-    function standardSearchControl(bar) {
-        return [...(bar?.querySelectorAll(".search-bar, .navbar-search, [data-original-title='Search'], [aria-label='Search']") || [])]
-            .find((node) => !node.closest(`#${ROOT_ID}`)) || null;
+    function getStandardSearch() {
+        if (window.qorgAwesomeBarInstance) return window.qorgAwesomeBarInstance;
+        const AwesomeBar = frappe.search?.AwesomeBar;
+        if (typeof AwesomeBar !== "function") return null;
+        const instance = new AwesomeBar();
+        instance.setup();
+        window.qorgAwesomeBarInstance = instance;
+        return instance;
     }
     function openStandardSearch() {
-        if (frappe.ui?.toolbar?.awesome_bar?.show) {
-            frappe.ui.toolbar.awesome_bar.show();
-            return;
+        const instance = getStandardSearch();
+        if (!instance) return false;
+        instance.open?.();
+        if (!instance.is_open?.() && typeof instance.search_modal?.modal === "function") {
+            instance.search_modal.modal("show");
         }
-        const control = standardSearchControl(navbar());
-        if (!control) return;
-        control.click();
-        const input = control.matches?.("input") ? control : control.querySelector?.("input");
-        input?.focus();
+        window.setTimeout(() => {
+            const modal = instance.search_modal?.[0];
+            modal?.querySelector("#navbar-search")?.focus();
+        }, 0);
+        return true;
     }
     function button(id, label, iconName, handler) {
         const node = document.createElement("button");

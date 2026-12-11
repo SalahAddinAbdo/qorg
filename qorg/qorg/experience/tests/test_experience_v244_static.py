@@ -19,10 +19,12 @@ def test_permission_checks_reuse_existing_qorg_native_helpers():
  assert '_is_page_permitted(reference)' in SERVICE
  assert '_get_permitted_report(reference)' in SERVICE
  assert 'frappe.has_permission("Workspace", "read", doc=workspace)' in SERVICE
-def test_search_uses_native_frappe_navbar_entrypoint():
- assert 'document.querySelector("#navbar-search")' in DJS
- assert 'input.click();input.focus()' in DJS
+def test_search_uses_initialized_frappe_awesome_bar_entrypoint():
  assert 'window.qorgSmartHeader?.openSearch?.()' in DJS
+ assert 'frappe.search?.AwesomeBar' in DJS
+ assert 'window.qorgAwesomeBarInstance' in DJS
+ assert 'instance.setup()' in DJS
+ assert 'instance.search_modal.modal("show")' in DJS
 def test_first_paint_is_not_blocked_by_api():
  assert 'mount(ctx,cached()||provisional())' in DJS and 'await configuration()' in DJS
 def test_workspace_mount_handles_v16_multisegment_routes():
