@@ -1,8 +1,8 @@
 import json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
-DJS=(ROOT/'public/js/qorg_smart_desktop_v246.js').read_text()
-DCSS=(ROOT/'public/css/qorg_smart_desktop_v246.css').read_text()
+DJS=(ROOT/'public/js/qorg_smart_desktop_v249.js').read_text()
+DCSS=(ROOT/'public/css/qorg_smart_desktop_v249.css').read_text()
 WJS=(ROOT/'public/js/workspace_presentation_v239.js').read_text()
 SERVICE=(ROOT/'qorg/experience/home_service.py').read_text()
 SETTINGS_JS=(ROOT/'qorg/doctype/q_org_design_system_settings/q_org_design_system_settings.js').read_text()
@@ -10,7 +10,7 @@ HOOKS=(ROOT/'hooks.py').read_text()
 SETTINGS=json.loads((ROOT/'qorg/doctype/q_org_design_system_settings/q_org_design_system_settings.json').read_text())
 SHORTCUT=json.loads((ROOT/'qorg/doctype/q_org_desktop_shortcut/q_org_desktop_shortcut.json').read_text())
 def test_assets_are_unique_and_versioned():
- for name in ('qorg_smart_desktop_v246.js','qorg_smart_desktop_v246.css','workspace_presentation_v239.js','workspace_presentation_v239.css'): assert name in HOOKS
+ for name in ('qorg_smart_desktop_v249.js','qorg_smart_desktop_v249.css','workspace_presentation_v239.js','workspace_presentation_v239.css'): assert name in HOOKS
  for name in ('qorg_smart_desktop_v244.js','workspace_presentation_v237.js'): assert name not in HOOKS
 def test_shortcut_schema_matches_runtime_actions():
  options={f['fieldname']:f for f in SHORTCUT['fields']}['action_type']['options']
@@ -19,8 +19,10 @@ def test_permission_checks_reuse_existing_qorg_native_helpers():
  assert '_is_page_permitted(reference)' in SERVICE
  assert '_get_permitted_report(reference)' in SERVICE
  assert 'frappe.has_permission("Workspace", "read", doc=workspace)' in SERVICE
-def test_search_uses_smart_header_native_entrypoint():
- assert 'window.qorgSmartHeader?.openSearch' in DJS
+def test_search_uses_native_frappe_navbar_entrypoint():
+ assert 'document.querySelector("#navbar-search")' in DJS
+ assert 'input.click();input.focus()' in DJS
+ assert 'window.qorgSmartHeader?.openSearch?.()' in DJS
 def test_first_paint_is_not_blocked_by_api():
  assert 'mount(ctx,cached()||provisional())' in DJS and 'await configuration()' in DJS
 def test_workspace_mount_handles_v16_multisegment_routes():
