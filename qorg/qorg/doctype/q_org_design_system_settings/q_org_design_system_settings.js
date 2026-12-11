@@ -105,8 +105,14 @@ frappe.ui.form.on("Workspace Presentation Metric", {
     doctype_name(frm, cdt, cdn) {
         ["filter_1_field", "filter_1_value", "filter_2_field", "filter_2_value"].forEach((fieldname) => frappe.model.set_value(cdt, cdn, fieldname, ""));
         set_desktop_metric_filter_options(frm, cdt, cdn);
+        qorg_dynamic_filter_value.refresh(frm, "desktop_home_metrics", cdt, cdn);
     },
     form_render(frm, cdt, cdn) {
         set_desktop_metric_filter_options(frm, cdt, cdn);
+        qorg_dynamic_filter_value.refresh(frm, "desktop_home_metrics", cdt, cdn);
     },
+    filter_1_field(frm, cdt, cdn) { qorg_dynamic_filter_value.field_changed(frm, "desktop_home_metrics", cdt, cdn, 1); },
+    filter_1_operator(frm, cdt, cdn) { qorg_dynamic_filter_value.refresh(frm, "desktop_home_metrics", cdt, cdn); },
+    filter_2_field(frm, cdt, cdn) { qorg_dynamic_filter_value.field_changed(frm, "desktop_home_metrics", cdt, cdn, 2); },
+    filter_2_operator(frm, cdt, cdn) { qorg_dynamic_filter_value.refresh(frm, "desktop_home_metrics", cdt, cdn); },
 });

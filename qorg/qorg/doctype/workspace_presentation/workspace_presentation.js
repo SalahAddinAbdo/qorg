@@ -3,15 +3,25 @@ frappe.ui.form.on("Workspace Presentation Metric", {
     frappe.model.set_value(cdt, cdn, "filter_1_field", "");
     frappe.model.set_value(cdt, cdn, "filter_2_field", "");
     set_filter_options(frm, cdt, cdn);
+    qorg_dynamic_filter_value.refresh(frm, "metrics", cdt, cdn);
   },
   form_render(frm, cdt, cdn) {
     set_filter_options(frm, cdt, cdn);
+    qorg_dynamic_filter_value.refresh(frm, "metrics", cdt, cdn);
   },
   filter_1_field(frm, cdt, cdn) {
     set_default_operator(cdt, cdn, 1);
+    qorg_dynamic_filter_value.field_changed(frm, "metrics", cdt, cdn, 1);
+  },
+  filter_1_operator(frm, cdt, cdn) {
+    qorg_dynamic_filter_value.refresh(frm, "metrics", cdt, cdn);
   },
   filter_2_field(frm, cdt, cdn) {
     set_default_operator(cdt, cdn, 2);
+    qorg_dynamic_filter_value.field_changed(frm, "metrics", cdt, cdn, 2);
+  },
+  filter_2_operator(frm, cdt, cdn) {
+    qorg_dynamic_filter_value.refresh(frm, "metrics", cdt, cdn);
   }
 });
 

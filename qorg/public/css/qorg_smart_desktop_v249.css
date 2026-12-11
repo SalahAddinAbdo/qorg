@@ -78,3 +78,28 @@ body.desktop-page .qorg-home-app-grid>.qorg-home-app-card{flex:0 1 150px!importa
 .qorg-home-metric--action[aria-disabled="true"]:hover{transform:none;box-shadow:none}
 @media(max-width:767px){.qorg-home-metric{gap:12px;padding:14px!important}.qorg-home-metric__icon{flex-basis:55px;width:55px;height:42px}.qorg-home-metric__icon::after{margin-inline-start:auto}.qorg-home-metric__value{font-size:1.3rem}}
 @media(prefers-reduced-motion:reduce){.qorg-home-metric--action{transition:none}.qorg-home-metric--action:hover{transform:none}}
+
+/* v2.4.15: explicit Frappe dark-theme surface and content contrast. */
+html[data-theme="dark"],html[data-theme-mode="dark"]{
+  --qorg-home-canvas:var(--bg-color,#171b20);
+  --qorg-home-surface:var(--card-bg,var(--fg-color,#20262d));
+  --qorg-home-text:var(--text-color,#f3f5f7);
+  --qorg-home-muted:var(--text-muted,var(--text-light,#b5bec8));
+  --qorg-home-line:var(--border-color,#34404b);
+}
+html[data-theme="dark"] .qorg-home,html[data-theme-mode="dark"] .qorg-home{color:var(--qorg-home-text)!important}
+html[data-theme="dark"] .qorg-home-welcome h1,html[data-theme-mode="dark"] .qorg-home-welcome h1,
+html[data-theme="dark"] .qorg-home-action,html[data-theme-mode="dark"] .qorg-home-action,
+html[data-theme="dark"] .qorg-home-action strong,html[data-theme-mode="dark"] .qorg-home-action strong,
+html[data-theme="dark"] .qorg-home-app-card,html[data-theme-mode="dark"] .qorg-home-app-card,
+html[data-theme="dark"] .qorg-home-app-card span,html[data-theme-mode="dark"] .qorg-home-app-card span,
+html[data-theme="dark"] .qorg-home-metric__value,html[data-theme-mode="dark"] .qorg-home-metric__value{color:var(--qorg-home-text)!important}
+html[data-theme="dark"] .qorg-home-welcome p,html[data-theme-mode="dark"] .qorg-home-welcome p,
+html[data-theme="dark"] .qorg-home-metric__label,html[data-theme-mode="dark"] .qorg-home-metric__label{color:var(--qorg-home-muted)!important}
+html[data-theme="dark"] .qorg-home-action,html[data-theme-mode="dark"] .qorg-home-action,
+html[data-theme="dark"] .qorg-home-metric,html[data-theme-mode="dark"] .qorg-home-metric,
+html[data-theme="dark"] .qorg-home-search,html[data-theme-mode="dark"] .qorg-home-search{background-color:var(--qorg-home-surface)!important;border-color:var(--qorg-home-line)!important}
+html[data-theme="dark"] .qorg-home-search input,html[data-theme-mode="dark"] .qorg-home-search input{color:var(--qorg-home-text)!important}
+html[data-theme="dark"] .qorg-home-search input::placeholder,html[data-theme-mode="dark"] .qorg-home-search input::placeholder{color:var(--qorg-home-muted)!important;opacity:1}
+html[data-theme="dark"] .qorg-home-search kbd,html[data-theme-mode="dark"] .qorg-home-search kbd{color:var(--qorg-home-muted)!important;background:color-mix(in srgb,var(--qorg-home-surface) 82%,white 8%)!important;border-color:var(--qorg-home-line)!important}
+.qorg-dynamic-filter-value{margin-top:0}.qorg-dynamic-filter-value>.frappe-control{margin-bottom:0}.qorg-dynamic-filter-value .control-label{display:none}
