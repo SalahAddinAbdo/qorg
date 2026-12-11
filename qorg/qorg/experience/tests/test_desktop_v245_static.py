@@ -30,7 +30,7 @@ def test_masthead_structurally_groups_greeting_and_shortcuts():
 
 def test_masthead_stacks_on_mobile():
     assert "@media(max-width:767px){.qorg-home-masthead{grid-template-columns:1fr" in CSS
-    assert ".qorg-home-masthead>.qorg-home-shortcuts{justify-self:start}" in CSS
+    assert ".qorg-home-masthead>.qorg-home-shortcuts{justify-self:end}" in CSS
 
 
 def test_search_delegates_to_frappe_native_search_widget_button():
@@ -54,4 +54,4 @@ def test_native_tooltip_artifacts_are_removed():
 
 def test_runtime_version_and_cache_are_current():
     assert 'qorg.desktop.home.v249' in JS
-    assert 'version:"2.4.12"' in JS
+    assert 'version:"2.4.14"' in JS

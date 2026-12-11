@@ -228,6 +228,7 @@
   "desktop_home_content_section",
   "desktop_home_show_attention",
   "desktop_home_metric_limit",
+  "desktop_home_metrics",
   "desktop_home_show_quick_actions",
   "desktop_home_quick_action_limit",
   "desktop_home_shortcuts",
@@ -1580,7 +1581,8 @@
    "label": "Home Layout",
    "options": "Executive\nCompact",
    "default": "Executive",
-   "description": "Executive uses a split greeting and shortcut layout. Compact stacks content with reduced spacing."
+   "description": "Executive uses a split greeting and shortcut layout. Compact stacks content with reduced spacing.",
+   "depends_on": "desktop_home_enabled"
   },
   {
    "fieldname": "desktop_home_backdrop",
@@ -1588,7 +1590,8 @@
    "label": "Backdrop Style",
    "options": "Silk\nAurora\nMesh\nNone",
    "default": "Silk",
-   "description": "Controls the decorative desktop background pattern."
+   "description": "Controls the decorative desktop background pattern.",
+   "depends_on": "desktop_home_enabled"
   },
   {
    "fieldname": "desktop_home_color_strength",
@@ -1596,7 +1599,8 @@
    "label": "Color Strength",
    "options": "Subtle\nBold",
    "default": "Subtle",
-   "description": "Controls the intensity of desktop accent colors."
+   "description": "Controls the intensity of desktop accent colors.",
+   "depends_on": "desktop_home_enabled"
   },
   {
    "fieldname": "desktop_home_column",
@@ -1607,25 +1611,29 @@
    "fieldtype": "Check",
    "label": "Show User Photo",
    "default": "1",
-   "description": "Show the user photo or initials. When disabled, no avatar is rendered."
+   "description": "Show the user photo or initials. When disabled, no avatar is rendered.",
+   "depends_on": "desktop_home_enabled"
   },
   {
    "fieldname": "desktop_home_show_company",
    "fieldtype": "Check",
    "label": "Show Company",
-   "default": "1"
+   "default": "1",
+   "depends_on": "desktop_home_enabled"
   },
   {
    "fieldname": "desktop_home_show_search",
    "fieldtype": "Check",
    "label": "Show Home Search",
-   "default": "1"
+   "default": "1",
+   "depends_on": "desktop_home_enabled"
   },
   {
    "fieldname": "desktop_home_hide_navbar_search",
    "fieldtype": "Check",
    "label": "Hide Navbar Search on Desktop Home",
-   "default": "0"
+   "default": "0",
+   "depends_on": "eval:doc.desktop_home_enabled && doc.desktop_home_show_search"
   },
   {
    "fieldname": "desktop_home_content_section",
@@ -1635,31 +1643,44 @@
   {
    "fieldname": "desktop_home_show_attention",
    "fieldtype": "Check",
-   "label": "Show My Work",
+   "label": "Show Metric Cards",
    "default": "0",
-   "description": "Show assigned work and attention indicators on the desktop home."
+   "description": "Show configurable metric cards on Desktop Home. When the table is empty, the built-in My Work cards are used.",
+   "depends_on": "desktop_home_enabled"
   },
   {
    "fieldname": "desktop_home_metric_limit",
    "fieldtype": "Int",
-   "label": "Attention Metric Limit",
+   "label": "Metric Card Limit",
    "default": "4",
-   "depends_on": "desktop_home_show_attention"
+   "depends_on": "eval:doc.desktop_home_enabled && doc.desktop_home_show_attention",
+   "description": "Maximum metric cards shown on Desktop Home. Values are limited to 1-12.",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "desktop_home_metrics",
+   "fieldtype": "Table",
+   "label": "Desktop Metric Cards",
+   "options": "Workspace Presentation Metric",
+   "depends_on": "eval:doc.desktop_home_enabled && doc.desktop_home_show_attention",
+   "description": "Configurable Desktop Home metric cards using the same icon, filters, colors, permissions and click actions as Workspace Presentation Metric Cards."
   },
   {
    "fieldname": "desktop_home_show_quick_actions",
    "fieldtype": "Check",
    "label": "Show Shortcuts",
    "default": "1",
-   "description": "Show the independent desktop shortcuts configured below."
+   "description": "Show the independent desktop shortcuts configured below.",
+   "depends_on": "desktop_home_enabled"
   },
   {
    "fieldname": "desktop_home_quick_action_limit",
    "fieldtype": "Int",
-   "label": "Create Shortcut Limit",
+   "label": "Shortcut Limit",
    "default": "6",
-   "depends_on": "desktop_home_show_quick_actions",
-   "description": "Maximum shortcuts shown on Desktop Home. Values are clamped to 1-12."
+   "depends_on": "eval:doc.desktop_home_enabled && doc.desktop_home_show_quick_actions",
+   "description": "Maximum shortcuts shown on Desktop Home. Values are clamped to 1-12.",
+   "non_negative": 1
   },
   {
    "fieldname": "desktop_home_shortcuts",
@@ -1667,7 +1688,7 @@
    "label": "Desktop Shortcuts",
    "options": "Q Org Desktop Shortcut",
    "description": "Independent permission-aware shortcuts for new documents, lists, pages, reports and workspaces.",
-   "depends_on": "desktop_home_show_quick_actions"
+   "depends_on": "eval:doc.desktop_home_enabled && doc.desktop_home_show_quick_actions"
   },
   {
    "fieldname": "desktop_home_content_column",
@@ -1679,7 +1700,8 @@
    "label": "Desktop Application Columns",
    "default": "5",
    "non_negative": 1,
-   "description": "Preferred desktop density. The launcher remains centered and wraps by available width."
+   "description": "Preferred desktop density. The launcher remains centered and wraps by available width.",
+   "depends_on": "desktop_home_enabled"
   },
   {
    "fieldname": "desktop_home_tablet_columns",
@@ -1687,7 +1709,8 @@
    "label": "Tablet Application Columns",
    "default": "3",
    "non_negative": 1,
-   "description": "Preferred tablet density; responsive width remains authoritative."
+   "description": "Preferred tablet density; responsive width remains authoritative.",
+   "depends_on": "desktop_home_enabled"
   },
   {
    "fieldname": "desktop_home_mobile_columns",
@@ -1695,7 +1718,8 @@
    "label": "Mobile Application Columns",
    "default": "2",
    "non_negative": 1,
-   "description": "Preferred mobile density; very narrow screens use one column."
+   "description": "Preferred mobile density; very narrow screens use one column.",
+   "depends_on": "desktop_home_enabled"
   },
   {
    "fieldname": "native_experience_section",

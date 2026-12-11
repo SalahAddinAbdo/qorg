@@ -17,6 +17,7 @@ class QOrgDesignSystemSettings(Document):
         self._validate_font_weights()
         self._validate_login_slides()
         self._validate_quick_actions()
+        self._validate_desktop_home()
 
     def _validate_colors(self):
         for field in self.meta.fields:
@@ -158,4 +159,79 @@ class QOrgDesignSystemSettings(Document):
                     )
                 )
             seen.add(key)
+
+    def _validate_desktop_home(self):
+        self.desktop_home_metric_limit = self._clamp_desktop_value("desktop_home_metric_limit", 4, 1, 12)
+        self.desktop_home_quick_action_limit = self._clamp_desktop_value("desktop_home_quick_action_limit", 6, 1, 12)
+        self.desktop_home_app_columns = self._clamp_desktop_value("desktop_home_app_columns", 5, 3, 7)
+        self.desktop_home_tablet_columns = self._clamp_desktop_value("desktop_home_tablet_columns", 3, 2, 4)
+        self.desktop_home_mobile_columns = self._clamp_desktop_value("desktop_home_mobile_columns", 2, 1, 3)
+        self._validate_desktop_shortcuts()
+        self._validate_desktop_metrics()
+
+    def _clamp_desktop_value(self, fieldname, default, minimum, maximum):
+        try:
+            value = int(self.get(fieldname) or default)
+        except (TypeError, ValueError):
+            value = default
+        return max(minimum, min(maximum, value))
+
+    def _validate_desktop_shortcuts(self):
+        reference_fields = {
+            "New Document": "reference_doctype", "Open List": "reference_doctype",
+            "Open Page": "page", "Open Report": "report", "Open Workspace": "workspace",
+        }
+        seen = set()
+        for row in self.desktop_home_shortcuts or []:
+            action = row.action_type or "New Document"
+            fieldname = reference_fields.get(action)
+            if not fieldname:
+                frappe.throw(_("Invalid action type in Desktop Shortcut row {0}.").format(row.idx))
+            reference = row.get(fieldname)
+            if not reference:
+                frappe.throw(_("A reference is required in Desktop Shortcut row {0}.").format(row.idx))
+            for other in set(reference_fields.values()) - {fieldname}:
+                row.set(other, None)
+            if action in ("New Document", "Open List") and frappe.get_meta(reference).istable:
+                frappe.throw(_("Child DocType {0} cannot be used in Desktop Shortcut row {1}.").format(frappe.bold(reference), row.idx))
+            key = (action, reference)
+            if key in seen:
+                frappe.throw(_("Desktop Shortcut {0} is duplicated.").format(frappe.bold(reference)))
+            seen.add(key)
+            try:
+                row.sequence = max(0, min(int(row.sequence or 10), 9999))
+            except (TypeError, ValueError):
+                row.sequence = 10
+
+    def _validate_desktop_metrics(self):
+        rows = self.desktop_home_metrics or []
+        if len(rows) > 12:
+            frappe.throw(_("Desktop Home can contain at most 12 metric cards."))
+        operators = {"Equals", "Not Equals", "Greater Than", "Greater Than or Equal", "Less Than", "Less Than or Equal", "Contains", "Not Contains", "Is Set", "Is Not Set"}
+        for row in rows:
+            if not row.doctype_name:
+                frappe.throw(_("DocType is required in Desktop Metric row {0}.").format(row.idx))
+            meta = frappe.get_meta(row.doctype_name)
+            if meta.istable:
+                frappe.throw(_("Child DocType {0} cannot be used in Desktop Metric row {1}.").format(frappe.bold(row.doctype_name), row.idx))
+            valid_fields = {field.fieldname for field in meta.fields} | {"name", "owner", "creation", "modified", "docstatus"}
+            for index in (1, 2):
+                fieldname = row.get(f"filter_{index}_field")
+                operator = row.get(f"filter_{index}_operator")
+                value = row.get(f"filter_{index}_value")
+                if not fieldname:
+                    continue
+                if fieldname not in valid_fields:
+                    frappe.throw(_("Invalid filter field {0} in Desktop Metric row {1}.").format(fieldname, row.idx))
+                if operator not in operators:
+                    frappe.throw(_("Invalid filter operator in Desktop Metric row {0}.").format(row.idx))
+                if operator not in ("Is Set", "Is Not Set") and value in (None, ""):
+                    frappe.throw(_("A filter value is required in Desktop Metric row {0}.").format(row.idx))
+            action = row.click_action or "Open Filtered List"
+            if action == "Open Report" and not row.report:
+                frappe.throw(_("Report is required in Desktop Metric row {0}.").format(row.idx))
+            if action == "Open Workspace" and not row.workspace:
+                frappe.throw(_("Workspace is required in Desktop Metric row {0}.").format(row.idx))
+            if row.color_source == "Custom" and (not HEX_RE.fullmatch(row.primary_color or "") or not HEX_RE.fullmatch(row.secondary_color or "")):
+                frappe.throw(_("Two valid custom colors are required in Desktop Metric row {0}.").format(row.idx))
 

@@ -41,5 +41,5 @@ def test_settings_cache_is_invalidated_after_save():
 def test_settings_table_and_dependencies_are_correct():
  f={x['fieldname']:x for x in SETTINGS['fields']}
  assert f['desktop_home_shortcuts']['options']=='Q Org Desktop Shortcut'
- assert f['desktop_home_shortcuts']['depends_on']=='desktop_home_show_quick_actions'
- assert f['desktop_home_quick_action_limit']['depends_on']=='desktop_home_show_quick_actions'
+ assert f['desktop_home_shortcuts']['depends_on']=='eval:doc.desktop_home_enabled && doc.desktop_home_show_quick_actions'
+ assert f['desktop_home_quick_action_limit']['depends_on']=='eval:doc.desktop_home_enabled && doc.desktop_home_show_quick_actions'

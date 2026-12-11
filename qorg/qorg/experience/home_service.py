@@ -9,6 +9,7 @@ from qorg.qorg.experience.attention import collect_attention
 from qorg.qorg.experience import attention_providers  # noqa: F401
 from qorg.qorg.experience.snapshot import build_module_counters, build_role_snapshot
 from qorg.qorg.experience.widget_registry import resolve_widgets, decorate
+from qorg.qorg.experience.workspace_presentation import build_metric_rows
 
 
 def get_permitted_companies() -> list[dict]:
@@ -99,8 +100,8 @@ def _desktop_shortcut_payload(row, action: str) -> dict | None:
     }
 
 
-def _desktop_home_settings() -> dict:
-    doc = frappe.get_cached_doc("Q Org Design System Settings")
+def _desktop_home_settings(doc=None) -> dict:
+    doc = doc or frappe.get_cached_doc("Q Org Design System Settings")
     keys = (
         "desktop_home_enabled", "desktop_home_layout", "desktop_home_backdrop",
         "desktop_home_color_strength", "desktop_home_show_photo", "desktop_home_show_company",
@@ -113,8 +114,10 @@ def _desktop_home_settings() -> dict:
 
 def get_home_payload(company=None, language=None, device_class=None) -> dict:
     experience = get_effective_experience(company=company, user=frappe.session.user, language=language, device_class=device_class)
-    desktop_home = _desktop_home_settings()
-    base = {"companies": [], "quick_actions": [], "open_items": [], "attention": {"total": 0, "visible": 0, "counts": {}, "items": [], "diagnostics": []}, "module_counters": {}, "role_snapshot": [], "desktop_home": desktop_home}
+    settings = frappe.get_cached_doc("Q Org Design System Settings")
+    desktop_home = _desktop_home_settings(settings)
+    desktop_metrics = build_metric_rows(settings.get("desktop_home_metrics") or [], settings=settings, limit=desktop_home.get("desktop_home_metric_limit") or 4, log_title="Desktop Home metric failed")
+    base = {"companies": [], "quick_actions": [], "open_items": [], "attention": {"total": 0, "visible": 0, "counts": {}, "items": [], "diagnostics": []}, "desktop_metrics": desktop_metrics, "module_counters": {}, "role_snapshot": [], "desktop_home": desktop_home}
     if not experience.get("enabled"):
         experience.update(base);experience["widget_registry"]={"contract_version":"widget-contract-v1","widgets":[]};return experience
     provider_config = experience.get("attention_providers")
@@ -123,5 +126,5 @@ def get_home_payload(company=None, language=None, device_class=None) -> dict:
     attention=collect_attention({"user":frappe.session.user,"company":company},provider_config,limit=12) if experience.get("sections",{}).get("attention") else {"total":0,"visible":0,"counts":{},"provider_counts":{},"all_items":[],"items":[],"diagnostics":[]}
     settings=frappe.get_cached_doc("Experience Settings")
     if not bool(settings.diagnostics_enabled and "System Manager" in frappe.get_roles(frappe.session.user)):attention["diagnostics"]=[]
-    experience.update({"payload_schema":"qorg.overview.v2","generated_at":now_datetime(),"widget_registry":{"contract_version":"widget-contract-v1","widgets":resolve_widgets(surface="organization-overview",user=frappe.session.user,company=company,language=language,device_class=device_class)},"widget_states":{"overview_quick_actions":decorate("overview_quick_actions",_safe_menu(get_quick_create_menu,6)),"overview_open_items":decorate("overview_open_items",_safe_menu(get_open_menu,8)),"attention_center":decorate("attention_center",attention.get("items") or [])},"context":{"language":language,"device_class":device_class},"companies":get_permitted_companies(),"quick_actions":_desktop_shortcuts(),"open_items":_safe_menu(get_open_menu,6),"attention":{k:v for k,v in attention.items() if k != "all_items"},"module_counters":build_module_counters(attention,experience.get("modules") or []),"role_snapshot":build_role_snapshot(attention,experience.get("modules") or []),"desktop_home":desktop_home})
+    experience.update({"payload_schema":"qorg.overview.v2","generated_at":now_datetime(),"widget_registry":{"contract_version":"widget-contract-v1","widgets":resolve_widgets(surface="organization-overview",user=frappe.session.user,company=company,language=language,device_class=device_class)},"widget_states":{"overview_quick_actions":decorate("overview_quick_actions",_safe_menu(get_quick_create_menu,6)),"overview_open_items":decorate("overview_open_items",_safe_menu(get_open_menu,8)),"attention_center":decorate("attention_center",attention.get("items") or [])},"context":{"language":language,"device_class":device_class},"companies":get_permitted_companies(),"quick_actions":_desktop_shortcuts(),"open_items":_safe_menu(get_open_menu,6),"attention":{k:v for k,v in attention.items() if k != "all_items"},"module_counters":build_module_counters(attention,experience.get("modules") or []),"role_snapshot":build_role_snapshot(attention,experience.get("modules") or []),"desktop_metrics":desktop_metrics,"desktop_home":desktop_home})
     return experience
