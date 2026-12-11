@@ -10,3 +10,13 @@
 @media(max-width:520px){.qorg-wp{padding-inline:12px}.qorg-wp-header{padding:20px}.qorg-wp-icon{width:54px;height:54px}.qorg-wp-actions{display:grid;width:100%;grid-template-columns:1fr}.qorg-wp-action{width:100%}.qorg-wp-metrics{grid-template-columns:1fr 1fr;gap:10px}.qorg-wp-metric{min-height:96px;padding:18px}.qorg-wp-metric strong{font-size:1.6rem}}
 @media(prefers-reduced-motion:reduce){.qorg-wp *{transition:none!important}}
 }
+
+
+/* v2.4.14: explicit logical-direction alignment for Workspace Presentation. */
+.qorg-wp,.qorg-wp-header,.qorg-wp-identity,.qorg-wp-actions,.qorg-wp-action,.qorg-wp-metric{direction:inherit}
+.qorg-wp-header,.qorg-wp-identity,.qorg-wp-identity>div,.qorg-wp-identity h2,.qorg-wp-identity p,.qorg-wp-metric{text-align:start}
+.qorg-wp-identity>div{min-width:0}
+.qorg-wp-identity h2,.qorg-wp-identity p{overflow-wrap:anywhere}
+.qorg-wp-icon{order:0}.qorg-wp-identity>div{order:1}
+.qorg-wp-actions{margin-inline-start:auto;margin-inline-end:0}
+@media(max-width:900px){.qorg-wp-actions{margin-inline-start:0;margin-inline-end:0;justify-content:flex-start}}
