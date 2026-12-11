@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 def test_new_experience_surfaces_use_neutral_user_labels():
     files = [
-        ROOT / "public/js/qorg_smart_desktop_v223.js",
+        ROOT / "public/js/qorg_smart_desktop_v244.js",
     ]
     forbidden = re.compile(r'''__\(["'](?:QOrg|Q Org)[^"']*["']\)|"title"\s*:\s*"(?:QOrg|Q Org)''')
     for path in files:

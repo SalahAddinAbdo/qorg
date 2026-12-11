@@ -68,5 +68,5 @@
         window.qorgQuickCreateAction?.refresh?.(); window.qorgOpenAction?.refresh?.(); window.qorgLanguageAction?.refresh?.(); schedule();
     });
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", schedule, {once: true}); else schedule();
-    window.qorgSmartHeader = {render: schedule};
+    window.qorgSmartHeader = {render: schedule, openSearch: openStandardSearch};
 })();

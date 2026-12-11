@@ -1658,14 +1658,15 @@
    "fieldtype": "Int",
    "label": "Create Shortcut Limit",
    "default": "6",
-   "depends_on": "desktop_home_show_quick_actions"
+   "depends_on": "desktop_home_show_quick_actions",
+   "description": "Maximum shortcuts shown on Desktop Home. Values are clamped to 1-12."
   },
   {
    "fieldname": "desktop_home_shortcuts",
    "fieldtype": "Table",
-   "label": "Desktop Create Shortcuts",
-   "options": "Q Org Quick Create Item",
-   "description": "Independent permission-aware shortcuts that create new documents. Group is used for sorting; Description is exposed as accessible help and tooltip.",
+   "label": "Desktop Shortcuts",
+   "options": "Q Org Desktop Shortcut",
+   "description": "Independent permission-aware shortcuts for new documents, lists, pages, reports and workspaces.",
    "depends_on": "desktop_home_show_quick_actions"
   },
   {
@@ -1677,21 +1678,24 @@
    "fieldtype": "Int",
    "label": "Desktop Application Columns",
    "default": "5",
-   "non_negative": 1
+   "non_negative": 1,
+   "description": "Preferred desktop density. The launcher remains centered and wraps by available width."
   },
   {
    "fieldname": "desktop_home_tablet_columns",
    "fieldtype": "Int",
    "label": "Tablet Application Columns",
    "default": "3",
-   "non_negative": 1
+   "non_negative": 1,
+   "description": "Preferred tablet density; responsive width remains authoritative."
   },
   {
    "fieldname": "desktop_home_mobile_columns",
    "fieldtype": "Int",
    "label": "Mobile Application Columns",
    "default": "2",
-   "non_negative": 1
+   "non_negative": 1,
+   "description": "Preferred mobile density; very narrow screens use one column."
   },
   {
    "fieldname": "native_experience_section",

@@ -1,0 +1,131 @@
+{
+ "doctype": "DocType",
+ "name": "Q Org Desktop Shortcut",
+ "module": "QOrg",
+ "custom": 0,
+ "istable": 1,
+ "editable_grid": 1,
+ "field_order": [
+  "overview_section",
+  "enabled",
+  "action_type",
+  "reference_doctype",
+  "page",
+  "report",
+  "workspace",
+  "overview_column",
+  "display_label",
+  "menu_group",
+  "is_favorite",
+  "icon",
+  "details_section",
+  "sequence",
+  "description"
+ ],
+ "fields": [
+  {
+   "fieldname": "overview_section",
+   "fieldtype": "Section Break",
+   "label": "Overview"
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "action_type",
+   "fieldtype": "Select",
+   "label": "Action Type",
+   "options": "New Document\nOpen List\nOpen Page\nOpen Report\nOpen Workspace",
+   "default": "New Document",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2,
+   "description": "Choose exactly one native Desk action."
+  },
+  {
+   "fieldname": "reference_doctype",
+   "fieldtype": "Link",
+   "label": "Document Type",
+   "options": "DocType",
+   "depends_on": "eval:['New Document','Open List'].includes(doc.action_type)",
+   "mandatory_depends_on": "eval:['New Document','Open List'].includes(doc.action_type)",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "page",
+   "fieldtype": "Link",
+   "label": "Page",
+   "options": "Page",
+   "depends_on": "eval:doc.action_type=='Open Page'",
+   "mandatory_depends_on": "eval:doc.action_type=='Open Page'"
+  },
+  {
+   "fieldname": "report",
+   "fieldtype": "Link",
+   "label": "Report",
+   "options": "Report",
+   "depends_on": "eval:doc.action_type=='Open Report'",
+   "mandatory_depends_on": "eval:doc.action_type=='Open Report'"
+  },
+  {
+   "fieldname": "workspace",
+   "fieldtype": "Link",
+   "label": "Workspace",
+   "options": "Workspace",
+   "depends_on": "eval:doc.action_type=='Open Workspace'",
+   "mandatory_depends_on": "eval:doc.action_type=='Open Workspace'",
+   "description": "Uses the native Frappe v16 Workspaces route."
+  },
+  {
+   "fieldname": "overview_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "display_label",
+   "fieldtype": "Data",
+   "label": "Display Label",
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "menu_group",
+   "fieldtype": "Data",
+   "label": "Group"
+  },
+  {
+   "fieldname": "is_favorite",
+   "fieldtype": "Check",
+   "label": "Highlight as Favorite",
+   "default": "0"
+  },
+  {
+   "fieldname": "icon",
+   "fieldtype": "Icon",
+   "label": "Icon"
+  },
+  {
+   "fieldname": "details_section",
+   "fieldtype": "Section Break",
+   "label": "Details"
+  },
+  {
+   "fieldname": "sequence",
+   "fieldtype": "Int",
+   "label": "Sequence",
+   "default": "10",
+   "non_negative": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  }
+ ],
+ "permissions": []
+}
