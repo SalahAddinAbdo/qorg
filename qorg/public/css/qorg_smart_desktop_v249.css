@@ -29,11 +29,12 @@ html.qorg-home-active .navbar{margin:10px 14px 0;border:1px solid var(--qorg-hom
 /* v2.4.5 composition fix: greeting and shortcuts share row 1; search owns row 2. */
 .qorg-home-welcome{grid-column:1;grid-row:1}.qorg-home-shortcuts{grid-column:2;grid-row:1;align-self:center}.qorg-home-search-row{grid-column:1/-1;grid-row:2;width:100%}.qorg-home-search-row .qorg-home-search{width:100%}.qorg-home-attention{grid-column:1/-1}.qorg-home-applications{grid-column:1/-1}
 .qorg-home-app-card [data-toggle="tooltip"],.qorg-home-app-card [data-bs-toggle="tooltip"]{pointer-events:auto}
-@media(max-width:1050px){.qorg-home-welcome,.qorg-home-shortcuts,.qorg-home-search-row{grid-column:1;grid-row:auto;padding: 20px 0;}.qorg-home-shortcuts{align-self:auto}}
+@media(max-width:1050px){.qorg-home-welcome,.qorg-home-shortcuts,.qorg-home-search-row{grid-column:1;grid-row:auto}.qorg-home-shortcuts{align-self:auto}}
 body.desktop-page .desktop-container {
     display: block;
     align-items: unset !important;
 }
+.qorg-home-search-row{padding: 20px 0;}
 
 /* v2.4.8: deterministic two-column masthead with responsive stacking. */
 .qorg-home{grid-template-areas:"welcome shortcuts" "search search" "attention attention" "applications applications";align-items:start}
@@ -56,4 +57,4 @@ body.desktop-page .qorg-home-app-grid>.qorg-home-app-card{flex:0 1 150px!importa
 .qorg-home-masthead>.qorg-home-shortcuts{justify-self:end}.qorg-home-masthead .qorg-home-shortcuts__grid{justify-content:flex-end}
 .qorg-home-search-row{grid-row:2!important}.qorg-home-attention{grid-row:3}.qorg-home-applications{grid-row:4}
 .qorg-home-search{cursor:pointer}.qorg-home-search:focus-visible{outline:2px solid var(--qorg-home-primary);outline-offset:3px}
-@media(max-width:767px){.qorg-home-masthead{grid-template-columns:1fr;align-items:start}.qorg-home-masthead>.qorg-home-shortcuts{justify-self:start}.qorg-home-masthead .qorg-home-shortcuts__grid{justify-content:flex-start}}
+@media(max-width:767px){.qorg-home-masthead{grid-template-columns:1fr;align-items:start}.qorg-home-masthead>.qorg-home-shortcuts{justify-self:end}.qorg-home-masthead .qorg-home-shortcuts__grid{justify-content:flex-start}}
