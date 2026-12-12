@@ -7,102 +7,123 @@
   "transition_route_section",
   "from_stage",
   "to_stage",
-  "transition_type",
   "transition_column",
-  "priority",
+  "transition_type",
   "enabled",
+  "transition_advanced_section",
+  "priority",
   "branch_key",
-  "transition_coordination_section",
+  "transition_advanced_column",
   "parallel_group",
   "join_policy",
-  "transition_condition_section",
+  "condition_section",
   "condition"
  ],
  "fields": [
   {
    "fieldname": "transition_route_section",
    "fieldtype": "Section Break",
-   "label": "Transition Route"
+   "label": "Route Connection"
   },
   {
    "fieldname": "from_stage",
-   "fieldtype": "Data",
+   "fieldtype": "Autocomplete",
    "label": "From Stage",
    "reqd": 1,
    "in_list_view": 1,
-   "columns": 2
+   "columns": 2,
+   "description": "Choose a stage already present in this journey."
   },
   {
    "fieldname": "to_stage",
-   "fieldtype": "Data",
+   "fieldtype": "Autocomplete",
    "label": "To Stage",
    "reqd": 1,
    "in_list_view": 1,
-   "columns": 2
-  },
-  {
-   "fieldname": "transition_type",
-   "fieldtype": "Select",
-   "label": "Transition Type",
-   "options": "Next\nBranch\nParallel\nJoin\nReturn\nReopen",
-   "default": "Next",
-   "reqd": 1,
-   "in_list_view": 1,
-   "columns": 1
+   "columns": 2,
+   "description": "Choose another stage from this journey."
   },
   {
    "fieldname": "transition_column",
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "priority",
-   "fieldtype": "Int",
-   "label": "Priority",
-   "default": "10",
+   "fieldname": "transition_type",
+   "fieldtype": "Select",
+   "label": "Connection Type",
+   "options": "Next\nBranch\nParallel\nJoin\nReturn\nReopen",
+   "default": "Next",
    "reqd": 1,
    "in_list_view": 1,
-   "columns": 1
+   "columns": 2,
+   "description": "Connections describe monitoring flow and never restrict document access."
   },
   {
    "fieldname": "enabled",
    "fieldtype": "Check",
    "label": "Enabled",
    "default": "1",
-   "in_list_view": 1
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "transition_advanced_section",
+   "fieldtype": "Section Break",
+   "label": "Advanced Connection Settings",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "priority",
+   "fieldtype": "Int",
+   "label": "Priority",
+   "default": "100",
+   "non_negative": 1,
+   "description": "Lower values are evaluated first within competing connections."
   },
   {
    "fieldname": "branch_key",
-   "fieldtype": "Data",
-   "label": "Branch Key"
+   "fieldtype": "Autocomplete",
+   "label": "Branch Label",
+   "depends_on": "eval:[\"Branch\",\"Parallel\",\"Join\"].includes(doc.transition_type)",
+   "mandatory_depends_on": "eval:doc.transition_type==\"Branch\"",
+   "description": "Use a short business label, or select an existing branch label in this journey."
   },
   {
-   "fieldname": "transition_coordination_section",
-   "fieldtype": "Section Break",
-   "label": "Parallel and Join"
+   "fieldname": "transition_advanced_column",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "parallel_group",
-   "fieldtype": "Data",
-   "label": "Parallel Group"
+   "fieldtype": "Autocomplete",
+   "label": "Parallel Group",
+   "depends_on": "eval:[\"Parallel\",\"Join\"].includes(doc.transition_type)",
+   "mandatory_depends_on": "eval:[\"Parallel\",\"Join\"].includes(doc.transition_type)",
+   "description": "Select a parallel group already used by stages or connections."
   },
   {
    "fieldname": "join_policy",
    "fieldtype": "Select",
    "label": "Join Policy",
    "options": "All\nAny",
-   "default": "All"
+   "default": "All",
+   "depends_on": "eval:doc.transition_type==\"Join\"",
+   "mandatory_depends_on": "eval:doc.transition_type==\"Join\"",
+   "description": "All waits for every predecessor. Any becomes ready after one predecessor completes."
   },
   {
-   "fieldname": "transition_condition_section",
+   "fieldname": "condition_section",
    "fieldtype": "Section Break",
-   "label": "Transition Condition"
+   "label": "Expert Route Condition",
+   "collapsible": 1,
+   "depends_on": "eval:[\"Branch\",\"Return\",\"Reopen\"].includes(doc.transition_type)"
   },
   {
    "fieldname": "condition",
    "fieldtype": "Code",
-   "label": "Condition",
+   "label": "Restricted Route Condition",
    "options": "Python",
-   "description": "Restricted expression evaluated by frappe.safe_eval against a read-only context."
+   "depends_on": "eval:[\"Branch\",\"Return\",\"Reopen\"].includes(doc.transition_type)",
+   "description": "Expert-only restricted expression for route presentation. It never changes permissions or workflow."
   }
  ],
  "istable": 1,

@@ -39,6 +39,7 @@ class ExperienceProfile(Document):
         self._validate_inheritance()
         self._validate_unique_rows()
         self._validate_modules()
+        self._validate_journey_profiles()
 
     def _active_configuration_changed(self):
         if self.is_new() or self.status != "Active":
@@ -104,7 +105,7 @@ class ExperienceProfile(Document):
             current = frappe.db.get_value("Experience Profile", current, "inherits_from")
 
     def _validate_unique_rows(self):
-        for fieldname, key in (("roles", "role"), ("users", "user"), ("modules", "module_key"), ("attention_providers", "provider_key")):
+        for fieldname, key in (("roles", "role"), ("users", "user"), ("modules", "module_key"), ("attention_providers", "provider_key"), ("journey_profiles", "journey")):
             values = [row.get(key) for row in self.get(fieldname) or [] if row.get(key)]
             if len(values) != len(set(values)):
                 frappe.throw(f"Duplicate values are not allowed in {fieldname}.")
@@ -129,6 +130,23 @@ class ExperienceProfile(Document):
                 frappe.throw(f"Unknown Attention Provider: {row.provider_key}")
             if row.item_limit < 1 or row.item_limit > 50:
                 frappe.throw("Attention Provider Item Limit must be between 1 and 50.")
+
+    def _validate_journey_profiles(self):
+        for row in self.journey_profiles or []:
+            row.sequence = cint(row.sequence)
+            if row.sequence < 0:
+                frappe.throw("Journey Profile Display Order cannot be negative.")
+            if not frappe.db.exists("Document Journey", {"name": row.journey, "enabled": 1}):
+                frappe.throw(f"Enabled Document Journey does not exist: {row.journey}")
+            valid = set(frappe.get_all("Journey Stage", filters={"parent": row.journey, "parenttype": "Document Journey", "enabled": 1}, pluck="stage_key", limit_page_length=0))
+            def keys(value):
+                return [item.strip() for line in str(value or "").splitlines() for item in line.split(",") if item.strip()]
+            hidden, order = keys(row.hidden_stage_keys), keys(row.stage_order)
+            unknown = (set(hidden) | set(order)) - valid
+            if unknown:
+                frappe.throw(f"Unknown Journey Stage Keys for {row.journey}: {', '.join(sorted(unknown))}")
+            if len(order) != len(set(order)):
+                frappe.throw(f"Custom Stage Order contains duplicate keys for {row.journey}.")
 
     def on_update(self):
         clear_experience_cache(doctype=self.doctype, name=self.name)

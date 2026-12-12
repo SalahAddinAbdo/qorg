@@ -60,3 +60,5 @@ qorg.qorg.patches.v6_12.sync_workspace_catalogs
 qorg.qorg.patches.v6_13.sync_short_workspace_card_titles
 
 qorg.qorg.patches.v6_14.remove_standard_workspace_integrations
+
+qorg.qorg.patches.v6_15_document_journey_platform

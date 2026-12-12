@@ -1,0 +1,86 @@
+"""Idempotent provisioning of advisory built-in journey templates."""
+from __future__ import annotations
+
+import frappe
+from frappe.utils import cint
+
+
+def _completion_policy(doctype):
+    if not frappe.db.exists("DocType", doctype):
+        return "Any Linked Document"
+    return "Submitted Document" if cint(frappe.get_meta(doctype).is_submittable) else "Saved Document"
+
+
+def provision_builtin_document_journeys():
+    if not frappe.db.exists("DocType", "Document Journey"):
+        return
+    from qorg.qorg.experience.generic_journeys import GENERIC_JOURNEY_REGISTRY
+
+    default_roots = set()
+    for journey_key, definition in GENERIC_JOURNEY_REGISTRY.items():
+        available = [stage for stage in definition.get("stages", ()) if frappe.db.exists("DocType", stage.get("doctype"))]
+        if not available:
+            continue
+        existing = frappe.db.exists("Document Journey", journey_key)
+        target_version = cint(definition.get("version")) or 1
+        doc = frappe.get_doc("Document Journey", existing) if existing else frappe.new_doc("Document Journey")
+        if existing and doc.definition_source not in (None, "", "Built-in"):
+            continue
+        # True idempotency: an equal or newer managed definition is not saved,
+        # so repeated migrate runs do not change modified timestamps.
+        if existing and doc.definition_source == "Built-in" and cint(doc.version) >= target_version:
+            continue
+        doc.flags.qorg_allow_builtin_update = True
+        doc.journey_key = journey_key
+        doc.label = definition.get("label") or journey_key.replace("_", " ").title()
+        doc.reference_document_type = available[0]["doctype"]
+        doc.journey_type = "Extended" if any(stage.get("kind") == "extension" for stage in available) else "Standard"
+        doc.enabled = 1
+        root = available[0]["doctype"]
+        doc.is_default = 0 if root in default_roots else 1
+        default_roots.add(root)
+        doc.description = "Built-in advisory route provisioned by QOrg. It monitors expected records and never blocks normal navigation."
+        doc.definition_source = "Built-in"
+        doc.configuration_status = "Active"
+        doc.guidance_only = 1
+        doc.priority = 100
+        doc.auto_build_transitions = 0
+        doc.reconnect_policy = "Nearest Available"
+        doc.allow_customer_override = 1
+        doc.version = target_version
+        doc.set("stages", [])
+        for index, stage in enumerate(available, 1):
+            doc.append("stages", {
+                "stage_key": stage["key"],
+                "label": stage.get("label") or stage["doctype"],
+                "document_type": stage["doctype"],
+                "required_stage": 0 if stage.get("feature") else 1,
+                "completion_policy": _completion_policy(stage["doctype"]),
+                "stage_type": "Extension" if stage.get("kind") == "extension" else "Standard",
+                "sequence": index * 10,
+                "enabled": 1,
+                "feature_key": stage.get("feature"),
+                "parallel_group": stage.get("parallel_group"),
+            })
+        doc.set("transitions", [])
+        transitions = list(definition.get("transitions") or [])
+        if not transitions:
+            transitions = [{"from_stage": a["key"], "to_stage": b["key"], "transition_type": "Next", "priority": 100, "enabled": 1} for a, b in zip(available, available[1:])]
+        valid_keys = {row.stage_key for row in doc.stages}
+        for transition in transitions:
+            if transition.get("from_stage") not in valid_keys or transition.get("to_stage") not in valid_keys:
+                continue
+            doc.append("transitions", {
+                "from_stage": transition.get("from_stage"),
+                "to_stage": transition.get("to_stage"),
+                "transition_type": transition.get("transition_type") or "Next",
+                "priority": cint(transition.get("priority")) or 100,
+                "enabled": 1,
+                "branch_key": transition.get("branch_key"),
+                "parallel_group": transition.get("parallel_group"),
+                "join_policy": transition.get("join_policy"),
+            })
+        if existing:
+            doc.save(ignore_permissions=True)
+        else:
+            doc.insert(ignore_permissions=True)

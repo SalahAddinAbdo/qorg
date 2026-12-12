@@ -15,7 +15,10 @@ from qorg.qorg.experience.service import resolve_experience_feature
 from qorg.qorg.experience.journeys import get_project_journey
 from qorg.qorg.experience.journey_evidence import resolve_stage_evidence, summarize_evidence
 from qorg.qorg.experience.journey_domain_adapters import resolve_domain_evidence
-from qorg.qorg.experience.journey_governance import load_managed_definition
+from qorg.qorg.experience.journey_governance import load_managed_definition, apply_override
+from qorg.qorg.experience.journey_route_resolver import resolve_route, apply_route_projection
+from qorg.qorg.experience.journey_instance_service import persist_journey_instance, enrich_with_saved_instance
+from qorg.qorg.experience.journey_progress import evaluate_progress
 
 CONTRACT_VERSION = "generic-journey-v2"
 
@@ -254,7 +257,7 @@ def _stage_state(stage, current_doctype, evidence):
     return "available"
 
 
-def get_document_journey_payload(doctype, name):
+def get_document_journey_payload(doctype, name, persist=False):
     if not doctype or not name or not frappe.db.exists(doctype, name):
         frappe.throw(_("Document {0} {1} does not exist.").format(doctype or "", name or ""), frappe.DoesNotExistError)
     if not frappe.has_permission(doctype, "read", name):
@@ -265,6 +268,16 @@ def get_document_journey_payload(doctype, name):
     journeys = []
     for key, definition in _definitions_for(doctype):
         definition = load_managed_definition(key, company) or definition
+        try:
+            from qorg.qorg.experience.profile_service import get_effective_experience
+            experience = get_effective_experience(company=company)
+            override = next((row for row in experience.get("journey_profiles", []) if row.get("journey") == key), None)
+            if override:
+                definition, definition["profile_override"] = apply_override(definition, override)
+        except Exception:
+            frappe.log_error(frappe.get_traceback(), "Journey profile override resolution failed")
+        route_resolution = resolve_route(doc, key, definition)
+        definition = apply_route_projection(definition, route_resolution)
         stages = [_resolve_stage(stage, company) for stage in definition["stages"]]
         stages = [stage for stage in stages if stage["available"]]
         if not stages:
@@ -278,23 +291,41 @@ def get_document_journey_payload(doctype, name):
             stage["sequence"] = (index + 1) * 10
             stage_items = direct_evidence.get(stage["key"]) or []
             if stage_items:
-                stage["state"] = summarize_evidence(stage_items)
+                stage["state"] = summarize_evidence(stage_items, stage.get("completion_policy"))
                 stage["count"] = len(stage_items)
                 stage["evidence"] = stage_items
             else:
                 stage["state"] = _stage_state(stage, doctype, project_evidence)
                 stage["count"] = int((project_evidence.get(stage["key"]) or {}).get("count") or 0)
                 stage["evidence"] = []
-        journeys.append({
+        progress = evaluate_progress(stages, doctype, definition.get("transitions") or [])
+        stages = progress["stages"]
+        journey_payload = {
             "key": key,
             "label": definition["label"],
             "mode": "Extended" if any(stage["kind"] == "extension" for stage in stages) else "Standard Only",
-            "current_stage": next((stage["key"] for stage in stages if stage["doctype"] == doctype), None),
+            "current_stage": progress["current_stage"],
+            "current_stage_label": progress["current_stage_label"],
+            "current_position": progress["current_position"],
+            "total_stages": progress["total_stages"],
+            "completed_stages": progress["completed_stages"],
+            "progress_percent": progress["progress_percent"],
+            "progress_counts": progress["counts"],
+            "graph": progress["graph"],
             "stages": stages,
-                "transitions": list(definition.get("transitions") or []),
-                "definition_source": definition.get("source", "code"),
-                "definition_version": definition.get("version"),
-            })
+            "transitions": list(definition.get("transitions") or []),
+            "definition_source": definition.get("source", "code"),
+            "definition_version": definition.get("version"),
+            "profile_override": definition.get("profile_override"),
+            "route": route_resolution,
+            "guidance_only": True,
+            "blocking": False,
+        }
+        if persist:
+            instance_name = persist_journey_instance(doc, journey_payload, definition)
+            journeys.append(enrich_with_saved_instance(journey_payload, instance_name))
+        else:
+            journeys.append(journey_payload)
     return {
         "contract_version": CONTRACT_VERSION,
         "doctype": doctype,

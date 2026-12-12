@@ -146,3 +146,30 @@ function show_diagnostics(frm, diagnostics) {
         </div>`);
     dialog.show();
 }
+
+
+frappe.ui.form.on("Journey Profile Row", {
+    form_render(frm, cdt, cdn) {
+        const row = locals[cdt][cdn];
+        const grid = frm.fields_dict.journey_profiles?.grid;
+        const grid_row = grid?.grid_rows_by_docname?.[cdn];
+        if (grid?.get_field("journey")) grid.get_field("journey").get_query = () => ({filters: {enabled: 1}});
+        if (!row?.journey || !grid_row) return;
+        frappe.model.with_doc("Document Journey", row.journey, () => {
+            const journey = frappe.get_doc("Document Journey", row.journey);
+            const keys = (journey.stages || []).filter((stage) => stage.enabled).map((stage) => stage.stage_key);
+            ["hidden_stage_keys", "stage_order"].forEach((fieldname) => {
+                const control = grid_row.get_field?.(fieldname);
+                if (!control) return;
+                control.df.description = __(fieldname === "hidden_stage_keys"
+                    ? "Enter one stage key per line. Available keys: {0}"
+                    : "Enter stage keys in the required display order, one per line. Available keys: {0}", [keys.join(", ")]);
+                control.refresh?.();
+            });
+        });
+    },
+    journey(frm, cdt, cdn) {
+        frappe.model.set_value(cdt, cdn, "hidden_stage_keys", "");
+        frappe.model.set_value(cdt, cdn, "stage_order", "");
+    },
+});

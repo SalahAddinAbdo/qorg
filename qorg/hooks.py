@@ -190,7 +190,8 @@ doctype_js = {'Website Settings': 'public/js/website_settings_opportunity_portal
 # DOCUMENT EVENTS
 # ==============================================================================
 
-doc_events = {'Web Form': {'before_validate': 'qorg.qorg.people_and_opportunities.web_form_policy.validate_web_form_policy'},
+doc_events = {
+ "*": {"on_update": "qorg.qorg.experience.journey_events.enqueue_refresh"},'Web Form': {'before_validate': 'qorg.qorg.people_and_opportunities.web_form_policy.validate_web_form_policy'},
  'Designation': {'validate': ['qorg.qorg.recruitment_extensions.events.designation_validate',
                               'qorg.qorg.recruitment_extensions.validation.validate_designation']},
  'External Person': {'on_update': 'qorg.qorg.people_and_opportunities.portal_settings.sync_external_person_portal_access',
@@ -436,7 +437,8 @@ after_install = ['qorg.qorg.finance_budget_grants.provisioning.provision_finance
  'qorg.qorg.inventory_asset_custody.communications.provision_communications',
  'qorg.qorg.inventory_asset_custody.workflows.provision_workflows',
  'qorg.qorg.inventory_asset_custody.print_formats.provision_print_formats',
- 'qorg.qorg.governance_accountability.provisioning.provision_governance_accountability']
+ 'qorg.qorg.governance_accountability.provisioning.provision_governance_accountability',
+ 'qorg.qorg.experience.journey_provisioning.provision_builtin_document_journeys']
 
 after_migrate = ['qorg.qorg.unified_contracts.provisioning.provision_unified_contracts',
  'qorg.qorg.finance_budget_grants.provisioning.provision_finance_budget_grants',
@@ -471,7 +473,8 @@ after_migrate = ['qorg.qorg.unified_contracts.provisioning.provision_unified_con
  'qorg.qorg.printing.page_break_provisioning.provision_printable_child_row_page_breaks',
  'qorg.qorg.printing.email_template_hardening.harden_email_template_previews',
  'qorg.qorg.governance_accountability.provisioning.provision_governance_accountability',
- 'qorg.qorg.governance_accountability.cleanup.remove_legacy_procurement_complaint_artifacts']
+ 'qorg.qorg.governance_accountability.cleanup.remove_legacy_procurement_complaint_artifacts',
+ 'qorg.qorg.experience.journey_provisioning.provision_builtin_document_journeys']
 
 # ==============================================================================
 # FIXTURES
@@ -502,7 +505,8 @@ fixtures = [{'dt': 'Custom Field',
                 'Company-custom_print_light_color',
                 'Company-custom_column_break_twxkf',
                 'Company-custom_print_border_color']]]},
- 'qorg.qorg.governance_accountability.cleanup.remove_legacy_procurement_complaint_artifacts']
+ 'qorg.qorg.governance_accountability.cleanup.remove_legacy_procurement_complaint_artifacts',
+ 'qorg.qorg.experience.journey_provisioning.provision_builtin_document_journeys']
 
 # ==============================================================================
 # SHARED COST ALLOCATION

@@ -5,49 +5,87 @@
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
-  "identity_section",
-  "journey_key",
+  "basic_section",
   "label",
-  "identity_column",
-  "enabled",
-  "journey_type",
   "reference_document_type",
+  "journey_type",
+  "basic_column",
   "company",
-  "provider",
+  "enabled",
+  "is_default",
+  "description_section",
+  "description",
   "configuration_section",
   "stages",
+  "transition_options_section",
+  "auto_build_transitions",
   "transitions",
-  "governance_section",
+  "advanced_section",
+  "priority",
+  "provider",
+  "advanced_column",
   "reconnect_policy",
   "allow_customer_override",
+  "technical_section",
+  "journey_key",
+  "definition_source",
+  "configuration_status",
+  "technical_column",
+  "guidance_only",
   "version",
+  "notes_section",
   "notes"
  ],
  "fields": [
   {
-   "fieldname": "identity_section",
+   "fieldname": "basic_section",
    "fieldtype": "Section Break",
-   "label": "Identity"
-  },
-  {
-   "fieldname": "journey_key",
-   "fieldtype": "Data",
-   "label": "Journey Key",
-   "reqd": 1,
-   "unique": 1,
-   "in_list_view": 1
+   "label": "Journey Setup",
+   "description": "Define an advisory monitoring route. Journeys show progress and outstanding records without blocking navigation, document creation, workflow or permissions."
   },
   {
    "fieldname": "label",
    "fieldtype": "Data",
-   "label": "Display Label",
+   "label": "Journey Name",
    "reqd": 1,
    "translatable": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "bold": 1,
+   "description": "Use a clear business name, for example Standard Purchase or Stock Issue."
   },
   {
-   "fieldname": "identity_column",
+   "fieldname": "reference_document_type",
+   "fieldtype": "Link",
+   "label": "Starting Document Type",
+   "options": "DocType",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Select the existing non-child DocType that normally starts this route."
+  },
+  {
+   "fieldname": "journey_type",
+   "fieldtype": "Select",
+   "label": "Route Type",
+   "options": "Standard\nExtended\nCustom",
+   "default": "Custom",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Standard uses standard application documents. Extended includes optional QOrg stages. Custom is customer-owned."
+  },
+  {
+   "fieldname": "basic_column",
    "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "in_standard_filter": 1,
+   "description": "Leave blank for a global route. A company route takes precedence for that company."
   },
   {
    "fieldname": "enabled",
@@ -57,37 +95,28 @@
    "in_list_view": 1
   },
   {
-   "fieldname": "journey_type",
-   "fieldtype": "Select",
-   "label": "Journey Type",
-   "options": "Standard\nExtended\nCustom",
-   "default": "Custom",
-   "reqd": 1,
-   "in_list_view": 1
+   "fieldname": "is_default",
+   "fieldtype": "Check",
+   "label": "Default Route",
+   "default": "0",
+   "description": "Use only as fallback for this starting document type and company. Only one enabled default is allowed."
   },
   {
-   "fieldname": "reference_document_type",
-   "fieldtype": "Link",
-   "label": "Reference Document Type",
-   "options": "DocType"
+   "fieldname": "description_section",
+   "fieldtype": "Section Break",
+   "label": "Business Guidance"
   },
   {
-   "fieldname": "company",
-   "fieldtype": "Link",
-   "label": "Company",
-   "options": "Company",
-   "description": "Blank applies to all companies; a company record takes precedence."
-  },
-  {
-   "fieldname": "provider",
-   "fieldtype": "Link",
-   "label": "Provider",
-   "options": "Journey Provider"
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "When to Use This Route",
+   "description": "Briefly explain when administrators should use this route. Do not enter technical conditions here."
   },
   {
    "fieldname": "configuration_section",
    "fieldtype": "Section Break",
-   "label": "Configuration"
+   "label": "Route Stages",
+   "description": "Add expected document stages in business order. Drag rows to reorder them."
   },
   {
    "fieldname": "stages",
@@ -97,41 +126,126 @@
    "reqd": 1
   },
   {
-   "fieldname": "transitions",
-   "fieldtype": "Table",
-   "label": "Transitions",
-   "options": "Journey Transition"
+   "fieldname": "transition_options_section",
+   "fieldtype": "Section Break",
+   "label": "Route Connections"
   },
   {
-   "fieldname": "governance_section",
+   "fieldname": "auto_build_transitions",
+   "fieldtype": "Check",
+   "label": "Connect Consecutive Stages Automatically",
+   "default": "1",
+   "description": "Recommended for a simple linear route. The system creates Next connections from the row order."
+  },
+  {
+   "fieldname": "transitions",
+   "fieldtype": "Table",
+   "label": "Branches, Parallel and Corrective Connections",
+   "options": "Journey Transition",
+   "depends_on": "eval:!doc.auto_build_transitions",
+   "mandatory_depends_on": "eval:!doc.auto_build_transitions",
+   "description": "Use only for Branch, Parallel, Join, Return or Reopen paths."
+  },
+  {
+   "fieldname": "advanced_section",
    "fieldtype": "Section Break",
-   "label": "Governance"
+   "label": "Advanced Configuration",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "priority",
+   "fieldtype": "Int",
+   "label": "Route Priority",
+   "default": "100",
+   "non_negative": 1,
+   "description": "Lower values are evaluated first. Keep 100 unless several routes share the same starting document."
+  },
+  {
+   "fieldname": "provider",
+   "fieldtype": "Link",
+   "label": "Special Evidence Provider",
+   "options": "Journey Provider",
+   "description": "Optional protected provider for relationships that standard metadata cannot resolve."
+  },
+  {
+   "fieldname": "advanced_column",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "reconnect_policy",
    "fieldtype": "Select",
-   "label": "Reconnect Policy",
+   "label": "Hidden Stage Handling",
    "options": "Nearest Available\nStrict",
    "default": "Nearest Available",
-   "reqd": 1
+   "description": "Nearest Available keeps the route readable when optional stages are unavailable. Strict preserves only explicit connections."
   },
   {
    "fieldname": "allow_customer_override",
    "fieldtype": "Check",
-   "label": "Allow Customer Override",
-   "default": "1"
+   "label": "Allow Customer Copy",
+   "default": "1",
+   "description": "Allow a protected built-in definition to be copied into an editable customer route."
   },
   {
-   "fieldname": "version",
-   "fieldtype": "Int",
-   "label": "Version",
+   "fieldname": "technical_section",
+   "fieldtype": "Section Break",
+   "label": "System Information",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "journey_key",
+   "fieldtype": "Data",
+   "label": "Journey Key",
+   "reqd": 1,
+   "unique": 1,
+   "read_only": 1,
+   "description": "Stable technical key generated from the journey name."
+  },
+  {
+   "fieldname": "definition_source",
+   "fieldtype": "Select",
+   "label": "Definition Source",
+   "options": "Built-in\nCustomer",
+   "default": "Customer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "configuration_status",
+   "fieldtype": "Select",
+   "label": "Configuration Status",
+   "options": "Draft\nValidated\nActive\nRetired",
+   "default": "Draft",
+   "read_only": 1
+  },
+  {
+   "fieldname": "technical_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "guidance_only",
+   "fieldtype": "Check",
+   "label": "Guidance and Monitoring Only",
    "default": "1",
    "read_only": 1
   },
   {
+   "fieldname": "version",
+   "fieldtype": "Int",
+   "label": "Definition Version",
+   "default": "1",
+   "read_only": 1
+  },
+  {
+   "fieldname": "notes_section",
+   "fieldtype": "Section Break",
+   "label": "Administrator Notes",
+   "collapsible": 1
+  },
+  {
    "fieldname": "notes",
    "fieldtype": "Small Text",
-   "label": "Notes"
+   "label": "Administrator Notes",
+   "description": "Optional internal implementation or migration notes."
   }
  ],
  "links": [],
@@ -151,10 +265,11 @@
    "email": 1
   }
  ],
- "search_fields": "journey_key,label,reference_document_type,company",
+ "search_fields": "label,reference_document_type,company,journey_type",
  "sort_field": "modified",
  "sort_order": "DESC",
  "states": [],
  "track_changes": 1,
- "title_field": "label"
+ "title_field": "label",
+ "show_name_in_global_search": 1
 }

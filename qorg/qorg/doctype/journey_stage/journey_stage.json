@@ -4,54 +4,28 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
-  "stage_identity_section",
-  "stage_key",
-  "label",
-  "stage_type",
+  "stage_basic_section",
   "document_type",
-  "stage_identity_column",
-  "sequence",
+  "label",
+  "stage_basic_column",
+  "required_stage",
+  "completion_policy",
   "enabled",
-  "optional",
-  "stage_governance_section",
-  "feature_key",
+  "stage_advanced_section",
+  "stage_type",
   "parallel_group",
-  "stage_condition_section",
+  "stage_advanced_column",
+  "stage_key",
+  "sequence",
+  "feature_key",
+  "condition_section",
   "condition"
  ],
  "fields": [
   {
-   "fieldname": "stage_identity_section",
+   "fieldname": "stage_basic_section",
    "fieldtype": "Section Break",
-   "label": "Stage Identity"
-  },
-  {
-   "fieldname": "stage_key",
-   "fieldtype": "Data",
-   "label": "Stage Key",
-   "reqd": 1,
-   "in_list_view": 1,
-   "columns": 2,
-   "description": "Stable technical key; lowercase letters, numbers and underscores only."
-  },
-  {
-   "fieldname": "label",
-   "fieldtype": "Data",
-   "label": "Display Label",
-   "reqd": 1,
-   "in_list_view": 1,
-   "translatable": 1,
-   "columns": 2
-  },
-  {
-   "fieldname": "stage_type",
-   "fieldtype": "Select",
-   "label": "Stage Type",
-   "options": "Standard\nExtension\nCustom",
-   "default": "Custom",
-   "reqd": 1,
-   "in_list_view": 1,
-   "columns": 1
+   "label": "Stage"
   },
   {
    "fieldname": "document_type",
@@ -60,20 +34,42 @@
    "options": "DocType",
    "reqd": 1,
    "in_list_view": 1,
-   "columns": 2
+   "columns": 2,
+   "description": "Select the existing non-child document expected at this stage."
   },
   {
-   "fieldname": "stage_identity_column",
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Stage Label",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2,
+   "translatable": 1,
+   "description": "Filled from Document Type. Shorten only when a clearer business label is needed."
+  },
+  {
+   "fieldname": "stage_basic_column",
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "sequence",
-   "fieldtype": "Int",
-   "label": "Sequence",
-   "default": "10",
+   "fieldname": "required_stage",
+   "fieldtype": "Check",
+   "label": "Required",
+   "default": "1",
+   "in_list_view": 1,
+   "columns": 1,
+   "description": "Clear when the route may complete without this stage."
+  },
+  {
+   "fieldname": "completion_policy",
+   "fieldtype": "Select",
+   "label": "Completion Policy",
+   "options": "Submitted Document\nSaved Document\nAny Linked Document\nAll Linked Documents\nWorkflow or Status\nProvider Result",
+   "default": "Submitted Document",
    "reqd": 1,
    "in_list_view": 1,
-   "columns": 1
+   "columns": 2,
+   "description": "Choose the simplest rule that reliably represents completion. This controls monitoring only."
   },
   {
    "fieldname": "enabled",
@@ -84,40 +80,66 @@
    "columns": 1
   },
   {
-   "fieldname": "optional",
-   "fieldtype": "Check",
-   "label": "Optional",
-   "default": "0",
-   "columns": 1
+   "fieldname": "stage_advanced_section",
+   "fieldtype": "Section Break",
+   "label": "Advanced Stage Settings",
+   "collapsible": 1
   },
   {
-   "fieldname": "stage_governance_section",
-   "fieldtype": "Section Break",
-   "label": "Stage Governance"
+   "fieldname": "stage_type",
+   "fieldtype": "Select",
+   "label": "Stage Source",
+   "options": "Standard\nExtension\nCustom",
+   "default": "Custom",
+   "reqd": 1,
+   "description": "Built-in definitions set this automatically."
+  },
+  {
+   "fieldname": "parallel_group",
+   "fieldtype": "Autocomplete",
+   "label": "Parallel Group",
+   "depends_on": "eval:!parent.auto_build_transitions",
+   "description": "Select or reuse a group from this journey when stages may proceed in parallel."
+  },
+  {
+   "fieldname": "stage_advanced_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "stage_key",
+   "fieldtype": "Data",
+   "label": "Stage Key",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "sequence",
+   "fieldtype": "Int",
+   "label": "Sequence",
+   "reqd": 1,
+   "read_only": 1
   },
   {
    "fieldname": "feature_key",
    "fieldtype": "Data",
-   "label": "Required Feature Key",
-   "description": "Optional key from the Experience Feature Registry."
+   "label": "Feature Key",
+   "read_only": 1,
+   "description": "System-managed dependency for an optional QOrg feature."
   },
   {
-   "fieldname": "parallel_group",
-   "fieldtype": "Data",
-   "label": "Parallel Group",
-   "description": "Stages in the same non-empty group may run in parallel."
-  },
-  {
-   "fieldname": "stage_condition_section",
+   "fieldname": "condition_section",
    "fieldtype": "Section Break",
-   "label": "Stage Condition"
+   "label": "Expert Visibility Condition",
+   "collapsible": 1,
+   "depends_on": "eval:parent.journey_type==\"Custom\""
   },
   {
    "fieldname": "condition",
    "fieldtype": "Code",
-   "label": "Condition",
+   "label": "Restricted Visibility Condition",
    "options": "Python",
-   "description": "Restricted expression evaluated by frappe.safe_eval against a read-only context."
+   "depends_on": "eval:parent.journey_type==\"Custom\"",
+   "description": "Expert-only restricted expression. It affects presentation and never grants access or blocks navigation."
   }
  ],
  "istable": 1,

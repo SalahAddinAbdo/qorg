@@ -1,0 +1,248 @@
+{
+ "actions": [],
+ "autoname": "field:instance_key",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "identity_section",
+  "instance_key",
+  "journey",
+  "route_label",
+  "root_document_type",
+  "root_document",
+  "identity_column",
+  "journey_version",
+  "route_key",
+  "company",
+  "status_section",
+  "current_stage",
+  "current_state",
+  "guidance_only",
+  "status_column",
+  "started_on",
+  "last_evaluated_on",
+  "completed_on",
+  "resolution_section",
+  "resolution_source",
+  "resolution_confidence",
+  "resolution_column",
+  "resolution_reason",
+  "snapshot_section",
+  "snapshot_json",
+  "evidence_section",
+  "evidence"
+ ],
+ "fields": [
+  {
+   "fieldname": "identity_section",
+   "fieldtype": "Section Break",
+   "label": "Journey Instance",
+   "description": "System-maintained advisory snapshot. Values are read-only and do not control source documents."
+  },
+  {
+   "fieldname": "instance_key",
+   "fieldtype": "Data",
+   "label": "Instance Key",
+   "reqd": 1,
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "journey",
+   "fieldtype": "Link",
+   "label": "Journey",
+   "options": "Document Journey",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "route_label",
+   "fieldtype": "Data",
+   "label": "Monitoring Route",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "root_document_type",
+   "fieldtype": "Link",
+   "label": "Root Document Type",
+   "options": "DocType",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "root_document",
+   "fieldtype": "Dynamic Link",
+   "label": "Root Document",
+   "options": "root_document_type",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "identity_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "journey_version",
+   "fieldtype": "Int",
+   "label": "Definition Version",
+   "read_only": 1
+  },
+  {
+   "fieldname": "route_key",
+   "fieldtype": "Data",
+   "label": "Route Key",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "Company",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "status_section",
+   "fieldtype": "Section Break",
+   "label": "Current Position"
+  },
+  {
+   "fieldname": "current_stage",
+   "fieldtype": "Data",
+   "label": "Current Stage",
+   "read_only": 1,
+   "bold": 1
+  },
+  {
+   "fieldname": "current_state",
+   "fieldtype": "Select",
+   "label": "Current State",
+   "options": "planned\nready\nactive\npartial\ncompleted\nreturned\nreopened\nblocked\ncancelled\nskipped\nnot_applicable",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "guidance_only",
+   "fieldtype": "Check",
+   "label": "Guidance and Monitoring Only",
+   "default": "1",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "started_on",
+   "fieldtype": "Datetime",
+   "label": "Started On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_evaluated_on",
+   "fieldtype": "Datetime",
+   "label": "Last Evaluated On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "completed_on",
+   "fieldtype": "Datetime",
+   "label": "Completed On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "resolution_section",
+   "fieldtype": "Section Break",
+   "label": "Route Resolution",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "resolution_source",
+   "fieldtype": "Select",
+   "label": "Resolution Source",
+   "options": "Automatic\nFallback\nManual\nMigrated",
+   "read_only": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "resolution_confidence",
+   "fieldtype": "Select",
+   "label": "Confidence",
+   "options": "High\nMedium\nLow",
+   "read_only": 1
+  },
+  {
+   "fieldname": "resolution_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "resolution_reason",
+   "fieldtype": "Small Text",
+   "label": "Why This Route Was Selected",
+   "read_only": 1
+  },
+  {
+   "fieldname": "snapshot_section",
+   "fieldtype": "Section Break",
+   "label": "Definition Snapshot",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "snapshot_json",
+   "fieldtype": "Code",
+   "label": "Definition Snapshot",
+   "options": "JSON",
+   "read_only": 1
+  },
+  {
+   "fieldname": "evidence_section",
+   "fieldtype": "Section Break",
+   "label": "Saved Evidence"
+  },
+  {
+   "fieldname": "evidence",
+   "fieldtype": "Table",
+   "label": "Evidence",
+   "options": "Document Journey Evidence",
+   "read_only": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-11 21:30:00.000000",
+ "modified_by": "Administrator",
+ "module": "QOrg",
+ "name": "Document Journey Instance",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "share": 1,
+   "print": 1,
+   "email": 1
+  }
+ ],
+ "search_fields": "root_document,route_label,current_stage,journey",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "title_field": "route_label"
+}

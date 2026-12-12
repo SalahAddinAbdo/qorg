@@ -7,8 +7,8 @@
   "journey_profile_section",
   "journey",
   "enabled",
-  "sequence",
   "profile_column",
+  "sequence",
   "journey_order_section",
   "hidden_stage_keys",
   "stage_order"
@@ -17,7 +17,7 @@
   {
    "fieldname": "journey_profile_section",
    "fieldtype": "Section Break",
-   "label": "Journey Profile"
+   "label": "Journey Presentation"
   },
   {
    "fieldname": "journey",
@@ -26,44 +26,45 @@
    "options": "Document Journey",
    "reqd": 1,
    "in_list_view": 1,
-   "columns": 2
+   "description": "Select an enabled journey definition."
   },
   {
    "fieldname": "enabled",
    "fieldtype": "Check",
-   "label": "Enabled",
+   "label": "Show Journey",
    "default": "1",
-   "in_list_view": 1,
-   "columns": 1
-  },
-  {
-   "fieldname": "sequence",
-   "fieldtype": "Int",
-   "label": "Sequence",
-   "default": "10",
-   "in_list_view": 1,
-   "columns": 1
+   "in_list_view": 1
   },
   {
    "fieldname": "profile_column",
    "fieldtype": "Column Break"
   },
   {
+   "fieldname": "sequence",
+   "fieldtype": "Int",
+   "label": "Display Order",
+   "default": "10",
+   "non_negative": 1,
+   "in_list_view": 1,
+   "description": "Lower values appear first when several journeys apply."
+  },
+  {
    "fieldname": "journey_order_section",
    "fieldtype": "Section Break",
-   "label": "Stage Visibility and Order"
+   "label": "Optional Stage Presentation Overrides",
+   "collapsible": 1
   },
   {
    "fieldname": "hidden_stage_keys",
    "fieldtype": "Small Text",
    "label": "Hidden Stage Keys",
-   "description": "Comma-separated stage keys. Standard stages are reconnected, never deleted from the source definition."
+   "description": "Select stage keys using the row helper. Stored as one key per line. This changes presentation only."
   },
   {
    "fieldname": "stage_order",
    "fieldtype": "Small Text",
-   "label": "Stage Order",
-   "description": "Comma-separated stage keys. Unknown or duplicate keys are rejected."
+   "label": "Custom Stage Order",
+   "description": "Select stage keys using the row helper. Stored as one key per line. Omitted stages keep their definition order."
   }
  ],
  "istable": 1,

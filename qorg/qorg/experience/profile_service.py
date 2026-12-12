@@ -177,6 +177,8 @@ def _build_effective(settings, context, profile_name=None):
         if feature_key and not resolve_experience_feature(feature_key, context.get("company")).get("enabled"): continue
         modules.append({"key": data.get("module_key"), "label": data.get("label") or workspace or data.get("module_key"), "workspace": workspace, "route": f"/desk/{frappe.scrub(workspace)}" if workspace else None, "sequence": cint(data.get("sequence")), "show_on_mobile": bool(cint(data.get("show_on_mobile"))), "feature_key": feature_key})
     modules.sort(key=lambda row: (row["sequence"], row["label"]))
+    journey_rows = _effective_rows(chain, "journey_profiles")
+    journey_profiles = [row if isinstance(row, dict) else row.as_dict() for row in (journey_rows or []) if cint((row if isinstance(row, dict) else row.as_dict()).get("enabled", 1))]
     provider_mode = _effective_value(chain, "attention_provider_mode", "Inherit")
     if provider_mode == "Disable All":
         providers = []
@@ -194,7 +196,7 @@ def _build_effective(settings, context, profile_name=None):
         "landing_workspace": _effective_value(chain, "landing_workspace") if _workspace_allowed(_effective_value(chain, "landing_workspace")) else None,
         "presentation": {"density": _effective_value(chain, "density", "Comfortable"), "theme_mode": _effective_value(chain, "theme_mode", "System"), "card_variant": _effective_value(chain, "card_variant", "Standard"), "mobile_layout": _effective_value(chain, "mobile_layout", "Responsive Grid"), "show_mobile_navigation": bool(cint(_effective_value(chain, "show_mobile_navigation", 1)))},
         "sections": {"company_selector": _section_visible(_effective_value(chain, "show_company_selector", "Use Global"), settings.show_company_selector), "quick_actions": _section_visible(_effective_value(chain, "show_quick_actions", "Use Global"), settings.show_quick_actions), "open_items": _section_visible(_effective_value(chain, "show_open_items", "Use Global"), settings.show_open_items), "attention": _section_visible(_effective_value(chain, "show_attention_center", "Use Global"), settings.show_attention_center)},
-        "modules": modules, "attention_providers": providers,
+        "modules": modules, "attention_providers": providers, "journey_profiles": journey_profiles,
     })
     return base
 

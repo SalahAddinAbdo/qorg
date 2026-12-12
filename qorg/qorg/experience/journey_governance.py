@@ -56,8 +56,10 @@ def _reconnect(stages,transitions):
 
 def apply_override(definition, override):
     result=deepcopy(definition); stages=[deepcopy(x) for x in result.get("stages",[])]
-    hidden={x.strip() for x in str(override.get("hidden_stage_keys") or "").split(",") if x.strip()}
-    order=[x.strip() for x in str(override.get("stage_order") or "").split(",") if x.strip()]
+    def keys(value):
+        return [item.strip() for line in str(value or "").splitlines() for item in line.split(",") if item.strip()]
+    hidden=set(keys(override.get("hidden_stage_keys")))
+    order=keys(override.get("stage_order"))
     known={x["key"] for x in stages}
     if hidden-known or len(order)!=len(set(order)) or set(order)-known: return result,{"applied":False,"reason":"invalid_override"}
     stages=[x for x in stages if x["key"] not in hidden]
@@ -70,9 +72,8 @@ def load_managed_definition(key,company=None):
     rows=[r for r in rows if not r.company or r.company==company]
     if not rows:return None
     name=next((r.name for r in rows if company and r.company==company),rows[0].name)
-    if not frappe.has_permission("Document Journey","read",name): return None
     doc=frappe.get_doc("Document Journey",name)
-    stages=[{"key":r.stage_key,"label":r.label,"doctype":r.document_type,"feature":r.feature_key or None,"kind":str(r.stage_type or "Custom").lower(),"sequence":r.sequence,"parallel_group":r.parallel_group or None} for r in doc.stages if r.enabled]
+    stages=[{"key":r.stage_key,"label":r.label,"doctype":r.document_type,"feature":r.feature_key or None,"kind":str(r.stage_type or "Custom").lower(),"sequence":r.sequence,"parallel_group":r.parallel_group or None,"optional":not bool(getattr(r,"required_stage",1)),"completion_policy":getattr(r,"completion_policy",None)} for r in doc.stages if r.enabled]
     transitions=[{"from_stage":r.from_stage,"to_stage":r.to_stage,"transition_type":r.transition_type,"priority":r.priority,"branch_key":r.branch_key or None,"parallel_group":r.parallel_group or None,"join_policy":r.join_policy or None} for r in doc.transitions if r.enabled]
     definition={"label":doc.label,"stages":tuple(stages),"transitions":tuple(transitions),"source":"managed","version":doc.version}
     report=validate_definition({"stages":stages,"transitions":transitions})

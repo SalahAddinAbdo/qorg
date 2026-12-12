@@ -113,8 +113,14 @@ def resolve_stage_evidence(doc, stages):
     return dict(evidence)
 
 
-def summarize_evidence(items):
+def summarize_evidence(items, policy=None):
     states = {item.get("state") for item in items}
+    if not items:
+        return "available"
+    if policy == "Saved Document":
+        return "completed" if states - {"cancelled"} else "cancelled"
+    if policy == "Any Linked Document" and "completed" in states:
+        return "completed"
     if states and states <= {"completed", "cancelled"}:
         return "completed"
     if "blocked" in states:
@@ -123,6 +129,4 @@ def summarize_evidence(items):
         return "returned"
     if "partial" in states:
         return "partial"
-    if items:
-        return "active"
-    return "available"
+    return "active"
