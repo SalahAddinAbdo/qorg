@@ -29,8 +29,8 @@
         const count = Math.max(Number(stage.count || 0), evidence.length);
         const more = count > 3 ? `<span class="experience-journey__more">+${count - 3}</span>` : "";
         return `<span role="listitem" class="experience-journey__stage" data-stage-key="${esc(stage.key)}" data-state="${esc(stage.state)}" aria-current="${isCurrent ? "step" : "false"}" title="${esc(__(stage.state_reason || ""))}">
-            <i aria-hidden="true"></i>
             <b>${esc(__(stage.label || stage.doctype || stage.key))}</b>
+            <i aria-hidden="true"></i>
             ${ids ? `<span class="experience-journey__evidence">${ids}${more}</span>` : ""}
             <em>${esc(labels[stage.state] || __(stage.state || "planned"))}</em>
         </span>`;
@@ -65,7 +65,9 @@
                 ${choices.length > 1 ? `<select class="form-control experience-journey__select" aria-label="${esc(__("Document journey"))}">${choices.map((item) => `<option value="${esc(item.key)}" ${item.key === journey.key ? "selected" : ""}>${esc(__(item.label))}${item.applicability_status === "candidate" ? " (" + esc(__("Potential")) + ")" : ""}</option>`).join("")}</select>` : ""}
                 <span class="experience-journey__compact-percent">${percent}%</span>
             </div>
-            <progress class="experience-journey__compact-progress" max="100" value="${percent}" aria-label="${esc(__("Journey progress"))}"></progress>
+            <div class="experience-journey__progress-track" role="progressbar" aria-label="${esc(__("Journey progress"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}">
+                <span class="experience-journey__progress-fill" style="width:${percent}%"></span>
+            </div>
             ${journey.applicability_status === "candidate" && choices.length > 1 ? `<small class="experience-journey__unconfirmed">${esc(__("Potential route: applicability is not yet confirmed"))}</small>` : ""}
             ${journey.relationship_status?.startsWith("Unconfirmed") ? `<small class="experience-journey__unconfirmed">${esc(__("Potential route: no related records confirmed"))}</small>` : ""}
             ${graphMarkup(journey)}`;
