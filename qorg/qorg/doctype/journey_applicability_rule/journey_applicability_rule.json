@@ -21,7 +21,7 @@
   },
   {
    "fieldname": "source_field",
-   "fieldtype": "Select",
+   "fieldtype": "Autocomplete",
    "label": "Document Field",
    "reqd": 1,
    "in_list_view": 1,

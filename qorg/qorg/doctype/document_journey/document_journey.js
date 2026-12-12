@@ -179,19 +179,30 @@ function load_applicability_fields(frm) {
     journey_field_cache.set(doctype, fields);
     // Select is a native Frappe field; updating grid metadata before the
     // row opens is reliable even when metadata was loaded asynchronously.
-    grid.update_docfield_property("source_field", "options", ["", ...fields.map(df => df.fieldname)].join("\n"));
+    const choices = fields.map(df => ({
+      value: df.fieldname,
+      label: __(df.label || df.fieldname),
+      description: `${df.fieldtype} · ${df.fieldname}`,
+    }));
+    grid.get_field("source_field").df.fieldtype = "Autocomplete";
+    for (const grid_row of grid.grid_rows || []) {
+      const control = grid_row?.get_field?.("source_field") || grid_row?.columns?.source_field?.field;
+      if (typeof control?.set_data === "function") control.set_data(choices);
+    }
     for (const grid_row of grid.grid_rows || []) {
       if (grid_row.grid_form?.fields_dict?.source_field) {
         const control = grid_row.grid_form.fields_dict.source_field;
-        control.df.options = ["", ...fields.map(df => df.fieldname)].join("\n");
-        control.refresh();
+        if (typeof control.set_data === "function") control.set_data(choices);
       }
     }
   });
 }
 
 frappe.ui.form.on("Journey Applicability Rule", {
-  form_render(frm, cdt, cdn) { render_applicability_value(frm, cdt, cdn); },
+  form_render(frm, cdt, cdn) {
+    load_applicability_fields(frm);
+    render_applicability_value(frm, cdt, cdn);
+  },
   source_field(frm, cdt, cdn) {
     frappe.model.set_value(cdt, cdn, "expected_value", "");
     frappe.model.set_value(cdt, cdn, "operator", "Equals");
@@ -216,9 +227,12 @@ function render_applicability_value(frm, cdt, cdn) {
     const field = fields.find(df => df.fieldname === row.source_field);
     const source = controls.source_field;
     if (source) {
-      source.df.options = ["", ...fields.map(df => df.fieldname)].join("\n");
-      source.df.description = field ? __(field.label || field.fieldname) : __("Select a field from the starting document");
-      source.refresh();
+      const choices = fields.map(df => ({
+        value: df.fieldname,
+        label: __(df.label || df.fieldname),
+        description: `${df.fieldtype} · ${df.fieldname}`,
+      }));
+      if (typeof source.set_data === "function") source.set_data(choices);
     }
     const operator = controls.operator;
     if (operator) {
@@ -230,7 +244,7 @@ function render_applicability_value(frm, cdt, cdn) {
     const base = controls.expected_value;
     if (!base?.$wrapper?.length) return;
     base.$wrapper.find(".qorg-journey-native-value").remove();
-    base.$wrapper.find(".control-input-wrapper").first().show();
+    base.$wrapper.find(".control-input, .control-value").show();
     if (!field || JOURNEY_NO_VALUE.has(row.operator)) return;
     const multiple = ["In", "Not In"].includes(row.operator);
     const fieldtype = multiple && ["Select", "Link"].includes(field.fieldtype) ? "MultiSelectList" : multiple ? "Data" : field.fieldtype;
@@ -255,7 +269,7 @@ function render_applicability_value(frm, cdt, cdn) {
     };
     control = frappe.ui.form.make_control({parent:mount, df, render_input:true});
     control.refresh();
-    base.$wrapper.find(".control-input-wrapper").first().hide();
+    base.$wrapper.find(".control-input, .control-value").not(mount).hide();
     control.$input?.attr("aria-label", __(field.label || "Expected Value"));
   });
 }
