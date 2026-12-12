@@ -18,9 +18,46 @@ frappe.ui.form.on("Document Journey", {
     const locked = frm.doc.definition_source === "Built-in";
     ["label", "reference_document_type", "journey_type", "company", "is_default", "description", "stages", "auto_build_transitions", "transitions", "priority", "provider", "reconnect_policy", "applicability_mode", "applicability_rules"].forEach((f) => frm.set_df_property(f, "read_only", locked ? 1 : 0));
   },
+  validate(frm) {
+    // Frappe checks required fields on the client before Python
+    // before_validate can generate the technical keys.
+    prepare_journey_keys(frm);
+  },
+  label(frm) {
+    if (frm.is_new() && !frm.doc.journey_key) prepare_journey_keys(frm);
+  },
   stages_on_form_rendered(frm) { configure_stage_controls(frm); },
   transitions_on_form_rendered(frm) { configure_transition_controls(frm); },
 });
+
+function journey_slug(value) {
+  return String(value || "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "journey";
+}
+
+function prepare_journey_keys(frm) {
+  if (!frm.doc.journey_key && frm.doc.label) {
+    // Server _available_key() remains responsible for collision resolution.
+    frm.doc.journey_key = journey_slug(frm.doc.label);
+  }
+  const used = new Set();
+  const counters = {};
+  (frm.doc.stages || []).forEach((row, index) => {
+    const doctype = row.document_type || "stage";
+    counters[doctype] = (counters[doctype] || 0) + 1;
+    let key = journey_slug(row.stage_key || doctype || row.label);
+    if (used.has(key)) {
+      const base = key;
+      let suffix = counters[doctype];
+      key = `${base}_${suffix}`;
+      while (used.has(key)) key = `${base}_${++suffix}`;
+    }
+    row.stage_key = key;
+    row.sequence = (index + 1) * 10;
+    used.add(key);
+  });
+  frm.refresh_field("journey_key");
+  frm.refresh_field("stages");
+}
 
 frappe.ui.form.on("Journey Stage", {
   document_type(frm, cdt, cdn) {

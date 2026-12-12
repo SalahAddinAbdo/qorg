@@ -27,7 +27,9 @@ class DocumentJourney(Document):
         self.definition_source = self.definition_source or "Customer"
         self.configuration_status = self.configuration_status or "Draft"
         if not self.journey_key:
-            self.journey_key = self._available_key(_key(self.label))
+            self.journey_key = _key(self.label)
+        if self.is_new() and self.definition_source != "Built-in":
+            self.journey_key = self._available_key(_key(self.journey_key))
         self._normalise_stages()
         if cint(self.auto_build_transitions):
             self._build_linear_transitions()
