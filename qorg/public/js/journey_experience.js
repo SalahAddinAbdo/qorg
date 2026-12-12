@@ -63,13 +63,12 @@
                     <small>${esc(__("Current"))}: ${esc(__(journey.current_stage_label || ""))} · ${completed}/${total} ${esc(__("completed"))}</small>
                 </div>
                 ${choices.length > 1 ? `<select class="form-control experience-journey__select" aria-label="${esc(__("Document journey"))}">${choices.map((item) => `<option value="${esc(item.key)}" ${item.key === journey.key ? "selected" : ""}>${esc(__(item.label))}${item.applicability_status === "candidate" ? " (" + esc(__("Potential")) + ")" : ""}</option>`).join("")}</select>` : ""}
-                <span class="experience-journey__compact-percent">${percent}%</span>
+
             </div>
+            <div class="experience-journey__progress-labels"><span>${percent}%</span><span>100%</span></div>
             <div class="experience-journey__progress-track" role="progressbar" aria-label="${esc(__("Journey progress"))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}">
                 <span class="experience-journey__progress-fill" style="width:${percent}%"></span>
             </div>
-            ${journey.applicability_status === "candidate" && choices.length > 1 ? `<small class="experience-journey__unconfirmed">${esc(__("Potential route: applicability is not yet confirmed"))}</small>` : ""}
-            ${journey.relationship_status?.startsWith("Unconfirmed") ? `<small class="experience-journey__unconfirmed">${esc(__("Potential route: no related records confirmed"))}</small>` : ""}
             ${graphMarkup(journey)}`;
         host.querySelector("select")?.addEventListener("change", (event) => render(host, payload, event.target.value));
     }

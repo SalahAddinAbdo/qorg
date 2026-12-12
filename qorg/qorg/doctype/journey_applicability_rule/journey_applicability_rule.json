@@ -21,12 +21,12 @@
   },
   {
    "fieldname": "source_field",
-   "fieldtype": "Autocomplete",
+   "fieldtype": "Select",
    "label": "Document Field",
    "reqd": 1,
    "in_list_view": 1,
    "columns": 3,
-   "description": "Choose a field from the Starting Document Type. Values are read from actual document metadata."
+   "description": "Choose an existing field from the starting document. The list is loaded automatically."
   },
   {
    "fieldname": "operator",
@@ -49,7 +49,7 @@
    "in_list_view": 1,
    "columns": 3,
    "depends_on": "eval:![\"Is Set\",\"Is Not Set\"].includes(doc.operator)",
-   "description": "Use the field-type-aware selector. For In/Not In, enter comma-separated valid values."
+   "description": "Select a valid value using the field-type-aware control."
   },
   {
    "fieldname": "description",

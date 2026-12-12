@@ -2,17 +2,19 @@ frappe.ui.form.on("Document Journey", {
   setup(frm) {
     frm.set_query("reference_document_type", () => ({filters: {istable: 0, issingle: 0}}));
     frm.set_query("provider", () => ({filters: {enabled: 1}}));
-    frm.fields_dict.applicability_rules?.grid?.get_field("source_field")?.set_data?.([]);
+    load_applicability_fields(frm);
   },
   refresh(frm) {
     frm.set_intro(__("Document journeys monitor progress and remind users about expected records. They do not restrict normal navigation or document creation."), "blue");
     configure_stage_controls(frm);
     configure_transition_controls(frm);
+    frm.__journey_previous_root = frm.doc.reference_document_type;
+    load_applicability_fields(frm);
     if (!frm.is_new()) {
       frm.add_custom_button(__("Validate Route"), () => validate_route(frm), __("Journey"));
       frm.add_custom_button(__("Preview Route"), () => preview_route(frm), __("Journey"));
-      if (frm.doc.definition_source === "Built-in" && frm.doc.allow_customer_override) {
-        frm.add_custom_button(__("Duplicate as Custom Route"), () => duplicate_route(frm), __("Journey"));
+      if (frm.doc.definition_source !== "Built-in" || frm.doc.allow_customer_override) {
+        frm.add_custom_button(__("Create New Route from This"), () => duplicate_route(frm), __("Journey"));
       }
     }
     const locked = frm.doc.definition_source === "Built-in";
@@ -25,6 +27,33 @@ frappe.ui.form.on("Document Journey", {
   },
   label(frm) {
     if (frm.is_new() && !frm.doc.journey_key) prepare_journey_keys(frm);
+  },
+  reference_document_type(frm) {
+    const current = frm.doc.reference_document_type;
+    const previous = frm.__journey_previous_root;
+    if (frm.__journey_resetting_root) return;
+    if (!previous || previous === current) {
+      frm.__journey_previous_root = current;
+      load_applicability_fields(frm);
+      return;
+    }
+    const reset = () => {
+      ["stages", "transitions", "applicability_rules"].forEach(field => frm.clear_table(field));
+      frm.set_value("provider", "");
+      frm.set_value("is_default", 0);
+      frm.__journey_previous_root = current;
+      frm.refresh_fields();
+      load_applicability_fields(frm);
+    };
+    if (frm.doc.stages?.length || frm.doc.transitions?.length || frm.doc.applicability_rules?.length) {
+      frappe.confirm(__("Changing the starting document will clear stages, connections and conditions. Continue?"), reset, () => {
+        frm.__journey_resetting_root = true;
+        frm.set_value("reference_document_type", previous).then(() => {
+          frm.__journey_resetting_root = false;
+          load_applicability_fields(frm);
+        });
+      });
+    } else reset();
   },
   stages_on_form_rendered(frm) { configure_stage_controls(frm); },
   transitions_on_form_rendered(frm) { configure_transition_controls(frm); },
@@ -123,69 +152,110 @@ function duplicate_route(frm) {
   frappe.call({method:"qorg.qorg.doctype.document_journey.document_journey.duplicate_as_custom",args:{name:frm.doc.name},freeze:true}).then((r)=>{ if(r.message) frappe.set_route("Form","Document Journey",r.message); });
 }
 
-// Route applicability: choose existing fields and type-appropriate values.
+// One native Frappe control per field. No mutation of shared Grid DocFields,
+// no polling, no duplicate input overlays, and no extra persistent fields.
+const JOURNEY_FIELD_TYPES = new Set(["Data", "Select", "Link", "Check", "Int", "Float", "Currency", "Percent", "Date", "Datetime"]);
+const JOURNEY_ORDER_TYPES = new Set(["Int", "Float", "Currency", "Percent", "Date", "Datetime"]);
+const JOURNEY_NO_VALUE = new Set(["Is Set", "Is Not Set"]);
+const journey_field_cache = new Map();
+
+function journey_fields(doctype) {
+  const meta = frappe.get_meta(doctype);
+  const fields = (meta?.fields || []).filter(df => df.fieldname && JOURNEY_FIELD_TYPES.has(df.fieldtype) && !["owner", "modified_by"].includes(df.fieldname));
+  if (doctype === "Material Request") {
+    fields.push({fieldname:"items.item_code",label:__("Item Code (Any Row)"),fieldtype:"Link",options:"Item"});
+    fields.push({fieldname:"items.is_fixed_asset",label:__("Fixed Asset Item (Any Row)"),fieldtype:"Check"});
+  }
+  return fields;
+}
+
+function load_applicability_fields(frm) {
+  const doctype = frm.doc.reference_document_type;
+  const grid = frm.fields_dict.applicability_rules?.grid;
+  if (!doctype || !grid) return;
+  frappe.model.with_doctype(doctype, () => {
+    if (frm.doc.reference_document_type !== doctype) return;
+    const fields = journey_fields(doctype);
+    journey_field_cache.set(doctype, fields);
+    // Select is a native Frappe field; updating grid metadata before the
+    // row opens is reliable even when metadata was loaded asynchronously.
+    grid.update_docfield_property("source_field", "options", ["", ...fields.map(df => df.fieldname)].join("\n"));
+    for (const grid_row of grid.grid_rows || []) {
+      if (grid_row.grid_form?.fields_dict?.source_field) {
+        const control = grid_row.grid_form.fields_dict.source_field;
+        control.df.options = ["", ...fields.map(df => df.fieldname)].join("\n");
+        control.refresh();
+      }
+    }
+  });
+}
+
 frappe.ui.form.on("Journey Applicability Rule", {
-  form_render(frm, cdt, cdn) { configure_applicability_row(frm, cdt, cdn); },
+  form_render(frm, cdt, cdn) { render_applicability_value(frm, cdt, cdn); },
   source_field(frm, cdt, cdn) {
     frappe.model.set_value(cdt, cdn, "expected_value", "");
-    configure_applicability_row(frm, cdt, cdn);
+    frappe.model.set_value(cdt, cdn, "operator", "Equals");
+    render_applicability_value(frm, cdt, cdn);
   },
   operator(frm, cdt, cdn) {
     frappe.model.set_value(cdt, cdn, "expected_value", "");
-    configure_applicability_row(frm, cdt, cdn);
+    render_applicability_value(frm, cdt, cdn);
   },
 });
 
-function configure_applicability_row(frm, cdt, cdn) {
+function render_applicability_value(frm, cdt, cdn) {
   const doctype = frm.doc.reference_document_type;
   const row = locals[cdt]?.[cdn];
-  const grid_row = frm.fields_dict.applicability_rules?.grid?.grid_rows_by_docname?.[cdn];
-  if (!doctype || !row || !grid_row) return;
+  const grid = frm.fields_dict.applicability_rules?.grid;
+  const grid_row = grid?.grid_rows_by_docname?.[cdn];
+  if (!doctype || !row || !grid_row?.grid_form) return;
   frappe.model.with_doctype(doctype, () => {
-    const meta = frappe.get_meta(doctype);
-    const allowed = new Set(["Data", "Select", "Link", "Check", "Int", "Float", "Currency", "Percent", "Date", "Datetime"]);
-    const fields = (meta.fields || []).filter(df => allowed.has(df.fieldtype) && df.fieldname && !["owner", "modified_by"].includes(df.fieldname));
-    if (doctype === "Material Request") {
-      fields.push({fieldname:"items.item_code",label:__("Item Code (Any Row)"),fieldtype:"Link",options:"Item"});
-      fields.push({fieldname:"items.is_fixed_asset",label:__("Fixed Asset Item (Any Row)"),fieldtype:"Check"});
-    }
-    grid_row.get_field?.("source_field")?.set_data?.(fields.map(df => ({value:df.fieldname,label:__(df.label || df.fieldname),description:df.fieldtype})));
+    if (frm.doc.reference_document_type !== doctype || !locals[cdt]?.[cdn]) return;
+    const controls = grid_row.grid_form?.fields_dict || {};
+    const fields = journey_field_cache.get(doctype) || journey_fields(doctype);
     const field = fields.find(df => df.fieldname === row.source_field);
-    const operatorControl = grid_row.get_field?.("operator");
-    if (operatorControl && field) {
-      const operators = ["Equals", "Not Equals", "In", "Not In", "Is Set", "Is Not Set"];
-      if (["Int", "Float", "Currency", "Percent", "Date", "Datetime"].includes(field.fieldtype)) {
-        operators.push("Greater Than", "Greater Than or Equal", "Less Than", "Less Than or Equal");
-      }
-      operatorControl.df.options = operators.join("\n");
-      operatorControl.refresh?.();
+    const source = controls.source_field;
+    if (source) {
+      source.df.options = ["", ...fields.map(df => df.fieldname)].join("\n");
+      source.df.description = field ? __(field.label || field.fieldname) : __("Select a field from the starting document");
+      source.refresh();
     }
-    const base = grid_row.get_field?.("expected_value");
+    const operator = controls.operator;
+    if (operator) {
+      const options = ["Equals", "Not Equals", "In", "Not In", "Is Set", "Is Not Set"];
+      if (field && JOURNEY_ORDER_TYPES.has(field.fieldtype)) options.push("Greater Than", "Greater Than or Equal", "Less Than", "Less Than or Equal");
+      operator.df.options = options.join("\n");
+      operator.refresh();
+    }
+    const base = controls.expected_value;
     if (!base?.$wrapper?.length) return;
-    base.$wrapper.find(".qorg-journey-value-control").remove();
-    base.$wrapper.find(".control-input, .control-value").show();
-    if (!field || ["Is Set", "Is Not Set"].includes(row.operator)) return;
-    // Reuse the exact dynamic-control pattern used by desktop metric filters.
+    base.$wrapper.find(".qorg-journey-native-value").remove();
+    base.$wrapper.children(".control-input-wrapper").show();
+    if (!field || JOURNEY_NO_VALUE.has(row.operator)) return;
     const multiple = ["In", "Not In"].includes(row.operator);
     const fieldtype = multiple && ["Select", "Link"].includes(field.fieldtype) ? "MultiSelectList" : multiple ? "Data" : field.fieldtype;
-    const get_data = fieldtype === "MultiSelectList" ? (txt) => field.fieldtype === "Link"
-      ? frappe.db.get_link_options(field.options, txt)
-      : Promise.resolve((field.options || "").split("\n").filter(x => x.toLowerCase().includes((txt || "").toLowerCase())).map(x => ({value:x,description:x}))) : undefined;
-    const mount = $('<div class="qorg-journey-value-control"></div>').appendTo(base.$wrapper);
-    base.$wrapper.find(".control-input, .control-value").not(mount).hide();
+    const options = field.fieldtype === "Check" && !multiple ? "" : field.options || "";
+    const mount = $('<div class="qorg-journey-native-value"></div>').appendTo(base.$wrapper);
+    const values = (row.expected_value || "").split(",").filter(Boolean);
+    const get_data = fieldtype === "MultiSelectList" ? (text) => field.fieldtype === "Link"
+      ? frappe.db.get_link_options(field.options, text)
+      : Promise.resolve((field.options || "").split("\n").filter(x => x && x.toLowerCase().includes((text || "").toLowerCase())).map(value => ({value, description:value}))) : undefined;
     let control;
-    control = frappe.ui.form.make_control({
-      parent: mount,
-      df: {fieldname:"journey_expected_value_dynamic",label:__(field.label || "Value"),fieldtype,
-           options: field.options || "",default:row.expected_value ?? "",get_data,
-           onchange: () => {
-             const value = control.get_value();
-             frappe.model.set_value(cdt, cdn, "expected_value", Array.isArray(value) ? value.join(",") : value);
-           }},
-      render_input: true,
-    });
+    const df = {
+      fieldname:"journey_rule_value", label:__(field.label || "Expected Value"),
+      fieldtype, options, get_data, default:fieldtype === "MultiSelectList" ? values : row.expected_value || "",
+      onchange: () => {
+        if (!control || !locals[cdt]?.[cdn]) return;
+        const value = control.get_value();
+        const stored = Array.isArray(value) ? value.join(",") : String(value ?? "");
+        if (stored !== String(locals[cdt][cdn].expected_value ?? "")) {
+          frappe.model.set_value(cdt, cdn, "expected_value", stored);
+        }
+      },
+    };
+    control = frappe.ui.form.make_control({parent:mount, df, render_input:true});
     control.refresh();
-    control.set_value(fieldtype === "MultiSelectList" ? (row.expected_value || "").split(",").filter(Boolean) : row.expected_value ?? "");
-    control.$input?.attr("aria-label", __(field.label || "Value"));
+    base.$wrapper.children(".control-input-wrapper").hide();
+    control.$input?.attr("aria-label", __(field.label || "Expected Value"));
   });
 }

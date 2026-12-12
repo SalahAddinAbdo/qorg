@@ -169,11 +169,23 @@ def preview_route(name):
 def duplicate_as_custom(name):
     frappe.only_for("System Manager")
     source = frappe.get_doc("Document Journey", name)
-    if source.definition_source != "Built-in" or not source.allow_customer_override:
+    if source.definition_source == "Built-in" and not source.allow_customer_override:
         frappe.throw(_("This journey cannot be copied as a customer route."))
     target = frappe.copy_doc(source)
     target.journey_key = None
     target.label = _("{0} - Custom").format(source.label)
+    # A new route is a fresh configuration, not a second active instance of
+    # the original company's policy, providers or applicability conditions.
+    target.company = None
+    target.provider = None
+    target.applicability_rules = []
+    target.applicability_mode = "All"
+    target.transitions = []
+    target.auto_build_transitions = 1
+    target.priority = 100
+    for stage in target.stages or []:
+        stage.name = None
+        stage.stage_key = None
     target.definition_source = "Customer"
     target.configuration_status = "Draft"
     target.version = 1
