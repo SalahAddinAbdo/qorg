@@ -708,7 +708,7 @@ html[dir="rtl"] .experience-journey__select { padding:.55rem .85rem .55rem 2.5re
 
 
 /* Document Journey: single current presentation, stage layout matches the approved timeline. */
-.experience-journey__compact-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:9px 12px 0}
+.experience-journey__compact-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 12px 0}
 .experience-journey__compact-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;min-inline-size:0;flex:1 1 240px}
 .experience-journey__compact-title strong{font-size:.93rem;color:var(--qorg-v2-text,var(--text-color))}
 .experience-journey__compact-title small{font-size:.77rem;color:var(--qorg-v2-muted,var(--text-muted))}
