@@ -710,7 +710,10 @@ html[dir="rtl"] .experience-journey__select { padding:.55rem .85rem .55rem 2.5re
 .experience-journey__select:focus { outline:3px solid color-mix(in srgb,var(--qorg-brand-primary) 14%,transparent); outline-offset:1px; border-color:var(--qorg-brand-primary); }
 }
 
-
+.grid-footer, .grid-custom-buttons
+ {
+    background-color: unset !important;
+}
 
 /* Document Journey: single current presentation, stage layout matches the approved timeline. */
 .experience-journey__compact-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 12px 0}
