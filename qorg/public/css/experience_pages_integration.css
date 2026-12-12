@@ -1,0 +1,41 @@
+/* Scoped Frappe Desk / Workspace Presentation-compatible surfaces. */
+
+  .experience-my-work,.experience-executive-brief,.experience-profile-preview-page{
+    --experience-surface:var(--card-bg,var(--fg-color));
+    --experience-border:var(--qorg-v2-border,var(--border-color));
+    --experience-radius:var(--qorg-component-radius,var(--border-radius-lg,12px));
+    color:var(--text-color);font-family:inherit;min-width:0;
+  }
+  .experience-my-work .mw-header,.experience-executive-brief>header,.experience-profile-preview-page>header{
+    border-radius:var(--experience-radius);border:1px solid var(--experience-border);
+    background:var(--experience-surface);color:var(--text-color);box-shadow:var(--shadow-sm,none);
+    padding:clamp(14px,2vw,24px);margin-block-end:16px;
+  }
+  .experience-my-work .mw-card,.experience-my-work .mw-panel,.experience-my-work .mw-widget-info,
+  .experience-executive-brief .experience-executive-metrics>button,
+  .experience-executive-brief .experience-executive-attention{
+    border-radius:var(--experience-radius);border-color:var(--experience-border);
+    background:var(--experience-surface);color:var(--text-color);
+  }
+  .experience-my-work .mw-cards,.experience-executive-brief .experience-executive-metrics{
+    gap:var(--margin-md,12px);min-width:0;
+  }
+  .experience-my-work .mw-card,.experience-executive-brief button{min-width:0;overflow-wrap:anywhere}
+  .experience-my-work .mw-item,.experience-executive-brief .experience-analytics-row{min-width:0}
+  .experience-my-work .mw-item-text{min-width:0;overflow-wrap:anywhere}
+  .experience-my-work :is(button,a):focus-visible,.experience-executive-brief :is(button,a):focus-visible{
+    outline:2px solid var(--primary-color);outline-offset:2px;
+  }
+  [dir="rtl"] .experience-my-work,[dir="rtl"] .experience-executive-brief,[dir="rtl"] .experience-profile-preview-page{direction:rtl;text-align:start}
+  @media(max-width:767px){
+    .experience-my-work .mw-cards,.experience-executive-brief .experience-executive-metrics{
+      grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    }
+    .experience-my-work .mw-header,.experience-executive-brief>header{flex-wrap:wrap}
+  }
+  @media(max-width:420px){
+    .experience-my-work .mw-cards,.experience-executive-brief .experience-executive-metrics{
+      grid-template-columns:minmax(0,1fr)!important;
+    }
+  }
+

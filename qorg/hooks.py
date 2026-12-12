@@ -101,6 +101,8 @@ app_include_css = ['/assets/qorg/css/browser_print_page_numbering_v3.css','/asse
  '/assets/qorg/css/mobile_experience.css',
  '/assets/qorg/css/executive_brief.css',
  '/assets/qorg/css/experience_preview.css',
+ '/assets/qorg/css/my_work_center.css',
+ '/assets/qorg/css/experience_pages_integration.css',
  '/assets/qorg/css/qorg_desk_controls.css',
  '/assets/qorg/css/qorg_smart_header.css',
  '/assets/qorg/css/procurement_reports.css',
@@ -1286,3 +1288,15 @@ if _qorg_desktop_shortcut_migration not in after_migrate:
 _qorg_workspace_presentation_migration = "qorg.qorg.experience.workspace_presentation_migration.migrate_workspace_presentations_v235"
 if _qorg_workspace_presentation_migration not in after_migrate:
     after_migrate.append(_qorg_workspace_presentation_migration)
+
+# Existing Widget Definition model; provision missing built-in rows only.
+_widget_defaults_hook = "qorg.qorg.experience.widget_defaults.provision_widget_definitions"
+for _widget_lifecycle in (after_install, after_migrate):
+    if _widget_defaults_hook not in _widget_lifecycle:
+        _widget_lifecycle.append(_widget_defaults_hook)
+
+# Provision optional KPI filter definitions using the existing Widget Definition DocType.
+_indicator_defaults_hook = "qorg.qorg.experience.widget_defaults.provision_indicator_definitions"
+for _indicator_lifecycle in (after_install, after_migrate):
+    if _indicator_defaults_hook not in _indicator_lifecycle:
+        _indicator_lifecycle.append(_indicator_defaults_hook)

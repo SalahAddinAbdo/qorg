@@ -1,0 +1,9 @@
+{
+ "doctype": "Page",
+ "module": "QOrg",
+ "name": "my-work-center",
+ "page_name": "my-work-center",
+ "title": "My Work Center",
+ "standard": "Yes",
+ "system_page": 0
+}

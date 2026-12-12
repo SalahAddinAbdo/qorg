@@ -37,12 +37,14 @@ def normalize_item(provider: ProviderDefinition, raw: dict) -> dict:
     return {
         "key": str(raw.get("key") or ""),
         "provider": provider.key,
+        "action_id": f"{provider.key}:{raw.get('key') or ''}",
         "provider_label": provider.label,
         "label": str(raw.get("label") or provider.label),
         "description": str(raw.get("description") or ""),
         "severity": severity,
         "due_date": raw.get("due_date"),
         "route": raw.get("route") if isinstance(raw.get("route"), list) else None,
+        "action_kind": raw.get("action_kind") or ("review" if provider.key == "workflow" else "open"),
     }
 
 
@@ -81,15 +83,30 @@ def collect_attention(context: dict, provider_config: list[dict] | list[str] | N
     deduped = {}
     for item in items:
         route = item.get("route") or []
-        identity = tuple(route) if route else (item["provider"], item["key"])
+        # A Workflow Action or ToDo is a distinct actionable assignment even
+        # when multiple actions refer to the same underlying document.
+        identity = ((item["provider"], item["key"]) if item["provider"] in ("workflow", "todo")
+                    else tuple(route) if route else (item["provider"], item["key"]))
         current = deduped.get(identity)
         rank = {"critical": 0, "overdue": 1, "pending": 2, "info": 3}
-        if not current or rank[item["severity"]] < rank[current["severity"]]:
+        if current:
+            sources = sorted(set(current.get("source_providers", [current["provider"]])) | {item["provider"]})
+            actions = sorted(set(current.get("available_action_kinds", [current["action_kind"]])) | {item["action_kind"]})
+            if rank[item["severity"]] < rank[current["severity"]]:
+                item["source_providers"] = sources
+                item["available_action_kinds"] = actions
+                deduped[identity] = item
+            else:
+                current["source_providers"] = sources
+                current["available_action_kinds"] = actions
+        else:
+            item["source_providers"] = [item["provider"]]
+            item["available_action_kinds"] = [item["action_kind"]]
             deduped[identity] = item
     items = list(deduped.values())
     rank = {"critical": 0, "overdue": 1, "pending": 2, "info": 3}
     items.sort(key=lambda row: (rank[row["severity"]], str(row.get("due_date") or "9999-12-31"), row["label"]))
     visible = items[: max(0, int(limit or 0))]
     counts = {name: sum(1 for row in items if row["severity"] == name) for name in rank}
-    provider_counts = {key: sum(1 for row in items if row["provider"] == key) for key in _PROVIDERS}
+    provider_counts = {key: sum(1 for row in items if key in row.get("source_providers", [row["provider"]])) for key in _PROVIDERS}
     return {"total": len(items), "visible": len(visible), "counts": counts, "provider_counts": provider_counts, "all_items": items, "items": visible, "diagnostics": diagnostics}

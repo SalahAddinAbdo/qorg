@@ -25,9 +25,13 @@ def todo_provider(context: dict) -> list[dict]:
         due = getdate(row.date) if row.date else None
         route = ["List", "ToDo", "List"]
         reference = row.reference_type and row.reference_name
-        if context.get("company") and reference and (row.reference_type, row.reference_name) not in allowed:
+        if context.get("company") and (not reference or (row.reference_type, row.reference_name) not in allowed):
             continue
-        if reference and frappe.has_permission(row.reference_type, "read", doc=row.reference_name):
+        if reference:
+            if not frappe.db.exists("DocType", row.reference_type):
+                continue
+            if not frappe.has_permission(row.reference_type, "read", doc=row.reference_name):
+                continue
             route = ["Form", row.reference_type, row.reference_name]
         output.append({
             "key": row.name,
@@ -49,8 +53,11 @@ def workflow_provider(context: dict) -> list[dict]:
     if not required.issubset(fields):
         return []
     filters = {"status": "Open"}
-    if "user" in fields:
-        filters["user"] = context["user"]
+    assignee_field = next((field for field in ("user", "assigned_to") if field in fields), None)
+    # Fail closed rather than return another user's approvals.
+    if not assignee_field:
+        return []
+    filters[assignee_field] = context["user"]
     requested = ["name", "reference_doctype", "reference_name", "status", "modified"]
     if "workflow_state" in fields:
         requested.append("workflow_state")
@@ -133,3 +140,64 @@ def evaluation_assignment_provider(context: dict) -> list[dict]:
     rows = frappe.get_list(doctype, filters=filters, fields=["name", "employee", "employee_name", "evaluation_source", "due_date", "status"], order_by="due_date asc", limit_page_length=candidate_limit(context["limit"]))
     companies = employee_company_map(row.employee for row in rows)
     return [{"key": row.name, "label": row.employee_name or row.name, "description": row.evaluation_source or row.status, "severity": "overdue" if row.due_date and getdate(row.due_date) < today else "pending", "due_date": row.due_date, "route": ["Form", doctype, row.name]} for row in rows if not context.get("company") or companies.get(row.employee) == context["company"]][: context["limit"]]
+
+
+# Responsibility is not an approval. The source remains the original document.
+# Only installed, explicitly supported DocTypes are scanned. Do not scan all
+# DocTypes or infer user ownership from unrelated fields.
+RESPONSIBILITY_DOCTYPES = (
+    "Accountability Case", "Asset Custody", "Asset Incident",
+    "Employee Time Permission", "Physical Verification", "Stock Handover",
+    "Travel Report", "Trip Feedback", "Vehicle Inspection",
+    "Vehicle Request", "Vehicle Trip",
+)
+
+
+@register_provider(key="current_responsibility", label="Documents Under My Responsibility", default_limit=12)
+def current_responsibility_provider(context: dict) -> list[dict]:
+    """Read-only, permission-filtered current-responsible-user assignments.
+
+    These items must not be presented as actionable workflow approvals.
+    """
+    user = context.get("user")
+    if not user or user == "Guest":
+        return []
+    company = context.get("company")
+    limit = max(1, min(int(context.get("limit") or 12), 50))
+    output = []
+    for doctype in RESPONSIBILITY_DOCTYPES:
+        if not frappe.db.exists("DocType", doctype) or not frappe.has_permission(doctype, "read"):
+            continue
+        meta = frappe.get_meta(doctype)
+        if meta.istable or not meta.has_field("custom_current_responsible_user"):
+            continue
+        # For company-scoped views, skip types without a verifiable company
+        # relation; document_company_keys handles direct and linked relations.
+        if company and not any(meta.has_field(f) for f in ("company", "project", "employee")):
+            continue
+        filters = {"custom_current_responsible_user": user}
+        if meta.has_field("docstatus"):
+            filters["docstatus"] = ["<", 2]
+        if meta.has_field("company") and company:
+            filters["company"] = company
+        rows = frappe.get_list(
+            doctype, filters=filters, fields=["name", "modified"],
+            order_by="modified desc", limit_page_length=candidate_limit(limit),
+        )
+        allowed = document_company_keys(
+            [{"reference_type": doctype, "reference_name": row.name} for row in rows],
+            doctype_field="reference_type", name_field="reference_name", company=company,
+        ) if company else None
+        for row in rows:
+            if allowed is not None and (doctype, row.name) not in allowed:
+                continue
+            if not frappe.has_permission(doctype, "read", doc=row.name):
+                continue
+            output.append({
+                "key": row.name, "label": f"{frappe._(doctype)}: {row.name}",
+                "description": frappe._("Current responsibility; open to review"),
+                "severity": "pending", "route": ["Form", doctype, row.name],
+            })
+            if len(output) >= limit:
+                return output
+    return output

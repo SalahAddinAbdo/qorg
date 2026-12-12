@@ -20,7 +20,8 @@
    "label": "Widget",
    "options": "Widget Definition",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "description": "Select an enabled Widget Definition. Placement and refresh policy can be inherited automatically."
   },
   {
    "fieldname": "enabled",
@@ -35,13 +36,14 @@
    "label": "Sequence",
    "default": "10",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "description": "Lower numbers appear first."
   },
   {
    "fieldname": "placement",
    "fieldtype": "Select",
    "label": "Placement Override",
-   "options": "\nOverview\nExecutive Brief\nDocument Context\nAttention Center\nJourney Rail"
+   "options": "\nOverview\nExecutive Brief\nDocument Context\nAttention Center\nJourney Rail\nMy Work Center\nExperience Preview"
   },
   {
    "fieldname": "column",
@@ -57,7 +59,8 @@
    "fieldname": "item_limit",
    "fieldtype": "Int",
    "label": "Item Limit",
-   "default": "6"
+   "default": "6",
+   "description": "Maximum items for this widget (1 to 50)."
   },
   {
    "fieldname": "refresh_policy",

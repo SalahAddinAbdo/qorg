@@ -26,7 +26,39 @@
   "show_quick_actions",
   "home_column",
   "show_open_items",
-  "show_attention_center"
+  "show_attention_center",
+  "page_general_tab",
+  "enable_executive_brief",
+  "enable_my_work",
+  "enable_experience_preview",
+  "page_general_col",
+  "page_refresh_seconds",
+  "page_default_period",
+  "executive_page_tab",
+  "executive_show_metrics",
+  "executive_show_attention",
+  "executive_page_col",
+  "executive_show_analytics",
+  "executive_show_actions",
+  "my_work_page_tab",
+  "my_work_show_workflow",
+  "my_work_show_tasks",
+  "my_work_show_overdue",
+  "my_work_page_col",
+  "my_work_show_alerts",
+  "my_work_show_recent",
+  "my_work_show_actions",
+  "preview_page_tab",
+  "preview_show_profiles",
+  "preview_show_navigation",
+  "preview_page_col",
+  "preview_show_widgets",
+  "preview_allow_draft",
+  "page_appearance_tab",
+  "page_use_theme",
+  "page_card_columns",
+  "page_appearance_col",
+  "page_density"
  ],
  "fields": [
   {
@@ -168,6 +200,217 @@
    "default": "1",
    "depends_on": "eval:doc.enabled",
    "description": "Shows the attention center by default when the effective profile uses the global value."
+  },
+  {
+   "fieldname": "page_general_tab",
+   "fieldtype": "Tab Break",
+   "label": "Page General"
+  },
+  {
+   "fieldname": "enable_executive_brief",
+   "fieldtype": "Check",
+   "label": "Enable Executive Brief",
+   "default": "1"
+  },
+  {
+   "fieldname": "enable_my_work",
+   "fieldtype": "Check",
+   "label": "Enable My Work Center",
+   "default": "1"
+  },
+  {
+   "fieldname": "enable_experience_preview",
+   "fieldtype": "Check",
+   "label": "Enable Experience Preview",
+   "default": "1"
+  },
+  {
+   "fieldname": "page_general_col",
+   "fieldtype": "Column Break",
+   "label": "Page Display",
+   "collapsible": 0
+  },
+  {
+   "fieldname": "page_refresh_seconds",
+   "fieldtype": "Int",
+   "label": "Page Refresh Interval (Seconds)",
+   "default": "300",
+   "description": "Automatic refresh in seconds (60 to 3600)."
+  },
+  {
+   "fieldname": "page_default_period",
+   "fieldtype": "Select",
+   "label": "Default Reporting Period",
+   "options": "This Month\nThis Quarter\nThis Year\nAll Time",
+   "default": "This Month",
+   "read_only": 1,
+   "description": "Reserved for a future implementation. This setting is not active."
+  },
+  {
+   "fieldname": "executive_page_tab",
+   "fieldtype": "Tab Break",
+   "label": "Executive Brief"
+  },
+  {
+   "fieldname": "executive_show_metrics",
+   "fieldtype": "Check",
+   "label": "Show Executive Indicators",
+   "default": "1",
+   "depends_on": "eval:doc.enable_executive_brief"
+  },
+  {
+   "fieldname": "executive_show_attention",
+   "fieldtype": "Check",
+   "label": "Show Executive Attention",
+   "default": "1",
+   "depends_on": "eval:doc.enable_executive_brief"
+  },
+  {
+   "fieldname": "executive_page_col",
+   "fieldtype": "Column Break",
+   "label": "Executive Options",
+   "collapsible": 0
+  },
+  {
+   "fieldname": "executive_show_analytics",
+   "fieldtype": "Check",
+   "label": "Show Executive Analytics",
+   "default": "0",
+   "depends_on": "eval:doc.enable_executive_brief"
+  },
+  {
+   "fieldname": "executive_show_actions",
+   "fieldtype": "Check",
+   "label": "Show Executive Actions",
+   "default": "1",
+   "read_only": 1,
+   "description": "Reserved for a future implementation. This setting is not active.",
+   "depends_on": "eval:doc.enable_executive_brief"
+  },
+  {
+   "fieldname": "my_work_page_tab",
+   "fieldtype": "Tab Break",
+   "label": "My Work Center"
+  },
+  {
+   "fieldname": "my_work_show_workflow",
+   "fieldtype": "Check",
+   "label": "Show Workflow Inbox",
+   "default": "1",
+   "depends_on": "eval:doc.enable_my_work"
+  },
+  {
+   "fieldname": "my_work_show_tasks",
+   "fieldtype": "Check",
+   "label": "Show Assigned Tasks",
+   "default": "1",
+   "depends_on": "eval:doc.enable_my_work"
+  },
+  {
+   "fieldname": "my_work_show_overdue",
+   "fieldtype": "Check",
+   "label": "Show Overdue Items",
+   "default": "1",
+   "depends_on": "eval:doc.enable_my_work"
+  },
+  {
+   "fieldname": "my_work_page_col",
+   "fieldtype": "Column Break",
+   "label": "My Work Options",
+   "collapsible": 0
+  },
+  {
+   "fieldname": "my_work_show_alerts",
+   "fieldtype": "Check",
+   "label": "Show My Alerts",
+   "default": "1",
+   "depends_on": "eval:doc.enable_my_work"
+  },
+  {
+   "fieldname": "my_work_show_recent",
+   "fieldtype": "Check",
+   "label": "Show Recent Activity",
+   "default": "1",
+   "depends_on": "eval:doc.enable_my_work"
+  },
+  {
+   "fieldname": "my_work_show_actions",
+   "fieldtype": "Check",
+   "label": "Show Quick Actions",
+   "default": "1",
+   "depends_on": "eval:doc.enable_my_work"
+  },
+  {
+   "fieldname": "preview_page_tab",
+   "fieldtype": "Tab Break",
+   "label": "Experience Preview"
+  },
+  {
+   "fieldname": "preview_show_profiles",
+   "fieldtype": "Check",
+   "label": "Show Effective Profile",
+   "default": "1",
+   "depends_on": "eval:doc.enable_experience_preview"
+  },
+  {
+   "fieldname": "preview_show_navigation",
+   "fieldtype": "Check",
+   "label": "Show Navigation Preview",
+   "default": "1",
+   "depends_on": "eval:doc.enable_experience_preview"
+  },
+  {
+   "fieldname": "preview_page_col",
+   "fieldtype": "Column Break",
+   "label": "Preview Options",
+   "collapsible": 0
+  },
+  {
+   "fieldname": "preview_show_widgets",
+   "fieldtype": "Check",
+   "label": "Show Widget Diagnostics",
+   "default": "1",
+   "depends_on": "eval:doc.enable_experience_preview"
+  },
+  {
+   "fieldname": "preview_allow_draft",
+   "fieldtype": "Check",
+   "label": "Allow Draft Preview",
+   "default": "0",
+   "read_only": 1,
+   "description": "Reserved for a future implementation. This setting is not active.",
+   "depends_on": "eval:doc.enable_experience_preview"
+  },
+  {
+   "fieldname": "page_appearance_tab",
+   "fieldtype": "Tab Break",
+   "label": "Page Appearance"
+  },
+  {
+   "fieldname": "page_use_theme",
+   "fieldtype": "Check",
+   "label": "Use Existing Theme and Workspace Styling",
+   "default": "1"
+  },
+  {
+   "fieldname": "page_card_columns",
+   "fieldtype": "Int",
+   "label": "Page Card Columns",
+   "default": "4",
+   "description": "Maximum columns on wide screens (1 to 4); mobile adapts automatically."
+  },
+  {
+   "fieldname": "page_appearance_col",
+   "fieldtype": "Column Break",
+   "label": "Appearance Options",
+   "collapsible": 0
+  },
+  {
+   "fieldname": "page_density",
+   "fieldtype": "Select",
+   "label": "Page Density",
+   "options": "Inherit\nComfortable\nCompact",
+   "default": "Inherit"
   }
  ],
  "links": [],

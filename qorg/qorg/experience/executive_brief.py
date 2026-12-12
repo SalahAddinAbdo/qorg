@@ -9,12 +9,17 @@ from __future__ import annotations
 
 from datetime import datetime
 import frappe
+from qorg.qorg.experience.page_access import validate_company
+from qorg.qorg.experience.indicator_filters import resolve_metric_filter
 from frappe import _
 from frappe.utils import now_datetime
 
+from qorg.qorg.experience import attention_providers  # noqa: F401 (register providers)
 from qorg.qorg.experience.attention import collect_attention
 from qorg.qorg.experience.profile_service import get_effective_experience
 from qorg.qorg.experience.widget_registry import resolve_widgets, decorate
+from qorg.qorg.experience.widget_runtime import bind_page_widgets, allowed_page_widget_keys
+from qorg.qorg.experience.page_configuration import effective_page_settings
 
 CONTRACT_VERSION = "executive-brief-v2"
 
@@ -32,7 +37,7 @@ def _company_filter(doctype, company):
     if not company or not frappe.db.exists("DocType", doctype):
         return {}
     meta = frappe.get_meta(doctype)
-    return {"company": company} if meta.has_field("company") else {}
+    return {"company": company} if meta.has_field("company") else None
 
 
 def _count(definition, company):
@@ -40,7 +45,24 @@ def _count(definition, company):
     if not frappe.db.exists("DocType", doctype) or not frappe.has_permission(doctype, "read"):
         return None
     filters = dict(definition.get("filters") or {})
-    filters.update(_company_filter(doctype, company))
+    company_filters = _company_filter(doctype, company)
+    # A selected company must not silently become an organization-wide count.
+    if company and company_filters is None:
+        return None
+    filters.update(company_filters or {})
+    try:
+        additional = resolve_metric_filter(definition["key"], doctype, company=company, user=frappe.session.user)
+    except (ValueError, TypeError):
+        # Never silently remove a configured filter and broaden the KPI.
+        return None
+    if additional:
+        for field, condition in additional.items():
+            if field in filters:
+                # Preserve mandatory base/company conditions, rather than overriding them.
+                return None
+            filters[field] = condition
+    if any(not frappe.get_meta(doctype).has_field(field) and field not in ("docstatus", "name") for field in filters):
+        return None
     # get_list applies role and user permissions. Only names are returned.
     rows = frappe.get_list(doctype, filters=filters, fields=["name"], limit_page_length=501)
     capped = len(rows) > 500
@@ -64,23 +86,41 @@ def build_executive_brief(company=None, user=None):
     user = user or frappe.session.user
     if user == "Guest":
         frappe.throw(_("Please sign in to view the executive brief."), frappe.PermissionError)
+    settings = effective_page_settings("executive-brief")
+    if not settings.get("enable_executive_brief", True):
+        return {"disabled": True, "settings": settings, "metrics": [], "attention": {"items": []}}
+    company = validate_company(company, user)
     experience = get_effective_experience(company=company, user=user)
-    metrics = [item for definition in KPI_DEFINITIONS if (item := _count(definition, company))]
-    provider_config = experience.get("attention_providers") or [
+    metrics = ([item for definition in KPI_DEFINITIONS if (item := _count(definition, company))]
+               if settings.get("executive_show_metrics", True) else [])
+    provider_config = experience.get("attention_providers")
+    if provider_config is None:
+        provider_config = [
         {"key": key, "limit": 5}
         for key in ("workflow", "budget_alerts", "project_deliverables", "project_activities", "evaluation_assignments")
     ]
-    attention = collect_attention({"user": user, "company": company}, provider_config, limit=15)
+    attention = (collect_attention({"user": user, "company": company}, provider_config, limit=15)
+                 if settings.get("executive_show_attention", True) else {"items": [], "counts": {}})
     attention.pop("diagnostics", None)
     attention.pop("all_items", None)
     return {
+        "settings": settings,
         "contract_version": CONTRACT_VERSION,
         "generated_at": now_datetime(),
         "company": company,
         "profile": experience.get("profile"),
         "metrics": metrics,
+        "analytics": [{"key": metric["key"], "label": metric["label"],
+                       "value": metric.get("display_value", metric.get("value", 0)), "route": metric.get("route"),
+                       "filters": metric.get("filters")}
+                      for metric in metrics]
+            if settings.get("executive_show_analytics", False) else [],
         "attention": attention,
-        "widget_registry": {"contract_version": "widget-contract-v1", "widgets": resolve_widgets(surface="executive-brief", user=user, company=company)},
+        "allowed_widget_keys": allowed_page_widget_keys("executive-brief", user=user,
+            company=company, profile=experience.get("profile")),
+        "widgets": bind_page_widgets("executive-brief", user=user, company=company,
+            profile=experience.get("profile"), data={"metrics": metrics, "items": attention.get("items") or []}),
+        "widget_registry": {"contract_version": "widget-contract-v1", "widgets": resolve_widgets(surface="executive-brief", user=user, company=company, profile=experience.get("profile"))},
         "widget_states": {"executive_metrics": decorate("executive_metrics", metrics), "attention_center": decorate("attention_center", attention.get("items") or [])},
         "explainability": {
             "permission_filtered": True,

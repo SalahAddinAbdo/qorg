@@ -8,9 +8,10 @@
   "identity",
   "widget_key",
   "label",
+  "provider_column",
   "widget_type",
   "enabled",
-  "provider_column",
+  "identity_col_3",
   "provider_method",
   "permission_mode",
   "presentation",
@@ -25,10 +26,18 @@
   "surfaces",
   "device_classes",
   "languages",
+  "visibility_col",
   "required_feature",
   "allowed_roles",
   "states_section",
-  "states"
+  "states",
+  "metric_filter_section",
+  "metric_source_doctype",
+  "metric_filter_field",
+  "metric_filter_column",
+  "metric_filter_operator",
+  "metric_filter_source",
+  "metric_filter_value"
  ],
  "fields": [
   {
@@ -53,6 +62,10 @@
    "in_list_view": 1
   },
   {
+   "fieldname": "provider_column",
+   "fieldtype": "Column Break"
+  },
+  {
    "fieldname": "widget_type",
    "fieldtype": "Select",
    "label": "Widget Type",
@@ -68,14 +81,16 @@
    "in_list_view": 1
   },
   {
-   "fieldname": "provider_column",
-   "fieldtype": "Column Break"
+   "fieldname": "identity_col_3",
+   "fieldtype": "Column Break",
+   "label": "Provider Controls"
   },
   {
    "fieldname": "provider_method",
    "fieldtype": "Data",
    "label": "Provider Method",
-   "reqd": 1
+   "reqd": 1,
+   "description": "Registered backend provider. Arbitrary methods are not executed by the page runtime."
   },
   {
    "fieldname": "permission_mode",
@@ -94,7 +109,7 @@
    "fieldname": "placement",
    "fieldtype": "Select",
    "label": "Placement",
-   "options": "Overview\nExecutive Brief\nDocument Context\nAttention Center\nJourney Rail",
+   "options": "Overview\nExecutive Brief\nDocument Context\nAttention Center\nJourney Rail\nMy Work Center\nExperience Preview",
    "reqd": 1,
    "in_list_view": 1
   },
@@ -129,7 +144,8 @@
    "fieldname": "route_json",
    "fieldtype": "Code",
    "label": "Default Route",
-   "options": "JSON"
+   "options": "JSON",
+   "description": "Advanced route JSON. Invalid routes are ignored; use standard list/form routes."
   },
   {
    "fieldname": "definition",
@@ -147,19 +163,25 @@
    "fieldname": "surfaces",
    "fieldtype": "Small Text",
    "label": "Surfaces",
-   "description": "Comma-separated surface keys."
+   "description": "Comma-separated surfaces; use known page placements."
   },
   {
    "fieldname": "device_classes",
    "fieldtype": "Small Text",
    "label": "Device Classes",
-   "default": "Desktop,Tablet,Mobile"
+   "default": "Desktop,Tablet,Mobile",
+   "description": "Comma-separated: Desktop,Tablet,Mobile."
   },
   {
    "fieldname": "languages",
    "fieldtype": "Small Text",
    "label": "Languages",
    "description": "Blank allows all languages."
+  },
+  {
+   "fieldname": "visibility_col",
+   "fieldtype": "Column Break",
+   "label": "Access & Feature Rules"
   },
   {
    "fieldname": "required_feature",
@@ -170,7 +192,7 @@
    "fieldname": "allowed_roles",
    "fieldtype": "Small Text",
    "label": "Allowed Roles",
-   "description": "Blank uses normal provider permissions."
+   "description": "Comma-separated Role names. Empty allows normal permission filtering."
   },
   {
    "fieldname": "states_section",
@@ -183,6 +205,55 @@
    "label": "States",
    "default": "loading,ready,empty,stale,restricted,error",
    "read_only": 1
+  },
+  {
+   "fieldname": "metric_filter_section",
+   "fieldtype": "Section Break",
+   "label": "Indicator Filter",
+   "collapsible": 1,
+   "depends_on": "eval:doc.widget_type==\"Metric\"",
+   "description": "Optional additional filter for a supported Executive Brief indicator. Base filters remain enforced."
+  },
+  {
+   "fieldname": "metric_source_doctype",
+   "fieldtype": "Link",
+   "label": "Source DocType",
+   "options": "DocType",
+   "read_only": 1,
+   "description": "Filled automatically for registered Executive Brief indicators."
+  },
+  {
+   "fieldname": "metric_filter_field",
+   "fieldtype": "Select",
+   "label": "Filter Field",
+   "options": "",
+   "description": "Select a supported field from the indicator source."
+  },
+  {
+   "fieldname": "metric_filter_column",
+   "fieldtype": "Column Break",
+   "label": "Filter Value"
+  },
+  {
+   "fieldname": "metric_filter_operator",
+   "fieldtype": "Select",
+   "label": "Operator",
+   "options": "=\n!=\n>\n>=\n<\n<=",
+   "default": "="
+  },
+  {
+   "fieldname": "metric_filter_source",
+   "fieldtype": "Select",
+   "label": "Value Source",
+   "options": "Fixed Value\nCurrent User\nCurrent Company\nToday",
+   "default": "Fixed Value"
+  },
+  {
+   "fieldname": "metric_filter_value",
+   "fieldtype": "Data",
+   "label": "Fixed Value",
+   "depends_on": "eval:doc.metric_filter_source==\"Fixed Value\"",
+   "description": "The value is validated against the selected field type before use."
   }
  ],
  "links": [],

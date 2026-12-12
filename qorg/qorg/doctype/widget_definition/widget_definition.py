@@ -10,7 +10,11 @@ class WidgetDefinition(Document):
         method=(self.provider_method or "").strip()
         if not method.startswith("qorg.") or "._" in method: frappe.throw(_("Provider Method must be a public application method."))
         if int(self.stale_after_seconds or 0) not in range(60,86401): frappe.throw(_("Stale After must be between 60 and 86400 seconds."))
+        if self.metric_filter_field:
+            from qorg.qorg.experience.indicator_filters import validate_metric_definition
+            validate_metric_definition(self)
         if self.route_json:
             try: value=json.loads(self.route_json)
             except Exception: frappe.throw(_("Default Route must be valid JSON."))
             if not isinstance(value,list): frappe.throw(_("Default Route must be a JSON list."))
+
