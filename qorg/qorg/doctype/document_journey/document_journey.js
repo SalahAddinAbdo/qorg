@@ -206,11 +206,11 @@ frappe.ui.form.on("Journey Applicability Rule", {
   source_field(frm, cdt, cdn) {
     frappe.model.set_value(cdt, cdn, "expected_value", "");
     frappe.model.set_value(cdt, cdn, "operator", "Equals");
-    render_applicability_value(frm, cdt, cdn);
+    window.setTimeout(() => render_applicability_value(frm, cdt, cdn), 0);
   },
   operator(frm, cdt, cdn) {
     frappe.model.set_value(cdt, cdn, "expected_value", "");
-    render_applicability_value(frm, cdt, cdn);
+    window.setTimeout(() => render_applicability_value(frm, cdt, cdn), 0);
   },
 });
 
@@ -223,9 +223,10 @@ function render_applicability_value(frm, cdt, cdn) {
   frappe.model.with_doctype(doctype, () => {
     if (frm.doc.reference_document_type !== doctype || !locals[cdt]?.[cdn]) return;
     const controls = grid_row.grid_form?.fields_dict || {};
+    const getControl = (name) => grid_row.get_field?.(name) || controls[name] || grid_row.columns?.[name]?.field;
     const fields = journey_field_cache.get(doctype) || journey_fields(doctype);
     const field = fields.find(df => df.fieldname === row.source_field);
-    const source = controls.source_field;
+    const source = getControl("source_field");
     if (source) {
       const choices = fields.map(df => ({
         value: df.fieldname,
@@ -234,17 +235,20 @@ function render_applicability_value(frm, cdt, cdn) {
       }));
       if (typeof source.set_data === "function") source.set_data(choices);
     }
-    const operator = controls.operator;
+    const operator = getControl("operator");
     if (operator) {
       const options = ["Equals", "Not Equals", "In", "Not In", "Is Set", "Is Not Set"];
       if (field && JOURNEY_ORDER_TYPES.has(field.fieldtype)) options.push("Greater Than", "Greater Than or Equal", "Less Than", "Less Than or Equal");
       operator.df.options = options.join("\n");
       operator.refresh();
     }
-    const base = controls.expected_value;
+    const base = getControl("expected_value");
     if (!base?.$wrapper?.length) return;
     base.$wrapper.find(".qorg-journey-native-value").remove();
-    base.$wrapper.find(".control-input, .control-value").show();
+    const original = base.$wrapper.find(".control-input, .control-value").filter(function () {
+      return !$(this).closest(".qorg-journey-native-value").length;
+    });
+    original.show();
     if (!field || JOURNEY_NO_VALUE.has(row.operator)) return;
     const multiple = ["In", "Not In"].includes(row.operator);
     const fieldtype = multiple && ["Select", "Link"].includes(field.fieldtype) ? "MultiSelectList" : multiple ? "Data" : field.fieldtype;
@@ -269,7 +273,10 @@ function render_applicability_value(frm, cdt, cdn) {
     };
     control = frappe.ui.form.make_control({parent:mount, df, render_input:true});
     control.refresh();
-    base.$wrapper.find(".control-input, .control-value").not(mount).hide();
+    // Hide only the original input. A descendant selector would also hide
+    // the newly generated Select/Link control inside the dynamic mount.
+    original.hide();
+    mount.show();
     control.$input?.attr("aria-label", __(field.label || "Expected Value"));
   });
 }
