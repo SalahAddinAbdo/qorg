@@ -6,6 +6,20 @@ TERMINAL={"completed","cancelled","skipped","not_applicable"}
 ACTIVE={"active","partial","returned","blocked","reopened"}
 STATE_LABELS={"planned":"Planned","ready":"Ready","active":"In Progress","partial":"Partially Completed","completed":"Completed","returned":"Returned","reopened":"Reopened","blocked":"Blocked","cancelled":"Cancelled","skipped":"Skipped","not_applicable":"Not Applicable"}
 
+def _can_be_ready(stage, previous, states, graph):
+    """Conservative readiness: no unrelated or disconnected stage is ready.
+
+    The selected route is advisory, so this never blocks document creation.
+    """
+    if not previous:
+        return True
+    incoming = graph.get("incoming", {}).get(stage.get("key"), [])
+    if incoming:
+        return prerequisites_satisfied(stage.get("key"), states, graph)
+    # Disconnected stages after route projection must not become new roots.
+    return False
+
+
 def evaluate_progress(stages,current_doctype=None,transitions=None):
     graph=build_graph(stages,transitions or [])
     result=[]; states={}
@@ -16,7 +30,8 @@ def evaluate_progress(stages,current_doctype=None,transitions=None):
             reason=reason or {"active":"A linked record exists and is still in progress.","partial":"Linked records or operational quantities show partial completion.","completed":"The configured completion evidence has been satisfied.","returned":"A linked return or return-state record was detected.","reopened":"A previously completed stage has been reopened.","blocked":"A linked record is blocked, rejected, on hold, or failed.","cancelled":"The linked evidence was cancelled.","skipped":"The selected route allows this stage to be skipped.","not_applicable":"This stage does not apply to the selected route."}.get(state)
         elif evidence: state,reason="active","A linked record exists and is awaiting completion."
         elif stage.get("doctype")==current_doctype: state,reason="active","This is the document currently being viewed."
-        elif prerequisites_satisfied(stage.get("key"),states,graph): state,reason="ready","Required predecessor stages for this route are complete. This stage is ready when needed."
+        elif _can_be_ready(stage, result, states, graph):
+            state,reason="ready","Previous required stages have completed."
         else: state,reason="planned","This stage is expected later in its branch or parallel lane."
         stage.update(state=state,state_label=STATE_LABELS[state],state_reason=reason,position=index+1,lane_key=stage.get("parallel_group") or "main",graph_level=graph["levels"].get(stage.get("key"),index))
         result.append(stage); states[stage.get("key")]=state

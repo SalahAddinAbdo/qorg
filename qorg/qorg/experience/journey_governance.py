@@ -91,6 +91,8 @@ def _managed_doc_to_definition(doc):
         "priority": doc.priority or 100,
         "is_default": bool(doc.is_default),
         "journey_type": doc.journey_type,
+        "applicability_mode": doc.get("applicability_mode") or "All",
+        "applicability_rules": tuple({"source_field": row.source_field, "operator": row.operator, "expected_value": row.expected_value} for row in (doc.get("applicability_rules") or [])),
     }
     report = validate_definition({"stages": stages, "transitions": transitions})
     return definition if report["valid"] else None

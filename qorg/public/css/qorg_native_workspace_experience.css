@@ -736,3 +736,27 @@ html[dir="rtl"] .experience-journey__lane-rail>span{padding-inline-end:26px;padd
 @media(max-width:767px){.experience-journey__graph{overflow:visible}.experience-journey__lane{grid-template-columns:1fr;min-inline-size:0}.experience-journey__lane>header{border-inline-end:0;border-block-end:1px solid var(--qorg-v2-border,var(--border-color))}.experience-journey__lane-rail{display:grid;min-inline-size:0;gap:10px}.experience-journey__lane-rail>span{min-inline-size:0;padding-inline-end:0;grid-template-columns:18px minmax(0,1fr)}.experience-journey__lane-rail>span:not(:last-child)::after{inset-block-start:18px;inset-inline-start:8px;inline-size:2px;block-size:calc(100% + 10px)}}
 
 .experience-journey__unconfirmed{display:block;color:var(--qorg-v2-muted,var(--text-muted));font-size:.75rem;line-height:1.45;margin-block:4px 7px}
+
+/* Document Journey compact UX: keep labels separate from connectors and details. */
+.experience-journey__compact-head{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;padding:9px 12px 5px}
+.experience-journey__compact-title{display:flex;flex-direction:column;gap:3px;min-inline-size:0;flex:1 1 220px}
+.experience-journey__compact-title strong{font-size:.91rem;color:var(--qorg-v2-text,var(--text-color))}
+.experience-journey__compact-title small{font-size:.74rem;color:var(--qorg-v2-muted,var(--text-muted));line-height:1.4}
+.experience-journey__compact-percent{font-weight:700;color:var(--qorg-brand-primary,var(--primary));font-size:.88rem}
+.experience-journey__compact-progress{display:block;inline-size:calc(100% - 24px);block-size:5px;margin:0 12px 10px;border:0;border-radius:999px;overflow:hidden;accent-color:var(--qorg-brand-primary,var(--primary))}
+.experience-journey__compact-head .experience-journey__select{max-inline-size:270px;min-inline-size:180px;flex:0 1 270px}
+.experience-journey__rail{display:flex!important;gap:10px!important;overflow-x:auto!important;align-items:stretch!important;padding:10px 12px 14px!important;scroll-snap-type:x proximity}
+.experience-journey__rail>.experience-journey__stage,.experience-journey__lane-rail>.experience-journey__stage{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:5px!important;flex:0 0 174px!important;inline-size:174px!important;min-inline-size:174px!important;min-block-size:94px!important;padding:11px!important;border:1px solid var(--qorg-v2-border,var(--border-color))!important;border-radius:var(--qorg-component-radius,8px)!important;background:var(--qorg-v2-surface,var(--card-bg))!important;position:relative;box-sizing:border-box;scroll-snap-align:start;grid-template-areas:none!important}
+.experience-journey__rail>.experience-journey__stage::after,.experience-journey__lane-rail>.experience-journey__stage::after{content:none!important;display:none!important}
+.experience-journey__stage i{display:block!important;flex:0 0 auto!important;inline-size:11px!important;block-size:11px!important;border:0!important;border-radius:50%!important;box-shadow:none!important;background:var(--qorg-v2-border,var(--border-color));grid-area:auto!important}
+.experience-journey__stage b{display:block!important;grid-area:auto!important;font-size:.78rem!important;line-height:1.35!important;overflow-wrap:anywhere!important;white-space:normal!important;max-inline-size:100%}
+.experience-journey__stage em{display:block!important;grid-area:auto!important;font-size:.7rem!important;line-height:1.3!important;font-style:normal!important;color:var(--qorg-v2-muted,var(--text-muted))!important}
+.experience-journey__stage .experience-journey__evidence{display:flex!important;grid-area:auto!important;max-inline-size:100%;margin-block-start:2px;flex-wrap:wrap}
+.experience-journey__stage[data-state="completed"] i{background:var(--qorg-journey-completed-color,#2e7d32)!important}
+.experience-journey__stage[data-state="active"] i{background:var(--qorg-brand-primary,var(--primary))!important}
+.experience-journey__stage[data-state="ready"] i{background:var(--qorg-brand-primary,var(--primary))!important}
+.experience-journey__stage[data-state="partial"] i{background:var(--qorg-journey-partial-color,#b45309)!important}
+.experience-journey__stage[data-state="blocked"] i{background:var(--qorg-journey-blocked-color,#b42318)!important}
+.experience-journey__lane-rail{gap:10px!important;padding:10px!important}
+.experience-journey__lane-rail>.experience-journey__stage{padding-inline-end:11px!important}
+@media(max-width:767px){.experience-journey__compact-head{align-items:flex-start}.experience-journey__compact-head .experience-journey__select{order:3;max-inline-size:100%;flex:1 1 100%}.experience-journey__rail{display:grid!important;grid-template-columns:1fr!important;overflow:visible!important}.experience-journey__rail>.experience-journey__stage,.experience-journey__lane-rail>.experience-journey__stage{inline-size:100%!important;min-inline-size:0!important;min-block-size:70px!important;flex-basis:auto!important}.experience-journey__lane-rail{display:grid!important;grid-template-columns:minmax(0,1fr)!important;min-inline-size:0!important}}

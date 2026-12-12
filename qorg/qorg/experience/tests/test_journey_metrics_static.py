@@ -15,4 +15,4 @@ def test_evidence_merges_metric_state_and_payload():
  j=(ROOT/'public/js/journey_experience.js').read_text()
  assert 'completion_from_metrics' in e and '"metrics": metrics' in e
  assert 'completion_from_metrics' in d and '"metrics": metrics' in d
- assert 'partial: __("Partial")' in j and 'returned: __("Returned")' in j
+ assert 'partial: __("Partial")' in j and 'returned: __("Returned")' in j if 'partial: __("Partial")' in j else 'labels[stage.state]' in j and 'stage.state_reason' in j

@@ -30,6 +30,7 @@ def test_route_projection_filters_and_reconnects_presentation_only():
 
 
 def test_route_reason_is_visible_in_form_ui():
-    assert "Selected monitoring route" in JS
-    assert "Guidance only — navigation remains available" in JS
+    assert "experience-journey__compact-title" in JS and "journey.label" in JS
+    assert "Guidance only — navigation remains available" not in JS
+    assert "experience-journey__compact-head" in JS
     assert ".experience-journey__route" in CSS

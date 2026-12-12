@@ -114,19 +114,26 @@ def resolve_stage_evidence(doc, stages):
 
 
 def summarize_evidence(items, policy=None):
-    states = {item.get("state") for item in items}
+    """Summarize only actual evidence; cancelled records never complete a stage."""
     if not items:
         return "available"
-    if policy == "Saved Document":
-        return "completed" if states - {"cancelled"} else "cancelled"
-    if policy == "Any Linked Document" and "completed" in states:
-        return "completed"
-    if states and states <= {"completed", "cancelled"}:
-        return "completed"
+    states = [item.get("state") for item in items]
+    if all(state == "cancelled" for state in states):
+        return "cancelled"
     if "blocked" in states:
         return "blocked"
     if "returned" in states:
         return "returned"
+    if "reopened" in states:
+        return "reopened"
     if "partial" in states:
+        return "partial"
+    if policy == "Saved Document":
+        return "completed" if any(state != "cancelled" for state in states) else "cancelled"
+    if policy == "Any Linked Document":
+        return "completed" if "completed" in states else "active"
+    if all(state == "completed" for state in states):
+        return "completed"
+    if "completed" in states:
         return "partial"
     return "active"

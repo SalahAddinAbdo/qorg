@@ -14,7 +14,12 @@
     }
 
     function stageMarkup(stage, journey) {
-        return `<span role="listitem" data-stage-key="${esc(stage.key)}" data-state="${esc(stage.state)}" aria-current="${stage.key === journey.current_stage ? "step" : "false"}"><i></i><b>${esc(__(stage.label))}</b>${stage.count ? `<small>${Number(stage.count)}</small>` : ""}<em>${esc(labels[stage.state] || __(stage.state))}</em>${stage.state_reason ? `<small class="experience-journey__reason">${esc(__(stage.state_reason))}</small>` : ""}${(stage.evidence || []).length ? `<div class="experience-journey__evidence">${stage.evidence.slice(0, 3).map((item) => `<a href="${esc(frappe.utils.get_form_link(item.doctype, item.name))}" title="${esc(item.doctype)}">${esc(item.name)}</a>`).join("")}${stage.evidence.length > 3 ? `<span>+${stage.evidence.length - 3}</span>` : ""}</div>` : ""}</span>`;
+        const evidence = (stage.evidence || []).slice(0, 3);
+        const ids = evidence.map((item) => `<a href="${esc(frappe.utils.get_form_link(item.doctype, item.name))}" title="${esc(item.doctype)}">${esc(item.name)}</a>`).join("");
+        return `<span role="listitem" class="experience-journey__stage" data-stage-key="${esc(stage.key)}" data-state="${esc(stage.state)}" aria-current="${stage.key === journey.current_stage ? "step" : "false"}" title="${esc(__(stage.state_reason || ""))}">
+            <i aria-hidden="true"></i><b>${esc(__(stage.label))}</b><em>${esc(labels[stage.state] || __(stage.state))}</em>
+            ${ids ? `<div class="experience-journey__evidence">${ids}</div>` : ""}
+        </span>`;
     }
 
     function graphMarkup(journey) {
@@ -30,19 +35,26 @@
 
     function render(host, payload, selectedKey) {
         const journeys = payload.journeys || [];
-        const journey = journeys.find((item) => item.key === selectedKey) || journeys[0];
+        const ordered = [...journeys].sort((a, b) => (a.applicability_status === "applicable" ? 0 : 1) - (b.applicability_status === "applicable" ? 0 : 1));
+        const journey = ordered.find((item) => item.key === selectedKey) || ordered[0];
         if (!journey) { host.remove(); return; }
         const counts = journey.stages.reduce((result, stage) => { result[stage.state] = (result[stage.state] || 0) + 1; return result; }, {});
+        const completed = Number(journey.completed_stages || 0);
+        const total = Number(journey.total_stages || journey.stages.length);
+        const percent = Math.max(0, Math.min(100, Number(journey.progress_percent || 0)));
+        const choices = ordered.filter((item) => item.applicability_status !== "not_applicable");
         host.innerHTML = `
-            <div class="experience-journey__heading">
-                <div><span>${esc(__("Document journey"))}</span><strong>${esc(__(journey.label))}</strong><small>${esc(__(journey.mode))}</small>${journey.relationship_status && journey.relationship_status.startsWith("Unconfirmed") ? `<small class="experience-journey__unconfirmed">${esc(__("Potential journey only. No confirmed related documents were found."))}</small>` : ""}${journey.route ? `<div class="experience-journey__route"><b>${esc(__("Selected monitoring route"))}: ${esc(__(journey.route.route_label))}</b><small>${esc(__(journey.route.reason))}</small><em>${esc(__("Guidance only — navigation remains available"))}</em></div>` : ""}</div>
-                ${journeys.length > 1 ? `<select class="form-control experience-journey__select" aria-label="${esc(__("Document journey"))}">${journeys.map((item) => `<option value="${esc(item.key)}" ${item.key === journey.key ? "selected" : ""}>${esc(__(item.label))}</option>`).join("")}</select>` : ""}
+            <div class="experience-journey__compact-head">
+                <div class="experience-journey__compact-title"><strong>${esc(__(journey.label))}</strong>
+                    <small>${esc(__("Current"))}: ${esc(__(journey.current_stage_label || ""))} · ${completed}/${total} ${esc(__("completed"))}</small>
+                </div>
+                ${choices.length > 1 ? `<select class="form-control experience-journey__select" aria-label="${esc(__("Document journey"))}">${choices.map((item) => `<option value="${esc(item.key)}" ${item.key === journey.key ? "selected" : ""}>${esc(__(item.label))}${item.applicability_status === "candidate" ? " (" + esc(__("Potential")) + ")" : ""}</option>`).join("")}</select>` : ""}
+                <span class="experience-journey__compact-percent">${percent}%</span>
             </div>
-            <div class="experience-journey__progress" aria-label="${esc(__("Journey progress"))}"><div><strong>${Number(journey.progress_percent || 0)}%</strong><span>${esc(__("completed"))}</span></div><small>${esc(__("Current position"))}: ${esc(__(journey.current_stage_label || ""))} · ${Number(journey.current_position || 0)} / ${Number(journey.total_stages || 0)}</small><progress max="100" value="${Number(journey.progress_percent || 0)}"></progress></div>
-            <div class="experience-journey__summary">
-                ${["active", "partial", "completed", "ready", "planned", "returned", "blocked"].filter((key) => Number(counts[key] || 0) > 0).map((key) => `<span><strong>${Number(counts[key] || 0)}</strong><small>${esc(labels[key])}</small></span>`).join("")}
-            </div>
-${graphMarkup(journey)}`;
+            <progress class="experience-journey__compact-progress" max="100" value="${percent}" aria-label="${esc(__("Journey progress"))}"></progress>
+            ${journey.applicability_status === "candidate" && choices.length > 1 ? `<small class="experience-journey__unconfirmed">${esc(__("Potential route: applicability is not yet confirmed"))}</small>` : ""}
+            ${journey.relationship_status?.startsWith("Unconfirmed") ? `<small class="experience-journey__unconfirmed">${esc(__("Potential route: no related records confirmed"))}</small>` : ""}
+            ${graphMarkup(journey)}`;
         host.querySelector("select")?.addEventListener("change", (event) => render(host, payload, event.target.value));
     }
 

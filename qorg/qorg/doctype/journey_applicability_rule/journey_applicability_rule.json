@@ -1,0 +1,65 @@
+{
+ "doctype": "DocType",
+ "name": "Journey Applicability Rule",
+ "module": "QOrg",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "rule_section",
+  "source_field",
+  "operator",
+  "rule_column",
+  "expected_value",
+  "description"
+ ],
+ "fields": [
+  {
+   "fieldname": "rule_section",
+   "fieldtype": "Section Break",
+   "label": "Applicability Condition"
+  },
+  {
+   "fieldname": "source_field",
+   "fieldtype": "Autocomplete",
+   "label": "Document Field",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 3,
+   "description": "Choose a field from the Starting Document Type. Values are read from actual document metadata."
+  },
+  {
+   "fieldname": "operator",
+   "fieldtype": "Select",
+   "label": "Comparison",
+   "options": "Equals\nNot Equals\nIn\nNot In\nIs Set\nIs Not Set\nGreater Than\nGreater Than or Equal\nLess Than\nLess Than or Equal",
+   "default": "Equals",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2
+  },
+  {
+   "fieldname": "rule_column",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "expected_value",
+   "fieldtype": "Data",
+   "label": "Expected Value",
+   "in_list_view": 1,
+   "columns": 3,
+   "depends_on": "eval:![\"Is Set\",\"Is Not Set\"].includes(doc.operator)",
+   "description": "Use the field-type-aware selector. For In/Not In, enter comma-separated valid values."
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Condition Explanation",
+   "description": "Optional business explanation for administrators."
+  }
+ ],
+ "permissions": [],
+ "track_changes": 1,
+ "grid_page_length": 20,
+ "custom": 0
+}

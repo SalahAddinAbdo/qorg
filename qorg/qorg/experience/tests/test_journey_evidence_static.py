@@ -13,12 +13,13 @@ def test_evidence_is_permission_filtered_and_conservative():
 
 def test_evidence_states_do_not_false_complete():
  s=(ROOT/'qorg/experience/journey_evidence.py').read_text()
- assert 'if items:' in s and 'return "active"' in s
+ assert 'if not items:' in s and 'return "active"' in s
  assert 'return "available"' in s
- assert 'states <= {"completed", "cancelled"}' in s
+ assert 'all(state == "completed" for state in states)' in s
+ assert 'all(state == "cancelled" for state in states)' in s
 
 def test_generic_payload_includes_safe_evidence():
  s=(ROOT/'qorg/experience/generic_journeys.py').read_text()
  assert 'resolve_stage_evidence(doc, stages)' in s
- assert 'summarize_evidence(stage_items)' in s
+ assert 'summarize_evidence(stage_items, stage.get("completion_policy"))' in s
  assert 'stage["evidence"] = stage_items' in s

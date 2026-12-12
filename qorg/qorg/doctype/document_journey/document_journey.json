@@ -20,6 +20,9 @@
   "transition_options_section",
   "auto_build_transitions",
   "transitions",
+  "applicability_section",
+  "applicability_mode",
+  "applicability_rules",
   "advanced_section",
   "priority",
   "provider",
@@ -145,6 +148,27 @@
    "depends_on": "eval:!doc.auto_build_transitions",
    "mandatory_depends_on": "eval:!doc.auto_build_transitions",
    "description": "Use only for Branch, Parallel, Join, Return or Reopen paths."
+  },
+  {
+   "fieldname": "applicability_section",
+   "fieldtype": "Section Break",
+   "label": "Route Applicability",
+   "description": "Optional, read-only guidance rules. If no rules are configured, the route remains a candidate, not an automatically confirmed match."
+  },
+  {
+   "fieldname": "applicability_mode",
+   "fieldtype": "Select",
+   "label": "Condition Matching",
+   "options": "All\nAny",
+   "default": "All",
+   "description": "All requires every rule to match. Any requires at least one matching rule."
+  },
+  {
+   "fieldname": "applicability_rules",
+   "fieldtype": "Table",
+   "label": "Applicability Conditions",
+   "options": "Journey Applicability Rule",
+   "description": "Select fields and values from the starting document. Conditions affect journey suggestions only, never document access."
   },
   {
    "fieldname": "advanced_section",

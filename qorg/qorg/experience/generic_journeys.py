@@ -20,6 +20,7 @@ from qorg.qorg.experience.journey_route_resolver import resolve_route, apply_rou
 from qorg.qorg.experience.journey_instance_service import persist_journey_instance, enrich_with_saved_instance
 from qorg.qorg.experience.journey_progress import evaluate_progress
 from qorg.qorg.experience.journey_verified_links import verified_stage_evidence
+from qorg.qorg.experience.journey_applicability import evaluate_applicability
 
 CONTRACT_VERSION = "generic-journey-v2"
 
@@ -274,6 +275,12 @@ def get_document_journey_payload(doctype, name, persist=False):
     candidates.extend(managed.items())
     # Preserve the built-in order and append independent customer routes once.
     for key, definition in candidates:
+        # Asset Lifecycle is not an applicable purchase route for an ordinary
+        # Material Request without fixed-asset items.
+        if doctype == "Material Request" and key == "asset_lifecycle":
+            from qorg.qorg.experience.journey_route_resolver import _material_request_has_asset
+            if not _material_request_has_asset(doc):
+                continue
         try:
             from qorg.qorg.experience.profile_service import get_effective_experience
             experience = get_effective_experience(company=company)
@@ -282,6 +289,9 @@ def get_document_journey_payload(doctype, name, persist=False):
                 definition, definition["profile_override"] = apply_override(definition, override)
         except Exception:
             frappe.log_error(frappe.get_traceback(), "Journey profile override resolution failed")
+        applicability = evaluate_applicability(doc, definition)
+        if applicability["status"] == "not_applicable":
+            continue
         route_resolution = resolve_route(doc, key, definition)
         definition = apply_route_projection(definition, route_resolution)
         stages = [_resolve_stage(stage, company) for stage in definition["stages"]]
@@ -331,6 +341,8 @@ def get_document_journey_payload(doctype, name, persist=False):
             "relationship_status": ("Confirmed Document Links" if any(stage.get("evidence") for stage in stages if stage.get("doctype") != doctype)
                                     else "Unconfirmed: no related documents found") if is_customer_route else "Built-in Evidence Resolution",
             "route": route_resolution,
+            "applicability": applicability,
+            "applicability_status": applicability["status"],
             "guidance_only": True,
             "blocking": False,
         }

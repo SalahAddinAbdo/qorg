@@ -128,5 +128,6 @@ def apply_route_projection(definition, resolution):
             {"from_stage": a["key"], "to_stage": b["key"], "transition_type": "Next", "priority": 100}
             for a, b in zip(base, base[1:])
         )
-    result["label"] = resolution["route_label"]
+    # Keep the configured Document Journey name; route projection is metadata.
+    result["route_label"] = resolution["route_label"]
     return result

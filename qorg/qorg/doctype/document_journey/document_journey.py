@@ -35,6 +35,8 @@ class DocumentJourney(Document):
     def validate(self):
         self._protect_builtin_definition()
         self._validate_default_route()
+        from qorg.qorg.experience.journey_applicability import validate_applicability_rules
+        validate_applicability_rules(self)
         report = build_validation_report(self)
         if not report["valid"]:
             frappe.throw("<br>".join(report["messages"]), title=_("Journey configuration needs attention"))
@@ -106,7 +108,7 @@ class DocumentJourney(Document):
         previous = self.get_doc_before_save()
         if not previous:
             return
-        protected = ("label", "reference_document_type", "journey_type", "company", "stages", "transitions", "provider", "reconnect_policy")
+        protected = ("label", "reference_document_type", "journey_type", "company", "stages", "transitions", "provider", "reconnect_policy", "applicability_mode", "applicability_rules")
         if any(self.get(field) != previous.get(field) for field in protected):
             frappe.throw(_("Built-in journeys are protected. Use Duplicate as Custom Route to make customer changes."))
 

@@ -11,7 +11,8 @@ def test_domain_adapters_cover_buying_selling_payment_and_fleet_children():
 def test_adapters_apply_permissions_limits_and_no_writes():
  s=(ROOT/'qorg/experience/journey_domain_adapters.py').read_text()
  assert 'LIMIT = 20' in s
- assert 'frappe.get_list(' in s and 'frappe.get_all(' not in s
+ assert 'frappe.get_all(' in s and '_readable(parent_doctype, name)' in s
+ assert 'frappe.get_list(\n        child_doctype' not in s
  assert 'frappe.has_permission' in s
  assert '.save(' not in s and 'db.set_value' not in s and '.insert(' not in s
  assert 'distinct=True' in s
