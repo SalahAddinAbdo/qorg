@@ -706,22 +706,26 @@ html[dir="rtl"] .experience-journey__select { padding:.55rem .85rem .55rem 2.5re
 }
 
 
-/* Document Journey presentation v2.5: one coherent layout, no legacy overrides. */
-.experience-journey__compact-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 12px 0}
-.experience-journey__compact-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;min-inline-size:0;flex:1 1 260px}
+
+/* Document Journey: single current presentation, stage layout matches the approved timeline. */
+.experience-journey__compact-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:9px 12px 0}
+.experience-journey__compact-title{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;min-inline-size:0;flex:1 1 240px}
 .experience-journey__compact-title strong{font-size:.93rem;color:var(--qorg-v2-text,var(--text-color))}
 .experience-journey__compact-title small{font-size:.77rem;color:var(--qorg-v2-muted,var(--text-muted))}
-.experience-journey__compact-head .experience-journey__select{max-inline-size:350px;min-inline-size:170px;flex:0 1 350px}
-.experience-journey__progress-labels{display:flex;justify-content:space-between;align-items:center;padding:3px 12px 1px;font-size:.75rem;color:var(--qorg-v2-muted,var(--text-muted))}
+.experience-journey__selector{flex:0 1 350px;max-inline-size:350px;min-inline-size:180px}
+.experience-journey__selector .frappe-control{margin:0}
+.experience-journey__selector .control-label{display:none}
+.experience-journey__selector .control-input,.experience-journey__selector .form-control{inline-size:100%;min-inline-size:0}
+.experience-journey__progress-labels{display:flex;justify-content:space-between;padding:3px 12px 1px;font-size:.75rem;color:var(--qorg-v2-muted,var(--text-muted))}
 .experience-journey__progress-track{inline-size:calc(100% - 24px);block-size:7px;margin:0 12px 10px;border-radius:999px;overflow:hidden;background:var(--qorg-v2-border,var(--border-color))}
-.experience-journey__progress-fill{display:block;block-size:100%;max-inline-size:100%;background:var(--qorg-brand-primary,var(--primary));border-radius:inherit;transition:width .2s ease}
-.experience-journey__rail,.experience-journey__lane-rail{display:flex;flex-direction:row;align-items:stretch;gap:0;max-inline-size:100%;min-inline-size:0;overflow-x:auto;overflow-y:hidden;padding:8px 12px 13px;scroll-snap-type:x proximity;scrollbar-width:thin}
-.experience-journey__rail>.experience-journey__stage,.experience-journey__lane-rail>.experience-journey__stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:38px 24px 19px 19px;grid-template-areas:"title" "marker" "status" "evidence";flex:0 0 var(--qorg-journey-stage-min-width,190px);inline-size:var(--qorg-journey-stage-min-width,190px);min-inline-size:160px;min-block-size:100px;padding:0;padding-inline-end:12px;gap:2px;align-content:start;justify-items:start;border:0;border-radius:0;background:transparent;box-shadow:none;scroll-snap-align:start;box-sizing:border-box}
-.experience-journey__rail>.experience-journey__stage::after,.experience-journey__lane-rail>.experience-journey__stage::after{content:"";display:block;position:absolute;inset-block-start:49px;inset-inline-start:18px;inset-inline-end:0;block-size:2px;background:var(--qorg-v2-border,var(--border-color));z-index:0}
+.experience-journey__progress-fill{display:block;block-size:100%;max-inline-size:100%;background:var(--qorg-brand-primary,var(--primary));border-radius:inherit}
+.experience-journey__rail,.experience-journey__lane-rail{display:flex;flex-direction:row;align-items:stretch;gap:0;max-inline-size:100%;min-inline-size:0;overflow-x:auto;overflow-y:hidden;padding:10px 12px 14px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.experience-journey__rail>.experience-journey__stage,.experience-journey__lane-rail>.experience-journey__stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:38px 25px 19px 19px;grid-template-areas:"title" "marker" "status" "evidence";flex:0 0 var(--qorg-journey-stage-min-width,190px);inline-size:var(--qorg-journey-stage-min-width,190px);min-inline-size:160px;min-block-size:105px;padding:0;padding-inline-end:12px;gap:2px;align-content:start;justify-items:start;border:0;border-radius:0;background:transparent;box-shadow:none;scroll-snap-align:start;box-sizing:border-box}
+.experience-journey__rail>.experience-journey__stage::after,.experience-journey__lane-rail>.experience-journey__stage::after{content:"";display:block;position:absolute;inset-block-start:49px;inset-inline-start:11px;inset-inline-end:0;block-size:2px;background:var(--qorg-v2-border,var(--border-color));z-index:0}
 .experience-journey__rail>.experience-journey__stage:last-child::after,.experience-journey__lane-rail>.experience-journey__stage:last-child::after{display:none}
-.experience-journey__stage>b{grid-area:title;align-self:end;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-inline-size:100%;font-size:.79rem;line-height:1.25;font-weight:650;overflow-wrap:break-word;color:var(--qorg-v2-text,var(--text-color))}
+.experience-journey__stage>b{grid-area:title;align-self:end;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-inline-size:100%;font-size:.8rem;line-height:1.25;font-weight:650;overflow-wrap:break-word;color:var(--qorg-v2-text,var(--text-color))}
 .experience-journey__stage>i{grid-area:marker;display:block;position:relative;z-index:1;inline-size:var(--qorg-journey-marker-size,20px);block-size:var(--qorg-journey-marker-size,20px);border:4px solid var(--qorg-v2-surface,var(--card-bg));border-radius:50%;background:var(--qorg-v2-border,var(--border-color));box-shadow:0 0 0 1px var(--qorg-v2-border,var(--border-color));box-sizing:border-box}
-.experience-journey__stage>em{grid-area:status;font-style:normal;font-size:.7rem;line-height:1.3;white-space:nowrap;color:var(--qorg-v2-muted,var(--text-muted))}
+.experience-journey__stage>em{grid-area:status;font-style:normal;font-size:.72rem;line-height:1.3;white-space:nowrap;color:var(--qorg-v2-muted,var(--text-muted))}
 .experience-journey__stage>.experience-journey__evidence{grid-area:evidence;display:flex;align-items:center;gap:5px;max-inline-size:100%;min-inline-size:0;overflow:hidden;white-space:nowrap}
 .experience-journey__evidence>a{display:block;max-inline-size:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--qorg-brand-primary,var(--primary));font-size:.69rem;text-decoration:underline;text-underline-offset:2px}
 .experience-journey__more{font-size:.67rem;color:var(--qorg-v2-muted,var(--text-muted))}
@@ -732,12 +736,5 @@ html[dir="rtl"] .experience-journey__select { padding:.55rem .85rem .55rem 2.5re
 .experience-journey__stage[data-state="blocked"]>i{background:var(--qorg-journey-blocked-color,#b42318)}
 .experience-journey__stage[data-state="returned"]>i{background:var(--qorg-journey-returned-color,#7c3aed)}
 .experience-journey__stage[aria-current="step"]>b{color:var(--qorg-brand-primary,var(--primary))}
-.experience-journey__lane-rail{min-inline-size:0}
 .experience-journey__corrective{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:6px 10px;border:1px dashed var(--qorg-v2-border,var(--border-color));border-radius:6px;font-size:.75rem}
-@media(max-width:767px){
- .experience-journey__compact-head{align-items:flex-start;gap:7px}
- .experience-journey__compact-title{flex-basis:180px}
- .experience-journey__compact-head .experience-journey__select{flex:1 1 100%;max-inline-size:100%;min-inline-size:0}
- .experience-journey__rail,.experience-journey__lane-rail{display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden;gap:0;padding:8px 10px 12px}
- .experience-journey__rail>.experience-journey__stage,.experience-journey__lane-rail>.experience-journey__stage{flex:0 0 168px;inline-size:168px;min-inline-size:168px;padding-inline-end:9px}
-}
+@media(max-width:767px){.experience-journey__compact-head{align-items:flex-start;gap:7px}.experience-journey__compact-title{flex-basis:180px}.experience-journey__selector{flex:1 1 100%;max-inline-size:100%;min-inline-size:0}.experience-journey__rail,.experience-journey__lane-rail{display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:8px 10px 12px}.experience-journey__rail>.experience-journey__stage,.experience-journey__lane-rail>.experience-journey__stage{flex:0 0 168px;inline-size:168px;min-inline-size:168px;padding-inline-end:9px}}

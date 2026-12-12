@@ -228,14 +228,16 @@
   "desktop_home_content_section",
   "desktop_home_show_attention",
   "desktop_home_metric_limit",
-  "desktop_home_metrics",
   "desktop_home_show_quick_actions",
   "desktop_home_quick_action_limit",
-  "desktop_home_shortcuts",
   "desktop_home_content_column",
   "desktop_home_app_columns",
   "desktop_home_tablet_columns",
   "desktop_home_mobile_columns",
+  "desktop_metrics_table_section",
+  "desktop_home_metrics",
+  "desktop_shortcuts_table_section",
+  "desktop_home_shortcuts",
   "native_experience_section",
   "native_content_max_width",
   "native_page_padding",
@@ -1658,14 +1660,6 @@
    "non_negative": 1
   },
   {
-   "fieldname": "desktop_home_metrics",
-   "fieldtype": "Table",
-   "label": "Desktop Metric Cards",
-   "options": "Workspace Presentation Metric",
-   "depends_on": "eval:doc.desktop_home_enabled && doc.desktop_home_show_attention",
-   "description": "Configurable Desktop Home metric cards using the same icon, filters, colors, permissions and click actions as Workspace Presentation Metric Cards."
-  },
-  {
    "fieldname": "desktop_home_show_quick_actions",
    "fieldtype": "Check",
    "label": "Show Shortcuts",
@@ -1681,14 +1675,6 @@
    "depends_on": "eval:doc.desktop_home_enabled && doc.desktop_home_show_quick_actions",
    "description": "Maximum shortcuts shown on Desktop Home. Values are clamped to 1-12.",
    "non_negative": 1
-  },
-  {
-   "fieldname": "desktop_home_shortcuts",
-   "fieldtype": "Table",
-   "label": "Desktop Shortcuts",
-   "options": "Q Org Desktop Shortcut",
-   "description": "Independent permission-aware shortcuts for new documents, lists, pages, reports and workspaces.",
-   "depends_on": "eval:doc.desktop_home_enabled && doc.desktop_home_show_quick_actions"
   },
   {
    "fieldname": "desktop_home_content_column",
@@ -1720,6 +1706,34 @@
    "non_negative": 1,
    "description": "Preferred mobile density; very narrow screens use one column.",
    "depends_on": "desktop_home_enabled"
+  },
+  {
+   "fieldname": "desktop_metrics_table_section",
+   "fieldtype": "Section Break",
+   "label": "Metric Card Definitions",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "desktop_home_metrics",
+   "fieldtype": "Table",
+   "label": "Desktop Metric Cards",
+   "options": "Workspace Presentation Metric",
+   "depends_on": "eval:doc.desktop_home_enabled && doc.desktop_home_show_attention",
+   "description": "Configurable Desktop Home metric cards using the same icon, filters, colors, permissions and click actions as Workspace Presentation Metric Cards."
+  },
+  {
+   "fieldname": "desktop_shortcuts_table_section",
+   "fieldtype": "Section Break",
+   "label": "Desktop Shortcut Definitions",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "desktop_home_shortcuts",
+   "fieldtype": "Table",
+   "label": "Desktop Shortcuts",
+   "options": "Q Org Desktop Shortcut",
+   "description": "Independent permission-aware shortcuts for new documents, lists, pages, reports and workspaces.",
+   "depends_on": "eval:doc.desktop_home_enabled && doc.desktop_home_show_quick_actions"
   },
   {
    "fieldname": "native_experience_section",

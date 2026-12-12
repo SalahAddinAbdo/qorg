@@ -230,7 +230,7 @@ function render_applicability_value(frm, cdt, cdn) {
     const base = controls.expected_value;
     if (!base?.$wrapper?.length) return;
     base.$wrapper.find(".qorg-journey-native-value").remove();
-    base.$wrapper.children(".control-input-wrapper").show();
+    base.$wrapper.find(".control-input-wrapper").first().show();
     if (!field || JOURNEY_NO_VALUE.has(row.operator)) return;
     const multiple = ["In", "Not In"].includes(row.operator);
     const fieldtype = multiple && ["Select", "Link"].includes(field.fieldtype) ? "MultiSelectList" : multiple ? "Data" : field.fieldtype;
@@ -255,7 +255,7 @@ function render_applicability_value(frm, cdt, cdn) {
     };
     control = frappe.ui.form.make_control({parent:mount, df, render_input:true});
     control.refresh();
-    base.$wrapper.children(".control-input-wrapper").hide();
+    base.$wrapper.find(".control-input-wrapper").first().hide();
     control.$input?.attr("aria-label", __(field.label || "Expected Value"));
   });
 }

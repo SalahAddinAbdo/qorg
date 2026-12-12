@@ -26,7 +26,7 @@
             const href = frappe.utils.get_form_link(item.doctype, item.name);
             return `<a href="${esc(href)}" title="${esc(item.doctype + ": " + item.name)}">${esc(item.name)}</a>`;
         }).join("");
-        const count = Math.max(Number(stage.count || 0), evidence.length);
+        const count = Math.max(Number(stage.count || 0), (stage.evidence || []).length, evidence.length);
         const more = count > 3 ? `<span class="experience-journey__more">+${count - 3}</span>` : "";
         return `<span role="listitem" class="experience-journey__stage" data-stage-key="${esc(stage.key)}" data-state="${esc(stage.state)}" aria-current="${isCurrent ? "step" : "false"}" title="${esc(__(stage.state_reason || ""))}">
             <b>${esc(__(stage.label || stage.doctype || stage.key))}</b>
@@ -62,7 +62,7 @@
                 <div class="experience-journey__compact-title"><strong>${esc(__(journey.label))}</strong>
                     <small>${esc(__("Current"))}: ${esc(__(journey.current_stage_label || ""))} · ${completed}/${total} ${esc(__("completed"))}</small>
                 </div>
-                ${choices.length > 1 ? `<select class="form-control experience-journey__select" aria-label="${esc(__("Document journey"))}">${choices.map((item) => `<option value="${esc(item.key)}" ${item.key === journey.key ? "selected" : ""}>${esc(__(item.label))}${item.applicability_status === "candidate" ? " (" + esc(__("Potential")) + ")" : ""}</option>`).join("")}</select>` : ""}
+                ${choices.length > 1 ? `<div class="experience-journey__selector" aria-label="${esc(__("Document journey"))}"></div>` : ""}
 
             </div>
             <div class="experience-journey__progress-labels"><span>${percent}%</span><span>100%</span></div>
@@ -70,7 +70,24 @@
                 <span class="experience-journey__progress-fill" style="width:${percent}%"></span>
             </div>
             ${graphMarkup(journey)}`;
-        host.querySelector("select")?.addEventListener("change", (event) => render(host, payload, event.target.value));
+        const mount = host.querySelector(".experience-journey__selector");
+        if (mount && frappe.ui?.form?.make_control) {
+            let picker;
+            picker = frappe.ui.form.make_control({
+                parent: $(mount),
+                df: {
+                    fieldname: "journey_selector", fieldtype: "Select", label: __("Document journey"),
+                    options: choices.map(item => ({value: item.key, label: __(item.label) + (item.applicability_status === "candidate" ? " (" + __("Potential") + ")" : "")})),
+                    default: journey.key, onchange: () => {
+                        const key = picker?.get_value();
+                        if (key && key !== journey.key) render(host, payload, key);
+                    },
+                }, render_input: true,
+            });
+            picker.refresh();
+            if (picker.get_value() !== journey.key) picker.set_value(journey.key);
+            picker.$input?.attr("aria-label", __("Document journey"));
+        }
     }
 
     async function refresh() {
