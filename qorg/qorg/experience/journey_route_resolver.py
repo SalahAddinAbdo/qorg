@@ -98,7 +98,7 @@ def resolve_route(doc, journey_key, definition):
             "included_stage_keys": {stage["key"] for stage in definition.get("stages", ())},
             "extra_stages": (),
         }
-    result["route_label"] = ROUTE_LABELS[result["route_key"]]
+    result["route_label"] = (definition.get("label") if result["route_key"] == "generic" else ROUTE_LABELS[result["route_key"]])
     result["guidance_only"] = True
     result["blocking"] = False
     return result

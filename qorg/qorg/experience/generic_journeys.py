@@ -15,10 +15,11 @@ from qorg.qorg.experience.service import resolve_experience_feature
 from qorg.qorg.experience.journeys import get_project_journey
 from qorg.qorg.experience.journey_evidence import resolve_stage_evidence, summarize_evidence
 from qorg.qorg.experience.journey_domain_adapters import resolve_domain_evidence
-from qorg.qorg.experience.journey_governance import load_managed_definition, apply_override
+from qorg.qorg.experience.journey_governance import load_managed_definition, get_applicable_managed_definitions, apply_override
 from qorg.qorg.experience.journey_route_resolver import resolve_route, apply_route_projection
 from qorg.qorg.experience.journey_instance_service import persist_journey_instance, enrich_with_saved_instance
 from qorg.qorg.experience.journey_progress import evaluate_progress
+from qorg.qorg.experience.journey_verified_links import verified_stage_evidence
 
 CONTRACT_VERSION = "generic-journey-v2"
 
@@ -266,8 +267,13 @@ def get_document_journey_payload(doctype, name, persist=False):
     doc = frappe.get_doc(doctype, name)
     company, project = _company(doc), _project(doc)
     journeys = []
-    for key, definition in _definitions_for(doctype):
-        definition = load_managed_definition(key, company) or definition
+    managed = dict(get_applicable_managed_definitions(doctype, company))
+    candidates = []
+    for key, builtin in _definitions_for(doctype):
+        candidates.append((key, managed.pop(key, None) or builtin))
+    candidates.extend(managed.items())
+    # Preserve the built-in order and append independent customer routes once.
+    for key, definition in candidates:
         try:
             from qorg.qorg.experience.profile_service import get_effective_experience
             experience = get_effective_experience(company=company)
@@ -282,11 +288,16 @@ def get_document_journey_payload(doctype, name, persist=False):
         stages = [stage for stage in stages if stage["available"]]
         if not stages:
             continue
-        project_evidence = _project_evidence(project, definition)
-        direct_evidence = resolve_stage_evidence(doc, stages)
-        domain_evidence = resolve_domain_evidence(key, doc, stages)
-        for stage_key, items in domain_evidence.items():
-            direct_evidence.setdefault(stage_key, []).extend(items)
+        is_customer_route = definition.get("source") == "managed" and key not in GENERIC_JOURNEY_REGISTRY
+        if is_customer_route:
+            project_evidence = {}
+            direct_evidence = verified_stage_evidence(doc, stages)
+        else:
+            project_evidence = _project_evidence(project, definition)
+            direct_evidence = resolve_stage_evidence(doc, stages)
+            domain_evidence = resolve_domain_evidence(key, doc, stages)
+            for stage_key, items in domain_evidence.items():
+                direct_evidence.setdefault(stage_key, []).extend(items)
         for index, stage in enumerate(stages):
             stage["sequence"] = (index + 1) * 10
             stage_items = direct_evidence.get(stage["key"]) or []
@@ -317,6 +328,8 @@ def get_document_journey_payload(doctype, name, persist=False):
             "definition_source": definition.get("source", "code"),
             "definition_version": definition.get("version"),
             "profile_override": definition.get("profile_override"),
+            "relationship_status": ("Confirmed Document Links" if any(stage.get("evidence") for stage in stages if stage.get("doctype") != doctype)
+                                    else "Unconfirmed: no related documents found") if is_customer_route else "Built-in Evidence Resolution",
             "route": route_resolution,
             "guidance_only": True,
             "blocking": False,

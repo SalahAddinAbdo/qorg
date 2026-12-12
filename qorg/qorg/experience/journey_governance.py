@@ -66,18 +66,95 @@ def apply_override(definition, override):
     rank={key:i for i,key in enumerate(order)}; stages.sort(key=lambda x:(rank.get(x["key"],len(rank)+int(x.get("sequence") or 0)),int(x.get("sequence") or 0)))
     result["stages"]=stages; result["transitions"]=_reconnect(stages,result.get("transitions",[])); return result,{"applied":True,"hidden":sorted(hidden)}
 
-def load_managed_definition(key,company=None):
-    if not frappe.db.exists("DocType","Document Journey"): return None
-    filters={"journey_key":key,"enabled":1}; rows=frappe.get_list("Document Journey",filters=filters,fields=["name","company","modified"],order_by="modified desc",limit_page_length=20)
-    rows=[r for r in rows if not r.company or r.company==company]
-    if not rows:return None
-    name=next((r.name for r in rows if company and r.company==company),rows[0].name)
-    doc=frappe.get_doc("Document Journey",name)
-    stages=[{"key":r.stage_key,"label":r.label,"doctype":r.document_type,"feature":r.feature_key or None,"kind":str(r.stage_type or "Custom").lower(),"sequence":r.sequence,"parallel_group":r.parallel_group or None,"optional":not bool(getattr(r,"required_stage",1)),"completion_policy":getattr(r,"completion_policy",None)} for r in doc.stages if r.enabled]
-    transitions=[{"from_stage":r.from_stage,"to_stage":r.to_stage,"transition_type":r.transition_type,"priority":r.priority,"branch_key":r.branch_key or None,"parallel_group":r.parallel_group or None,"join_policy":r.join_policy or None} for r in doc.transitions if r.enabled]
-    definition={"label":doc.label,"stages":tuple(stages),"transitions":tuple(transitions),"source":"managed","version":doc.version}
-    report=validate_definition({"stages":stages,"transitions":transitions})
+def _managed_doc_to_definition(doc):
+    """Translate a managed record into the existing generic-journey contract."""
+    stages = [{
+        "key": row.stage_key, "label": row.label, "doctype": row.document_type,
+        "feature": row.feature_key or None,
+        "kind": str(row.stage_type or "Custom").lower(),
+        "sequence": row.sequence, "parallel_group": row.parallel_group or None,
+        "optional": not bool(getattr(row, "required_stage", 1)),
+        "completion_policy": getattr(row, "completion_policy", None),
+    } for row in doc.stages if row.enabled]
+    transitions = [{
+        "from_stage": row.from_stage, "to_stage": row.to_stage,
+        "transition_type": row.transition_type, "priority": row.priority,
+        "branch_key": row.branch_key or None,
+        "parallel_group": row.parallel_group or None,
+        "join_policy": row.join_policy or None,
+    } for row in doc.transitions if row.enabled]
+    definition = {
+        "label": doc.label, "stages": tuple(stages),
+        "transitions": tuple(transitions), "source": "managed",
+        "version": doc.version, "journey_key": doc.journey_key,
+        "company": doc.company, "root_doctype": doc.reference_document_type,
+        "priority": doc.priority or 100,
+        "is_default": bool(doc.is_default),
+        "journey_type": doc.journey_type,
+    }
+    report = validate_definition({"stages": stages, "transitions": transitions})
     return definition if report["valid"] else None
+
+
+def get_applicable_managed_definitions(doctype, company=None):
+    """Discover enabled managed routes, including customer-created keys.
+
+    Company-specific definitions supersede global definitions with the same
+    journey key. Different keys remain distinct advisory routes. Child-stage
+    membership permits opening the journey from a downstream document.
+    """
+    if not frappe.db.exists("DocType", "Document Journey"):
+        return []
+    rows = frappe.get_all(
+        "Document Journey", filters={"enabled": 1},
+        fields=["name", "journey_key", "company", "reference_document_type", "priority"],
+        limit_page_length=0,
+    )
+    rows = [row for row in rows if not row.company or (company and row.company == company)]
+    if not rows:
+        return []
+    names = [row.name for row in rows]
+    children = frappe.get_all(
+        "Journey Stage",
+        filters={"parenttype": "Document Journey", "parent": ["in", names],
+                 "document_type": doctype, "enabled": 1},
+        pluck="parent", distinct=True, limit_page_length=0,
+    )
+    eligible = set(children)
+    selected = {}
+    for row in rows:
+        if row.reference_document_type != doctype and row.name not in eligible:
+            continue
+        existing = selected.get(row.journey_key)
+        # Exact company match wins; stable name order resolves same-scope ties.
+        score = (1 if company and row.company == company else 0,
+                 -int(row.priority or 100))
+        if existing is None or score > existing[0] or (score == existing[0] and row.name < existing[1].name):
+            selected[row.journey_key] = (score, row)
+    definitions = []
+    for key, (_score, row) in selected.items():
+        definition = _managed_doc_to_definition(frappe.get_doc("Document Journey", row.name))
+        if definition:
+            definitions.append((key, definition))
+    return sorted(definitions, key=lambda item: (int(item[1].get("priority") or 100), item[1]["label"], item[0]))
+
+
+def load_managed_definition(key, company=None):
+    """Backward-compatible exact-key lookup for existing consumers."""
+    if not frappe.db.exists("DocType", "Document Journey"):
+        return None
+    rows = frappe.get_all(
+        "Document Journey", filters={"journey_key": key, "enabled": 1},
+        fields=["name", "company", "priority"], limit_page_length=0,
+    )
+    rows = [row for row in rows if not row.company or (company and row.company == company)]
+    rows.sort(key=lambda row: (0 if company and row.company == company else 1,
+                               int(row.priority or 100), row.name))
+    for row in rows:
+        definition = _managed_doc_to_definition(frappe.get_doc("Document Journey", row.name))
+        if definition:
+            return definition
+    return None
 
 @frappe.whitelist()
 def audit():
