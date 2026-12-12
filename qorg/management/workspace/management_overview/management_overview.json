@@ -1,355 +1,387 @@
 {
-  "charts": [
-    {
-      "chart_name": "Development Actions",
-      "label": "Development Actions"
-    },
-    {
-      "chart_name": "Effort Certifications",
-      "label": "Effort Certifications"
-    }
-  ],
-  "content": "[{\"id\":\"shortcut_1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Development Action\",\"col\":4}},{\"id\":\"shortcut_2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Monthly Effort Certification\",\"col\":4}},{\"id\":\"shortcut_3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Person Qualification\",\"col\":4}},{\"id\":\"shortcut_4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Procure Acceptance\",\"col\":4}},{\"id\":\"shortcut_5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Procure Committee\",\"col\":4}},{\"id\":\"shortcut_6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Q Org Design Preset\",\"col\":4}},{\"id\":\"chart_1\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Development Actions\",\"col\":6}},{\"id\":\"chart_2\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Effort Certifications\",\"col\":6}},{\"id\":\"number_card_1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Management - Active Development Actions\",\"col\":4}},{\"id\":\"number_card_2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Management - Pending Effort Certifications\",\"col\":4}},{\"id\":\"number_card_3\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Management - Submitted Procurement Acceptances\",\"col\":4}},{\"id\":\"card_1\",\"type\":\"card\",\"data\":{\"card_name\":\"Management Controls\",\"col\":4}},{\"id\":\"card_2\",\"type\":\"card\",\"data\":{\"card_name\":\"Operational Coordination\",\"col\":4}},{\"id\":\"card_3\",\"type\":\"card\",\"data\":{\"card_name\":\"Executive Reports\",\"col\":4}},{\"id\":\"card_4\",\"type\":\"card\",\"data\":{\"card_name\":\"Operations Reports\",\"col\":4}},{\"id\":\"card_5\",\"type\":\"card\",\"data\":{\"card_name\":\"Exception Reports\",\"col\":4}},{\"id\":\"card_6\",\"type\":\"card\",\"data\":{\"card_name\":\"Strategy Reports\",\"col\":4}},{\"id\":\"card_7\",\"type\":\"card\",\"data\":{\"card_name\":\"Cross-functional Reports\",\"col\":4}}]",
-  "custom_blocks": [],
-  "docstatus": 0,
-  "doctype": "Workspace",
-  "for_user": "",
-  "hide_custom": 0,
-  "icon": "dashboard",
-  "idx": 0,
-  "is_hidden": 0,
-  "label": "Management Overview",
-  "links": [
-    {
-      "type": "Card Break",
-      "label": "Management Controls"
-    },
-    {
-      "type": "Link",
-      "label": "Development Action",
-      "link_type": "DocType",
-      "link_to": "Development Action"
-    },
-    {
-      "type": "Link",
-      "label": "Monthly Effort Certification",
-      "link_type": "DocType",
-      "link_to": "Monthly Effort Certification"
-    },
-    {
-      "type": "Link",
-      "label": "Person Qualification",
-      "link_type": "DocType",
-      "link_to": "Person Qualification"
-    },
-    {
-      "type": "Link",
-      "label": "Procure Acceptance",
-      "link_type": "DocType",
-      "link_to": "Procure Acceptance"
-    },
-    {
-      "type": "Link",
-      "label": "Procure Committee",
-      "link_type": "DocType",
-      "link_to": "Procure Committee"
-    },
-    {
-      "type": "Link",
-      "label": "Q Org Design Preset",
-      "link_type": "DocType",
-      "link_to": "Q Org Design Preset"
-    },
-    {
-      "type": "Card Break",
-      "label": "Operational Coordination"
-    },
-    {
-      "type": "Link",
-      "label": "Rating Scale",
-      "link_type": "DocType",
-      "link_to": "Rating Scale"
-    },
-    {
-      "type": "Link",
-      "label": "Task Assignment Request",
-      "link_type": "DocType",
-      "link_to": "Task Assignment Request"
-    },
-    {
-      "type": "Link",
-      "label": "Work Commencement Notice",
-      "link_type": "DocType",
-      "link_to": "Work Commencement Notice"
-    },
-    {
-      "type": "Link",
-      "label": "Workflow Prompt",
-      "link_type": "DocType",
-      "link_to": "Workflow Prompt"
-    },
-    {
-      "type": "Card Break",
-      "label": "Executive Reports"
-    },
-    {
-      "type": "Link",
-      "label": "Active Engagements",
-      "link_type": "Report",
-      "link_to": "Active Engagements",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Activity Material Usage",
-      "link_type": "Report",
-      "link_to": "Activity Material Usage",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Applicant Screening and Aging",
-      "link_type": "Report",
-      "link_to": "Applicant Screening and Aging",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Application Screening and Aging",
-      "link_type": "Report",
-      "link_to": "Application Screening and Aging",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Assessment Progress",
-      "link_type": "Report",
-      "link_to": "Assessment Progress",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Beneficiary Reach",
-      "link_type": "Report",
-      "link_to": "Beneficiary Reach",
-      "is_query_report": 1
-    },
-    {
-      "type": "Card Break",
-      "label": "Operations Reports"
-    },
-    {
-      "type": "Link",
-      "label": "Change Control",
-      "link_type": "Report",
-      "link_to": "Change Control",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Closure Readiness",
-      "link_type": "Report",
-      "link_to": "Closure Readiness",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Complaint Resolution",
-      "link_type": "Report",
-      "link_to": "Complaint Resolution",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Completion and Exit Tracking",
-      "link_type": "Report",
-      "link_to": "Completion and Exit Tracking",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Cross Period Reconciliation",
-      "link_type": "Report",
-      "link_to": "Cross Period Reconciliation",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Daily Worker Entitlement Register",
-      "link_type": "Report",
-      "link_to": "Daily Worker Entitlement Register",
-      "is_query_report": 1
-    },
-    {
-      "type": "Card Break",
-      "label": "Exception Reports"
-    },
-    {
-      "type": "Link",
-      "label": "Enhanced General Ledger",
-      "link_type": "Report",
-      "link_to": "Enhanced General Ledger",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Financial Analysis",
-      "link_type": "Report",
-      "link_to": "Financial Analysis",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Guarantee Expiry",
-      "link_type": "Report",
-      "link_to": "Guarantee Expiry",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Indirect Cost Recovery Statement",
-      "link_type": "Report",
-      "link_to": "Indirect Cost Recovery Statement",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Movement Audit",
-      "link_type": "Report",
-      "link_to": "Movement Audit",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Onboarding and Clearance Status",
-      "link_type": "Report",
-      "link_to": "Onboarding and Clearance Status",
-      "is_query_report": 1
-    },
-    {
-      "type": "Card Break",
-      "label": "Strategy Reports"
-    },
-    {
-      "type": "Link",
-      "label": "Planned vs Actual Cost",
-      "link_type": "Report",
-      "link_to": "Planned vs Actual Cost",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Rejected Replacement",
-      "link_type": "Report",
-      "link_to": "Rejected Replacement",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Technical Analysis",
-      "link_type": "Report",
-      "link_to": "Technical Analysis",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Time Actions",
-      "link_type": "Report",
-      "link_to": "Time Actions",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Time Balance",
-      "link_type": "Report",
-      "link_to": "Time Balance",
-      "is_query_report": 1
-    },
-    {
-      "type": "Link",
-      "label": "Time Review",
-      "link_type": "Report",
-      "link_to": "Time Review",
-      "is_query_report": 1
-    },
-    {
-      "type": "Card Break",
-      "label": "Cross-functional Reports"
-    },
-    {
-      "type": "Link",
-      "label": "Unacknowledged Issue",
-      "link_type": "Report",
-      "link_to": "Unacknowledged Issue",
-      "is_query_report": 1
-    }
-  ],
-  "module": "Management",
-  "name": "Management Overview",
-  "number_cards": [
-    {
-      "number_card_name": "Management - Active Development Actions",
-      "label": "Management - Active Development Actions"
-    },
-    {
-      "number_card_name": "Management - Pending Effort Certifications",
-      "label": "Management - Pending Effort Certifications"
-    },
-    {
-      "number_card_name": "Management - Submitted Procurement Acceptances",
-      "label": "Management - Submitted Procurement Acceptances"
-    }
-  ],
-  "parent_page": "",
-  "public": 1,
-  "quick_lists": [],
-  "roles": [],
-  "sequence_id": 10,
-  "shortcuts": [
-    {
-      "color": "Blue",
-      "doc_view": "List",
-      "label": "Development Action",
-      "link_to": "Development Action",
-      "type": "DocType"
-    },
-    {
-      "color": "Blue",
-      "doc_view": "List",
-      "label": "Monthly Effort Certification",
-      "link_to": "Monthly Effort Certification",
-      "type": "DocType"
-    },
-    {
-      "color": "Blue",
-      "doc_view": "List",
-      "label": "Person Qualification",
-      "link_to": "Person Qualification",
-      "type": "DocType"
-    },
-    {
-      "color": "Blue",
-      "doc_view": "List",
-      "label": "Procure Acceptance",
-      "link_to": "Procure Acceptance",
-      "type": "DocType"
-    },
-    {
-      "color": "Blue",
-      "doc_view": "List",
-      "label": "Procure Committee",
-      "link_to": "Procure Committee",
-      "type": "DocType"
-    },
-    {
-      "color": "Blue",
-      "doc_view": "List",
-      "label": "Q Org Design Preset",
-      "link_to": "Q Org Design Preset",
-      "type": "DocType"
-    }
-  ],
-  "title": "Management Overview",
-  "type": "Workspace",
-  "app": "qorg"
+ "charts": [
+  {
+   "chart_name": "Development Actions",
+   "label": "Development Actions"
+  },
+  {
+   "chart_name": "Effort Certifications",
+   "label": "Effort Certifications"
+  }
+ ],
+ "content": "[{\"id\":\"shortcut_1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Development Action\",\"col\":4}},{\"id\":\"shortcut_2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Monthly Effort Certification\",\"col\":4}},{\"id\":\"shortcut_3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Person Qualification\",\"col\":4}},{\"id\":\"shortcut_4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Procure Acceptance\",\"col\":4}},{\"id\":\"shortcut_5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Procure Committee\",\"col\":4}},{\"id\":\"shortcut_6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Q Org Design Preset\",\"col\":4}},{\"id\":\"chart_1\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Development Actions\",\"col\":6}},{\"id\":\"chart_2\",\"type\":\"chart\",\"data\":{\"chart_name\":\"Effort Certifications\",\"col\":6}},{\"id\":\"number_card_1\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Management - Active Development Actions\",\"col\":4}},{\"id\":\"number_card_2\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Management - Pending Effort Certifications\",\"col\":4}},{\"id\":\"number_card_3\",\"type\":\"number_card\",\"data\":{\"number_card_name\":\"Management - Submitted Procurement Acceptances\",\"col\":4}},{\"id\":\"card_1\",\"type\":\"card\",\"data\":{\"card_name\":\"Management Controls\",\"col\":4}},{\"id\":\"card_2\",\"type\":\"card\",\"data\":{\"card_name\":\"Operational Coordination\",\"col\":4}},{\"id\":\"card_3\",\"type\":\"card\",\"data\":{\"card_name\":\"Executive Reports\",\"col\":4}},{\"id\":\"card_4\",\"type\":\"card\",\"data\":{\"card_name\":\"Operations Reports\",\"col\":4}},{\"id\":\"card_5\",\"type\":\"card\",\"data\":{\"card_name\":\"Exception Reports\",\"col\":4}},{\"id\":\"card_6\",\"type\":\"card\",\"data\":{\"card_name\":\"Strategy Reports\",\"col\":4}},{\"id\":\"card_7\",\"type\":\"card\",\"data\":{\"card_name\":\"Cross-functional Reports\",\"col\":4}},{\"id\":\"card_8\",\"type\":\"card\",\"data\":{\"card_name\":\"Executive Brief Delivery\",\"col\":4}},{\"id\":\"card_9\",\"type\":\"card\",\"data\":{\"card_name\":\"Executive Pages\",\"col\":4}}]",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "dashboard",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "Management Overview",
+ "links": [
+  {
+   "type": "Card Break",
+   "label": "Management Controls"
+  },
+  {
+   "type": "Link",
+   "label": "Development Action",
+   "link_type": "DocType",
+   "link_to": "Development Action"
+  },
+  {
+   "type": "Link",
+   "label": "Monthly Effort Certification",
+   "link_type": "DocType",
+   "link_to": "Monthly Effort Certification"
+  },
+  {
+   "type": "Link",
+   "label": "Person Qualification",
+   "link_type": "DocType",
+   "link_to": "Person Qualification"
+  },
+  {
+   "type": "Link",
+   "label": "Procure Acceptance",
+   "link_type": "DocType",
+   "link_to": "Procure Acceptance"
+  },
+  {
+   "type": "Link",
+   "label": "Procure Committee",
+   "link_type": "DocType",
+   "link_to": "Procure Committee"
+  },
+  {
+   "type": "Link",
+   "label": "Q Org Design Preset",
+   "link_type": "DocType",
+   "link_to": "Q Org Design Preset"
+  },
+  {
+   "type": "Card Break",
+   "label": "Operational Coordination"
+  },
+  {
+   "type": "Link",
+   "label": "Rating Scale",
+   "link_type": "DocType",
+   "link_to": "Rating Scale"
+  },
+  {
+   "type": "Link",
+   "label": "Task Assignment Request",
+   "link_type": "DocType",
+   "link_to": "Task Assignment Request"
+  },
+  {
+   "type": "Link",
+   "label": "Work Commencement Notice",
+   "link_type": "DocType",
+   "link_to": "Work Commencement Notice"
+  },
+  {
+   "type": "Link",
+   "label": "Workflow Prompt",
+   "link_type": "DocType",
+   "link_to": "Workflow Prompt"
+  },
+  {
+   "type": "Card Break",
+   "label": "Executive Reports"
+  },
+  {
+   "type": "Link",
+   "label": "Active Engagements",
+   "link_type": "Report",
+   "link_to": "Active Engagements",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Activity Material Usage",
+   "link_type": "Report",
+   "link_to": "Activity Material Usage",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Applicant Screening and Aging",
+   "link_type": "Report",
+   "link_to": "Applicant Screening and Aging",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Application Screening and Aging",
+   "link_type": "Report",
+   "link_to": "Application Screening and Aging",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Assessment Progress",
+   "link_type": "Report",
+   "link_to": "Assessment Progress",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Beneficiary Reach",
+   "link_type": "Report",
+   "link_to": "Beneficiary Reach",
+   "is_query_report": 1
+  },
+  {
+   "type": "Card Break",
+   "label": "Operations Reports"
+  },
+  {
+   "type": "Link",
+   "label": "Change Control",
+   "link_type": "Report",
+   "link_to": "Change Control",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Closure Readiness",
+   "link_type": "Report",
+   "link_to": "Closure Readiness",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Complaint Resolution",
+   "link_type": "Report",
+   "link_to": "Complaint Resolution",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Completion and Exit Tracking",
+   "link_type": "Report",
+   "link_to": "Completion and Exit Tracking",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Cross Period Reconciliation",
+   "link_type": "Report",
+   "link_to": "Cross Period Reconciliation",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Daily Worker Entitlement Register",
+   "link_type": "Report",
+   "link_to": "Daily Worker Entitlement Register",
+   "is_query_report": 1
+  },
+  {
+   "type": "Card Break",
+   "label": "Exception Reports"
+  },
+  {
+   "type": "Link",
+   "label": "Enhanced General Ledger",
+   "link_type": "Report",
+   "link_to": "Enhanced General Ledger",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Financial Analysis",
+   "link_type": "Report",
+   "link_to": "Financial Analysis",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Guarantee Expiry",
+   "link_type": "Report",
+   "link_to": "Guarantee Expiry",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Indirect Cost Recovery Statement",
+   "link_type": "Report",
+   "link_to": "Indirect Cost Recovery Statement",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Movement Audit",
+   "link_type": "Report",
+   "link_to": "Movement Audit",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Onboarding and Clearance Status",
+   "link_type": "Report",
+   "link_to": "Onboarding and Clearance Status",
+   "is_query_report": 1
+  },
+  {
+   "type": "Card Break",
+   "label": "Strategy Reports"
+  },
+  {
+   "type": "Link",
+   "label": "Planned vs Actual Cost",
+   "link_type": "Report",
+   "link_to": "Planned vs Actual Cost",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Rejected Replacement",
+   "link_type": "Report",
+   "link_to": "Rejected Replacement",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Technical Analysis",
+   "link_type": "Report",
+   "link_to": "Technical Analysis",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Time Actions",
+   "link_type": "Report",
+   "link_to": "Time Actions",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Time Balance",
+   "link_type": "Report",
+   "link_to": "Time Balance",
+   "is_query_report": 1
+  },
+  {
+   "type": "Link",
+   "label": "Time Review",
+   "link_type": "Report",
+   "link_to": "Time Review",
+   "is_query_report": 1
+  },
+  {
+   "type": "Card Break",
+   "label": "Cross-functional Reports"
+  },
+  {
+   "type": "Link",
+   "label": "Unacknowledged Issue",
+   "link_type": "Report",
+   "link_to": "Unacknowledged Issue",
+   "is_query_report": 1
+  },
+  {
+   "type": "Card Break",
+   "label": "Executive Brief Delivery"
+  },
+  {
+   "type": "Link",
+   "label": "Executive Brief Schedule",
+   "link_type": "DocType",
+   "link_to": "Executive Brief Schedule"
+  },
+  {
+   "type": "Link",
+   "label": "Executive Brief Snapshot",
+   "link_type": "DocType",
+   "link_to": "Executive Brief Snapshot"
+  },
+  {
+   "type": "Link",
+   "label": "Executive Brief Delivery Log",
+   "link_type": "DocType",
+   "link_to": "Executive Brief Delivery Log"
+  },
+  {
+   "type": "Card Break",
+   "label": "Executive Pages"
+  },
+  {
+   "type": "Link",
+   "label": "Executive Brief",
+   "link_type": "Page",
+   "link_to": "executive-brief"
+  }
+ ],
+ "module": "Management",
+ "name": "Management Overview",
+ "number_cards": [
+  {
+   "number_card_name": "Management - Active Development Actions",
+   "label": "Management - Active Development Actions"
+  },
+  {
+   "number_card_name": "Management - Pending Effort Certifications",
+   "label": "Management - Pending Effort Certifications"
+  },
+  {
+   "number_card_name": "Management - Submitted Procurement Acceptances",
+   "label": "Management - Submitted Procurement Acceptances"
+  }
+ ],
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [],
+ "sequence_id": 10,
+ "shortcuts": [
+  {
+   "color": "Blue",
+   "doc_view": "List",
+   "label": "Development Action",
+   "link_to": "Development Action",
+   "type": "DocType"
+  },
+  {
+   "color": "Blue",
+   "doc_view": "List",
+   "label": "Monthly Effort Certification",
+   "link_to": "Monthly Effort Certification",
+   "type": "DocType"
+  },
+  {
+   "color": "Blue",
+   "doc_view": "List",
+   "label": "Person Qualification",
+   "link_to": "Person Qualification",
+   "type": "DocType"
+  },
+  {
+   "color": "Blue",
+   "doc_view": "List",
+   "label": "Procure Acceptance",
+   "link_to": "Procure Acceptance",
+   "type": "DocType"
+  },
+  {
+   "color": "Blue",
+   "doc_view": "List",
+   "label": "Procure Committee",
+   "link_to": "Procure Committee",
+   "type": "DocType"
+  },
+  {
+   "color": "Blue",
+   "doc_view": "List",
+   "label": "Q Org Design Preset",
+   "link_to": "Q Org Design Preset",
+   "type": "DocType"
+  }
+ ],
+ "title": "Management Overview",
+ "type": "Workspace",
+ "app": "qorg"
 }
