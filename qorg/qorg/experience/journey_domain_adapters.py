@@ -78,14 +78,16 @@ def _parent_names_from_child(parent_doctype, child_doctype, reference_field, sou
     child_meta = frappe.get_meta(child_doctype)
     if not child_meta.has_field(reference_field):
         return []
-    rows = frappe.get_list(
+    if not _readable(parent_doctype):
+        return []
+    # Child tables have no independent Read permission in Frappe 16.
+    # Query candidate parent IDs only; check parent permissions before returning.
+    rows = frappe.get_all(
         child_doctype,
         filters={reference_field: source_name, "parenttype": parent_doctype},
-        fields=["parent"],
-        distinct=True,
-        limit_page_length=LIMIT,
+        pluck="parent", distinct=True, limit_page_length=LIMIT * 5,
     )
-    return [row.parent for row in rows if row.parent]
+    return list(dict.fromkeys(name for name in rows if name and _readable(parent_doctype, name)))[:LIMIT]
 
 
 def _parent_evidence(parent_doctype, names):
@@ -107,14 +109,15 @@ def _payment_reference_evidence(source_doctype, source_name):
     required = {"reference_doctype", "reference_name"}
     if not all(meta.has_field(fieldname) for fieldname in required):
         return []
-    rows = frappe.get_list(
+    if not _readable("Payment Entry"):
+        return []
+    rows = frappe.get_all(
         "Payment Entry Reference",
         filters={"reference_doctype": source_doctype, "reference_name": source_name, "parenttype": "Payment Entry"},
-        fields=["parent"],
-        distinct=True,
-        limit_page_length=LIMIT,
+        pluck="parent", distinct=True, limit_page_length=LIMIT * 5,
     )
-    return _parent_evidence("Payment Entry", [row.parent for row in rows if row.parent])
+    names = list(dict.fromkeys(name for name in rows if name and _readable("Payment Entry", name)))[:LIMIT]
+    return _parent_evidence("Payment Entry", names)
 
 
 def _fleet_child_evidence(doc, child_doctype, table_field):
