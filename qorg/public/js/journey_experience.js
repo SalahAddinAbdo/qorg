@@ -14,11 +14,25 @@
     }
 
     function stageMarkup(stage, journey) {
-        const evidence = (stage.evidence || []).slice(0, 3);
-        const ids = evidence.map((item) => `<a href="${esc(frappe.utils.get_form_link(item.doctype, item.name))}" title="${esc(item.doctype)}">${esc(item.name)}</a>`).join("");
-        return `<span role="listitem" class="experience-journey__stage" data-stage-key="${esc(stage.key)}" data-state="${esc(stage.state)}" aria-current="${stage.key === journey.current_stage ? "step" : "false"}" title="${esc(__(stage.state_reason || ""))}">
-            <i aria-hidden="true"></i><b>${esc(__(stage.label))}</b><em>${esc(labels[stage.state] || __(stage.state))}</em>
-            ${ids ? `<div class="experience-journey__evidence">${ids}</div>` : ""}
+        const evidence = (stage.evidence || []).filter((item) => item?.doctype && item?.name).slice(0, 3);
+        // The open document belongs to its exact current stage, even if the
+        // evidence adapter has not returned the source record yet.
+        const frm = window.cur_frm;
+        const isCurrent = stage.key === journey.current_stage;
+        const sourceIsThisStage = isCurrent && frm?.doc?.name && !frm.is_new?.() && frm.doctype === stage.doctype;
+        const hasSource = evidence.some((item) => item.doctype === frm?.doctype && item.name === frm?.doc?.name);
+        if (sourceIsThisStage && !hasSource) evidence.unshift({doctype: frm.doctype, name: frm.doc.name});
+        const ids = evidence.slice(0, 3).map((item) => {
+            const href = frappe.utils.get_form_link(item.doctype, item.name);
+            return `<a href="${esc(href)}" title="${esc(item.doctype + ": " + item.name)}">${esc(item.name)}</a>`;
+        }).join("");
+        const count = Math.max(Number(stage.count || 0), evidence.length);
+        const more = count > 3 ? `<span class="experience-journey__more">+${count - 3}</span>` : "";
+        return `<span role="listitem" class="experience-journey__stage" data-stage-key="${esc(stage.key)}" data-state="${esc(stage.state)}" aria-current="${isCurrent ? "step" : "false"}" title="${esc(__(stage.state_reason || ""))}">
+            <i aria-hidden="true"></i>
+            <b>${esc(__(stage.label || stage.doctype || stage.key))}</b>
+            ${ids ? `<span class="experience-journey__evidence">${ids}${more}</span>` : ""}
+            <em>${esc(labels[stage.state] || __(stage.state || "planned"))}</em>
         </span>`;
     }
 
