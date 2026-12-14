@@ -7,6 +7,8 @@ from qorg.qorg.experience.cache import clear_experience_cache
 
 class ExperienceSettings(Document):
     def validate(self):
+        from qorg.qorg.experience.page_presentation import validate_page_rows
+        validate_page_rows(self)
         ttl = cint(self.cache_ttl)
         if ttl < 60 or ttl > 300:
             frappe.throw("Configuration Cache Duration must be between 60 and 300 seconds.")

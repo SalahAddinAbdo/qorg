@@ -38,7 +38,9 @@ def build_report(company=None, device_class="Desktop"):
         "checks": checks,
         "failed_checks": failed,
         "ok": not failed,
-        "classification": "STAGING_ACCEPTED" if not failed else "STAGING_BLOCKED",
+        "classification": "DIAGNOSTICS_PASSED_MANUAL_GATES_PENDING" if not failed else "STAGING_BLOCKED",
+        "staging_accepted": False,
+        "manual_gates_completed": False,
         "production_accepted": False,
         "manual_gates": ["desktop/mobile visual review", "RTL/LTR", "browser console", "role/company isolation", "journey drill-down accuracy", "print/PDF", "performance baseline"],
     }

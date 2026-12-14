@@ -12,23 +12,64 @@ def _resolve_workspace(route_key):
    return row.name
  return None
 def _filters(row):
- out={}
- for n in (1,2):
-  field=row.get(f'filter_{n}_field');op=row.get(f'filter_{n}_operator') or 'Equals';value=row.get(f'filter_{n}_value')
-  if not field: continue
-  if op=='Contains': value=f'%{value}%'
-  elif op=='Not Contains': value=f'%{value}%'
-  elif op=='Is Set': value='set'
-  elif op=='Is Not Set': value='not set'
-  out[field]=[OP[op],value]
- return out
+    """Validate simple card filters before passing them to permission-scoped queries.
+
+    The same returned dictionary must be used when opening the filtered list.
+    """
+    doctype = row.get('doctype_name')
+    if not doctype or not frappe.db.exists('DocType', doctype):
+        raise ValueError('Unknown metric DocType')
+    meta = frappe.get_meta(doctype)
+    fields = {field.fieldname for field in meta.fields} | {'name', 'owner', 'creation', 'modified', 'docstatus'}
+    out = {}
+    for n in (1, 2):
+        field = row.get(f'filter_{n}_field')
+        if not field:
+            continue
+        operator = row.get(f'filter_{n}_operator') or 'Equals'
+        if field not in fields or field in out or operator not in OP:
+            raise ValueError('Invalid or duplicate metric filter')
+        value = row.get(f'filter_{n}_value')
+        if operator in ('Is Set', 'Is Not Set'):
+            value = 'set' if operator == 'Is Set' else 'not set'
+        elif value is None or value == '':
+            raise ValueError('Metric filter value is required')
+        elif operator in ('Contains', 'Not Contains'):
+            value = f'%{value}%'
+        out[field] = [OP[operator], value]
+    return out
+
+
+def _metric_value(row, filters, log_title):
+    """Return a count and explicit availability, never silently broaden filters."""
+    doctype = row.get('doctype_name')
+    try:
+        result = frappe.get_list(doctype, filters=filters,
+                                 fields=[{'COUNT': 'name', 'as': 'value'}], limit_page_length=1)
+        return int((result[0].get('value') if result else 0) or 0), False
+    except Exception:
+        frappe.log_error(title=f'{log_title}: {doctype}', message=frappe.get_traceback())
+        return 0, True
+
 def _action(row):
  item=row.as_dict(); item['reference']=row.document_type or row.report or row.page or row.workspace or row.route
  return item
 def _allowed(item):
- if item.action_type=='Advanced Route': return True
- if item.action_type in ('New Document','Open List'): return frappe.has_permission(item.document_type,'create' if item.action_type=='New Document' else 'read')
- return True
+    action = item.action_type
+    if action in ('New Document', 'Open List'):
+        target = item.document_type
+        return bool(target and frappe.has_permission(target, 'create' if action == 'New Document' else 'read'))
+    if action == 'Open Report':
+        target = item.report
+        if not target or not frappe.db.exists('Report', target): return False
+        report = frappe.get_doc('Report', target)
+        return bool(report.ref_doctype and frappe.has_permission(report.ref_doctype, 'read')
+                    and frappe.has_permission('Report', 'read', doc=report))
+    if action in ('Open Page', 'Open Workspace'):
+        kind, target = ('Page', item.page) if action == 'Open Page' else ('Workspace', item.workspace)
+        return bool(target and frappe.db.exists(kind, target) and frappe.has_permission(kind, 'read', doc=target))
+    # Arbitrary advanced routes cannot be checked against a reliable target.
+    return False
 
 def build_metric_rows(rows, settings=None, limit=4, log_title="Metric card failed"):
  settings=settings or frappe.get_cached_doc('Q Org Design System Settings')
@@ -38,15 +79,16 @@ def build_metric_rows(rows, settings=None, limit=4, log_title="Metric card faile
  for i,row in enumerate(r for r in rows if r.get('enabled')):
   doctype=row.get('doctype_name')
   if not doctype or not frappe.db.exists('DocType',doctype) or not frappe.has_permission(doctype,'read'):continue
-  filters=_filters(row)
-  if row.get('only_my_records'): filters['owner']=frappe.session.user
-  item=row.as_dict();item['filters']=filters
   try:
-   result=frappe.get_list(doctype,filters=filters,fields=[{'COUNT':'name','as':'value'}],limit_page_length=1)
-   item['value']=int((result[0].get('value') if result else 0) or 0)
-  except Exception:
-   frappe.log_error(title=f'{log_title}: {doctype}',message=frappe.get_traceback())
-   item['value']=0;item['unavailable']=1
+   filters=_filters(row)
+   if row.get('only_my_records'):
+    if 'owner' in filters and filters['owner'] != ['=', frappe.session.user]:
+     raise ValueError('Owner filter conflicts with only-my-records scope')
+    filters['owner']=['=', frappe.session.user]
+   item=row.as_dict();item['filters']=filters
+   item['value'],item['unavailable']=_metric_value(row,filters,log_title)
+  except (ValueError, TypeError, KeyError):
+   item=row.as_dict();item['filters']={};item['value']=0;item['unavailable']=True
   source=row.get('color_source') or 'Theme Colors'
   item['click_reference']=row.get('report') or row.get('workspace') or doctype
   item['custom_colors']=source=='Custom'
@@ -59,22 +101,23 @@ def build_metric_rows(rows, settings=None, limit=4, log_title="Metric card faile
 def get_workspace_presentation(route_key=None,workspace=None):
  workspace=workspace or _resolve_workspace(route_key)
  if not workspace:return None
+ if not frappe.has_permission('Workspace','read',doc=workspace):return None
  name=frappe.db.get_value('Workspace Presentation',{'workspace':workspace,'enabled':1},'name')
  if not name:return None
  doc=frappe.get_doc('Workspace Presentation',name);settings=frappe.get_cached_doc('Q Org Design System Settings')
  actions=[_action(r) for r in doc.actions if r.enabled and _allowed(r)][:3]; light=[settings.get(f'desk_light_number_widget_{i}_bg') for i in range(1,5)];dark=[settings.get(f'desk_dark_number_widget_{i}_bg') for i in range(1,5)];metrics=[]
  for i,row in enumerate(r for r in doc.metrics if r.enabled):
   if not frappe.has_permission(row.doctype_name,'read'):continue
-  filters=_filters(row)
-  if row.get('only_my_records'): filters['owner']=frappe.session.user
-  item=row.as_dict();item['filters']=filters
   try:
-   result=frappe.get_list(row.doctype_name,filters=filters,fields=[{'COUNT':'name','as':'value'}],limit_page_length=1)
-   item['value']=int((result[0].get('value') if result else 0) or 0)
-  except Exception:
-   frappe.log_error(title=f'Workspace metric failed: {row.doctype_name}',message=frappe.get_traceback())
-   item['value']=0
-   item['unavailable']=1
+   filters=_filters(row)
+   if row.get('only_my_records'):
+    if 'owner' in filters and filters['owner'] != ['=', frappe.session.user]:
+     raise ValueError('Owner filter conflicts with only-my-records scope')
+    filters['owner']=['=', frappe.session.user]
+   item=row.as_dict();item['filters']=filters
+   item['value'],item['unavailable']=_metric_value(row,filters,'Workspace metric failed')
+  except (ValueError, TypeError, KeyError):
+   item=row.as_dict();item['filters']={};item['value']=0;item['unavailable']=True
   source=row.color_source or 'Theme Colors'
   item['click_reference']=row.report or row.workspace or row.doctype_name
   item['custom_colors']=source=='Custom'

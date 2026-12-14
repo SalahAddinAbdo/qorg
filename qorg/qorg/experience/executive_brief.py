@@ -40,7 +40,7 @@ def _company_filter(doctype, company):
     return {"company": company} if meta.has_field("company") else None
 
 
-def _count(definition, company):
+def _count(definition, company, *, user=None):
     doctype = definition["doctype"]
     if not frappe.db.exists("DocType", doctype) or not frappe.has_permission(doctype, "read"):
         return None
@@ -51,7 +51,7 @@ def _count(definition, company):
         return None
     filters.update(company_filters or {})
     try:
-        additional = resolve_metric_filter(definition["key"], doctype, company=company, user=frappe.session.user)
+        additional = resolve_metric_filter(definition["key"], doctype, company=company, user=user or frappe.session.user)
     except (ValueError, TypeError):
         # Never silently remove a configured filter and broaden the KPI.
         return None
@@ -63,14 +63,23 @@ def _count(definition, company):
             filters[field] = condition
     if any(not frappe.get_meta(doctype).has_field(field) and field not in ("docstatus", "name") for field in filters):
         return None
-    # get_list applies role and user permissions. Only names are returned.
-    rows = frappe.get_list(doctype, filters=filters, fields=["name"], limit_page_length=501)
-    capped = len(rows) > 500
+    # Frappe v16 permission-aware aggregate. Never cap a KPI at 500 records.
+    # The same filters are returned for list navigation and chart distribution.
+    try:
+        counted = frappe.get_list(doctype, filters=filters,
+                                  fields=[{"COUNT": "name", "as": "value"}],
+                                  limit_page_length=1)
+        value = int((counted[0].get("value") if counted else 0) or 0)
+    except Exception:
+        frappe.log_error(title=f"Executive metric count: {doctype}",
+                         message=frappe.get_traceback())
+        return None
+    capped = False
     return {
         "key": definition["key"],
         "label": definition["label"],
-        "value": min(len(rows), 500),
-        "display_value": "500+" if capped else str(len(rows)),
+        "value": value,
+        "display_value": str(value),
         "definition": definition["definition"],
         "scope": company or "Permitted records",
         "as_of": now_datetime(),
@@ -84,14 +93,14 @@ def _count(definition, company):
 
 def build_executive_brief(company=None, user=None):
     user = user or frappe.session.user
-    if user == "Guest":
+    if user == "Guest" or user != frappe.session.user:
         frappe.throw(_("Please sign in to view the executive brief."), frappe.PermissionError)
     settings = effective_page_settings("executive-brief")
     if not settings.get("enable_executive_brief", True):
         return {"disabled": True, "settings": settings, "metrics": [], "attention": {"items": []}}
     company = validate_company(company, user)
     experience = get_effective_experience(company=company, user=user)
-    metrics = ([item for definition in KPI_DEFINITIONS if (item := _count(definition, company))]
+    metrics = ([item for definition in KPI_DEFINITIONS if (item := _count(definition, company, user=user))]
                if settings.get("executive_show_metrics", True) else [])
     provider_config = experience.get("attention_providers")
     if provider_config is None:
@@ -111,7 +120,7 @@ def build_executive_brief(company=None, user=None):
         "profile": experience.get("profile"),
         "metrics": metrics,
         "analytics": [{"key": metric["key"], "label": metric["label"],
-                       "value": metric.get("display_value", metric.get("value", 0)), "route": metric.get("route"),
+                       "value": metric.get("value", 0), "display_value": metric.get("display_value"), "route": metric.get("route"),
                        "filters": metric.get("filters")}
                       for metric in metrics]
             if settings.get("executive_show_analytics", False) else [],

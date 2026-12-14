@@ -1,2 +1,6 @@
 
 .experience-executive-brief .experience-analytics-row{display:flex;justify-content:space-between;gap:16px;padding:12px;border-bottom:1px solid var(--qorg-v2-border,var(--border-color))}
+
+.experience-executive-brief button{min-block-size:var(--qorg-v2-touch-target,44px)}
+.experience-executive-brief{min-width:0;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:767px){.experience-executive-brief .experience-analytics-row{flex-wrap:wrap;gap:8px}}

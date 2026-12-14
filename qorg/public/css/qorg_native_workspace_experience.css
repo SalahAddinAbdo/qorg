@@ -727,7 +727,7 @@ html[dir="rtl"] .experience-journey__select { padding:.55rem .85rem .55rem 2.5re
 .experience-journey__progress-labels{display:flex;justify-content:space-between;padding:0 12px 1px;font-size:.75rem;color:var(--qorg-v2-muted,var(--text-muted))}
 .experience-journey__progress-track{inline-size:calc(100% - 24px);block-size:7px;margin:0 12px 0;border-radius:999px;overflow:hidden;background:var(--qorg-v2-border,var(--border-color))}
 .experience-journey__progress-fill{display:block;block-size:100%;max-inline-size:100%;background:var(--qorg-brand-primary,var(--primary));border-radius:inherit}
-.experience-journey__rail,.experience-journey__lane-rail{display:flex;flex-direction:row;align-items:stretch;gap:0;max-inline-size:100%;min-inline-size:0;overflow-x:auto;overflow-y:hidden;padding: 0 012px;scroll-snap-type:x proximity;scrollbar-width:thin}
+.experience-journey__rail,.experience-journey__lane-rail{display:flex;flex-direction:row;align-items:stretch;gap:0;max-inline-size:100%;min-inline-size:0;overflow-x:auto;overflow-y:hidden;padding:0 12px;scroll-snap-type:x proximity;scrollbar-width:thin}
 .experience-journey__rail>.experience-journey__stage,.experience-journey__lane-rail>.experience-journey__stage{position:relative;display:grid;grid-template-columns:28px minmax(0,1fr);grid-template-rows:33px 5px 15px 15px;grid-template-areas:". title" "marker ." ". status" ". evidence";inline-size:var(--qorg-journey-stage-min-width,190px);min-inline-size:160px;padding-inline-end:5px;gap:1px;align-content:start;justify-items:start;border:0;border-radius:0;background:transparent;box-shadow:none;scroll-snap-align:start;box-sizing:border-box}
 .experience-journey__rail>.experience-journey__stage::after,.experience-journey__lane-rail>.experience-journey__stage::after{content:"";display:block;position:absolute;inset-block-start:47px;inset-inline-start:20px;inset-inline-end:0;block-size:2px;background:var(--qorg-v2-border,var(--border-color));z-index:0}
 .experience-journey__rail>.experience-journey__stage:last-child::after,.experience-journey__lane-rail>.experience-journey__stage:last-child::after{display:none}
@@ -746,3 +746,13 @@ html[dir="rtl"] .experience-journey__select { padding:.55rem .85rem .55rem 2.5re
 .experience-journey__stage[aria-current="step"]>b{color:var(--qorg-brand-primary,var(--primary))}
 .experience-journey__corrective{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:6px 10px;border:1px dashed var(--qorg-v2-border,var(--border-color));border-radius:6px;font-size:.75rem}
 @media(max-width:767px){.experience-journey__compact-head{align-items:flex-start;gap:7px}.experience-journey__compact-title{flex-basis:180px}.experience-journey__selector{flex:1 1 100%;max-inline-size:100%;min-inline-size:0}.experience-journey__rail,.experience-journey__lane-rail{display:flex;flex-direction:row;overflow-x:auto;overflow-y:hidden;padding:8px 10px 12px}.experience-journey__rail>.experience-journey__stage,.experience-journey__lane-rail>.experience-journey__stage{flex:0 0 168px;inline-size:168px;min-inline-size:168px;padding-inline-end:9px}}
+
+/* Keep long translated stage names and evidence identifiers inside narrow cards. */
+.experience-journey__stage{overflow-wrap:anywhere;min-inline-size:0}
+.experience-journey__lane{min-inline-size:0;max-inline-size:100%}
+
+.experience-journey__graph{display:grid;gap:12px;max-inline-size:100%;min-inline-size:0}
+.experience-journey__lane-rail{max-inline-size:100%}
+.experience-journey__route{min-inline-size:0;overflow-wrap:anywhere}
+.experience-journey__progress-track{overflow:hidden}
+html[dir="rtl"] .experience-journey__graph{direction:rtl}

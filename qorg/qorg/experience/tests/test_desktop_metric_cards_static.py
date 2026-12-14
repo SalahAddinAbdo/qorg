@@ -28,7 +28,7 @@ def test_home_payload_uses_shared_permission_aware_metric_builder():
     assert 'settings.get("desktop_home_metrics")' in HOME
     assert '"desktop_metrics":desktop_metrics' in HOME
     assert "frappe.has_permission(doctype,'read')" in PRESENTATION
-    assert "frappe.get_list(doctype,filters=filters" in PRESENTATION
+    assert 'frappe.get_list(doctype, filters=filters' in PRESENTATION and 'frappe.has_permission' in PRESENTATION
 
 
 def test_desktop_renders_icons_filters_colors_and_click_actions():

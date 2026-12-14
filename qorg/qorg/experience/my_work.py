@@ -15,7 +15,7 @@ from qorg.qorg.experience.widget_runtime import bind_page_widgets
 from qorg.qorg.experience.recent_activity import get_recent_activity
 from qorg.qorg.design_system.api import get_quick_create_menu
 
-DEFAULT_PROVIDERS = ("workflow", "todo", "current_responsibility", "evaluation_assignments")
+DEFAULT_PROVIDERS = ("workflow", "todo", "current_responsibility", "evaluation_assignments", "owned_workflow_drafts")
 
 
 def build_my_work(*, company=None, user=None, limit=30):
@@ -37,7 +37,12 @@ def build_my_work(*, company=None, user=None, limit=30):
     # Only query enabled categories; retain explicitly configured profile order.
     permitted = set()
     if settings.get("my_work_show_workflow", True):
-        permitted.update(("workflow", "current_responsibility"))
+        permitted.add("workflow")
+        if settings.get("my_work_show_current_user_documents", True):
+            permitted.add("current_responsibility")
+            permitted.add("workflow_current_user")
+    if settings.get("my_work_show_owned_drafts", True):
+        permitted.add("owned_workflow_drafts")
     if settings.get("my_work_show_tasks", True):
         permitted.update(("todo", "evaluation_assignments", "project_activities", "project_deliverables"))
     if settings.get("my_work_show_alerts", True):

@@ -6,7 +6,9 @@ frappe = types.ModuleType("frappe")
 frappe.whitelist = lambda *a, **k: (lambda fn: fn) if not a else a[0]
 frappe.db = types.SimpleNamespace(exists=lambda *a, **k: False)
 frappe.get_all = lambda *a, **k: []
-sys.modules.setdefault("frappe", frappe)
+frappe = sys.modules.setdefault("frappe", frappe)
+if not hasattr(frappe, "whitelist"):
+    frappe.whitelist = lambda *a, **k: (lambda fn: fn) if not a else a[0]
 from qorg.qorg.experience.navigation_audit import audit_navigation_files
 
 ROOT = Path(__file__).resolve().parents[3]

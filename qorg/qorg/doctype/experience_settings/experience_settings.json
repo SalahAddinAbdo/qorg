@@ -1,434 +1,648 @@
 {
- "actions": [],
- "allow_rename": 0,
- "creation": "2026-12-07 00:00:00.000000",
- "doctype": "DocType",
- "engine": "InnoDB",
- "field_order": [
-  "general_section",
-  "enabled",
-  "general_column",
-  "default_profile",
-  "fallback_section",
-  "safe_fallback",
-  "fallback_column",
-  "diagnostics_enabled",
-  "safety_column_3",
-  "cache_ttl",
-  "context_section",
-  "enable_language_profiles",
-  "enable_device_profiles",
-  "context_column",
-  "default_device_class",
-  "max_inheritance_depth",
-  "home_section",
-  "show_company_selector",
-  "show_quick_actions",
-  "home_column",
-  "show_open_items",
-  "show_attention_center",
-  "page_general_tab",
-  "enable_executive_brief",
-  "enable_my_work",
-  "enable_experience_preview",
-  "page_general_col",
-  "page_refresh_seconds",
-  "page_default_period",
-  "executive_page_tab",
-  "executive_show_metrics",
-  "executive_show_attention",
-  "executive_page_col",
-  "executive_show_analytics",
-  "executive_show_actions",
-  "my_work_page_tab",
-  "my_work_show_workflow",
-  "my_work_show_tasks",
-  "my_work_show_overdue",
-  "my_work_page_col",
-  "my_work_show_alerts",
-  "my_work_show_recent",
-  "my_work_show_actions",
-  "preview_page_tab",
-  "preview_show_profiles",
-  "preview_show_navigation",
-  "preview_page_col",
-  "preview_show_widgets",
-  "preview_allow_draft",
-  "page_appearance_tab",
-  "page_use_theme",
-  "page_card_columns",
-  "page_appearance_col",
-  "page_density"
- ],
- "fields": [
-  {
-   "fieldname": "general_section",
-   "fieldtype": "Section Break",
-   "label": "General"
-  },
-  {
-   "fieldname": "enabled",
-   "fieldtype": "Check",
-   "label": "Enable Enhanced Experience",
-   "default": "1",
-   "description": "Enables the QOrg enhanced experience. Disable it to keep the standard Frappe Desk experience."
-  },
-  {
-   "fieldname": "general_column",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "default_profile",
-   "fieldtype": "Link",
-   "label": "Default Experience Profile",
-   "options": "Experience Profile",
-   "depends_on": "eval:doc.enabled",
-   "description": "Fallback profile used when no user, role, company, or site-default profile matches. The provisioner selects the professional site default on a clean installation."
-  },
-  {
-   "fieldname": "fallback_section",
-   "fieldtype": "Section Break",
-   "label": "Safety and Diagnostics"
-  },
-  {
-   "fieldname": "safe_fallback",
-   "fieldtype": "Check",
-   "label": "Use Standard Frappe Experience on Failure",
-   "default": "1",
-   "description": "Returns users to standard Frappe behavior when an enhanced experience component cannot be resolved."
-  },
-  {
-   "fieldname": "fallback_column",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "diagnostics_enabled",
-   "fieldtype": "Check",
-   "label": "Enable Experience Diagnostics",
-   "default": "0",
-   "description": "Allows System Managers to view detailed provider and resolution diagnostics. Keep disabled for ordinary operation."
-  },
-  {
-   "fieldname": "safety_column_3",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "cache_ttl",
-   "fieldtype": "Int",
-   "label": "Configuration Cache Duration (Seconds)",
-   "default": "120",
-   "description": "Lifetime of permission-filtered effective configuration in Redis. Allowed range: 60 to 300 seconds; 120 is the balanced default.",
-   "reqd": 1
-  },
-  {
-   "fieldname": "context_section",
-   "fieldtype": "Section Break",
-   "label": "Context Resolution"
-  },
-  {
-   "fieldname": "enable_language_profiles",
-   "fieldtype": "Check",
-   "label": "Enable Language-specific Profiles",
-   "default": "1",
-   "description": "Includes language in profile resolution. Profiles set to Any remain language-neutral."
-  },
-  {
-   "fieldname": "enable_device_profiles",
-   "fieldtype": "Check",
-   "label": "Enable Device-specific Profiles",
-   "default": "1",
-   "description": "Includes Desktop, Tablet, or Mobile in profile resolution. Profiles set to Any remain device-neutral."
-  },
-  {
-   "fieldname": "context_column",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "default_device_class",
-   "fieldtype": "Select",
-   "label": "Default Device Class",
-   "options": "Desktop\nTablet\nMobile",
-   "default": "Desktop",
-   "description": "Server-side fallback when the client does not supply a valid device class.",
-   "reqd": 1
-  },
-  {
-   "fieldname": "max_inheritance_depth",
-   "fieldtype": "Int",
-   "label": "Maximum Profile Inheritance Depth",
-   "default": "5",
-   "description": "Maximum permitted profile inheritance levels. Allowed range: 1 to 10; 5 is the safe default.",
-   "reqd": 1
-  },
-  {
-   "fieldname": "home_section",
-   "fieldtype": "Section Break",
-   "label": "Smart Home"
-  },
-  {
-   "fieldname": "show_company_selector",
-   "fieldtype": "Check",
-   "label": "Show Company Selector",
-   "default": "1",
-   "depends_on": "eval:doc.enabled",
-   "description": "Shows the company selector by default when the effective profile uses the global value."
-  },
-  {
-   "fieldname": "show_quick_actions",
-   "fieldtype": "Check",
-   "label": "Show Quick Actions",
-   "default": "1",
-   "depends_on": "eval:doc.enabled",
-   "description": "Shows permission-filtered Quick Create actions by default when the effective profile uses the global value."
-  },
-  {
-   "fieldname": "home_column",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "show_open_items",
-   "fieldtype": "Check",
-   "label": "Show Favorite Resources",
-   "default": "1",
-   "depends_on": "eval:doc.enabled",
-   "description": "Shows permission-filtered Open actions by default when the effective profile uses the global value."
-  },
-  {
-   "fieldname": "show_attention_center",
-   "fieldtype": "Check",
-   "label": "Show Attention Center",
-   "default": "1",
-   "depends_on": "eval:doc.enabled",
-   "description": "Shows the attention center by default when the effective profile uses the global value."
-  },
-  {
-   "fieldname": "page_general_tab",
-   "fieldtype": "Tab Break",
-   "label": "Page General"
-  },
-  {
-   "fieldname": "enable_executive_brief",
-   "fieldtype": "Check",
-   "label": "Enable Executive Brief",
-   "default": "1"
-  },
-  {
-   "fieldname": "enable_my_work",
-   "fieldtype": "Check",
-   "label": "Enable My Work Center",
-   "default": "1"
-  },
-  {
-   "fieldname": "enable_experience_preview",
-   "fieldtype": "Check",
-   "label": "Enable Experience Preview",
-   "default": "1"
-  },
-  {
-   "fieldname": "page_general_col",
-   "fieldtype": "Column Break",
-   "label": "Page Display",
-   "collapsible": 0
-  },
-  {
-   "fieldname": "page_refresh_seconds",
-   "fieldtype": "Int",
-   "label": "Page Refresh Interval (Seconds)",
-   "default": "300",
-   "description": "Automatic refresh in seconds (60 to 3600)."
-  },
-  {
-   "fieldname": "page_default_period",
-   "fieldtype": "Select",
-   "label": "Default Reporting Period",
-   "options": "This Month\nThis Quarter\nThis Year\nAll Time",
-   "default": "This Month",
-   "read_only": 1,
-   "description": "Reserved for a future implementation. This setting is not active."
-  },
-  {
-   "fieldname": "executive_page_tab",
-   "fieldtype": "Tab Break",
-   "label": "Executive Brief"
-  },
-  {
-   "fieldname": "executive_show_metrics",
-   "fieldtype": "Check",
-   "label": "Show Executive Indicators",
-   "default": "1",
-   "depends_on": "eval:doc.enable_executive_brief"
-  },
-  {
-   "fieldname": "executive_show_attention",
-   "fieldtype": "Check",
-   "label": "Show Executive Attention",
-   "default": "1",
-   "depends_on": "eval:doc.enable_executive_brief"
-  },
-  {
-   "fieldname": "executive_page_col",
-   "fieldtype": "Column Break",
-   "label": "Executive Options",
-   "collapsible": 0
-  },
-  {
-   "fieldname": "executive_show_analytics",
-   "fieldtype": "Check",
-   "label": "Show Executive Analytics",
-   "default": "0",
-   "depends_on": "eval:doc.enable_executive_brief"
-  },
-  {
-   "fieldname": "executive_show_actions",
-   "fieldtype": "Check",
-   "label": "Show Executive Actions",
-   "default": "1",
-   "read_only": 1,
-   "description": "Reserved for a future implementation. This setting is not active.",
-   "depends_on": "eval:doc.enable_executive_brief"
-  },
-  {
-   "fieldname": "my_work_page_tab",
-   "fieldtype": "Tab Break",
-   "label": "My Work Center"
-  },
-  {
-   "fieldname": "my_work_show_workflow",
-   "fieldtype": "Check",
-   "label": "Show Workflow Inbox",
-   "default": "1",
-   "depends_on": "eval:doc.enable_my_work"
-  },
-  {
-   "fieldname": "my_work_show_tasks",
-   "fieldtype": "Check",
-   "label": "Show Assigned Tasks",
-   "default": "1",
-   "depends_on": "eval:doc.enable_my_work"
-  },
-  {
-   "fieldname": "my_work_show_overdue",
-   "fieldtype": "Check",
-   "label": "Show Overdue Items",
-   "default": "1",
-   "depends_on": "eval:doc.enable_my_work"
-  },
-  {
-   "fieldname": "my_work_page_col",
-   "fieldtype": "Column Break",
-   "label": "My Work Options",
-   "collapsible": 0
-  },
-  {
-   "fieldname": "my_work_show_alerts",
-   "fieldtype": "Check",
-   "label": "Show My Alerts",
-   "default": "1",
-   "depends_on": "eval:doc.enable_my_work"
-  },
-  {
-   "fieldname": "my_work_show_recent",
-   "fieldtype": "Check",
-   "label": "Show Recent Activity",
-   "default": "1",
-   "depends_on": "eval:doc.enable_my_work"
-  },
-  {
-   "fieldname": "my_work_show_actions",
-   "fieldtype": "Check",
-   "label": "Show Quick Actions",
-   "default": "1",
-   "depends_on": "eval:doc.enable_my_work"
-  },
-  {
-   "fieldname": "preview_page_tab",
-   "fieldtype": "Tab Break",
-   "label": "Experience Preview"
-  },
-  {
-   "fieldname": "preview_show_profiles",
-   "fieldtype": "Check",
-   "label": "Show Effective Profile",
-   "default": "1",
-   "depends_on": "eval:doc.enable_experience_preview"
-  },
-  {
-   "fieldname": "preview_show_navigation",
-   "fieldtype": "Check",
-   "label": "Show Navigation Preview",
-   "default": "1",
-   "depends_on": "eval:doc.enable_experience_preview"
-  },
-  {
-   "fieldname": "preview_page_col",
-   "fieldtype": "Column Break",
-   "label": "Preview Options",
-   "collapsible": 0
-  },
-  {
-   "fieldname": "preview_show_widgets",
-   "fieldtype": "Check",
-   "label": "Show Widget Diagnostics",
-   "default": "1",
-   "depends_on": "eval:doc.enable_experience_preview"
-  },
-  {
-   "fieldname": "preview_allow_draft",
-   "fieldtype": "Check",
-   "label": "Allow Draft Preview",
-   "default": "0",
-   "read_only": 1,
-   "description": "Reserved for a future implementation. This setting is not active.",
-   "depends_on": "eval:doc.enable_experience_preview"
-  },
-  {
-   "fieldname": "page_appearance_tab",
-   "fieldtype": "Tab Break",
-   "label": "Page Appearance"
-  },
-  {
-   "fieldname": "page_use_theme",
-   "fieldtype": "Check",
-   "label": "Use Existing Theme and Workspace Styling",
-   "default": "1"
-  },
-  {
-   "fieldname": "page_card_columns",
-   "fieldtype": "Int",
-   "label": "Page Card Columns",
-   "default": "4",
-   "description": "Maximum columns on wide screens (1 to 4); mobile adapts automatically."
-  },
-  {
-   "fieldname": "page_appearance_col",
-   "fieldtype": "Column Break",
-   "label": "Appearance Options",
-   "collapsible": 0
-  },
-  {
-   "fieldname": "page_density",
-   "fieldtype": "Select",
-   "label": "Page Density",
-   "options": "Inherit\nComfortable\nCompact",
-   "default": "Inherit"
-  }
- ],
- "links": [],
- "modified": "2026-12-07 00:00:00.000000",
- "modified_by": "Administrator",
- "module": "QOrg",
- "owner": "Administrator",
- "permissions": [
-  {
-   "read": 1,
-   "write": 1,
-   "role": "System Manager"
-  }
- ],
- "sort_field": "modified",
- "sort_order": "DESC",
- "states": [],
- "track_changes": 1,
- "name": "Experience Settings",
- "issingle": 1
+  "actions": [],
+  "allow_rename": 0,
+  "creation": "2026-12-07 00:00:00.000000",
+  "doctype": "DocType",
+  "engine": "InnoDB",
+  "field_order": [
+    "general_section",
+    "enabled",
+    "general_column",
+    "default_profile",
+    "fallback_section",
+    "safe_fallback",
+    "fallback_column",
+    "diagnostics_enabled",
+    "safety_column_3",
+    "cache_ttl",
+    "context_section",
+    "enable_language_profiles",
+    "enable_device_profiles",
+    "context_column",
+    "default_device_class",
+    "max_inheritance_depth",
+    "home_section",
+    "show_company_selector",
+    "show_quick_actions",
+    "home_column",
+    "show_open_items",
+    "show_attention_center",
+    "page_general_tab",
+    "enable_executive_brief",
+    "enable_my_work",
+    "enable_experience_preview",
+    "page_general_col",
+    "page_refresh_seconds",
+    "page_default_period",
+    "executive_page_tab",
+    "executive_show_metrics",
+    "executive_show_attention",
+    "executive_page_col",
+    "executive_show_analytics",
+    "executive_show_actions",
+    "my_work_page_tab",
+    "my_work_show_workflow",
+    "my_work_show_tasks",
+    "my_work_show_overdue",
+    "my_work_show_current_user_documents",
+    "my_work_show_owned_drafts",
+    "my_work_page_col",
+    "my_work_show_alerts",
+    "my_work_show_recent",
+    "my_work_show_actions",
+    "preview_page_tab",
+    "preview_show_profiles",
+    "preview_show_navigation",
+    "preview_page_col",
+    "preview_show_widgets",
+    "preview_allow_draft",
+    "page_appearance_tab",
+    "page_use_theme",
+    "page_card_columns",
+    "page_appearance_col",
+    "page_density",
+    "executive_page_actions_section",
+    "executive_page_actions_mode",
+    "executive_page_actions",
+    "executive_page_metrics_section",
+    "executive_page_metrics_mode",
+    "executive_page_metrics",
+    "my_work_page_actions_section",
+    "my_work_page_actions_mode",
+    "my_work_page_actions",
+    "my_work_page_metrics_section",
+    "my_work_page_metrics_mode",
+    "my_work_page_metrics",
+    "preview_page_actions_section",
+    "preview_page_actions_mode",
+    "preview_page_actions",
+    "preview_page_metrics_section",
+    "preview_page_metrics_mode",
+    "preview_page_metrics",
+    "executive_page_sections_section",
+    "executive_page_sections",
+    "my_work_page_sections_section",
+    "my_work_page_sections",
+    "preview_page_sections_section",
+    "preview_page_sections"
+  ],
+  "fields": [
+    {
+      "fieldname": "general_section",
+      "fieldtype": "Section Break",
+      "label": "General"
+    },
+    {
+      "fieldname": "enabled",
+      "fieldtype": "Check",
+      "label": "Enable Enhanced Experience",
+      "default": "1",
+      "description": "Enables the QOrg enhanced experience. Disable it to keep the standard Frappe Desk experience."
+    },
+    {
+      "fieldname": "general_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "default_profile",
+      "fieldtype": "Link",
+      "label": "Default Experience Profile",
+      "options": "Experience Profile",
+      "depends_on": "eval:doc.enabled",
+      "description": "Fallback profile used when no user, role, company, or site-default profile matches. The provisioner selects the professional site default on a clean installation."
+    },
+    {
+      "fieldname": "fallback_section",
+      "fieldtype": "Section Break",
+      "label": "Safety and Diagnostics"
+    },
+    {
+      "fieldname": "safe_fallback",
+      "fieldtype": "Check",
+      "label": "Use Standard Frappe Experience on Failure",
+      "default": "1",
+      "description": "Returns users to standard Frappe behavior when an enhanced experience component cannot be resolved."
+    },
+    {
+      "fieldname": "fallback_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "diagnostics_enabled",
+      "fieldtype": "Check",
+      "label": "Enable Experience Diagnostics",
+      "default": "0",
+      "description": "Allows System Managers to view detailed provider and resolution diagnostics. Keep disabled for ordinary operation."
+    },
+    {
+      "fieldname": "safety_column_3",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "cache_ttl",
+      "fieldtype": "Int",
+      "label": "Configuration Cache Duration (Seconds)",
+      "default": "120",
+      "description": "Lifetime of permission-filtered effective configuration in Redis. Allowed range: 60 to 300 seconds; 120 is the balanced default.",
+      "reqd": 1
+    },
+    {
+      "fieldname": "context_section",
+      "fieldtype": "Section Break",
+      "label": "Context Resolution"
+    },
+    {
+      "fieldname": "enable_language_profiles",
+      "fieldtype": "Check",
+      "label": "Enable Language-specific Profiles",
+      "default": "1",
+      "description": "Includes language in profile resolution. Profiles set to Any remain language-neutral."
+    },
+    {
+      "fieldname": "enable_device_profiles",
+      "fieldtype": "Check",
+      "label": "Enable Device-specific Profiles",
+      "default": "1",
+      "description": "Includes Desktop, Tablet, or Mobile in profile resolution. Profiles set to Any remain device-neutral."
+    },
+    {
+      "fieldname": "context_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "default_device_class",
+      "fieldtype": "Select",
+      "label": "Default Device Class",
+      "options": "Desktop\nTablet\nMobile",
+      "default": "Desktop",
+      "description": "Server-side fallback when the client does not supply a valid device class.",
+      "reqd": 1
+    },
+    {
+      "fieldname": "max_inheritance_depth",
+      "fieldtype": "Int",
+      "label": "Maximum Profile Inheritance Depth",
+      "default": "5",
+      "description": "Maximum permitted profile inheritance levels. Allowed range: 1 to 10; 5 is the safe default.",
+      "reqd": 1
+    },
+    {
+      "fieldname": "home_section",
+      "fieldtype": "Section Break",
+      "label": "Smart Home"
+    },
+    {
+      "fieldname": "show_company_selector",
+      "fieldtype": "Check",
+      "label": "Show Company Selector",
+      "default": "1",
+      "depends_on": "eval:doc.enabled",
+      "description": "Shows the company selector by default when the effective profile uses the global value."
+    },
+    {
+      "fieldname": "show_quick_actions",
+      "fieldtype": "Check",
+      "label": "Show Quick Actions",
+      "default": "1",
+      "depends_on": "eval:doc.enabled",
+      "description": "Shows permission-filtered Quick Create actions by default when the effective profile uses the global value."
+    },
+    {
+      "fieldname": "home_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "show_open_items",
+      "fieldtype": "Check",
+      "label": "Show Favorite Resources",
+      "default": "1",
+      "depends_on": "eval:doc.enabled",
+      "description": "Shows permission-filtered Open actions by default when the effective profile uses the global value."
+    },
+    {
+      "fieldname": "show_attention_center",
+      "fieldtype": "Check",
+      "label": "Show Attention Center",
+      "default": "1",
+      "depends_on": "eval:doc.enabled",
+      "description": "Shows the attention center by default when the effective profile uses the global value."
+    },
+    {
+      "fieldname": "page_general_tab",
+      "fieldtype": "Tab Break",
+      "label": "Page General"
+    },
+    {
+      "fieldname": "enable_executive_brief",
+      "fieldtype": "Check",
+      "label": "Enable Executive Brief",
+      "default": "1"
+    },
+    {
+      "fieldname": "enable_my_work",
+      "fieldtype": "Check",
+      "label": "Enable My Work Center",
+      "default": "1"
+    },
+    {
+      "fieldname": "enable_experience_preview",
+      "fieldtype": "Check",
+      "label": "Enable Experience Preview",
+      "default": "1"
+    },
+    {
+      "fieldname": "page_general_col",
+      "fieldtype": "Column Break",
+      "label": "Page Display",
+      "collapsible": 0
+    },
+    {
+      "fieldname": "page_refresh_seconds",
+      "fieldtype": "Int",
+      "label": "Page Refresh Interval (Seconds)",
+      "default": "300",
+      "description": "Automatic refresh in seconds (60 to 3600)."
+    },
+    {
+      "fieldname": "page_default_period",
+      "fieldtype": "Select",
+      "label": "Default Reporting Period",
+      "options": "This Month\nThis Quarter\nThis Year\nAll Time",
+      "default": "This Month",
+      "read_only": 1,
+      "description": "Reserved for a future implementation. This setting is not active."
+    },
+    {
+      "fieldname": "executive_page_tab",
+      "fieldtype": "Tab Break",
+      "label": "Executive Brief"
+    },
+    {
+      "fieldname": "executive_show_metrics",
+      "fieldtype": "Check",
+      "label": "Show Executive Indicators",
+      "default": "1",
+      "depends_on": "eval:doc.enable_executive_brief"
+    },
+    {
+      "fieldname": "executive_show_attention",
+      "fieldtype": "Check",
+      "label": "Show Executive Attention",
+      "default": "1",
+      "depends_on": "eval:doc.enable_executive_brief"
+    },
+    {
+      "fieldname": "executive_page_col",
+      "fieldtype": "Column Break",
+      "label": "Executive Options",
+      "collapsible": 0
+    },
+    {
+      "fieldname": "executive_show_analytics",
+      "fieldtype": "Check",
+      "label": "Show Executive Analytics",
+      "default": "1",
+      "depends_on": "eval:doc.enable_executive_brief"
+    },
+    {
+      "fieldname": "executive_show_actions",
+      "fieldtype": "Check",
+      "label": "Show Executive Actions",
+      "default": "1",
+      "read_only": 1,
+      "description": "Reserved for a future implementation. This setting is not active.",
+      "depends_on": "eval:doc.enable_executive_brief"
+    },
+    {
+      "fieldname": "my_work_page_tab",
+      "fieldtype": "Tab Break",
+      "label": "My Work Center"
+    },
+    {
+      "fieldname": "my_work_show_workflow",
+      "fieldtype": "Check",
+      "label": "Show Workflow Inbox",
+      "default": "1",
+      "depends_on": "eval:doc.enable_my_work"
+    },
+    {
+      "fieldname": "my_work_show_tasks",
+      "fieldtype": "Check",
+      "label": "Show Assigned Tasks",
+      "default": "1",
+      "depends_on": "eval:doc.enable_my_work"
+    },
+    {
+      "fieldname": "my_work_show_overdue",
+      "fieldtype": "Check",
+      "label": "Show Overdue Items",
+      "default": "1",
+      "depends_on": "eval:doc.enable_my_work"
+    },
+    {
+      "fieldname": "my_work_show_current_user_documents",
+      "fieldtype": "Check",
+      "label": "Workflow Documents Awaiting Me",
+      "default": "1",
+      "description": "Uses installed active workflows and document permissions. Only relevant records are shown."
+    },
+    {
+      "fieldname": "my_work_show_owned_drafts",
+      "fieldtype": "Check",
+      "label": "My Draft Documents",
+      "default": "1",
+      "description": "Uses installed active workflows and document permissions. Only relevant records are shown."
+    },
+    {
+      "fieldname": "my_work_page_col",
+      "fieldtype": "Column Break",
+      "label": "My Work Options",
+      "collapsible": 0
+    },
+    {
+      "fieldname": "my_work_show_alerts",
+      "fieldtype": "Check",
+      "label": "Show My Alerts",
+      "default": "1",
+      "depends_on": "eval:doc.enable_my_work"
+    },
+    {
+      "fieldname": "my_work_show_recent",
+      "fieldtype": "Check",
+      "label": "Show Recent Activity",
+      "default": "1",
+      "depends_on": "eval:doc.enable_my_work"
+    },
+    {
+      "fieldname": "my_work_show_actions",
+      "fieldtype": "Check",
+      "label": "Show Quick Actions",
+      "default": "1",
+      "depends_on": "eval:doc.enable_my_work"
+    },
+    {
+      "fieldname": "preview_page_tab",
+      "fieldtype": "Tab Break",
+      "label": "Experience Preview"
+    },
+    {
+      "fieldname": "preview_show_profiles",
+      "fieldtype": "Check",
+      "label": "Show Effective Profile",
+      "default": "1",
+      "depends_on": "eval:doc.enable_experience_preview"
+    },
+    {
+      "fieldname": "preview_show_navigation",
+      "fieldtype": "Check",
+      "label": "Show Navigation Preview",
+      "default": "1",
+      "depends_on": "eval:doc.enable_experience_preview"
+    },
+    {
+      "fieldname": "preview_page_col",
+      "fieldtype": "Column Break",
+      "label": "Preview Options",
+      "collapsible": 0
+    },
+    {
+      "fieldname": "preview_show_widgets",
+      "fieldtype": "Check",
+      "label": "Show Widget Diagnostics",
+      "default": "1",
+      "depends_on": "eval:doc.enable_experience_preview"
+    },
+    {
+      "fieldname": "preview_allow_draft",
+      "fieldtype": "Check",
+      "label": "Allow Draft Preview",
+      "default": "0",
+      "read_only": 1,
+      "description": "Reserved for a future implementation. This setting is not active.",
+      "depends_on": "eval:doc.enable_experience_preview"
+    },
+    {
+      "fieldname": "page_appearance_tab",
+      "fieldtype": "Tab Break",
+      "label": "Page Appearance"
+    },
+    {
+      "fieldname": "page_use_theme",
+      "fieldtype": "Check",
+      "label": "Use Existing Theme and Workspace Styling",
+      "default": "1"
+    },
+    {
+      "fieldname": "page_card_columns",
+      "fieldtype": "Int",
+      "label": "Page Card Columns",
+      "default": "4",
+      "description": "Maximum columns on wide screens (1 to 4); mobile adapts automatically."
+    },
+    {
+      "fieldname": "page_appearance_col",
+      "fieldtype": "Column Break",
+      "label": "Appearance Options",
+      "collapsible": 0
+    },
+    {
+      "fieldname": "page_density",
+      "fieldtype": "Select",
+      "label": "Page Density",
+      "options": "Inherit\nComfortable\nCompact",
+      "default": "Inherit"
+    },
+    {
+      "fieldname": "executive_page_actions_section",
+      "fieldtype": "Section Break",
+      "label": "Executive Brief Quick Actions",
+      "collapsible": 1,
+      "description": "This table uses the full form width. Leave it empty to keep the default items."
+    },
+    {
+      "fieldname": "executive_page_actions_mode",
+      "fieldtype": "Select",
+      "label": "Executive Brief Quick Actions Mode",
+      "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
+      "default": "Extend Defaults",
+      "description": "Extend preserves built-in items; Configured Only replaces the visible group without deleting its definitions."
+    },
+    {
+      "fieldname": "executive_page_actions",
+      "fieldtype": "Table",
+      "label": "Executive Brief Quick Actions",
+      "options": "Workspace Presentation Action",
+      "description": "Optional configuration. Leave empty to retain the built-in content; rows extend the defaults."
+    },
+    {
+      "fieldname": "executive_page_metrics_section",
+      "fieldtype": "Section Break",
+      "label": "Executive Brief Metric Cards",
+      "collapsible": 1,
+      "description": "This table uses the full form width. Leave it empty to keep the default items."
+    },
+    {
+      "fieldname": "executive_page_metrics_mode",
+      "fieldtype": "Select",
+      "label": "Executive Brief Metric Cards Mode",
+      "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
+      "default": "Extend Defaults",
+      "description": "Extend preserves built-in items; Configured Only replaces the visible group without deleting its definitions."
+    },
+    {
+      "fieldname": "executive_page_metrics",
+      "fieldtype": "Table",
+      "label": "Executive Brief Metric Cards",
+      "options": "Workspace Presentation Metric",
+      "description": "Optional configuration. Leave empty to retain the built-in content; rows extend the defaults."
+    },
+    {
+      "fieldname": "my_work_page_actions_section",
+      "fieldtype": "Section Break",
+      "label": "My Work Center Quick Actions",
+      "collapsible": 1,
+      "description": "This table uses the full form width. Leave it empty to keep the default items."
+    },
+    {
+      "fieldname": "my_work_page_actions_mode",
+      "fieldtype": "Select",
+      "label": "My Work Center Quick Actions Mode",
+      "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
+      "default": "Extend Defaults",
+      "description": "Extend preserves built-in items; Configured Only replaces the visible group without deleting its definitions."
+    },
+    {
+      "fieldname": "my_work_page_actions",
+      "fieldtype": "Table",
+      "label": "My Work Center Quick Actions",
+      "options": "Workspace Presentation Action",
+      "description": "Optional configuration. Leave empty to retain the built-in content; rows extend the defaults."
+    },
+    {
+      "fieldname": "my_work_page_metrics_section",
+      "fieldtype": "Section Break",
+      "label": "My Work Center Metric Cards",
+      "collapsible": 1,
+      "description": "This table uses the full form width. Leave it empty to keep the default items."
+    },
+    {
+      "fieldname": "my_work_page_metrics_mode",
+      "fieldtype": "Select",
+      "label": "My Work Center Metric Cards Mode",
+      "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
+      "default": "Extend Defaults",
+      "description": "Extend preserves built-in items; Configured Only replaces the visible group without deleting its definitions."
+    },
+    {
+      "fieldname": "my_work_page_metrics",
+      "fieldtype": "Table",
+      "label": "My Work Center Metric Cards",
+      "options": "Workspace Presentation Metric",
+      "description": "Optional configuration. Leave empty to retain the built-in content; rows extend the defaults."
+    },
+    {
+      "fieldname": "preview_page_actions_section",
+      "fieldtype": "Section Break",
+      "label": "Experience Preview Quick Actions",
+      "collapsible": 1,
+      "description": "This table uses the full form width. Leave it empty to keep the default items."
+    },
+    {
+      "fieldname": "preview_page_actions_mode",
+      "fieldtype": "Select",
+      "label": "Experience Preview Quick Actions Mode",
+      "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
+      "default": "Extend Defaults",
+      "description": "Extend preserves built-in items; Configured Only replaces the visible group without deleting its definitions."
+    },
+    {
+      "fieldname": "preview_page_actions",
+      "fieldtype": "Table",
+      "label": "Experience Preview Quick Actions",
+      "options": "Workspace Presentation Action",
+      "description": "Optional configuration. Leave empty to retain the built-in content; rows extend the defaults."
+    },
+    {
+      "fieldname": "preview_page_metrics_section",
+      "fieldtype": "Section Break",
+      "label": "Experience Preview Metric Cards",
+      "collapsible": 1,
+      "description": "This table uses the full form width. Leave it empty to keep the default items."
+    },
+    {
+      "fieldname": "preview_page_metrics_mode",
+      "fieldtype": "Select",
+      "label": "Experience Preview Metric Cards Mode",
+      "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
+      "default": "Extend Defaults",
+      "description": "Extend preserves built-in items; Configured Only replaces the visible group without deleting its definitions."
+    },
+    {
+      "fieldname": "preview_page_metrics",
+      "fieldtype": "Table",
+      "label": "Experience Preview Metric Cards",
+      "options": "Workspace Presentation Metric",
+      "description": "Optional configuration. Leave empty to retain the built-in content; rows extend the defaults."
+    },
+    {
+      "fieldname": "executive_page_sections_section",
+      "fieldtype": "Section Break",
+      "label": "Executive Brief Page Sections",
+      "collapsible": 1,
+      "description": "This table uses the full form width. Leave it empty to keep the default items."
+    },
+    {
+      "fieldname": "executive_page_sections",
+      "fieldtype": "Table",
+      "label": "Executive Brief Sections",
+      "options": "Experience Page Section",
+      "description": "Optional configuration. Leave empty to retain the built-in content; rows extend the defaults."
+    },
+    {
+      "fieldname": "my_work_page_sections_section",
+      "fieldtype": "Section Break",
+      "label": "My Work Center Page Sections",
+      "collapsible": 1,
+      "description": "This table uses the full form width. Leave it empty to keep the default items."
+    },
+    {
+      "fieldname": "my_work_page_sections",
+      "fieldtype": "Table",
+      "label": "My Work Center Sections",
+      "options": "Experience Page Section",
+      "description": "Optional configuration. Leave empty to retain the built-in content; rows extend the defaults."
+    },
+    {
+      "fieldname": "preview_page_sections_section",
+      "fieldtype": "Section Break",
+      "label": "Experience Preview Page Sections",
+      "collapsible": 1,
+      "description": "This table uses the full form width. Leave it empty to keep the default items."
+    },
+    {
+      "fieldname": "preview_page_sections",
+      "fieldtype": "Table",
+      "label": "Experience Preview Sections",
+      "options": "Experience Page Section",
+      "description": "Optional configuration. Leave empty to retain the built-in content; rows extend the defaults."
+    }
+  ],
+  "links": [],
+  "modified": "2026-12-07 00:00:00.000000",
+  "modified_by": "Administrator",
+  "module": "QOrg",
+  "owner": "Administrator",
+  "permissions": [
+    {
+      "read": 1,
+      "write": 1,
+      "role": "System Manager"
+    }
+  ],
+  "sort_field": "modified",
+  "sort_order": "DESC",
+  "states": [],
+  "track_changes": 1,
+  "name": "Experience Settings",
+  "issingle": 1
 }

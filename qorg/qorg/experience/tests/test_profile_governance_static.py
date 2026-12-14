@@ -18,7 +18,7 @@ def test_preview_page_is_native_neutral_and_non_mutating():
  js=(ROOT/'qorg/page/experience_preview/experience_preview.js').read_text();css=(ROOT/'public/css/experience_preview.css').read_text();hooks=(ROOT/'hooks.py').read_text()
  assert page['title']=='Experience Preview' and page['module']=='QOrg'
  assert 'profile_governance.preview_effective_experience' in js
- assert 'set_value' not in js and 'save' not in js
+ assert all(token not in js for token in ('frm.set_value(', 'frappe.db.set_value(', 'frappe.client.save', 'frappe.client.insert'))
  assert 'frappe.utils.escape_html' in js
  assert '/assets/qorg/css/experience_preview.css' in hooks
  assert '@media(max-width:767px)' in css and '!important' not in css

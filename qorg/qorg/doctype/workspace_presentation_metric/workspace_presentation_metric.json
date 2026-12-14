@@ -1,169 +1,172 @@
 {
- "actions": [],
- "doctype": "DocType",
- "editable_grid": 1,
- "engine": "InnoDB",
- "field_order": [
-  "label",
-  "doctype_name",
-  "filter_section",
-  "filter_1_field",
-  "filter_1_operator",
-  "filter_1_value",
-  "filter_2_field",
-  "filter_2_operator",
-  "filter_2_value",
-  "only_my_records",
-  "click_action",
-  "report",
-  "workspace",
-  "appearance_section",
-  "color_source",
-  "primary_color",
-  "secondary_color",
-  "icon",
-  "enabled",
-  "filters_json"
- ],
- "fields": [
-  {
-   "fieldname": "label",
-   "fieldtype": "Data",
-   "label": "Label",
-   "reqd": 1,
-   "in_list_view": 1,
-   "translatable": 1
-  },
-  {
-   "fieldname": "doctype_name",
-   "fieldtype": "Link",
-   "label": "DocType",
-   "options": "DocType",
-   "reqd": 1,
-   "in_list_view": 1
-  },
-  {
-   "fieldname": "filter_section",
-   "fieldtype": "Section Break",
-   "label": "Optional Filters"
-  },
-  {
-   "fieldname": "filter_1_field",
-   "fieldtype": "Autocomplete",
-   "label": "First Filter Field"
-  },
-  {
-   "fieldname": "filter_1_operator",
-   "fieldtype": "Select",
-   "label": "Operator",
-   "options": "Equals\nNot Equals\nGreater Than\nGreater Than or Equal\nLess Than\nLess Than or Equal\nContains\nNot Contains\nIs Set\nIs Not Set",
-   "default": "Equals",
-   "depends_on": "eval:doc.filter_1_field"
-  },
-  {
-   "fieldname": "filter_1_value",
-   "fieldtype": "Data",
-   "label": "Value",
-   "depends_on": "eval:doc.filter_1_field && ![\"Is Set\",\"Is Not Set\"].includes(doc.filter_1_operator)"
-  },
-  {
-   "fieldname": "filter_2_field",
-   "fieldtype": "Autocomplete",
-   "label": "Second Filter Field"
-  },
-  {
-   "fieldname": "filter_2_operator",
-   "fieldtype": "Select",
-   "label": "Operator",
-   "options": "Equals\nNot Equals\nGreater Than\nGreater Than or Equal\nLess Than\nLess Than or Equal\nContains\nNot Contains\nIs Set\nIs Not Set",
-   "default": "Equals",
-   "depends_on": "eval:doc.filter_2_field"
-  },
-  {
-   "fieldname": "filter_2_value",
-   "fieldtype": "Data",
-   "label": "Value",
-   "depends_on": "eval:doc.filter_2_field && ![\"Is Set\",\"Is Not Set\"].includes(doc.filter_2_operator)"
-  },
-  {
-   "fieldname": "only_my_records",
-   "fieldtype": "Check",
-   "label": "Only Records Created by Current User",
-   "default": "0",
-   "description": "Counts and opens only records whose Owner is the signed-in user."
-  },
-  {
-   "fieldname": "click_action",
-   "fieldtype": "Select",
-   "label": "When Clicked",
-   "options": "Open Filtered List\nOpen Report\nOpen Workspace\nNo Action",
-   "default": "Open Filtered List"
-  },
-  {
-   "fieldname": "report",
-   "fieldtype": "Link",
-   "label": "Report",
-   "options": "Report",
-   "depends_on": "eval:doc.click_action==\"Open Report\"",
-   "mandatory_depends_on": "eval:doc.click_action==\"Open Report\""
-  },
-  {
-   "fieldname": "workspace",
-   "fieldtype": "Link",
-   "label": "Workspace",
-   "options": "Workspace",
-   "depends_on": "eval:doc.click_action==\"Open Workspace\"",
-   "mandatory_depends_on": "eval:doc.click_action==\"Open Workspace\""
-  },
-  {
-   "fieldname": "appearance_section",
-   "fieldtype": "Section Break",
-   "label": "Appearance"
-  },
-  {
-   "fieldname": "color_source",
-   "fieldtype": "Select",
-   "label": "Color Source",
-   "options": "Theme Colors\nCustom",
-   "default": "Theme Colors",
-   "in_list_view": 1
-  },
-  {
-   "fieldname": "primary_color",
-   "fieldtype": "Color",
-   "label": "Card Primary Color",
-   "depends_on": "eval:doc.color_source==\"Custom\"",
-   "mandatory_depends_on": "eval:doc.color_source==\"Custom\""
-  },
-  {
-   "fieldname": "secondary_color",
-   "fieldtype": "Color",
-   "label": "Card Secondary Color",
-   "depends_on": "eval:doc.color_source==\"Custom\"",
-   "mandatory_depends_on": "eval:doc.color_source==\"Custom\""
-  },
-  {
-   "fieldname": "icon",
-   "fieldtype": "Icon",
-   "label": "Icon"
-  },
-  {
-   "fieldname": "enabled",
-   "fieldtype": "Check",
-   "label": "Enabled",
-   "default": "1"
-  },
-  {
-   "fieldname": "filters_json",
-   "fieldtype": "Small Text",
-   "label": "Legacy Filters",
-   "hidden": 1,
-   "read_only": 1,
-   "default": "{}"
-  }
- ],
- "istable": 1,
- "module": "QOrg",
- "name": "Workspace Presentation Metric",
- "permissions": []
+  "actions": [],
+  "doctype": "DocType",
+  "editable_grid": 1,
+  "engine": "InnoDB",
+  "field_order": [
+    "label",
+    "doctype_name",
+    "filter_section",
+    "filter_1_field",
+    "filter_1_operator",
+    "filter_1_value",
+    "filter_2_field",
+    "filter_2_operator",
+    "filter_2_value",
+    "only_my_records",
+    "click_action",
+    "report",
+    "workspace",
+    "appearance_section",
+    "color_source",
+    "primary_color",
+    "secondary_color",
+    "icon",
+    "enabled",
+    "filters_json"
+  ],
+  "fields": [
+    {
+      "fieldname": "label",
+      "fieldtype": "Data",
+      "label": "Label",
+      "reqd": 1,
+      "in_list_view": 1,
+      "translatable": 1,
+      "columns": 3
+    },
+    {
+      "fieldname": "doctype_name",
+      "fieldtype": "Link",
+      "label": "DocType",
+      "options": "DocType",
+      "reqd": 1,
+      "in_list_view": 1,
+      "columns": 3
+    },
+    {
+      "fieldname": "filter_section",
+      "fieldtype": "Section Break",
+      "label": "Optional Filters"
+    },
+    {
+      "fieldname": "filter_1_field",
+      "fieldtype": "Autocomplete",
+      "label": "First Filter Field"
+    },
+    {
+      "fieldname": "filter_1_operator",
+      "fieldtype": "Select",
+      "label": "Operator",
+      "options": "Equals\nNot Equals\nGreater Than\nGreater Than or Equal\nLess Than\nLess Than or Equal\nContains\nNot Contains\nIs Set\nIs Not Set",
+      "default": "Equals",
+      "depends_on": "eval:doc.filter_1_field"
+    },
+    {
+      "fieldname": "filter_1_value",
+      "fieldtype": "Data",
+      "label": "Value",
+      "depends_on": "eval:doc.filter_1_field && ![\"Is Set\",\"Is Not Set\"].includes(doc.filter_1_operator)"
+    },
+    {
+      "fieldname": "filter_2_field",
+      "fieldtype": "Autocomplete",
+      "label": "Second Filter Field"
+    },
+    {
+      "fieldname": "filter_2_operator",
+      "fieldtype": "Select",
+      "label": "Operator",
+      "options": "Equals\nNot Equals\nGreater Than\nGreater Than or Equal\nLess Than\nLess Than or Equal\nContains\nNot Contains\nIs Set\nIs Not Set",
+      "default": "Equals",
+      "depends_on": "eval:doc.filter_2_field"
+    },
+    {
+      "fieldname": "filter_2_value",
+      "fieldtype": "Data",
+      "label": "Value",
+      "depends_on": "eval:doc.filter_2_field && ![\"Is Set\",\"Is Not Set\"].includes(doc.filter_2_operator)"
+    },
+    {
+      "fieldname": "only_my_records",
+      "fieldtype": "Check",
+      "label": "Only Records Created by Current User",
+      "default": "0",
+      "description": "Counts and opens only records whose Owner is the signed-in user."
+    },
+    {
+      "fieldname": "click_action",
+      "fieldtype": "Select",
+      "label": "When Clicked",
+      "options": "Open Filtered List\nOpen Report\nOpen Workspace\nNo Action",
+      "default": "Open Filtered List"
+    },
+    {
+      "fieldname": "report",
+      "fieldtype": "Link",
+      "label": "Report",
+      "options": "Report",
+      "depends_on": "eval:doc.click_action==\"Open Report\"",
+      "mandatory_depends_on": "eval:doc.click_action==\"Open Report\""
+    },
+    {
+      "fieldname": "workspace",
+      "fieldtype": "Link",
+      "label": "Workspace",
+      "options": "Workspace",
+      "depends_on": "eval:doc.click_action==\"Open Workspace\"",
+      "mandatory_depends_on": "eval:doc.click_action==\"Open Workspace\""
+    },
+    {
+      "fieldname": "appearance_section",
+      "fieldtype": "Section Break",
+      "label": "Appearance"
+    },
+    {
+      "fieldname": "color_source",
+      "fieldtype": "Select",
+      "label": "Color Source",
+      "options": "Theme Colors\nCustom",
+      "default": "Theme Colors",
+      "in_list_view": 1,
+      "columns": 3
+    },
+    {
+      "fieldname": "primary_color",
+      "fieldtype": "Color",
+      "label": "Card Primary Color",
+      "depends_on": "eval:doc.color_source==\"Custom\"",
+      "mandatory_depends_on": "eval:doc.color_source==\"Custom\""
+    },
+    {
+      "fieldname": "secondary_color",
+      "fieldtype": "Color",
+      "label": "Card Secondary Color",
+      "depends_on": "eval:doc.color_source==\"Custom\"",
+      "mandatory_depends_on": "eval:doc.color_source==\"Custom\""
+    },
+    {
+      "fieldname": "icon",
+      "fieldtype": "Icon",
+      "label": "Icon"
+    },
+    {
+      "fieldname": "enabled",
+      "fieldtype": "Check",
+      "label": "Enabled",
+      "default": "1"
+    },
+    {
+      "fieldname": "filters_json",
+      "fieldtype": "Small Text",
+      "label": "Legacy Filters",
+      "hidden": 1,
+      "read_only": 1,
+      "default": "{}"
+    }
+  ],
+  "istable": 1,
+  "module": "QOrg",
+  "name": "Workspace Presentation Metric",
+  "permissions": []
 }

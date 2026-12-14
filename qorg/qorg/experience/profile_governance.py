@@ -26,6 +26,13 @@ def _workspace_health(modules):
     return rows
 
 
+def _safe_provider_limit(value):
+    try:
+        return max(0, min(100, int(value or 0)))
+    except (TypeError, ValueError, OverflowError):
+        return 0
+
+
 def _provider_health(providers):
     registry = get_provider_registry()
     rows = []
@@ -35,7 +42,7 @@ def _provider_health(providers):
             "key": key,
             "registered": key in registry,
             "enabled": bool(provider.get("enabled", True)),
-            "limit": int(provider.get("limit") or provider.get("item_limit") or 0),
+            "limit": _safe_provider_limit(provider.get("limit") or provider.get("item_limit")),
         })
     return rows
 

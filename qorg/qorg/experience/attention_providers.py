@@ -176,7 +176,7 @@ def current_responsibility_provider(context: dict) -> list[dict]:
         if company and not any(meta.has_field(f) for f in ("company", "project", "employee")):
             continue
         filters = {"custom_current_responsible_user": user}
-        if meta.has_field("docstatus"):
+        if meta.is_submittable:
             filters["docstatus"] = ["<", 2]
         if meta.has_field("company") and company:
             filters["company"] = company
@@ -201,3 +201,68 @@ def current_responsibility_provider(context: dict) -> list[dict]:
             if len(output) >= limit:
                 return output
     return output
+
+
+# Active Workflow metadata is configuration, not business data. All document
+# queries below use permission-aware get_list, never get_all.
+def _workflow_document_types():
+    if not frappe.db.exists("DocType", "Workflow"):
+        return []
+    rows = frappe.get_all("Workflow", filters={"is_active": 1},
+                          fields=["document_type"], limit_page_length=100)
+    return list(dict.fromkeys(row.document_type for row in rows if row.document_type))[:24]
+
+
+def _workflow_documents(context, *, owned=False):
+    company = context.get("company")
+    user = context["user"]
+    result = []
+    for doctype in _workflow_document_types():
+        if len(result) >= context["limit"]:
+            break
+        if not frappe.db.exists("DocType", doctype) or not frappe.has_permission(doctype, "read"):
+            continue
+        meta = frappe.get_meta(doctype)
+        if meta.istable or meta.issingle:
+            continue
+        if owned and not meta.is_submittable:
+            continue
+        if not owned:
+            user_field = next((key for key in ("custom_current_responsible_user",)
+                               if meta.has_field(key)), None)
+            if not user_field:
+                continue
+        filters = {"owner": user} if owned else {user_field: user}
+        if owned and meta.is_submittable:
+            filters["docstatus"] = 0
+        elif not owned and meta.is_submittable:
+            filters["docstatus"] = ["<", 2]
+        if company:
+            if not meta.has_field("company"):
+                continue
+            filters["company"] = company
+        try:
+            rows = frappe.get_list(doctype, filters=filters, fields=["name"],
+                                   order_by="modified desc", limit_page_length=min(5, context["limit"]))
+        except Exception:
+            frappe.log_error(title="Work document provider", message=frappe.get_traceback())
+            continue
+        for row in rows:
+            result.append({"key": f"{doctype}:{row.name}",
+                           "label": f"{doctype}: {row.name}",
+                           "description": "My draft" if owned else "Under my responsibility",
+                           "severity": "info" if owned else "pending",
+                           "route": ["Form", doctype, row.name]})
+            if len(result) >= context["limit"]:
+                break
+    return result
+
+
+@register_provider(key="workflow_current_user", label="Workflow Documents Awaiting Me", default_limit=8)
+def workflow_current_user_provider(context: dict) -> list[dict]:
+    return _workflow_documents(context, owned=False)
+
+
+@register_provider(key="owned_workflow_drafts", label="My Draft Documents", default_limit=8)
+def owned_workflow_drafts_provider(context: dict) -> list[dict]:
+    return _workflow_documents(context, owned=True)

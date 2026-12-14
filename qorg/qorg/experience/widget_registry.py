@@ -105,7 +105,7 @@ def _apply_profile_rows(widgets, profile_rows, surface):
     # to widget_key without granting the browser access to configuration rows.
     names = list(overrides)
     if names and frappe.db.exists("DocType", "Widget Definition"):
-        for record in frappe.get_all("Widget Definition", filters={"name": ["in", names]},
+        for record in frappe.get_list("Widget Definition", filters={"name": ["in", names]},
                                      fields=["name", "widget_key"], limit_page_length=min(len(names), 200)):
             if record.widget_key and record.widget_key not in overrides:
                 overrides[record.widget_key] = overrides[record.name]

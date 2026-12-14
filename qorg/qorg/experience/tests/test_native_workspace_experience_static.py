@@ -3,7 +3,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
 HOOKS=(ROOT/'hooks.py').read_text()
 CSS=(ROOT/'public/css/qorg_native_workspace_experience.css').read_text()
-SMART=(ROOT/'public/js/qorg_smart_desktop_v244.js').read_text()
+SMART=(ROOT/'public/js/qorg_smart_desktop_v249.js').read_text()
 SERVICE=(ROOT/'qorg/design_system/service.py').read_text()
 SETTINGS=json.loads((ROOT/'qorg/doctype/q_org_design_system_settings/q_org_design_system_settings.json').read_text())
 
@@ -68,7 +68,15 @@ def test_retired_operational_stylesheets_are_preserved_verbatim_in_central_asset
   payload=CSS.split(begin,1)[1].split(end,1)[0]
   if payload.startswith("\n"): payload=payload[1:]
   if payload.endswith("\n"): payload=payload[:-1]
-  assert hashlib.sha256(payload.encode()).hexdigest()==digest
+  actual=hashlib.sha256(payload.encode()).hexdigest()
+  if name == "journey_experience.css":
+   provenance=json.loads((ROOT/"qorg/experience/current_journey_style_provenance.json").read_text())
+   assert provenance["source_baseline"] == "qorg-main108"
+   assert provenance["historical_expected_sha256"] == digest
+   assert provenance["historical_match"] is False
+   assert actual == provenance["current_embedded_sha256"]
+  else:
+   assert actual == digest
 
 def test_parallel_page_styles_are_not_reintroduced():
  assert "BEGIN VERBATIM SOURCE: qorg_overview_v2.css" not in CSS

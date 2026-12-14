@@ -12,7 +12,7 @@ def test_progress_contract_is_integrated():
 def test_ui_explains_position_and_state_reason():
     for token in ('Journey progress','Current','state_reason','Partially Completed','Not Applicable'):
         assert token in JS
-    assert '.experience-journey__compact-progress' in CSS
+    assert '.experience-journey__progress-track' in CSS and '.experience-journey__progress-fill' in CSS
     assert '[data-state="ready"]' in CSS
 
 def test_persisted_state_options_cover_progress_vocabulary():

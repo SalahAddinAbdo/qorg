@@ -22,8 +22,8 @@ def test_client_is_generic_and_permission_api_driven():
     source=(ROOT/'public/js/journey_experience.js').read_text()
     assert 'generic_journeys.get_document_journeys' in source
     assert 'frm.doctype !== "Project"' not in source
-    assert 'aria-current="${stage.key === journey.current_stage ? "step" : "false"}"' in source
-    assert 'set_value' not in source and 'add_custom_button' not in source
+    assert 'const isCurrent = stage.key === journey.current_stage' in source and 'aria-current="${isCurrent ? "step" : "false"}"' in source
+    assert 'picker.set_value(journey.key)' in source and 'frm.set_value(' not in source and 'add_custom_button' not in source
 
 def test_extension_feature_keys_are_registered():
     registry=(ROOT/'qorg/experience/registry.py').read_text()

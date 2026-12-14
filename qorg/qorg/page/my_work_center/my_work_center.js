@@ -5,7 +5,8 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
     const categories = [
         ["workflow", "Pending approvals", "my_work_show_workflow"],
         ["todo", "Assigned tasks", "my_work_show_tasks"],
-        ["current_responsibility", "Under my responsibility", "my_work_show_workflow"],
+        ["current_responsibility", "Under my responsibility", "my_work_show_current_user_documents"], ["workflow_current_user", "Other workflow responsibilities", "my_work_show_current_user_documents"],
+                ["owned_workflow_drafts", "My draft documents", "my_work_show_owned_drafts"],
         ["evaluation_assignments", "Evaluation assignments", "my_work_show_tasks"],
         ["budget_alerts", "Budget alerts", "my_work_show_alerts"],
         ["project_activities", "Project activities", "my_work_show_tasks"],
@@ -20,6 +21,10 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         if (!Array.isArray(route) || !route.length || !["Form", "List", "query-report", "Workspaces"].includes(route[0])) return;
         frappe.set_route(...route);
     };
+    function renderWorkPanel(title, className, items, group) {
+        return `<section class="mw-panel ${className}" data-page-section="${group === 'attention' ? 'Needs Attention' : 'Responsibilities'}"><div class="mw-panel-head"><h3>${escape(__(title))}</h3><span>${items.length} ${escape(__("shown"))}</span></div>
+        ${items.length ? `<div class="mw-items">${items.map((i, index) => `<button type="button" class="mw-item" data-work-index="${index}" data-work-group="${group}" data-work-key="${escape(String(i.action_id || i.key || ''))}" data-work-provider="${escape(i.provider || '')}"><span class="mw-status" data-severity="${escape(i.severity)}"></span><span class="mw-item-text"><strong>${escape(i.label)}</strong><small>${escape(i.description || (i.source_providers || [i.provider]).join(', '))}</small></span><span class="mw-due">${escape(i.due_date || '')}</span></button>`).join('')}</div>` : `<p class="mw-empty">${escape(__("No items match this view."))}</p>`}</section>`;
+    }
     function render(data) {
         last = data;
         scheduleRefresh(data.settings || {});
@@ -28,23 +33,26 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         const items = data.items || [];
         const enabled = categories.filter(c => settings[c[2]] !== false);
         const available = items.filter(i => (i.source_providers || [i.provider]).some(p => enabled.some(c => c[0] === p)));
-        const overdue = available.filter(i => i.severity === "overdue");
-        const cards = [["all", __("All open work"), available.length]];
-        if (settings.my_work_show_overdue !== false) cards.push(["overdue", __("Overdue"), overdue.length]);
+        const providerCounts = data.provider_counts || {};
+        const completeCounts = data.counts || {};
+        const partial = Number(data.total || 0) > items.length || (data.diagnostics || []).some(d => d.status === "error");
+        const cards = [["all", __("All open work"), Number(data.total || 0)]];
+        if (settings.my_work_show_overdue !== false) cards.push(["overdue", __("Overdue"), Number(completeCounts.overdue || 0)]);
         if (settings.my_work_show_overdue === false && currentFilter === "overdue") currentFilter = "all";
-        enabled.forEach(c => cards.push([c[0], __(c[1]), available.filter(i => (i.source_providers || [i.provider]).includes(c[0])).length]));
+        enabled.forEach(c => cards.push([c[0], __(c[1]), Number(providerCounts[c[0]] || 0)]));
         const visible = available.filter(i => currentFilter === "all" || (currentFilter === "overdue" ? i.severity === "overdue" : (i.source_providers || [i.provider]).includes(currentFilter)));
         const boundWidgets = (data.widgets || []).filter(w => w && w.key && Array.isArray(w.items));
-        const html = `<header class="mw-header"><div><span class="mw-eyebrow">${escape(__("Your work overview"))}</span><h2>${escape(__("My Work Center"))}</h2><p>${escape(data.profile || __("Personal workspace"))}${data.company ? " · " + escape(data.company) : ""}</p></div><small>${escape(__("Updated"))}: ${escape(data.generated_at ? frappe.datetime.str_to_user(data.generated_at) : "")}</small></header>
-        <section class="mw-cards" aria-label="${escape(__("Work summary"))}">${cards.map(c => `<button type="button" class="mw-card ${currentFilter === c[0] ? "active" : ""}" data-filter="${escape(c[0])}" aria-pressed="${currentFilter === c[0]}"><span>${escape(c[1])}</span><strong>${escape(c[2])}</strong></button>`).join("")}</section>
-        ${boundWidgets.length ? "" : `<section class="mw-panel"><div class="mw-panel-head"><h3>${escape(__("Items needing attention"))}</h3><span>${escape(visible.length)} ${escape(__("shown"))}</span></div>
-        ${visible.length ? `<div class="mw-items">${visible.map((i, index) => `<button type="button" class="mw-item" data-item="${index}"><span class="mw-status" data-severity="${escape(i.severity)}"></span><span class="mw-item-text"><strong>${escape(i.label)}</strong><small>${escape(i.description || (i.source_providers || [i.provider]).join(", "))}</small></span><span class="mw-due">${escape(i.due_date || "")}</span><span aria-hidden="true">›</span></button>`).join("")}</div>` : `<p class="mw-empty">${escape(__("No items match this view."))}</p>`}</section>`}`;
+        const html = `<header class="mw-header" data-page-section="Header"><div><span class="mw-eyebrow">${escape(__("Your work overview"))}</span><h2>${escape(__("My Work Center"))}</h2><p>${escape(data.profile || __("Personal workspace"))}${data.company ? " · " + escape(data.company) : ""}</p></div><small>${escape(__("Updated"))}: ${escape(data.generated_at ? frappe.datetime.str_to_user(data.generated_at) : "")}</small></header>
+        <section class="mw-cards" data-page-section="KPI Cards" aria-label="${escape(__("Work summary"))}">${cards.map(c => `<button type="button" class="mw-card ${currentFilter === c[0] ? "active" : ""}" data-filter="${escape(c[0])}" aria-pressed="${currentFilter === c[0]}"><span>${escape(c[1])}</span><strong>${escape(c[2])}</strong></button>`).join("")}</section>
+        ${renderWorkPanel('My responsibilities', 'mw-responsibilities', visible.filter(i => !['critical', 'overdue'].includes(i.severity)), 'responsibility')}
+        ${renderWorkPanel('Needs attention', 'mw-attention', visible.filter(i => ['critical', 'overdue'].includes(i.severity)), 'attention')}`;
         root.html(html);
+        if (partial) $('<p class="mw-partial" role="status"></p>').text(__("Showing a limited set of results. Summary totals may include more records.")).insertBefore(root.find('.mw-responsibilities'));
         const cols = Math.max(1, Math.min(4, Number(settings.page_card_columns) || 4));
         root.find('.mw-cards').css('grid-template-columns', `repeat(${cols}, minmax(0, 1fr))`);
         root.toggleClass('mw-compact', settings.page_density === 'Compact');
         if (settings.my_work_show_actions !== false && Array.isArray(data.quick_actions) && data.quick_actions.length) {
-            const actions = $('<nav class="mw-quick-actions" aria-label="Quick actions"></nav>');
+            const actions = $('<nav class="mw-quick-actions" data-page-section="Quick Actions" aria-label="Quick actions"></nav>');
             data.quick_actions.forEach(item => {
                 if (!item.doctype || !item.label) return;
                 $('<button type="button" class="btn btn-default"></button>')
@@ -56,10 +64,10 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         }
         const widgets = boundWidgets;
         if (widgets.length) {
-            const panel = $('<section class="mw-panel mw-widgets"></section>');
-            $('<div class="mw-panel-head"><h3></h3></div>').find('h3').text(__("Configured widgets")).end().appendTo(panel);
+            const panel = $('<section class="mw-panel mw-widgets" data-page-section="Additional Work Views"></section>');
+            $('<div class="mw-panel-head"><h3></h3></div>').find('h3').text(__("Additional work views")).end().appendTo(panel);
             const list = $('<div class="mw-widget-list"></div>').appendTo(panel);
-            const displayed = new Set();
+            const displayed = new Set(available.map(i => i.action_id || `${i.provider || "unknown"}:${i.key || JSON.stringify(i.route || [])}`));
             widgets.forEach(w => {
                 const group = $('<div class="mw-widget-info"></div>').appendTo(list);
                 $('<strong></strong>').text(__(w.label)).appendTo(group);
@@ -76,11 +84,11 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
                     group.append(action);
                 });
             });
-            if (!displayed.size) $('<p class="mw-empty"></p>').text(__("No items match this view.")).appendTo(panel);
+            if (displayed.size === available.length) $('<p class="mw-empty"></p>').text(__("No items match this view.")).appendTo(panel);
             root.append(panel);
         }
         if (settings.my_work_show_recent !== false && (data.recent_activity || []).length) {
-            const panel = $('<section class="mw-panel mw-recent"></section>').appendTo(root);
+            const panel = $('<section class="mw-panel mw-recent" data-page-section="Recent Activity"></section>').appendTo(root);
             $('<div class="mw-panel-head"><h3></h3></div>').find('h3').text(__("Recently completed"))
                 .end().appendTo(panel);
             (data.recent_activity || []).forEach(item => {
@@ -91,7 +99,8 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
             });
         }
         root.find('[data-filter]').on('click' , function () { currentFilter = $(this).attr('data-filter'); render(last); });
-        root.find('[data-item]').on('click', function () { routeTo(visible[Number($(this).attr('data-item'))]); });
+        root.find('[data-work-index]').on('click', function () { const index = Number($(this).attr('data-work-index')); const group = $(this).attr('data-work-group'); const rows = visible.filter(i => group === 'attention' ? ['critical', 'overdue'].includes(i.severity) : !['critical', 'overdue'].includes(i.severity)); if (Number.isInteger(index) && index >= 0 && index < rows.length) routeTo(rows[index]); });
+        window.experiencePageComponents?.mount(root, 'my-work-center', {company: data.company || null});
     }
     async function load() {
         const request = ++generation;

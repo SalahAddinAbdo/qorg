@@ -1,0 +1,46 @@
+{
+  "doctype": "DocType",
+  "name": "Experience Page Section",
+  "module": "QOrg",
+  "custom": 0,
+  "istable": 1,
+  "editable_grid": 1,
+  "engine": "InnoDB",
+  "field_order": [
+    "section_key",
+    "enabled",
+    "sequence"
+  ],
+  "fields": [
+    {
+      "fieldname": "section_key",
+      "fieldtype": "Select",
+      "label": "Section",
+      "options": "Header\nQuick Actions\nKPI Cards\nResponsibilities\nNeeds Attention\nAnalytics\nRecent Activity\nAdditional Work Views\nEffective Modules\nWorkspace Availability\nPage Configuration\nWidget Definitions\nAttention Providers\nValidation\nSafe Fallback",
+      "reqd": 1,
+      "in_list_view": 1,
+      "columns": 3
+    },
+    {
+      "fieldname": "enabled",
+      "fieldtype": "Check",
+      "label": "Visible",
+      "default": "1",
+      "in_list_view": 1,
+      "columns": 2
+    },
+    {
+      "fieldname": "sequence",
+      "fieldtype": "Int",
+      "label": "Order",
+      "default": "10",
+      "in_list_view": 1,
+      "columns": 2
+    }
+  ],
+  "permissions": [],
+  "actions": [],
+  "links": [],
+  "sort_field": "idx",
+  "sort_order": "ASC"
+}

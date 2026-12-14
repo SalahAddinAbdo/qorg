@@ -1,0 +1,141 @@
+/* Scoped extension styles; inherited from Frappe and existing design tokens. */
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) {
+  --experience-action-radius: var(--qorg-component-radius, var(--border-radius-md, 10px));
+  --experience-accent: var(--primary-color, #377e96);
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) > header {
+  background: linear-gradient(115deg, var(--experience-accent), var(--experience-secondary, var(--experience-accent)));
+  color: var(--white, #fff);
+  border-radius: var(--qorg-component-radius, var(--border-radius-lg, 12px));
+  padding: clamp(20px, 3vw, 36px);
+  margin-block-end: var(--margin-lg, 20px);
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) > header :is(h2,p,small,.mw-eyebrow) {color:inherit}
+.experience-configured-actions {display:flex;flex-wrap:wrap;gap:var(--margin-sm, 10px);margin-block:var(--margin-md, 14px)}
+.experience-configured-action {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 16px;border:1px solid var(--border-color);border-radius:var(--experience-action-radius);background:var(--card-bg, var(--fg-color));color:var(--text-color);font:inherit;cursor:pointer}
+.experience-configured-action:hover {border-color:var(--experience-accent);background:var(--control-bg)}
+.experience-configured-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--margin-md,14px);margin-block:var(--margin-lg,20px)}
+.experience-configured-metric {display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;min-height:128px;padding:18px;text-align:start;border:1px solid var(--border-color);border-inline-start:4px solid var(--experience-metric-accent,var(--experience-accent));border-radius:var(--experience-card-radius,var(--border-radius-lg,12px));background:var(--card-bg,var(--fg-color));color:var(--text-color);cursor:pointer}
+.experience-configured-metric strong {font-size:clamp(24px,2.5vw,34px);line-height:1.2}
+.experience-configured-metric:disabled {opacity:.65;cursor:default}
+.experience-configured-action:focus-visible,.experience-configured-metric:focus-visible {outline:2px solid var(--experience-accent);outline-offset:2px}
+@media(max-width:900px){.experience-configured-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.experience-configured-metrics{grid-template-columns:1fr}.experience-configured-action{flex:1 1 auto}}
+@media(prefers-reduced-motion:reduce){.experience-configured-action,.experience-configured-metric{transition:none}}
+
+/* Keep primary work panels distinct and readable in both directions. */
+.experience-my-work .mw-partial{padding:8px 12px;border-radius:var(--border-radius-md,8px);background:var(--control-bg);color:var(--text-muted);margin-block:10px}
+.experience-my-work .mw-attention{border-inline-start:3px solid var(--orange-500,var(--primary-color))}
+.experience-my-work .mw-responsibilities{border-inline-start:3px solid var(--primary-color)}
+[dir="rtl"] .experience-my-work .mw-panel{text-align:start}
+
+/* Current-value distributions; never imply a historical trend. */
+.experience-executive-brief .experience-analytics-bars{display:grid;gap:14px}
+.experience-executive-brief .experience-analytics-bar{display:grid;grid-template-columns:minmax(110px,1.3fr) minmax(90px,3fr) minmax(40px,.5fr);gap:12px;align-items:center;min-width:0}
+.experience-executive-brief .experience-analytics-track{height:12px;background:var(--control-bg);border-radius:var(--border-radius-lg,12px);overflow:hidden}
+.experience-executive-brief .experience-analytics-fill{height:100%;background:var(--primary-color);border-radius:inherit}
+@media(max-width:480px){.experience-executive-brief .experience-analytics-bar{grid-template-columns:minmax(80px,1fr) minmax(70px,1.5fr) 40px;gap:6px}}
+
+/* Visibility is authoritative even when legacy section selectors specify display. */
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) > [data-page-section][hidden]{display:none!important}
+/* Dark surfaces, contrast and spacing inherit native Frappe tokens. */
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page){
+  --experience-gap:var(--margin-md,14px);
+  --experience-panel-radius:var(--experience-card-radius,var(--border-radius-lg,12px));
+  color:var(--text-color);background:transparent;
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.mw-panel,.experience-executive-attention,.ep-list){
+  border-radius:var(--experience-panel-radius);color:var(--text-color);
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-action svg,
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-metric svg{width:18px;height:18px;flex-shrink:0}
+@media(prefers-color-scheme:dark){
+  :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-metric,
+  :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-action{
+    background:var(--card-bg,var(--fg-color));color:var(--text-color);border-color:var(--border-color);
+  }
+}
+
+/* Theme-aware dark mode follows Frappe's actual theme class, not OS preference alone. */
+[data-theme="dark"] :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page),
+.dark :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page){
+  --experience-panel-radius:var(--experience-card-radius,var(--border-radius-lg,12px));
+  color:var(--text-color);
+}
+[data-theme="dark"] :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.experience-configured-action,.experience-configured-metric),
+.dark :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.experience-configured-action,.experience-configured-metric){
+  background:var(--card-bg,var(--fg-color));color:var(--text-color);border-color:var(--border-color);
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) > [data-page-section][hidden]{display:none!important}
+
+/* Shared default density, icons and diagnostic cards */
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page){
+ --experience-space-sm:var(--margin-sm,8px);--experience-space-md:var(--margin-md,14px);
+ --experience-space-lg:var(--margin-lg,20px);
+}
+.experience-profile-preview-page .ep-preview-controls{display:flex;flex-wrap:wrap;gap:var(--experience-space-md);align-items:center;margin-block:var(--experience-space-lg);color:var(--text-muted)}
+.experience-profile-preview-page .ep-preview-controls label{display:flex;align-items:center;gap:var(--experience-space-sm)}
+.experience-profile-preview-page .ep-layout-select{background:var(--control-bg);color:var(--text-color);border:1px solid var(--border-color);border-radius:var(--experience-action-radius,8px);padding:8px}
+.experience-profile-preview-page .ep-preview-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--experience-space-md);margin-block:var(--experience-space-lg)}
+.experience-profile-preview-page .ep-preview-card{display:flex;flex-direction:column;align-items:flex-start;gap:var(--experience-space-sm);padding:var(--experience-space-lg);min-width:0;background:var(--card-bg,var(--fg-color));color:var(--text-color);border:1px solid var(--border-color);border-radius:var(--experience-card-radius,12px)}
+.experience-profile-preview-page .ep-preview-card strong{font-size:clamp(24px,2.4vw,34px);line-height:1.1}
+.experience-profile-preview-page .ep-preview-icon{color:var(--primary-color);font-size:20px}
+.experience-profile-preview-page.ep-preview-compact .ep-preview-card{padding:var(--experience-space-sm);gap:4px}
+.experience-profile-preview-page.ep-preview-comfortable .ep-preview-card{padding:calc(var(--experience-space-lg) * 1.5)}
+@media(max-width:850px){.experience-profile-preview-page .ep-preview-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:450px){.experience-profile-preview-page .ep-preview-summary{grid-template-columns:1fr}}
+[data-theme="dark"] .experience-profile-preview-page .ep-preview-card,.dark .experience-profile-preview-page .ep-preview-card{background:var(--card-bg,var(--fg-color));color:var(--text-color)}
+
+/* Final focused visual harmonization. No global Desk selectors. */
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page){
+  --experience-unified-radius:var(--experience-card-radius,var(--border-radius-lg,12px));
+  --experience-unified-gap:var(--margin-md,14px);
+  --experience-unified-surface:var(--card-bg,var(--fg-color));
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) > header{
+  background:linear-gradient(115deg,var(--experience-accent,var(--primary-color)),var(--experience-secondary,var(--experience-accent,var(--primary-color))));
+  border-radius:var(--experience-unified-radius);padding:clamp(20px,3vw,32px);
+  box-shadow:var(--shadow-sm,none);margin-block-end:var(--margin-lg,20px);
+}
+.experience-my-work .mw-cards,.experience-executive-brief .experience-executive-metrics,
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-metrics{
+  gap:var(--experience-unified-gap);
+}
+.experience-my-work .mw-card,.experience-executive-brief .experience-executive-metrics > button,
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-metric{
+  border-radius:var(--experience-unified-radius);border:1px solid var(--border-color);
+  border-inline-start:3px solid var(--experience-metric-accent,var(--experience-accent,var(--primary-color)));
+  background:var(--experience-unified-surface);color:var(--text-color);
+  box-shadow:var(--shadow-sm,none);min-width:0;cursor:pointer;
+}
+.experience-my-work .mw-quick-actions .btn,
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-action{
+  border-radius:var(--experience-action-radius,var(--border-radius-md,8px));
+  min-height:var(--experience-button-height,40px);background:var(--control-bg);color:var(--text-color);
+  border:1px solid var(--border-color);display:inline-flex;align-items:center;gap:8px;
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(button,a):focus-visible{
+  outline:2px solid var(--primary-color);outline-offset:2px;
+}
+.experience-profile-preview-page .ep-component-sample{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--experience-unified-gap);margin-block:var(--margin-lg,20px)}
+.experience-profile-preview-page .ep-sample-header{grid-column:1/-1;background:linear-gradient(115deg,var(--experience-accent,var(--primary-color)),var(--experience-secondary,var(--primary-color)));color:var(--white,#fff);padding:20px;border-radius:var(--experience-unified-radius);display:flex;flex-direction:column;gap:8px}
+.experience-profile-preview-page .ep-sample-actions,.experience-profile-preview-page .ep-sample-metric{padding:16px;background:var(--experience-unified-surface);border:1px solid var(--border-color);border-radius:var(--experience-unified-radius);color:var(--text-color)}
+.experience-profile-preview-page .ep-sample-actions button{border:1px solid var(--border-color);background:var(--control-bg);color:var(--text-color);padding:8px 12px;border-radius:var(--experience-action-radius,8px);opacity:1}
+.experience-profile-preview-page .ep-sample-metric{display:flex;flex-direction:column;gap:8px}
+@media(max-width:480px){.experience-profile-preview-page .ep-component-sample{grid-template-columns:1fr}}
+[dir="rtl"] :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page){text-align:start}
+
+/* Batch 31: logical flow, focus and small-screen containment without changing native shell. */
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page){min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.experience-configured-actions,.experience-configured-metrics,.ep-list,.ep-preview-summary){min-inline-size:0;max-inline-size:100%}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.experience-configured-action,.experience-configured-metric){min-inline-size:0;min-block-size:max(44px,var(--experience-button-height,44px));text-align:start;white-space:normal}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.experience-configured-action,.experience-configured-metric):focus-visible{outline:2px solid var(--primary-color,#137690);outline-offset:2px}
+.experience-profile-preview-page .ep-list li{min-inline-size:0;overflow-wrap:anywhere}
+.experience-profile-preview-page .ep-list li strong{min-inline-size:0;flex:1 1 12rem}
+@media(max-width:480px){
+ :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-actions{display:flex;flex-wrap:wrap;gap:8px}
+ :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-action{flex:1 1 100%}
+ .experience-profile-preview-page .ep-list li{display:flex;flex-direction:column;align-items:stretch}
+}
+[dir="rtl"] :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.experience-configured-action,.experience-configured-metric,.ep-list li){text-align:start}
+[data-theme="dark"] :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.experience-configured-action,.experience-configured-metric){background:var(--card-bg,var(--fg-color));color:var(--text-color);border-color:var(--border-color)}

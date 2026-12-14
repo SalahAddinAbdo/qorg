@@ -7,7 +7,7 @@ ROUTE=(ROOT/'qorg/experience/journey_route_resolver.py').read_text()
 
 def test_compact_header_and_no_verbose_stage_reasons():
     assert 'experience-journey__compact-head' in JS
-    assert 'experience-journey__compact-progress' in JS
+    assert 'journey.completed_stages' in JS and 'journey.total_stages' in JS and 'experience-journey__compact-title' in JS
     assert 'experience-journey__summary' not in JS
     assert 'Selected monitoring route' not in JS
     assert 'Guidance only' not in JS

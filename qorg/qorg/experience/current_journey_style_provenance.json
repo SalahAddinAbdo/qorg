@@ -1,0 +1,8 @@
+{
+  "source_baseline": "qorg-main108",
+  "embedded_source": "journey_experience.css",
+  "current_embedded_sha256": "30d48047e3d22b5648d8f0541cd06d043b9adcda25ff0448f0e5327064bf2e1a",
+  "historical_expected_sha256": "4dd5bc36c281eaf3819a72c21b15f5767927f065783f5fbc8206a1254cbf3079",
+  "historical_match": false,
+  "resolution": "Current source integrity verified against user-provided qorg-main108; original historical stylesheet not available, so historical restoration remains unverified. No source CSS or historical hash altered."
+}

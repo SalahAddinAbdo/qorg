@@ -4,6 +4,8 @@ All filters are additive to the mandatory definition and company filters.
 """
 from __future__ import annotations
 import frappe
+from datetime import date, datetime
+from math import isfinite
 from frappe.utils import nowdate
 
 OPERATORS = {"=", "!=", ">", ">=", "<", "<="}
@@ -53,11 +55,27 @@ def resolve_metric_filter(key, doctype, *, company=None, user=None):
         if value is None or str(value).strip() == "":
             raise ValueError("A fixed filter value is required")
         if field.fieldtype in ("Int", "Check"):
-            try: value = int(value)
-            except (TypeError, ValueError): raise ValueError("Invalid integer filter value")
+            try:
+                raw = str(value).strip()
+                if raw not in ("0", "1") and field.fieldtype == "Check":
+                    raise ValueError("Check filter must be 0 or 1")
+                value = int(raw)
+            except (TypeError, ValueError, OverflowError):
+                raise ValueError("Invalid integer filter value")
         elif field.fieldtype in ("Float", "Currency", "Percent"):
-            try: value = float(value)
-            except (TypeError, ValueError): raise ValueError("Invalid numeric filter value")
+            try:
+                value = float(value)
+                if not isfinite(value):
+                    raise ValueError("Non-finite numeric filter")
+            except (TypeError, ValueError, OverflowError):
+                raise ValueError("Invalid numeric filter value")
+        elif field.fieldtype in ("Date", "Datetime"):
+            try:
+                raw = str(value).strip()
+                value = (date.fromisoformat(raw).isoformat() if field.fieldtype == "Date"
+                         else datetime.fromisoformat(raw).strftime("%Y-%m-%d %H:%M:%S"))
+            except (TypeError, ValueError, OverflowError):
+                raise ValueError("Invalid ISO date filter value")
         elif field.fieldtype == "Select" and field.options and str(value) not in field.options.split("\n"):
             raise ValueError("Value is not among the permitted options")
         elif field.fieldtype == "Link" and not frappe.db.exists(field.options, value):
@@ -107,7 +125,7 @@ def validate_metric_definition(doc):
         frappe.throw("Current Company requires a Company Link")
     if source == "Today" and field.fieldtype not in ("Date", "Datetime"):
         frappe.throw("Today requires a date field")
-    if source == "Fixed Value" and not str(doc.metric_filter_value or "").strip():
+    if source == "Fixed Value" and not str(doc.metric_filter_value if doc.metric_filter_value is not None else "").strip():
         frappe.throw("Fixed Value is required")
     if field.fieldtype not in ("Int", "Float", "Currency", "Percent", "Date", "Datetime") and operator not in ("=", "!="):
         frappe.throw("Unsupported comparison for this field")
