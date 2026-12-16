@@ -107,7 +107,7 @@
 .experience-my-work .mw-more .mw-panel-head{padding-inline:0}
 .experience-my-work .mw-secondary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-block-start:14px}
 .experience-my-work .mw-secondary .mw-card{min-block-size:65px;padding:10px;grid-template-columns:32px minmax(0,1fr) auto auto;grid-template-rows:auto}
-.experience-my-work .mw-secondary .mw-metric-icon{grid-column:1;grid-row:1;inline-size:30px!important;block-size:30px!important}
+.experience-my-work .mw-secondary .mw-metric-icon{grid-column:1;grid-row:1}
 .experience-my-work .mw-secondary .mw-metric-icon svg{inline-size:18px;block-size:18px}
 .experience-my-work .mw-secondary .mw-metric-label{grid-column:2;grid-row:1}
 .experience-my-work .mw-secondary .mw-card strong{grid-column:3;grid-row:1;font-size:1rem}
