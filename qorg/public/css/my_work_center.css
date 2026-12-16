@@ -71,8 +71,6 @@
    same low-profile surface and decorative corner as the native workspace. */
 .experience-my-work .experience-configured-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;min-inline-size:0}
 .experience-my-work .experience-configured-metric.qorg-wp-metric{
- --qorg-wp-card-1:var(--mw-metric-light-1,var(--qorg-wp-primary));
- --qorg-wp-card-2:var(--mw-metric-light-2,var(--qorg-wp-secondary));
  position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
  gap:5px;min-inline-size:0;min-block-size:0;block-size:auto;padding:16px 18px;
  border:1px solid var(--border-color);border-inline-start:1px solid var(--border-color);
