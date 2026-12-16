@@ -90,3 +90,28 @@
 .experience-my-work .mw-header .experience-configured-action{min-block-size:var(--experience-button-height,40px);border-radius:var(--experience-action-radius,var(--border-radius-md,8px));font:inherit}
 .experience-my-work>.experience-configured-metrics{grid-column:1/-1;min-inline-size:0}
 @media(max-width:650px){.experience-my-work .mw-header .experience-configured-actions{inline-size:100%}}
+
+/* Workspace-consistent interactive states for configured actions and metrics. */
+.experience-my-work .experience-configured-action,.experience-my-work .experience-configured-metric{transition:background-color .15s ease,border-color .15s ease,box-shadow .15s ease;cursor:pointer}
+.experience-my-work .experience-configured-action:not(:disabled):hover,.experience-my-work .experience-configured-metric:not(:disabled):hover{background:var(--control-bg,var(--subtle-fg));border-color:var(--primary-color);box-shadow:0 0 0 1px var(--primary-color)}
+.experience-my-work .experience-configured-action:not(:disabled):active,.experience-my-work .experience-configured-metric:not(:disabled):active{background:var(--subtle-fg,var(--control-bg))}
+.experience-my-work .experience-configured-action:disabled,.experience-my-work .experience-configured-metric:disabled{cursor:not-allowed;opacity:.65}
+.experience-my-work .mw-widget-info{display:flex;flex-direction:column;gap:8px;min-width:0}
+.experience-my-work .mw-widget-action{text-align:start;white-space:normal;min-height:40px}
+@media(prefers-reduced-motion:reduce){.experience-my-work .experience-configured-action,.experience-my-work .experience-configured-metric{transition:none}}
+
+.experience-my-work .mw-filter-summary{grid-column:1/-1;margin:0;padding:10px 14px;background:var(--control-bg,var(--subtle-fg));color:var(--text-color);border:1px solid var(--border-color);border-radius:var(--experience-card-radius,var(--border-radius-lg,12px))}
+.experience-my-work .mw-widget-info .mw-empty{padding:8px 0;margin:0}
+.experience-my-work .mw-widget-info .mw-widget-action:hover:not(:disabled){border-color:var(--primary-color);background:var(--control-bg,var(--subtle-fg))}
+
+/* Interactive controls inherit theme tokens, including QOrg shape/spacing overrides. */
+.experience-my-work{--mw-interactive-radius:var(--experience-action-radius,var(--qorg-component-radius,var(--border-radius,8px)));--mw-hover-bg:var(--control-bg,var(--subtle-fg));--mw-focus:var(--primary-color)}
+.experience-my-work :is(.mw-card,.mw-item,.mw-widget-action,.mw-quick-actions .btn,.experience-configured-action,.experience-configured-metric){border-radius:var(--mw-interactive-radius);transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease}
+.experience-my-work :is(.mw-card,.mw-item,.mw-widget-action,.mw-quick-actions .btn,.experience-configured-action,.experience-configured-metric):not(:disabled):hover{background:var(--mw-hover-bg);border-color:var(--mw-focus);box-shadow:inset 0 0 0 1px var(--mw-focus)}
+.experience-my-work :is(.mw-card,.mw-item,.mw-widget-action,.mw-quick-actions .btn,.experience-configured-action,.experience-configured-metric):focus-visible{outline:2px solid var(--mw-focus);outline-offset:2px}
+.experience-my-work :is(.mw-card,.mw-item,.mw-widget-action,.mw-quick-actions .btn,.experience-configured-action,.experience-configured-metric):not(:disabled):active{background:var(--subtle-fg,var(--mw-hover-bg))}
+.experience-my-work :is(.mw-card,.mw-item,.mw-widget-action,.mw-quick-actions .btn,.experience-configured-action,.experience-configured-metric):disabled{cursor:not-allowed;opacity:.6}
+.experience-my-work .mw-more summary:hover{background:var(--mw-hover-bg);color:var(--text-color)}
+.experience-my-work .mw-more summary:focus-visible{outline:2px solid var(--mw-focus);outline-offset:-2px}
+.experience-my-work .mw-header{background:var(--card-bg,var(--fg-color));color:var(--text-color);border-radius:var(--experience-card-radius,var(--border-radius-lg,12px))}
+@media(prefers-reduced-motion:reduce){.experience-my-work :is(.mw-card,.mw-item,.mw-widget-action,.mw-quick-actions .btn,.experience-configured-action,.experience-configured-metric){transition:none}}

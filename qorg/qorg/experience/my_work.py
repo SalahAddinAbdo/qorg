@@ -13,7 +13,6 @@ from qorg.qorg.experience.profile_service import get_effective_experience
 from qorg.qorg.experience.page_configuration import effective_page_settings
 from qorg.qorg.experience.widget_runtime import bind_page_widgets
 from qorg.qorg.experience.recent_activity import get_recent_activity
-from qorg.qorg.design_system.api import get_quick_create_menu
 
 DEFAULT_PROVIDERS = ("workflow", "todo", "current_responsibility", "evaluation_assignments", "owned_workflow_drafts")
 
@@ -53,8 +52,6 @@ def build_my_work(*, company=None, user=None, limit=30):
     items = attention.get("items") or []
     return {
         "settings": settings,
-        "quick_actions": (get_quick_create_menu().get("items") or [])[:12]
-            if settings.get("my_work_show_actions", True) else [],
         "recent_activity": get_recent_activity(user=user, company=company)
             if settings.get("my_work_show_recent", True) else [],
         "generated_at": now_datetime(),

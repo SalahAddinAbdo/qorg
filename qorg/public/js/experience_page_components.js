@@ -106,7 +106,7 @@
         ]) {
             const visibility = modeVisibility(modes[kind]);
             const native = root.find(nativeSelector);
-            const configured = root.children(configuredSelector);
+            const configured = root.find(configuredSelector);
             native.prop('hidden', !visibility.native);
             configured.prop('hidden', !visibility.configured);
         }

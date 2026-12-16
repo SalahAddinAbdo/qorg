@@ -92,7 +92,7 @@
       "fieldtype": "Data",
       "label": "Provider Method",
       "reqd": 1,
-      "description": "Advanced internal integration only. Never run arbitrary methods from user settings."
+      "description": "Approved server provider path. This is a technical integration field; reuse a registered provider rather than entering an arbitrary method."
     },
     {
       "fieldname": "permission_mode",
@@ -100,7 +100,8 @@
       "label": "Permission Mode",
       "options": "Current User\nSystem Manager Only",
       "default": "Current User",
-      "reqd": 1
+      "reqd": 1,
+      "description": "Current User respects the signed-in user. Use System Manager Only only for administrative widgets."
     },
     {
       "fieldname": "presentation",
@@ -113,7 +114,8 @@
       "label": "Placement",
       "options": "Overview\nExecutive Brief\nDocument Context\nAttention Center\nJourney Rail\nMy Work Center\nExperience Preview",
       "reqd": 1,
-      "in_list_view": 1
+      "in_list_view": 1,
+      "description": "Choose the page or surface where this widget is permitted to appear. An effective Experience Profile may further restrict it."
     },
     {
       "fieldname": "interaction",
@@ -121,7 +123,8 @@
       "label": "Interaction",
       "options": "None\nRoute\nDialog\nInline Expand",
       "default": "Route",
-      "reqd": 1
+      "reqd": 1,
+      "description": "Route opens a permitted record when the provider returns a valid route. It does not create navigation automatically."
     },
     {
       "fieldname": "refresh_policy",
@@ -129,14 +132,16 @@
       "label": "Refresh Policy",
       "options": "On Load\nManual\nEvery 5 Minutes\nEvery 15 Minutes\nHourly",
       "default": "On Load",
-      "reqd": 1
+      "reqd": 1,
+      "description": "Controls the widget refresh preference. The hosting page may have its own refresh interval."
     },
     {
       "fieldname": "stale_after_seconds",
       "fieldtype": "Int",
       "label": "Stale After (Seconds)",
       "default": "900",
-      "reqd": 1
+      "reqd": 1,
+      "description": "Age in seconds after which cached widget data is considered stale. 300 means five minutes."
     },
     {
       "fieldname": "presentation_column",
@@ -154,7 +159,8 @@
       "fieldtype": "Small Text",
       "label": "Definition",
       "translatable": 1,
-      "reqd": 1
+      "reqd": 1,
+      "description": "Describe what data this widget displays and which user action it supports."
     },
     {
       "fieldname": "visibility",

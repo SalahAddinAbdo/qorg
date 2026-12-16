@@ -1,7 +1,18 @@
 frappe.ui.form.on('Widget Definition', {
     refresh(frm) {
+        frm.set_intro(__("Widgets display permission-filtered records from approved providers. My Work Center supports My Assigned Work and Needs Attention. Select a placement and an approved provider; records open using their existing document routes."), 'blue');
+        frm.trigger('explain_supported_widget');
         frm.trigger('load_metric_fields');
         frm.trigger('configure_advanced_fields');
+    },
+    explain_supported_widget(frm) {
+        const examples = {
+            my_work_assignments: __('My Assigned Work: displays permission-filtered ToDo assignments in My Work Center. Each item opens its existing document route.'),
+            attention_center: __('Needs Attention: displays available attention items. Records without a valid route are not actionable.'),
+            executive_metrics: __('Executive Metrics: uses the existing Executive Brief metrics provider.')
+        };
+        const key = frm.doc.widget_key || '';
+        if (examples[key]) frm.set_intro(examples[key], 'blue');
     },
     configure_advanced_fields(frm) {
         const advanced = ['route_json',
@@ -23,6 +34,7 @@ frappe.ui.form.on('Widget Definition', {
             const suggested = frm.doc.widget_key.replace(/[_-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
             frm.set_value('label', suggested);
         }
+        frm.trigger('explain_supported_widget');
         frm.trigger('load_metric_fields');
     },
     load_metric_fields(frm) {
