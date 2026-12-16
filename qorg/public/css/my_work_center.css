@@ -49,7 +49,6 @@
 .experience-my-work .mw-cards{display:grid;grid-template-columns:repeat(var(--mw-columns,4),minmax(0,1fr));gap:12px}
 .experience-my-work .mw-card.qorg-home-metric--action{
  --qorg-metric-primary:var(--qorg-home-primary);
- --qorg-metric-secondary:var(--qorg-wp-secondary);
  display:grid;grid-template-columns:64px minmax(0,1fr) auto;grid-template-rows:auto auto auto;
  gap:3px 12px;align-items:center;min-inline-size:0;min-block-size:94px;
  padding:14px;border:1px solid var(--qorg-home-line);border-radius:var(--mw-radius)!important;
