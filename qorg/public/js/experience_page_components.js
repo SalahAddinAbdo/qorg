@@ -70,12 +70,20 @@
             const section = $('<section class="experience-configured-metrics" data-page-section="KPI Cards" aria-label="Additional indicators"></section>');
             metrics.forEach(item => {
                 const unavailable = Boolean(item.unavailable);
-                const button = $('<button type="button" class="experience-configured-metric"></button>');
-                const dark = document.documentElement.dataset.theme === 'dark' || document.documentElement.classList.contains('dark') || document.body.classList.contains('dark');
-                const colors = (dark ? item.dark_colors : item.light_colors) || [];
-                if (Array.isArray(colors) && /^#[0-9a-f]{6}$/i.test(colors[0] || '')) {
-                    button[0].style.setProperty('--experience-metric-accent', colors[0]);
-                }
+                const button = $('<button type="button" class="experience-configured-metric mw-workspace-metric"></button>');
+                // Both theme palettes are retained so switching theme does not require reloading the page.
+                const palettes = [
+                    ['light_colors', '--mw-metric-light-1', '--mw-metric-light-2'],
+                    ['dark_colors', '--mw-metric-dark-1', '--mw-metric-dark-2']
+                ];
+                palettes.forEach(([key, first, second]) => {
+                    const colors = item[key];
+                    if (!Array.isArray(colors)) return;
+                    [first, second].forEach((variable, index) => {
+                        if (/^#[0-9a-f]{6}$/i.test(colors[index] || ''))
+                            button[0].style.setProperty(variable, colors[index]);
+                    });
+                });
                 $('<span class="experience-configured-metric-icon"></span>').append($(makeIcon(item.icon))).appendTo(button);
                 $('<strong></strong>').text(unavailable ? __('Unavailable') : String(item.value == null ? 0 : item.value)).appendTo(button);
                 $('<span></span>').text(__(item.label)).appendTo(button);

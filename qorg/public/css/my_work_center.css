@@ -135,3 +135,54 @@
 .experience-my-work .mw-item .mw-status[data-severity="warning"]{background:var(--yellow-500,var(--warning-color,#ad7900))}
 @media(max-width:650px){.experience-my-work .mw-card .mw-metric-context{font-size:11px}.experience-my-work .mw-item{flex-wrap:wrap}.experience-my-work .mw-item .mw-open-label{margin-inline-start:auto}}
 @media(prefers-reduced-motion:reduce){.experience-my-work .mw-attention-summary{scroll-behavior:auto}}
+
+/* Responsive layout correction: old late grid-column declarations created an implicit
+   second grid track on tablets, leaving half the Desk content area unused. */
+.experience-my-work{--mw-theme-primary:var(--experience-accent,var(--qorg-brand-primary,var(--primary-color)));--mw-theme-secondary:var(--experience-secondary,var(--qorg-secondary-color,var(--mw-theme-primary)));--mw-panel-surface:var(--card-bg,var(--fg-color));--mw-theme-radius:var(--experience-card-radius,var(--qorg-component-radius,var(--border-radius-lg,12px)));--mw-soft-hover:color-mix(in srgb,var(--mw-theme-primary) 7%,var(--mw-panel-surface));--mw-soft-shadow:0 8px 22px color-mix(in srgb,var(--mw-theme-primary) 11%,transparent);max-inline-size:100%;overflow-x:clip}
+.experience-my-work .mw-workspace-header{position:relative;isolation:isolate;min-inline-size:0;inline-size:100%;border:0;border-radius:var(--mw-theme-radius);background:linear-gradient(120deg,var(--mw-theme-primary),color-mix(in srgb,var(--mw-theme-primary) 42%,var(--mw-theme-secondary)));color:#fff;box-shadow:0 14px 34px rgb(15 23 42 / 12%);padding:24px 28px;gap:16px}
+.experience-my-work .mw-workspace-header h2,.experience-my-work .mw-workspace-header p,.experience-my-work .mw-workspace-header small{color:inherit}
+.experience-my-work .mw-workspace-header p,.experience-my-work .mw-workspace-header small{opacity:.87}
+.experience-my-work .mw-workspace-header .mw-attention-summary,.experience-my-work .mw-workspace-header .experience-configured-action{border:1px solid rgb(255 255 255 / 22%);background:rgb(255 255 255 / 12%);color:#fff;border-radius:var(--experience-action-radius,var(--qorg-component-radius,8px));box-shadow:none}
+.experience-my-work .mw-workspace-header :is(.mw-attention-summary,.experience-configured-action):not(:disabled):hover{border-color:rgb(255 255 255 / 38%);background:rgb(255 255 255 / 21%);box-shadow:0 5px 14px rgb(0 0 0 / 12%)}
+.experience-my-work .mw-workspace-header :is(.mw-attention-summary,.experience-configured-action):focus-visible{outline:2px solid #fff;outline-offset:3px}
+/* Desktop metric pattern: icon, value and label remain in the approved hierarchy. */
+.experience-my-work .mw-desktop-card{border:1px solid var(--border-color);border-radius:var(--mw-theme-radius);background:var(--mw-panel-surface);box-shadow:0 2px 8px rgb(15 23 42 / 4%);min-inline-size:0}
+.experience-my-work .mw-desktop-card .mw-metric-icon{background:color-mix(in srgb,var(--mw-theme-primary) 10%,var(--mw-panel-surface));color:var(--mw-theme-primary)}
+.experience-my-work .mw-desktop-card:not(:disabled):hover{transform:translateY(-2px);border-color:var(--border-color);background:var(--mw-soft-hover);box-shadow:var(--mw-soft-shadow)}
+.experience-my-work .mw-desktop-card.active{border-color:var(--border-color);box-shadow:inset 3px 0 0 var(--mw-theme-primary),var(--mw-soft-shadow);background:var(--mw-soft-hover)}
+/* Workspace Presentation metric palette and soft hover, including live theme switching. */
+.experience-my-work .mw-workspace-metric{--mw-card-a:var(--mw-metric-light-1,var(--mw-theme-primary));--mw-card-b:var(--mw-metric-light-2,var(--mw-theme-secondary));position:relative;overflow:hidden;border-radius:var(--mw-theme-radius);border:1px solid var(--border-color);background:linear-gradient(135deg,color-mix(in srgb,var(--mw-card-a) 12%,var(--mw-panel-surface)),color-mix(in srgb,var(--mw-card-b) 10%,var(--mw-panel-surface)));box-shadow:0 7px 20px rgb(15 23 42 / 6%);color:var(--text-color);min-inline-size:0}
+:is([data-theme="dark"],.dark) .experience-my-work .mw-workspace-metric{--mw-card-a:var(--mw-metric-dark-1,var(--mw-theme-primary));--mw-card-b:var(--mw-metric-dark-2,var(--mw-theme-secondary))}
+.experience-my-work .mw-workspace-metric::after{content:"";position:absolute;inset-block-start:0;inset-inline-end:0;inline-size:70px;block-size:70px;border-radius:0 0 0 100%;background:color-mix(in srgb,var(--mw-card-b) 13%,transparent);pointer-events:none}
+[dir="rtl"] .experience-my-work .mw-workspace-metric::after{border-radius:0 0 100% 0}
+.experience-my-work .mw-workspace-metric:not(:disabled):hover{transform:translateY(-2px);border-color:var(--border-color);background:linear-gradient(135deg,color-mix(in srgb,var(--mw-card-a) 17%,var(--mw-panel-surface)),color-mix(in srgb,var(--mw-card-b) 14%,var(--mw-panel-surface)));box-shadow:var(--mw-soft-shadow)}
+.experience-my-work .mw-workspace-metric .experience-configured-metric-icon{color:var(--mw-card-a)}
+/* Secondary work interactions: no colored outline on pointer hover. */
+.experience-my-work :is(.mw-item,.mw-widget-action,.mw-more .mw-card,.mw-open-selected):not(:disabled):hover{border-color:var(--border-color);background:var(--mw-soft-hover);box-shadow:var(--mw-soft-shadow)}
+/* Tablet and mobile: force every direct section to span the single grid track.
+   These late rules intentionally supersede legacy desktop column declarations. */
+@media(max-width:1200px){
+ .experience-my-work{inline-size:100%;max-inline-size:none;grid-template-columns:minmax(0,1fr)!important;gap:14px}
+ .experience-my-work>.mw-header,.experience-my-work>.mw-summary,.experience-my-work>.mw-responsibilities,.experience-my-work>.mw-attention,.experience-my-work>.mw-more,.experience-my-work>[data-page-section],.experience-my-work>.experience-configured-metrics,.experience-my-work>.experience-scope-notice,.experience-my-work>.mw-filter-summary,.experience-my-work>.mw-partial{grid-column:1/-1!important;min-inline-size:0;inline-size:100%;max-inline-size:100%}
+ .experience-my-work .mw-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .experience-my-work .mw-secondary{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .experience-my-work .mw-panel{min-block-size:0}
+}
+@media(max-width:650px){
+ .experience-my-work{padding:12px;gap:12px}
+ .experience-my-work .mw-workspace-header{padding:18px;gap:12px}
+ .experience-my-work .mw-workspace-header .experience-configured-actions{inline-size:100%;justify-content:flex-start}
+ .experience-my-work .mw-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .experience-my-work .mw-secondary{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .experience-my-work .mw-desktop-card{min-block-size:92px}
+ .experience-my-work .mw-more{padding:12px}
+ .experience-my-work .mw-panel{min-block-size:0}
+}
+@media(max-width:480px){
+ .experience-my-work .mw-secondary{grid-template-columns:minmax(0,1fr)!important}
+ .experience-my-work .mw-cards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .experience-my-work .mw-card{overflow-wrap:anywhere}
+ .experience-my-work .mw-workspace-header .experience-configured-action{flex:1 1 135px}
+}
+@media(max-width:350px){.experience-my-work .mw-cards{grid-template-columns:minmax(0,1fr)!important}}
+@media(prefers-reduced-motion:reduce){.experience-my-work :is(.mw-desktop-card,.mw-workspace-metric){transition:none;transform:none!important}}

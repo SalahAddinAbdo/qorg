@@ -139,3 +139,35 @@
 }
 [dir="rtl"] :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.experience-configured-action,.experience-configured-metric,.ep-list li){text-align:start}
 [data-theme="dark"] :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.experience-configured-action,.experience-configured-metric){background:var(--card-bg,var(--fg-color));color:var(--text-color);border-color:var(--border-color)}
+
+/* My Work Center adopts the established Workspace Presentation metric treatment.
+   Kept here because this shared stylesheet loads after my_work_center.css. */
+.experience-my-work .experience-configured-metric.mw-workspace-metric{
+  --mw-card-a:var(--mw-metric-light-1,var(--mw-theme-primary,var(--primary-color)));
+  --mw-card-b:var(--mw-metric-light-2,var(--mw-theme-secondary,var(--primary-color)));
+  border:1px solid var(--border-color);
+  border-inline-start:1px solid var(--border-color);
+  border-radius:var(--experience-card-radius,var(--qorg-component-radius,12px))!important;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--mw-card-a) 12%,var(--card-bg,var(--fg-color))),color-mix(in srgb,var(--mw-card-b) 10%,var(--card-bg,var(--fg-color))));
+  box-shadow:0 7px 20px rgb(15 23 42 / 6%);
+  color:var(--text-color);
+}
+:is([data-theme="dark"],.dark) .experience-my-work .experience-configured-metric.mw-workspace-metric{
+  --mw-card-a:var(--mw-metric-dark-1,var(--mw-theme-primary,var(--primary-color)));
+  --mw-card-b:var(--mw-metric-dark-2,var(--mw-theme-secondary,var(--primary-color)));
+  background:linear-gradient(135deg,color-mix(in srgb,var(--mw-card-a) 12%,var(--card-bg,var(--fg-color))),color-mix(in srgb,var(--mw-card-b) 10%,var(--card-bg,var(--fg-color))));
+}
+.experience-my-work .experience-configured-metric.mw-workspace-metric:not(:disabled):hover{
+  border-color:var(--border-color);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--mw-card-a) 17%,var(--card-bg,var(--fg-color))),color-mix(in srgb,var(--mw-card-b) 14%,var(--card-bg,var(--fg-color))));
+  box-shadow:0 8px 22px color-mix(in srgb,var(--mw-card-a) 11%,transparent);
+  transform:translateY(-2px);
+}
+.experience-my-work .mw-workspace-header .experience-configured-action{
+  color:#fff;background:rgb(255 255 255 / 12%);border-color:rgb(255 255 255 / 22%);
+}
+.experience-my-work .mw-workspace-header .experience-configured-action:not(:disabled):hover{
+  color:#fff;background:rgb(255 255 255 / 21%);border-color:rgb(255 255 255 / 38%);
+  box-shadow:0 5px 14px rgb(0 0 0 / 12%);
+}
+@media(prefers-reduced-motion:reduce){.experience-my-work .experience-configured-metric.mw-workspace-metric:hover{transform:none}}
