@@ -22,11 +22,14 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
     const routeTo = item => {
         const route = item.route;
         if (!Array.isArray(route) || route.length < 2 || route.length > 4 || !["Form", "List", "query-report", "Workspaces"].includes(route[0])) return;
+        // Never navigate from a work item to an unrestricted generic List.
+        // Providers should supply a permitted Form route for the exact record.
+        if (route[0] === 'List') return false;
         frappe.set_route(...route);
         return true;
     };
     const validRoute = item => Array.isArray(item?.route) && item.route.length >= 2 &&
-        ['Form', 'List', 'query-report', 'Workspaces'].includes(item.route[0]);
+        ['Form', 'query-report', 'Workspaces'].includes(item.route[0]);
     function renderWorkPanel(title, className, items, group, loadingIssue = false) {
         return `<section class="mw-panel ${className}" data-page-section="${group === 'attention' ? 'Needs Attention' : 'Responsibilities'}"><div class="mw-panel-head"><h3>${escape(__(title))}</h3><span>${items.length} ${escape(__("shown"))}</span></div>
         ${items.length ? `<div class="mw-items">${items.map((i, index) => `<button type="button" class="mw-item" data-work-index="${index}" data-work-group="${group}" data-work-key="${escape(String(i.action_id || i.key || ''))}" data-work-provider="${escape(i.provider || '')}"><span class="mw-status" data-severity="${escape(i.severity)}"></span><span class="mw-item-text"><strong>${escape(i.label)}</strong><small>${escape(i.description || (i.source_providers || [i.provider]).join(', '))}</small></span><span class="mw-due">${escape(i.due_date || '')}</span>${validRoute(i) ? `<span class="mw-open-label">${escape(__("Open"))}</span>` : ''}</button>`).join('')}</div>` : `<p class="mw-empty">${escape(__(loadingIssue ? "Some work sources could not be loaded." : "No items match this view."))}</p>`}</section>`;

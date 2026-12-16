@@ -23,7 +23,8 @@ def todo_provider(context: dict) -> list[dict]:
     output = []
     for row in rows:
         due = getdate(row.date) if row.date else None
-        route = ["List", "ToDo", "List"]
+        # Open the specific, permission-filtered ToDo instead of the entire ToDo list.
+        route = ["Form", "ToDo", row.name]
         reference = row.reference_type and row.reference_name
         if context.get("company") and (not reference or (row.reference_type, row.reference_name) not in allowed):
             continue
