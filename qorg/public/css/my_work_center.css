@@ -113,7 +113,7 @@
 .experience-my-work .mw-secondary .mw-card strong{grid-column:3;grid-row:1;font-size:1rem}
 .experience-my-work .mw-secondary .mw-metric-arrow{grid-column:4;grid-row:1}
 .experience-my-work .mw-secondary .mw-metric-context{display:none}
-.experience-my-work .mw-filter-summary,.experience-my-work .mw-partial,.experience-my-work .experience-scope-notice{grid-column:1/-1;min-inline-size:0;margin:0;padding:10px 14px;border-radius:var(--mw-radius);background:var(--control-bg);color:var(--text-color)}
+.experience-my-work .mw-filter-summary,.experience-my-work .mw-partial,.experience-my-work .experience-scope-notice{grid-column:1/-1;min-inline-size:0;margin:0;padding:10px 14px;border-radius:var(--mw-radius);background:var(--amber-200);color:var(--text-color)}
 .experience-my-work .mw-filter-summary{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}
 .experience-my-work .mw-widget-info{display:flex;flex-direction:column;gap:8px;padding:12px;min-inline-size:0}
 .experience-my-work .mw-widget-compact{gap:4px;padding:8px}
