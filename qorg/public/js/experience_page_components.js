@@ -93,7 +93,7 @@
         const modes = response.modes || {};
         for (const [kind, key, nativeSelector, configuredSelector] of [
             ['actions', 'Quick Actions', '.mw-quick-actions', '.experience-configured-actions'],
-            ['metrics', 'KPI Cards', '.mw-cards,.experience-executive-metrics,.ep-preview-summary', '.experience-configured-metrics']
+            ['metrics', 'KPI Cards', '.mw-summary,.experience-executive-metrics,.ep-preview-summary', '.experience-configured-metrics']
         ]) {
             const visibility = modeVisibility(modes[kind]);
             const native = root.children(nativeSelector);

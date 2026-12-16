@@ -16,6 +16,9 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
     let last = null;
     let currentFilter = "all";
     let timer = null;
+    let refreshTimer = null;
+    let loading = false;
+    let pendingRefresh = false;
     const routeTo = item => {
         const route = item.route;
         if (!Array.isArray(route) || !route.length || !["Form", "List", "query-report", "Workspaces"].includes(route[0])) return;
@@ -42,14 +45,17 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         enabled.forEach(c => cards.push([c[0], __(c[1]), Number(providerCounts[c[0]] || 0)]));
         const visible = available.filter(i => currentFilter === "all" || (currentFilter === "overdue" ? i.severity === "overdue" : (i.source_providers || [i.provider]).includes(currentFilter)));
         const boundWidgets = (data.widgets || []).filter(w => w && w.key && Array.isArray(w.items));
+        const featured = cards.filter(c => ['all', 'overdue', 'workflow', 'todo'].includes(c[0]));
+        const secondary = cards.filter(c => !['all', 'overdue', 'workflow', 'todo'].includes(c[0]));
+        const cardMarkup = c => `<button type="button" class="mw-card ${currentFilter === c[0] ? "active" : ""}" data-filter="${escape(c[0])}" aria-pressed="${currentFilter === c[0]}"><span>${escape(c[1])}</span><strong>${escape(c[2])}</strong></button>`;
         const html = `<header class="mw-header" data-page-section="Header"><div><span class="mw-eyebrow">${escape(__("Your work overview"))}</span><h2>${escape(__("My Work Center"))}</h2><p>${escape(data.profile || __("Personal workspace"))}${data.company ? " · " + escape(data.company) : ""}</p></div><small>${escape(__("Updated"))}: ${escape(data.generated_at ? frappe.datetime.str_to_user(data.generated_at) : "")}</small></header>
-        <section class="mw-cards" data-page-section="KPI Cards" aria-label="${escape(__("Work summary"))}">${cards.map(c => `<button type="button" class="mw-card ${currentFilter === c[0] ? "active" : ""}" data-filter="${escape(c[0])}" aria-pressed="${currentFilter === c[0]}"><span>${escape(c[1])}</span><strong>${escape(c[2])}</strong></button>`).join("")}</section>
+        <section class="mw-summary" data-page-section="KPI Cards" aria-label="${escape(__("Work summary"))}"><div class="mw-cards">${featured.map(cardMarkup).join("")}</div>${secondary.length ? `<details class="mw-more" ${secondary.some(c => c[0] === currentFilter) ? 'open' : ''}><summary>${escape(__("More work categories"))} <span>${secondary.length}</span></summary><div class="mw-secondary">${secondary.map(cardMarkup).join("")}</div></details>` : ''}</section>
         ${renderWorkPanel('My responsibilities', 'mw-responsibilities', visible.filter(i => !['critical', 'overdue'].includes(i.severity)), 'responsibility')}
         ${renderWorkPanel('Needs attention', 'mw-attention', visible.filter(i => ['critical', 'overdue'].includes(i.severity)), 'attention')}`;
         root.html(html);
         if (partial) $('<p class="mw-partial" role="status"></p>').text(__("Showing a limited set of results. Summary totals may include more records.")).insertBefore(root.find('.mw-responsibilities'));
         const cols = Math.max(1, Math.min(4, Number(settings.page_card_columns) || 4));
-        root.find('.mw-cards').css('grid-template-columns', `repeat(${cols}, minmax(0, 1fr))`);
+        root.find('.mw-cards').css('--mw-card-columns', cols);
         root.toggleClass('mw-compact', settings.page_density === 'Compact');
         if (settings.my_work_show_actions !== false && Array.isArray(data.quick_actions) && data.quick_actions.length) {
             const actions = $('<nav class="mw-quick-actions" data-page-section="Quick Actions" aria-label="Quick actions"></nav>');
@@ -102,29 +108,46 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         root.find('[data-work-index]').on('click', function () { const index = Number($(this).attr('data-work-index')); const group = $(this).attr('data-work-group'); const rows = visible.filter(i => group === 'attention' ? ['critical', 'overdue'].includes(i.severity) : !['critical', 'overdue'].includes(i.severity)); if (Number.isInteger(index) && index >= 0 && index < rows.length) routeTo(rows[index]); });
         window.experiencePageComponents?.mount(root, 'my-work-center', {company: data.company || null});
     }
-    async function load() {
+    async function load(options = {}) {
+        if (loading) { pendingRefresh = true; return; }
+        loading = true;
         const request = ++generation;
-        root.html(`<div class="mw-empty" role="status">${escape(__("Loading your work..."))}</div>`);
+        if (options.silent) window.experiencePageComponents?.invalidate(root);
+        if (!options.silent || !last) root.html(`<div class="mw-empty" role="status">${escape(__("Loading your work..."))}</div>`);
         try {
             const response = await frappe.call({ method: "qorg.qorg.experience.my_work.get_my_work", args: { limit: 50 } });
             if (request === generation) render(response.message || {});
         } catch (error) {
-            if (request === generation) root.html(`<div class="mw-empty" role="alert">${escape(__("Your work could not be loaded. Please refresh."))}</div>`);
+            if (request === generation) {
+                if (last) {
+                    root.find('.mw-refresh-error').remove();
+                    $('<p class="mw-refresh-error" role="alert"></p>').text(__("Refresh failed. Displaying the last loaded results.")).prependTo(root);
+                } else root.html(`<div class="mw-empty" role="alert">${escape(__("Your work could not be loaded. Please refresh."))}</div>`);
+            }
+        } finally {
+            loading = false;
+            if (pendingRefresh) { pendingRefresh = false; if ($(wrapper).is(':visible')) load({silent: true}); }
         }
     }
-    let refreshTimer = null;
     function scheduleRefresh(settings) {
         if (refreshTimer) clearTimeout(refreshTimer);
         const seconds = Math.max(60, Math.min(3600, Number(settings?.page_refresh_seconds) || 300));
         refreshTimer = setTimeout(() => {
-            if (document.visibilityState === "visible" && $(wrapper).is(":visible")) load();
+            if (document.visibilityState === "visible" && $(wrapper).is(":visible")) load({silent: true});
             else scheduleRefresh(settings);
         }, seconds * 1000);
     }
     page.set_primary_action(__("Refresh"), load, "refresh");
     page.add_menu_item(__("My ToDos"), () => frappe.set_route("List", "ToDo"));
     page.add_menu_item(__("My Settings"), () => frappe.set_route("Form", "User", frappe.session.user));
-    $(wrapper).on("show.my_work_center", load);
+    $(wrapper).on("show.my_work_center", () => load({silent: Boolean(last)}));
+    const onVisibility = () => { if (document.visibilityState === 'visible' && $(wrapper).is(':visible')) load({silent: Boolean(last)}); };
+    document.addEventListener('visibilitychange', onVisibility);
+    $(wrapper).on('remove.my_work_center', () => {
+        if (refreshTimer) clearTimeout(refreshTimer);
+        if (timer) clearTimeout(timer);
+        document.removeEventListener('visibilitychange', onVisibility);
+        window.experiencePageComponents?.invalidate(root);
+    });
     load();
-    // No background polling until a later performance and lifecycle review.
 };
