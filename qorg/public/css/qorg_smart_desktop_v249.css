@@ -65,7 +65,7 @@ body.desktop-page .qorg-home-app-grid>.qorg-home-app-card{flex:0 1 150px!importa
 
 /* v2.4.14: aligned, direction-aware Desktop Home metric cards. */
 .qorg-home-metric{position:relative;display:flex!important;align-items:center;gap:16px;min-width:0;overflow:hidden;padding:16px 18px!important}
-.qorg-home-metric::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:4px;background:linear-gradient(180deg,var(--qorg-metric-primary,var(--qorg-home-primary)),var(--qorg-metric-secondary,var(--qorg-home-primary)));opacity:.9}
+.qorg-home-metric::before{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:2px;background:linear-gradient(180deg,var(--qorg-metric-primary,var(--qorg-home-primary)),var(--qorg-metric-secondary,var(--qorg-home-primary)));opacity:.9}
 .qorg-home-metric__icon{display:inline-flex!important;align-items:center;justify-content:flex-start;flex:0 0 65px;width:65px;height:48px;margin:0!important;border-radius:calc(var(--qorg-component-radius,10px) * .8);color:var(--qorg-metric-primary,var(--qorg-home-primary))!important;background:linear-gradient(135deg,color-mix(in srgb,var(--qorg-metric-primary,var(--qorg-home-primary)) 15%,transparent),color-mix(in srgb,var(--qorg-metric-secondary,var(--qorg-home-primary)) 8%,transparent))}
 .qorg-home-metric__icon::after{content:"";align-self:stretch;width:1px;background:color-mix(in srgb,var(--qorg-metric-primary,var(--qorg-home-primary)) 22%,var(--qorg-home-line))}
 .qorg-home-metric__icon .icon{width:24px!important;height:24px!important;flex:0 0 24px}
