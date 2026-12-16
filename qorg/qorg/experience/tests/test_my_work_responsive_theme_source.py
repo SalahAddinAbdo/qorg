@@ -1,27 +1,24 @@
-"""Source-level regression checks; real browser/Frappe acceptance remains required."""
+"""Source contracts for the consolidated My Work Center presentation."""
 from pathlib import Path
-
 ROOT = Path(__file__).resolve().parents[2]
 PUBLIC = ROOT.parent / 'public'
 
-
-def test_responsive_grid_does_not_create_implicit_tablet_column():
+def test_single_layout_and_stylesheet_order():
     css = (PUBLIC / 'css/my_work_center.css').read_text()
+    hooks = (ROOT.parent / 'hooks.py').read_text()
+    assert css.count('\n.experience-my-work{') == 1
     assert '@media(max-width:1200px)' in css
-    assert 'grid-template-columns:minmax(0,1fr)!important' in css
-    assert '.experience-my-work>.mw-attention' in css
-    assert 'grid-column:1/-1!important' in css
-    assert '@media(max-width:480px)' in css
+    assert '.experience-my-work>.mw-responsibilities,.experience-my-work>.mw-attention{grid-column:1/-1}' in css
+    assert hooks.index('experience_page_components.css') < hooks.index('my_work_center.css')
 
-
-def test_workspace_and_desktop_patterns_are_scoped_and_theme_aware():
+def test_native_design_classes_and_theme_colors():
     css = (PUBLIC / 'css/my_work_center.css').read_text()
-    for token in ('mw-workspace-header', 'mw-desktop-card', 'mw-workspace-metric',
-                  '--experience-accent', '--qorg-brand-primary', '--mw-metric-light-1',
-                  '--mw-metric-dark-1', '[data-theme="dark"]', 'prefers-reduced-motion'):
-        assert token in css
     js = (ROOT / 'page/my_work_center/my_work_center.js').read_text()
-    assert 'mw-desktop-card' in js and 'mw-workspace-header' in js
     shared = (PUBLIC / 'js/experience_page_components.js').read_text()
-    assert 'mw-workspace-metric' in shared
+    for token in ('qorg-wp-header', 'qorg-home-metric--action', 'qorg-home-metric__icon'):
+        assert token in js and token in css
+    assert 'qorg-wp-action' in shared and 'qorg-wp-metric' in shared
+    assert "item.style || 'Secondary'" in shared
     assert "['light_colors'" in shared and "['dark_colors'" in shared
+    assert '--mw-metric-dark-1' in css and '--mw-metric-light-1' in css
+    assert 'prefers-reduced-motion' in css

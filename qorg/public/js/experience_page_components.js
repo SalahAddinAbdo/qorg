@@ -54,7 +54,9 @@
         if (actions.length) {
             const nav = $('<nav class="experience-configured-actions" data-page-section="Quick Actions" aria-label="Quick actions"></nav>');
             actions.forEach(item => {
-                const button = $('<button type="button" class="experience-configured-action"></button>');
+                const button = $('<button type="button" class="experience-configured-action qorg-wp-action"></button>');
+                const style = String(item.style || 'Secondary').toLowerCase();
+                button.attr('data-style', ['primary', 'secondary', 'ghost'].includes(style) ? style : 'secondary');
                 button.append($(makeIcon(item.icon)));
                 $('<span></span>').text(__(item.label)).appendTo(button);
                 button.on('click', () => navigate(item));
@@ -70,7 +72,7 @@
             const section = $('<section class="experience-configured-metrics" data-page-section="KPI Cards" aria-label="Additional indicators"></section>');
             metrics.forEach(item => {
                 const unavailable = Boolean(item.unavailable);
-                const button = $('<button type="button" class="experience-configured-metric mw-workspace-metric"></button>');
+                const button = $('<button type="button" class="experience-configured-metric mw-workspace-metric qorg-wp-metric"></button>');
                 // Both theme palettes are retained so switching theme does not require reloading the page.
                 const palettes = [
                     ['light_colors', '--mw-metric-light-1', '--mw-metric-light-2'],
