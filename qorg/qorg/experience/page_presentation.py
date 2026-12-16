@@ -73,35 +73,11 @@ def build_page_presentation(page, company=None):
     actions = [item for row in (doc.get(f'{prefix}_page_actions') or [])
                if (item := _action(row)) is not None]
     rows = doc.get(f'{prefix}_page_metrics') or []
-    if company:
-        # Never show organization-wide numbers under a selected-company heading.
-        # Metrics lacking a Company field cannot be scoped safely here.
-        rows = [row for row in rows if row.get('doctype_name')
-                and frappe.db.exists('DocType', row.get('doctype_name'))
-                and frappe.get_meta(row.get('doctype_name')).has_field('company')]
-        scoped = []
-        for row in rows:
-            item = frappe._dict(row.as_dict())
-            # The current simple metric schema supports only two filters.
-            # Fail closed rather than replacing existing user filters.
-            slots = [i for i in (1, 2) if not item.get(f'filter_{i}_field')]
-            if not slots and not any(item.get(f'filter_{i}_field') == 'company'
-                                     and item.get(f'filter_{i}_operator') in (None, '', 'Equals')
-                                     and item.get(f'filter_{i}_value') == company for i in (1, 2)):
-                continue
-            if any(item.get(f'filter_{i}_field') == 'company'
-                   and (item.get(f'filter_{i}_value') != company
-                        or item.get(f'filter_{i}_operator') not in (None, '', 'Equals')) for i in (1, 2)):
-                continue
-            if not any(item.get(f'filter_{i}_field') == 'company' for i in (1, 2)):
-                n = slots[0]
-                item[f'filter_{n}_field'] = 'company'
-                item[f'filter_{n}_operator'] = 'Equals'
-                item[f'filter_{n}_value'] = company
-            scoped.append(item)
-        rows = scoped
-    if not company and page in ('my-work-center', 'executive-brief'):
-        rows = [row for row in rows if row.get('only_my_records')]
+    omitted = []
+    # Frappe get_list applies document-level permissions. Do not require a
+    # Company field or silently force owner scope: both are opt-in filters.
+    # A selected company is page context, not an implicit filter for every DocType.
+    # Explicit company/owner filters from the configured metric remain intact.
     metrics = build_metric_rows(rows, limit=12)
     cards = []
     for row in metrics:
@@ -162,7 +138,7 @@ def build_page_presentation(page, company=None):
         field = f'{prefix}_page_{kind}_mode'
         choice = doc.get(field) or 'Extend Defaults'
         modes[kind] = choice if choice in ('Extend Defaults', 'Defaults Only', 'Configured Only', 'Hide') else 'Extend Defaults'
-    return {'actions': actions, 'metrics': cards, 'mode': 'extend', 'modes': modes,
+    return {'actions': actions, 'metrics': cards, 'metric_diagnostics': omitted, 'scope_notice': ('Metrics use document permissions and configured filters; the selected company is not automatically applied.' if company else None), 'mode': 'extend', 'modes': modes,
             'visual': visual, 'sections': sections, 'company': company}
 
 

@@ -9,19 +9,26 @@
     "widget_key",
     "label",
     "provider_column",
+    "widget_purpose",
     "widget_type",
-    "enabled",
     "identity_col_3",
     "provider_method",
     "permission_mode",
-    "presentation",
+    "enabled",
     "placement",
+    "definition",
+    "display_options_section",
+    "display_style",
+    "item_limit",
+    "show_empty_state",
+    "show_item_count",
+    "show_item_actions",
+    "presentation",
     "interaction",
     "refresh_policy",
     "stale_after_seconds",
     "presentation_column",
     "route_json",
-    "definition",
     "visibility",
     "surfaces",
     "device_classes",
@@ -43,7 +50,7 @@
     {
       "fieldname": "identity",
       "fieldtype": "Section Break",
-      "label": "Widget Identity"
+      "label": "Basic Information"
     },
     {
       "fieldname": "widget_key",
@@ -52,7 +59,8 @@
       "reqd": 1,
       "unique": 1,
       "in_list_view": 1,
-      "description": "Unique technical key. Enter a short identifier; the display label can be suggested automatically."
+      "description": "Unique technical key. Enter a short identifier; the display label can be suggested automatically.",
+      "read_only": 1
     },
     {
       "fieldname": "label",
@@ -92,7 +100,8 @@
       "fieldtype": "Data",
       "label": "Provider Method",
       "reqd": 1,
-      "description": "Approved server provider path. This is a technical integration field; reuse a registered provider rather than entering an arbitrary method."
+      "description": "Approved server provider path. This is a technical integration field; reuse a registered provider rather than entering an arbitrary method.",
+      "read_only_depends_on": "eval:[\"my_work_assignments\",\"attention_center\",\"executive_metrics\"].includes(doc.widget_key)"
     },
     {
       "fieldname": "permission_mode",
@@ -106,7 +115,7 @@
     {
       "fieldname": "presentation",
       "fieldtype": "Section Break",
-      "label": "Display and Interaction"
+      "label": "Advanced Configuration"
     },
     {
       "fieldname": "placement",
@@ -157,7 +166,7 @@
     {
       "fieldname": "definition",
       "fieldtype": "Small Text",
-      "label": "Definition",
+      "label": "Description",
       "translatable": 1,
       "reqd": 1,
       "description": "Describe what data this widget displays and which user action it supports."
@@ -263,6 +272,50 @@
       "label": "Fixed Value",
       "depends_on": "eval:doc.metric_filter_source==\"Fixed Value\"",
       "description": "The value is validated against the selected field type before use."
+    },
+    {
+      "fieldname": "display_options_section",
+      "fieldtype": "Section Break",
+      "label": "Display Options"
+    },
+    {
+      "fieldname": "display_style",
+      "fieldtype": "Select",
+      "label": "Display Style",
+      "options": "List\nCompact List",
+      "default": "List"
+    },
+    {
+      "fieldname": "item_limit",
+      "fieldtype": "Int",
+      "label": "Maximum Items",
+      "default": "5",
+      "description": "1 to 50 records; default 5."
+    },
+    {
+      "fieldname": "show_empty_state",
+      "fieldtype": "Check",
+      "label": "Show Empty State",
+      "default": "1"
+    },
+    {
+      "fieldname": "show_item_count",
+      "fieldtype": "Check",
+      "label": "Show Item Count",
+      "default": "1"
+    },
+    {
+      "fieldname": "show_item_actions",
+      "fieldtype": "Check",
+      "label": "Show Item Actions",
+      "default": "1"
+    },
+    {
+      "fieldname": "widget_purpose",
+      "fieldtype": "Select",
+      "label": "Widget Purpose",
+      "options": "\nMy Assigned Work\nNeeds Attention\nExecutive Metrics",
+      "description": "Choose an approved purpose. Technical fields are filled automatically."
     }
   ],
   "links": [],

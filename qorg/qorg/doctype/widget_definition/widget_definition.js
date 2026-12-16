@@ -1,9 +1,79 @@
 frappe.ui.form.on('Widget Definition', {
     refresh(frm) {
-        frm.set_intro(__("Widgets display permission-filtered records from approved providers. My Work Center supports My Assigned Work and Needs Attention. Select a placement and an approved provider; records open using their existing document routes."), 'blue');
+        frm.set_intro(__("Choose an approved widget, give it a clear label, then preview its placement and data. Technical provider settings are managed by the application."), 'blue');
         frm.trigger('explain_supported_widget');
-        frm.trigger('load_metric_fields');
         frm.trigger('configure_advanced_fields');
+        frm.trigger('load_metric_fields');
+        if (!frm.doc.widget_purpose) frm.add_custom_button(__('Choose Approved Widget'), () => frm.trigger('choose_approved_widget'));
+        if (!frm.is_new()) frm.add_custom_button(__('Preview Widget'), () => frm.trigger('preview_widget'));
+    },
+    widget_purpose(frm) {
+        const map = {'My Assigned Work':'my_work_assignments','Needs Attention':'attention_center','Executive Metrics':'executive_metrics'};
+        if (frm.__setting_purpose || !map[frm.doc.widget_purpose]) return;
+        if (!frm.is_new() && frm.doc.widget_key && frm.doc.widget_key !== map[frm.doc.widget_purpose]) {
+            frappe.msgprint(__("Create a new Widget Definition to change its purpose."));
+            return;
+        }
+        frm.trigger('choose_approved_widget');
+    },
+    choose_approved_widget(frm) {
+        const choices = [
+            {key: 'my_work_assignments', label: __('My Assigned Work'), placement: 'My Work Center', type: 'List',
+                provider: 'qorg.qorg.experience.attention_providers.todo_provider', surface: 'my-work-center',
+                description: __('Permission-filtered open ToDo assignments for the signed-in user.')},
+            {key: 'attention_center', label: __('Needs Attention'), placement: 'Attention Center', type: 'Attention',
+                provider: 'qorg.qorg.experience.attention.collect_attention', surface: 'my-work-center,executive-brief',
+                description: __('Permission-filtered operational attention items.')},
+            {key: 'executive_metrics', label: __('Executive Metrics'), placement: 'Executive Brief', type: 'Metric',
+                provider: 'qorg.qorg.experience.executive_brief.build_executive_brief', surface: 'executive-brief',
+                description: __('Executive metrics from the existing approved source.')}
+        ];
+        const dialog = new frappe.ui.Dialog({title: __('Choose Approved Widget'), fields: [
+            {fieldname: 'purpose', label: __('Widget Purpose'), fieldtype: 'Select', reqd: 1,
+             options: choices.map(x => x.key).join('\n')}
+        ], primary_action_label: __('Use This Widget'), primary_action(values) {
+            const selected = choices.find(x => x.key === values.purpose);
+            if (!selected) return;
+            if (!frm.is_new() && frm.doc.widget_key && frm.doc.widget_key !== selected.key) {
+                frappe.msgprint(__("Create a new Widget Definition to select a different purpose."));
+                return;
+            }
+            const fields = {widget_purpose: selected.label, widget_key: selected.key, label: frm.doc.label || selected.label,
+                widget_type: selected.type, placement: selected.placement,
+                provider_method: selected.provider, permission_mode: 'Current User',
+                interaction: 'Route', refresh_policy: 'Every 5 Minutes',
+                stale_after_seconds: 300, definition: selected.description, surfaces: selected.surface,
+                display_style: 'List', item_limit: 5, show_empty_state: 1, show_item_count: 1, show_item_actions: 1};
+            frm.__setting_purpose = true;
+            Promise.all(Object.entries(fields).map(([key,value]) => Promise.resolve(frm.set_value(key,value))))
+                .then(() => { frm.trigger('configure_advanced_fields'); dialog.hide(); })
+                .finally(() => { frm.__setting_purpose = false; });
+        }});
+        dialog.show();
+        const map = {'My Assigned Work':'my_work_assignments','Needs Attention':'attention_center','Executive Metrics':'executive_metrics'};
+        if (map[frm.doc.widget_purpose]) dialog.set_value('purpose', map[frm.doc.widget_purpose]);
+    },
+    preview_widget(frm) {
+        if (!frm.doc.widget_key) { frappe.msgprint(__("Select a Widget Purpose first.")); return; }
+        frappe.call({method: 'qorg.qorg.experience.widget_runtime.preview_widget',
+            args: {widget_key: frm.doc.widget_key}, callback(r) {
+                const data = r.message || {};
+                const fields = [
+                    [__('Status'), data.status], [__('Placement'), data.placement],
+                    [__('Page'), data.surface], [__('Available Records'), data.count],
+                    [__('Valid Record Routes'), data.valid_routes],
+                    [__('Already in Main Panels'), data.duplicated_in_page],
+                    [__('Explanation'), data.reason]
+                ];
+                const wrapper = $('<div class="widget-preview-details"></div>');
+                fields.forEach(([label,value]) => {
+                    if (value === undefined || value === null) return;
+                    const row = $('<p></p>').appendTo(wrapper);
+                    $('<strong></strong>').text(label + ': ').appendTo(row);
+                    $('<span></span>').text(String(value)).appendTo(row);
+                });
+                frappe.msgprint({title: __('Widget Preview'), message: wrapper.html(), indicator: 'blue'});
+            }});
     },
     explain_supported_widget(frm) {
         const examples = {
@@ -15,17 +85,18 @@ frappe.ui.form.on('Widget Definition', {
         if (examples[key]) frm.set_intro(examples[key], 'blue');
     },
     configure_advanced_fields(frm) {
-        const advanced = ['route_json',
+        const advanced = ['provider_method','permission_mode','refresh_policy','stale_after_seconds','route_json',
             'surfaces','device_classes','languages','required_feature','allowed_roles',
             'states','metric_source_doctype',
             'metric_filter_field','metric_filter_operator','metric_filter_source','metric_filter_value'];
-        const visible = Boolean(frm.__advanced_visible);
+        const known = ['my_work_assignments', 'attention_center'].includes(frm.doc.widget_key);
+        const visible = Boolean(frm.__advanced_visible) || !known || !frm.doc.provider_method;
         advanced.forEach(field => frm.toggle_display(field, visible));
         if (frm.__advanced_button_label) frm.remove_custom_button(frm.__advanced_button_label);
-        const label = visible ? __('Hide advanced settings') : __('Show advanced settings');
+        const label = frm.__advanced_visible ? __('Hide advanced settings') : __('Show advanced settings');
         frm.__advanced_button_label = label;
         frm.add_custom_button(label, () => {
-            frm.__advanced_visible = !visible;
+            frm.__advanced_visible = !Boolean(frm.__advanced_visible);
             frm.trigger('configure_advanced_fields');
         });
     },
@@ -35,6 +106,7 @@ frappe.ui.form.on('Widget Definition', {
             frm.set_value('label', suggested);
         }
         frm.trigger('explain_supported_widget');
+        frm.trigger('configure_advanced_fields');
         frm.trigger('load_metric_fields');
     },
     load_metric_fields(frm) {

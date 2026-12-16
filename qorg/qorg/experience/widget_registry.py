@@ -53,7 +53,7 @@ def _managed():
     rows=frappe.get_list("Widget Definition",filters={"enabled":1},fields=["*"],limit_page_length=200) if frappe.has_permission("Widget Definition","read") else []
     result={}
     for r in rows:
-        result[r.widget_key]={"label":r.label,"type":r.widget_type,"provider":r.provider_method,"placement":r.placement,"interaction":r.interaction,"refresh":r.refresh_policy,"stale_after":r.stale_after_seconds,"definition":r.definition,"surfaces":tuple(x.strip() for x in (r.surfaces or "").split(",") if x.strip()),"devices":tuple(x.strip() for x in (r.device_classes or "").split(",") if x.strip()),"languages":tuple(x.strip() for x in (r.languages or "").split(",") if x.strip()),"required_feature":r.required_feature,"roles":tuple(x.strip() for x in (r.allowed_roles or "").split(",") if x.strip()),"route":_safe_route(r.route_json),"source":"managed"}
+        result[r.widget_key]={"label":r.label,"type":r.widget_type,"provider":r.provider_method,"placement":r.placement,"interaction":r.interaction,"refresh":r.refresh_policy,"stale_after":r.stale_after_seconds,"definition":r.definition,"surfaces":tuple(x.strip() for x in (r.surfaces or "").split(",") if x.strip()),"devices":tuple(x.strip() for x in (r.device_classes or "").split(",") if x.strip()),"languages":tuple(x.strip() for x in (r.languages or "").split(",") if x.strip()),"required_feature":r.required_feature,"roles":tuple(x.strip() for x in (r.allowed_roles or "").split(",") if x.strip()),"route":_safe_route(r.route_json),"source":"managed","display_style":r.get("display_style") or "List","item_limit":r.get("item_limit") or 5,"show_empty_state":r.get("show_empty_state",1),"show_item_count":r.get("show_item_count",1),"show_item_actions":r.get("show_item_actions",1)}
     return result
 
 def registry():
@@ -73,7 +73,7 @@ def registry():
                            "enabled": True, "placement": value["placement"],
                            "interaction": value["interaction"],
                            "refresh": value["refresh"],
-                           "stale_after": value["stale_after"]}
+                           "stale_after": value["stale_after"],"display_style":value.get("display_style","List"),"item_limit":value.get("item_limit",5),"show_empty_state":value.get("show_empty_state",1),"show_item_count":value.get("show_item_count",1),"show_item_actions":value.get("show_item_actions",1)}
         else:
             result[key] = value
     return result

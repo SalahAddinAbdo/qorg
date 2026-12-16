@@ -44,7 +44,12 @@
         const header = root.children('header').first();
         if (!header.length) return;
         const actions = (response.actions || []).filter(x => x && allowed.has(x.action_type) && x.target);
+        root.find('.experience-scope-notice').remove();
+        if (response.scope_notice && root.hasClass('experience-my-work')) {
+            $('<p class="experience-scope-notice" role="status"></p>').text(__(response.scope_notice)).insertAfter(root.children('.mw-summary'));
+        }
         const metrics = (response.metrics || []).filter(x => x && x.label);
+        const diagnostics = (response.metric_diagnostics || []).filter(x => x && x.label);
         let anchor = header;
         if (actions.length) {
             const nav = $('<nav class="experience-configured-actions" data-page-section="Quick Actions" aria-label="Quick actions"></nav>');
@@ -61,7 +66,7 @@
                 anchor.after(nav); anchor = nav;
             }
         }
-        if (metrics.length) {
+        if (metrics.length || diagnostics.length) {
             const section = $('<section class="experience-configured-metrics" data-page-section="KPI Cards" aria-label="Additional indicators"></section>');
             metrics.forEach(item => {
                 const unavailable = Boolean(item.unavailable);
@@ -90,6 +95,12 @@
                     });
                 }
                 section.append(button);
+            });
+            diagnostics.forEach(item => {
+                const card = $('<div class="experience-configured-metric experience-metric-unavailable" role="status"></div>');
+                $('<strong></strong>').text(__(item.label)).appendTo(card);
+                $('<span></span>').text(__(item.reason || 'Unavailable')).appendTo(card);
+                section.append(card);
             });
             if (root.hasClass('experience-my-work')) {
                 const summary = root.children('.mw-summary');

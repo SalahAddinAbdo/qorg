@@ -10,6 +10,17 @@ class WidgetDefinition(Document):
         method=(self.provider_method or "").strip()
         if not method.startswith("qorg.") or "._" in method: frappe.throw(_("Provider Method must be a public application method."))
         if int(self.stale_after_seconds or 0) not in range(60,86401): frappe.throw(_("Stale After must be between 60 and 86400 seconds."))
+        if int(self.item_limit or 5) not in range(1, 51):
+            frappe.throw(_("Maximum Items must be between 1 and 50."))
+        from qorg.qorg.experience.widget_registry import BUILTINS
+        if self.widget_key in BUILTINS:
+            trusted = BUILTINS[self.widget_key]
+            if method != trusted['provider']:
+                frappe.throw(_("Built-in widgets must use their approved provider."))
+            if self.widget_type != trusted['type']:
+                frappe.throw(_("Built-in widget type must match the approved definition."))
+            if self.placement != trusted['placement']:
+                frappe.throw(_("Built-in widget placement must match the approved definition."))
         if self.metric_filter_field:
             from qorg.qorg.experience.indicator_filters import validate_metric_definition
             validate_metric_definition(self)
