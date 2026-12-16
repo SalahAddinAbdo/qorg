@@ -589,42 +589,48 @@
       "fieldtype": "Section Break",
       "label": "Executive Brief Page Sections",
       "collapsible": 1,
-      "description": "This table uses the full form width. Leave it empty to keep the default items."
+      "description": "Legacy configuration retained for migration compatibility; fixed page layouts are used.",
+      "hidden": 1
     },
     {
       "fieldname": "executive_page_sections",
       "fieldtype": "Table",
       "label": "Executive Brief Sections",
       "options": "Experience Page Section",
-      "description": "Optional configuration. Leave empty to retain the built-in content; rows extend the defaults."
+      "description": "Legacy configuration retained for migration compatibility; fixed page layouts are used.",
+      "hidden": 1
     },
     {
       "fieldname": "my_work_page_sections_section",
       "fieldtype": "Section Break",
       "label": "My Work Center Page Sections",
       "collapsible": 1,
-      "description": "This table uses the full form width. Leave it empty to keep the default items."
+      "description": "Legacy configuration retained for migration compatibility; fixed page layouts are used.",
+      "hidden": 1
     },
     {
       "fieldname": "my_work_page_sections",
       "fieldtype": "Table",
       "label": "My Work Center Sections",
       "options": "Experience Page Section",
-      "description": "Optional configuration. Leave empty to retain the built-in content; rows extend the defaults."
+      "description": "Legacy configuration retained for migration compatibility; fixed page layouts are used.",
+      "hidden": 1
     },
     {
       "fieldname": "preview_page_sections_section",
       "fieldtype": "Section Break",
       "label": "Experience Preview Page Sections",
       "collapsible": 1,
-      "description": "This table uses the full form width. Leave it empty to keep the default items."
+      "description": "Legacy configuration retained for migration compatibility; fixed page layouts are used.",
+      "hidden": 1
     },
     {
       "fieldname": "preview_page_sections",
       "fieldtype": "Table",
       "label": "Experience Preview Sections",
       "options": "Experience Page Section",
-      "description": "Optional configuration. Leave empty to retain the built-in content; rows extend the defaults."
+      "description": "Legacy configuration retained for migration compatibility; fixed page layouts are used.",
+      "hidden": 1
     }
   ],
   "links": [],

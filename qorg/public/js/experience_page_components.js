@@ -55,7 +55,11 @@
                 button.on('click', () => navigate(item));
                 nav.append(button);
             });
-            anchor.after(nav); anchor = nav;
+            if (root.hasClass('experience-my-work')) {
+                header.append(nav);
+            } else {
+                anchor.after(nav); anchor = nav;
+            }
         }
         if (metrics.length) {
             const section = $('<section class="experience-configured-metrics" data-page-section="KPI Cards" aria-label="Additional indicators"></section>');
@@ -87,55 +91,26 @@
                 }
                 section.append(button);
             });
-            anchor.after(section);
+            if (root.hasClass('experience-my-work')) {
+                const summary = root.children('.mw-summary');
+                (summary.length ? summary : header).after(section);
+            } else {
+                anchor.after(section);
+            }
         }
-        applySections(root, response.sections || []);
+        // Fixed page layouts: no section reordering or hiding from legacy rows.
         const modes = response.modes || {};
         for (const [kind, key, nativeSelector, configuredSelector] of [
             ['actions', 'Quick Actions', '.mw-quick-actions', '.experience-configured-actions'],
-            ['metrics', 'KPI Cards', '.mw-summary,.experience-executive-metrics,.ep-preview-summary', '.experience-configured-metrics']
+            ['metrics', 'KPI Cards', '.mw-summary,.mw-more,.experience-executive-metrics,.ep-preview-summary', '.experience-configured-metrics']
         ]) {
             const visibility = modeVisibility(modes[kind]);
-            const native = root.children(nativeSelector);
+            const native = root.find(nativeSelector);
             const configured = root.children(configuredSelector);
             native.prop('hidden', !visibility.native);
             configured.prop('hidden', !visibility.configured);
         }
 
-    }
-    function applySections(root, rules) {
-        const overrides = new Map((rules || [])
-            .filter(row => row && typeof row.key === 'string')
-            .map(row => [row.key, row]));
-        const nodes = root.children('[data-page-section]').toArray();
-        if (!nodes.length) return;
-        // Treat all nodes with the same section key as one group. Built-in and
-        // configured cards/actions must move and hide together.
-        const groups = new Map();
-        nodes.forEach((node, index) => {
-            const key = node.dataset.pageSection;
-            if (!groups.has(key)) groups.set(key, {key, first: index, nodes: []});
-            groups.get(key).nodes.push(node);
-            const override = overrides.get(key);
-            node.hidden = Boolean(override && override.visible === false);
-        });
-        const ordered = [...groups.values()].sort((a, b) => {
-            const left = overrides.get(a.key), right = overrides.get(b.key);
-            const rankA = left ? Number(left.order) : 100 + a.first;
-            const rankB = right ? Number(right.order) : 100 + b.first;
-            if (a.key === 'Header') return -1;
-            if (b.key === 'Header') return 1;
-            return rankA - rankB || a.first - b.first;
-        });
-        // Keep untagged content in place and never move it outside this page.
-        const slots = nodes.map(node => {
-            const slot = document.createComment('section-slot');
-            node.parentNode.insertBefore(slot, node);
-            return slot;
-        });
-        const flattened = ordered.flatMap(group => group.nodes);
-        flattened.forEach((node, index) => slots[index].parentNode.insertBefore(node, slots[index]));
-        slots.forEach(slot => slot.remove());
     }
     async function mount(root, page, options = {}) {
         const element = root && root[0];

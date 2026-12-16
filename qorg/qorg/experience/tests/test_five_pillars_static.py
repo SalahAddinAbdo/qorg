@@ -11,7 +11,8 @@ def test_sections_and_rich_defaults():
         assert fields[prefix+'_page_actions']['options']=='Workspace Presentation Action'
         assert fields[prefix+'_page_metrics']['options']=='Workspace Presentation Metric'
     shared=(PUBLIC/'js/experience_page_components.js').read_text()
-    assert 'applySections(root, response.sections || [])' in shared
+    assert 'applySections(root, response.sections || [])' not in shared
+    assert 'Fixed page layouts' in shared
     assert "'mode': 'extend'" in (ROOT/'experience/page_presentation.py').read_text()
 
 def test_theme_and_preview():

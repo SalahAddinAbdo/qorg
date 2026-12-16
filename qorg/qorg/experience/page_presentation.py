@@ -12,7 +12,7 @@ from qorg.qorg.experience.page_configuration import effective_page_settings
 
 SECTIONS = {
     'executive': ('Header','Quick Actions','KPI Cards','Needs Attention','Analytics'),
-    'my_work': ('Header','Quick Actions','KPI Cards','Responsibilities','Needs Attention','Recent Activity','Additional Work Views'),
+    'my_work': ('Header','Quick Actions','KPI Cards','Responsibilities','Needs Attention','More Work Categories','Recent Activity','Additional Work Views'),
     'preview': ('Header','Quick Actions','KPI Cards','Effective Modules','Workspace Availability','Page Configuration','Widget Definitions','Attention Providers','Validation','Safe Fallback'),
 }
 
@@ -21,20 +21,8 @@ PAGES = {'executive-brief': 'executive', 'my-work-center': 'my_work', 'experienc
 
 def validate_page_rows(doc):
     for prefix in PAGES.values():
-        seen = set()
-        for row in doc.get(f'{prefix}_page_sections') or []:
-            key = row.get('section_key')
-            if key not in SECTIONS[prefix] or key in seen:
-                frappe.throw('Invalid or repeated page section.')
-            seen.add(key)
-            try:
-                sequence = int(row.get('sequence') or 10)
-            except (ValueError, TypeError):
-                frappe.throw('Section order must be a number.')
-            if key == 'Header' and sequence != 1:
-                frappe.throw('Header is always first. Set its order to 1.')
-            if sequence < 1 or sequence > 1000:
-                frappe.throw('Section order must be between 1 and 1000.')
+        # Section ordering is retired. Keep legacy child rows in metadata for
+        # migration compatibility, but do not validate or apply them.
         for kind in ('actions', 'metrics'):
             mode = doc.get(f'{prefix}_page_{kind}_mode') or 'Extend Defaults'
             if mode not in ('Extend Defaults', 'Defaults Only', 'Configured Only', 'Hide'):
@@ -148,12 +136,8 @@ def build_page_presentation(page, company=None):
                       'filters': row.get('filters') if not row.get('unavailable') else {},
                       'click_action': action, 'click_reference': (row.get('click_reference') if action != 'No Action' else None),
                       'light_colors': row.get('light_colors'), 'dark_colors': row.get('dark_colors')})
+    # Page layout is owned by the page. Legacy section rows are intentionally ignored.
     sections = []
-    for row in doc.get(f'{prefix}_page_sections') or []:
-        if row.get('section_key') not in SECTIONS[prefix]:
-            continue
-        sections.append({'key': row.get('section_key'), 'visible': bool(row.get('enabled')),
-                         'order': max(1, min(1000, int(row.get('sequence') or 10)))})
     theme = frappe.get_cached_doc('Q Org Design System Settings')
     def color(value):
         value = str(value or '')
