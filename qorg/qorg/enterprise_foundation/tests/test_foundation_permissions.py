@@ -24,6 +24,15 @@ class TestEnterpriseFoundationPermissions(FrappeTestCase):
         self.assertFalse(feature_control_center_has_permission(user="test@example.com"))
         self.assertFalse(managed_state_has_permission(user="test@example.com"))
 
+    def test_managed_state_system_manager_read_only(self):
+        with patch("qorg.qorg.enterprise_foundation.permissions.frappe.get_roles", return_value=["System Manager"]):
+            self.assertTrue(managed_state_has_permission(user="manager@example.com", permission_type="read"))
+            self.assertTrue(managed_state_has_permission(user="manager@example.com", permission_type="report"))
+            self.assertFalse(managed_state_has_permission(user="manager@example.com", permission_type="write"))
+            self.assertFalse(managed_state_has_permission(user="manager@example.com", permission_type="delete"))
+        with patch("qorg.qorg.enterprise_foundation.permissions.frappe.get_roles", return_value=["Employee"]):
+            self.assertFalse(managed_state_has_permission(user="employee@example.com", permission_type="read"))
+
     def test_require_administrator_rejects_other_users(self):
         with patch(
             "qorg.qorg.enterprise_foundation.permissions.is_administrator",

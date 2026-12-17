@@ -18,4 +18,10 @@ def feature_control_center_has_permission(doc=None, user=None, permission_type=N
 
 
 def managed_state_has_permission(doc=None, user=None, permission_type=None):
-    return is_administrator(user)
+    """System Managers may inspect managed state; only internal services may mutate it."""
+    if is_administrator(user):
+        return True
+    if permission_type not in (None, "read", "report", "export", "select"):
+        return False
+    return "System Manager" in frappe.get_roles(user or frappe.session.user)
+
