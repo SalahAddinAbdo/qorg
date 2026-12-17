@@ -1,26 +1,68 @@
+"""Pending Material Issue: metadata-aware report for ERPNext Material Request."""
 import frappe
 from frappe import _
+
+
 def execute(filters=None):
- if not frappe.has_permission('Material Request', "read"):
-  frappe.throw(_("Not permitted to view this report."), frappe.PermissionError)
- filters=frappe._dict(filters or {});values={};conditions=[]
- mapping={'company': 'company', 'project': 'project', 'status': 'custom_issue_status'}
- for key,field in mapping.items():
-  if filters.get(key):conditions.append("mr."+field+" = %("+key+")s");values[key]=filters[key]
- if filters.get("from_date"):conditions.append("mr."+("posting_date" if "posting_date" in "select mr.name reference,mr.transaction_date date,mr.project,mr.custom_issue_usage_type classification,mr.custom_issue_status status from `tabMaterial Request` mr where mr.docstatus<2 and mr.material_request_type='Material Issue' and coalesce(mr.custom_issue_status,'Not Issued')!='Fully Issued'" else "transaction_date" if "transaction_date" in "select mr.name reference,mr.transaction_date date,mr.project,mr.custom_issue_usage_type classification,mr.custom_issue_status status from `tabMaterial Request` mr where mr.docstatus<2 and mr.material_request_type='Material Issue' and coalesce(mr.custom_issue_status,'Not Issued')!='Fully Issued'" else "incident_date" if "incident_date" in "select mr.name reference,mr.transaction_date date,mr.project,mr.custom_issue_usage_type classification,mr.custom_issue_status status from `tabMaterial Request` mr where mr.docstatus<2 and mr.material_request_type='Material Issue' and coalesce(mr.custom_issue_status,'Not Issued')!='Fully Issued'" else "issue_date")+" >= %(from_date)s");values["from_date"]=filters.from_date
- if filters.get("to_date"):conditions.append("mr."+("posting_date" if "posting_date" in "select mr.name reference,mr.transaction_date date,mr.project,mr.custom_issue_usage_type classification,mr.custom_issue_status status from `tabMaterial Request` mr where mr.docstatus<2 and mr.material_request_type='Material Issue' and coalesce(mr.custom_issue_status,'Not Issued')!='Fully Issued'" else "transaction_date" if "transaction_date" in "select mr.name reference,mr.transaction_date date,mr.project,mr.custom_issue_usage_type classification,mr.custom_issue_status status from `tabMaterial Request` mr where mr.docstatus<2 and mr.material_request_type='Material Issue' and coalesce(mr.custom_issue_status,'Not Issued')!='Fully Issued'" else "incident_date" if "incident_date" in "select mr.name reference,mr.transaction_date date,mr.project,mr.custom_issue_usage_type classification,mr.custom_issue_status status from `tabMaterial Request` mr where mr.docstatus<2 and mr.material_request_type='Material Issue' and coalesce(mr.custom_issue_status,'Not Issued')!='Fully Issued'" else "issue_date")+" <= %(to_date)s");values["to_date"]=filters.to_date
- base="select mr.name reference,mr.transaction_date date,mr.project,mr.custom_issue_usage_type classification,mr.custom_issue_status status from `tabMaterial Request` mr where mr.docstatus<2 and mr.material_request_type='Material Issue' and coalesce(mr.custom_issue_status,'Not Issued')!='Fully Issued'"
- tail=""
- for marker in (" group by "," having "):
-  if marker in base.lower():
-   pos=base.lower().find(marker);tail=base[pos:];base=base[:pos];break
- sql=base + (" AND " + " AND ".join(conditions) if conditions else "") + tail
- data=frappe.db.sql(sql,values,as_dict=True)
- for row in data:
-  if row.get("item"): row["item__title"]=frappe.db.get_value("Item",row.item,"item_name") or row.item
-  row["reference__title"]=row.get("reference")
- columns=[{"label":_("Reference"),"fieldname":"reference","fieldtype":"Link","options":"Material Request","width":150},{"label":_("Date"),"fieldname":"date","fieldtype":"Date","width":100},{"label":_("Party or Asset"),"fieldname":"party","width":160},{"label":_("Item"),"fieldname":"item","fieldtype":"Link","options":"Item","width":140},{"label":_("Project"),"fieldname":"project","fieldtype":"Link","options":"Project","width":140},{"label":_("Classification"),"fieldname":"classification","width":150},{"label":_("Quantity"),"fieldname":"quantity","fieldtype":"Float","width":100},{"label":_("Value"),"fieldname":"value","fieldtype":"Currency","width":120},{"label":_("Status"),"fieldname":"status","width":130}]
- present={k for row in data for k in row.keys()};columns=[c for c in columns if c["fieldname"] in present or c["fieldname"] in ("reference","date")]
- if "value" in () and not set(frappe.get_roles()).intersection({"System Manager","Accounts Manager","Accounts User","Finance Reviewer"}):columns=[c for c in columns if c["fieldname"]!="value"];[r.pop("value",None) for r in data]
- summary=[{"label":_("Records"),"value":len(data),"indicator":"Blue"},{"label":_("Open or Pending"),"value":sum(1 for r in data if any(x in str(r.get("status") or "").lower() for x in ("open","pending","overdue","review"))),"indicator":"Orange"},{"label":_("Total Quantity"),"value":sum((r.get("quantity") or 0) for r in data),"indicator":"Green"}]
- return columns,data,None,None,summary
+    if not frappe.has_permission("Material Request", "read"):
+        frappe.throw(_("Not permitted to view this report."), frappe.PermissionError)
+
+    filters = frappe._dict(filters or {})
+    meta = frappe.get_meta("Material Request")
+    available = {field.fieldname for field in meta.fields}
+    values = {}
+    conditions = ["mr.docstatus < 2", "mr.material_request_type = 'Material Issue'"]
+
+    if filters.get("company"):
+        conditions.append("mr.company = %(company)s")
+        values["company"] = filters.company
+
+    project_field = next((f for f in ("project", "custom_project") if f in available), None)
+    if filters.get("project"):
+        if not project_field:
+            frappe.throw(_("Project filtering is not configured on Material Request."), frappe.ValidationError)
+        conditions.append(f"mr.`{project_field}` = %(project)s")
+        values["project"] = filters.project
+
+    status_field = "custom_issue_status" if "custom_issue_status" in available else None
+    if status_field:
+        conditions.append("COALESCE(mr.custom_issue_status, 'Not Issued') != 'Fully Issued'")
+        if filters.get("status"):
+            conditions.append("mr.custom_issue_status = %(status)s")
+            values["status"] = filters.status
+    elif filters.get("status"):
+        frappe.throw(_("Issue status filtering is not configured on Material Request."), frappe.ValidationError)
+
+    date_field = "transaction_date" if "transaction_date" in available else None
+    for key, operator in (("from_date", ">="), ("to_date", "<=")):
+        if filters.get(key):
+            if not date_field:
+                frappe.throw(_("Transaction Date is not configured on Material Request."), frappe.ValidationError)
+            conditions.append(f"mr.`{date_field}` {operator} %({key})s")
+            values[key] = filters[key]
+
+    project_select = f"mr.`{project_field}`" if project_field else "NULL"
+    status_select = "mr.custom_issue_status" if status_field else "NULL"
+    classification_select = ("mr.custom_issue_usage_type" if "custom_issue_usage_type" in available else "NULL")
+    sql = f"""
+        SELECT mr.name AS reference, mr.transaction_date AS date,
+               {project_select} AS project,
+               {classification_select} AS classification,
+               {status_select} AS status
+        FROM `tabMaterial Request` mr
+        WHERE {' AND '.join(conditions)}
+        ORDER BY mr.transaction_date DESC, mr.name DESC
+    """
+    data = frappe.db.sql(sql, values, as_dict=True)
+    columns = [
+        {"label": _("Reference"), "fieldname": "reference", "fieldtype": "Link", "options": "Material Request", "width": 170},
+        {"label": _("Date"), "fieldname": "date", "fieldtype": "Date", "width": 110},
+    ]
+    if project_field:
+        columns.append({"label": _("Project"), "fieldname": "project", "fieldtype": "Link", "options": "Project", "width": 160})
+    if "custom_issue_usage_type" in available:
+        columns.append({"label": _("Classification"), "fieldname": "classification", "width": 150})
+    if status_field:
+        columns.append({"label": _("Status"), "fieldname": "status", "width": 130})
+    summary = [{"label": _("Records"), "value": len(data), "indicator": "Blue"}]
+    return columns, data, None, None, summary

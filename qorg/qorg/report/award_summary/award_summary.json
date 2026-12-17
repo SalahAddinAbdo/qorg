@@ -2,7 +2,7 @@
   "doctype": "Report",
   "name": "Award Summary",
   "report_name": "Award Summary",
-  "ref_doctype": "Bid Summary Row",
+  "ref_doctype": "Evaluation Summary",
   "report_type": "Script Report",
   "is_standard": "Yes",
   "module": "QOrg",
