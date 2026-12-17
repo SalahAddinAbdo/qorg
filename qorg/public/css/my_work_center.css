@@ -81,7 +81,7 @@
 :is([data-theme="dark"],.dark) .experience-my-work .experience-configured-metric.qorg-wp-metric{--qorg-wp-card-1:var(--mw-metric-dark-1,var(--qorg-wp-primary));--qorg-wp-card-2:var(--mw-metric-dark-2,var(--qorg-wp-secondary))}
 .experience-my-work .experience-configured-metric.qorg-wp-metric::after{content:"";position:absolute;inset-block-start:0;inset-inline-end:0;inline-size:65px;block-size:65px;border-radius:0 var(--mw-radius) 0 100%;background:color-mix(in srgb,var(--qorg-wp-card-2) 16%,transparent);pointer-events:none}
 [dir="rtl"] .experience-my-work .experience-configured-metric.qorg-wp-metric::after{border-radius:0 0 100% 0}
-.experience-my-work .experience-configured-metric.qorg-wp-metric .experience-configured-metric-icon{display:block;inline-size:22px;block-size:22px;color:var(--qorg-wp-card-1);margin:0 0 2px;position: absolute;inset-block-start: 16px;inset-block-start: 16px;}
+.experience-my-work .experience-configured-metric.qorg-wp-metric .experience-configured-metric-icon{display:block;inline-size:22px;block-size:22px;color:var(--qorg-wp-card-1);margin:0 0 2px;position: absolute;inset-block-start: 16px;inset-inline-end: 18px;}
 .experience-my-work .experience-configured-metric.qorg-wp-metric .experience-configured-metric-icon svg{inline-size:20px;block-size:20px}
 .experience-my-work .experience-configured-metric.qorg-wp-metric strong{display:block;font-size:clamp(1.4rem,2vw,1.85rem);line-height:1.1;margin:0;color:var(--text-color)}
 .experience-my-work .experience-configured-metric.qorg-wp-metric>span:last-child{font-size:var(--text-base,14px);line-height:1.35;color:var(--text-muted);margin:0}
