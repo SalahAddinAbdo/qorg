@@ -686,6 +686,13 @@ html[data-qorg-theme-runtime="1"] .body-sidebar :is(
 
 /* END VERBATIM SOURCE: journey_experience.css */
 
+/* Document Journey - RTL Connector Alignment */
+
+[dir="rtl"] .experience-journey__rail > .experience-journey__stage::after,
+[dir="rtl"] .experience-journey__lane-rail > .experience-journey__stage::after {
+    inset-inline-end: -20px;
+}
+
 /* v1.5 focused journey presentation: native cycle value, themed selector, no active-card halo. */
 @layer qorg-native {
 .experience-journey__rail [aria-current="step"] { box-shadow:none !important; }
