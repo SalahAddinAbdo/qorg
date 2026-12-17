@@ -106,6 +106,21 @@ def get_record_preview(doctype, name):
                 "parent_doctype": doctype,
                 "parent_name": doc.name,
                 "docstatus": int(doc.docstatus or 0),
+                "row_layout": [
+                    {"fieldtype": col.fieldtype, "fieldname": col.fieldname,
+                     "label": _(col.label or col.fieldname or ""),
+                     "options": col.options if col.fieldtype in
+                     {"Link", "Dynamic Link", "Select", "Currency", "Date", "Datetime", "Time"} else None,
+                     "value_field": col.fieldname if col.fieldtype not in
+                     {"Section Break", "Column Break", "Tab Break"} else None}
+                    for col in child_meta.fields
+                    if not col.hidden and (
+                        col.fieldtype in {"Section Break", "Column Break", "Tab Break"}
+                        or (col.fieldname and (int(col.permlevel or 0) == 0 or col.fieldname in child_permitted)
+                            and col.fieldtype in {"Data", "Read Only", "Link", "Dynamic Link", "Select",
+                              "Date", "Datetime", "Time", "Currency", "Float", "Int", "Percent",
+                              "Check", "Text", "Small Text", "Long Text"}))
+                ],
                 "native_fields": [
                     {"fieldname": col.fieldname, "label": _(col.label or col.fieldname),
                      "fieldtype": col.fieldtype, "options": col.options if col.fieldtype in

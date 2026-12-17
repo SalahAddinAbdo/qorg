@@ -116,6 +116,35 @@
     });
     return found;
   }
+  function showPreviewRowDialog(table, index) {
+    const row = table.native_rows?.[index];
+    if (!row || !frappe?.ui?.Dialog) return;
+    const fields = [];
+    const types = new Set(['Data', 'Read Only', 'Link', 'Select', 'Date', 'Datetime',
+      'Time', 'Currency', 'Float', 'Int', 'Percent', 'Check', 'Text', 'Small Text', 'Long Text']);
+    for (const df of table.row_layout || []) {
+      if (['Tab Break', 'Section Break', 'Column Break'].includes(df.fieldtype)) {
+        const layoutBreak = { fieldtype: df.fieldtype === 'Tab Break' ? 'Section Break' : df.fieldtype,
+          label: df.label || '' };
+        if (fields.some((field) => field.fieldname)) fields.push(layoutBreak);
+        continue;
+      }
+      if (!types.has(df.fieldtype) && df.fieldtype !== 'Dynamic Link') continue;
+      const type = df.fieldtype === 'Dynamic Link' ? 'Data' : df.fieldtype;
+      const value = row[df.value_field];
+      fields.push({
+        fieldname: `qorg_preview_${df.fieldname}`, fieldtype: type,
+        label: df.label, options: type === 'Link' || type === 'Select' ? df.options : undefined,
+        default: value == null ? '' : value, read_only: 1, reqd: 0,
+      });
+    }
+    while (fields.length && ['Section Break', 'Column Break'].includes(fields.at(-1).fieldtype)) fields.pop();
+    if (!fields.some((field) => field.fieldname)) return;
+    const dialog = new frappe.ui.Dialog({
+      title: `${tr('Row')} #${row.idx || index + 1}`, size: 'large', fields,
+    });
+    dialog.show();
+  }
   function renderChildTable(table) {
     const section = element('section', 'record-preview-table-section');
     if (!table.count || !table.native_rows?.length || !table.native_fields?.length) return section;
@@ -163,6 +192,19 @@
       host.__qorgNativeFieldGroup = group;
       // GridRow handles row opening; disable mutation affordances in preview.
       host.classList.add('record-preview-native-readonly');
+      // Native GridRow remains responsible for the table display. In this preview,
+      // opening a row uses the standard Frappe Dialog and original child DocField layout.
+      // Capture before GridRow's inline editor to avoid 'Editing Row' in the drawer.
+      host.addEventListener('click', (event) => {
+        const rowEl = event.target.closest('.grid-row[data-idx], .grid-row[data-name]');
+        if (!rowEl || !host.contains(rowEl)) return;
+        const idx = Number(rowEl.dataset.idx || table.native_rows.findIndex((row) => row.name === rowEl.dataset.name) + 1);
+        if (!Number.isSafeInteger(idx) || idx < 1 || idx > table.native_rows.length) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        showPreviewRowDialog(table, idx - 1);
+      }, true);
     } catch (error) {
       console.error('QOrg native child grid initialization failed', error);
       host.replaceChildren(element('p', 'record-preview-description', tr('Unable to show native grid. Open the document.')));
