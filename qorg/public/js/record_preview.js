@@ -19,15 +19,22 @@
     node.addEventListener('click', action);
     return node;
   };
-  function close(restore = true) {
+  function close(restore = true, animate = true) {
     state.serial++;
-    if (state.panel) state.panel.remove();
+    const old = state.panel;
     state.panel = null;
     document.body.classList.remove('record-preview-active');
+    if (old) {
+      if (animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        old.classList.remove('record-preview-visible');
+        old.classList.add('record-preview-leaving');
+        window.setTimeout(() => old.remove(), 230);
+      } else old.remove();
+    }
     if (restore && state.restoreFocus?.isConnected) state.restoreFocus.focus({ preventScroll: true });
   }
   function navigate(doctype, name, print) {
-    close(false);
+    close(false, false);
     if (window.frappe?.set_route) frappe.set_route(print ? 'print' : 'Form', doctype, name);
   }
   function getRef(anchor) {
@@ -60,7 +67,7 @@
     return found;
   }
   function show(doctype, name, focusSource) {
-    close(false);
+    close(false, false);
     state.restoreFocus = focusSource || state.restoreFocus;
     state.route = JSON.stringify(frappe.get_route());
     state.refs = visibleRefs(doctype);
@@ -87,9 +94,15 @@
     body.setAttribute('aria-live', 'polite');
     const foot = element('footer', 'record-preview-footer');
     foot.append(button(tr('Open'), 'btn btn-primary btn-sm', () => navigate(doctype, name, false)));
+    const printButton = button(tr('Print'), 'btn btn-default btn-sm', () => navigate(doctype, name, true));
+    printButton.disabled = true;
+    printButton.title = tr('Checking print permission');
+    printButton.hidden = true;
+    foot.append(printButton);
     panel.append(head, body, foot);
     document.body.appendChild(panel);
     document.body.classList.add('record-preview-active');
+    requestAnimationFrame(() => { if (state.panel === panel) panel.classList.add('record-preview-visible'); });
     state.panel = panel;
     dismiss.focus({ preventScroll: true });
     Promise.resolve(frappe.call({
@@ -124,7 +137,9 @@
         }
         tbl.append(tbody); scroll.append(tbl); section.append(scroll); body.append(section);
       }
-      if (data.can_print) foot.append(button(tr('Print'), 'btn btn-default btn-sm', () => navigate(doctype, name, true)));
+      printButton.hidden = !data.can_print;
+      printButton.disabled = !data.can_print;
+      printButton.title = data.can_print ? tr('Print') : tr('Print not permitted');
     }).catch(() => {
       if (request === state.serial && state.panel === panel) {
         body.textContent = tr('Unable to load preview. Open the document to view it.');

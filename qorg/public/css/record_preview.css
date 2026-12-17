@@ -21,3 +21,11 @@
 @media(max-width:767px){.record-preview-panel{width:100vw;border-inline-start:0}.record-preview-body{padding:14px}.record-preview-fields{gap:12px}}
 @media(max-width:420px){.record-preview-fields{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.record-preview-panel *{scroll-behavior:auto!important}}
+
+/* Subtle entrance/exit, respecting motion preferences. */
+.record-preview-panel{transform:translateX(105%);opacity:.6;transition:transform 220ms cubic-bezier(.2,.8,.2,1),opacity 180ms ease;will-change:transform,opacity}
+[dir="rtl"] .record-preview-panel{transform:translateX(-105%)}
+.record-preview-panel.record-preview-visible{transform:translateX(0);opacity:1}
+.record-preview-panel.record-preview-leaving{pointer-events:none}
+.record-preview-footer [hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.record-preview-panel{transition:none;transform:none;opacity:1;will-change:auto}}

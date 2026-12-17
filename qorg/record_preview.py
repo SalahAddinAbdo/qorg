@@ -5,6 +5,7 @@ No permission bypass, writes, or independent preview settings.
 
 import frappe
 from frappe import _
+from frappe.model import get_permitted_fields
 
 MAX_FIELDS = 24
 MAX_TABLES = 3
@@ -18,8 +19,8 @@ SKIP_TYPES = {
 TABLE_TYPES = {"Table", "Table MultiSelect"}
 
 
-def _permitted(doctype):
-    return set(frappe.get_permitted_fields(doctype, permission_type="read"))
+def _permitted(doctype, parenttype=None):
+    return set(get_permitted_fields(doctype, parenttype=parenttype, permission_type="read"))
 
 
 def _visible_fields(meta, permitted):
@@ -60,7 +61,7 @@ def get_record_preview(doctype, name):
             child_meta = frappe.get_meta(df.options)
             # Child rows inherit parent access; the parent table field was checked above.
             # Apply child field-level permissions without requiring a standalone child DocType role.
-            child_permitted = _permitted(df.options)
+            child_permitted = _permitted(df.options, parenttype=doctype)
             child_columns = [f for f in _visible_fields(child_meta, child_permitted)
                              if f.fieldtype not in TABLE_TYPES][:MAX_COLUMNS]
             if not child_columns:
