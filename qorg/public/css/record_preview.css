@@ -79,3 +79,15 @@
 .record-preview-native-readonly .grid-insert-row,
 .record-preview-native-readonly .grid-row-check,
 .record-preview-native-readonly .grid-row-check-all{display:none!important}
+
+/* Full-width child grids: one preview card, no nested Frappe section chrome. */
+.record-preview-tab-content > .record-preview-table-section{box-sizing:border-box;width:100%;min-width:0;margin:12px 0;padding:12px;border:1px solid var(--border-color,#ddd);border-radius:var(--border-radius-lg,12px);background:var(--card-bg,var(--bg-color,#fff))}
+.record-preview-table-section .record-preview-native-grid{width:100%;min-width:0;max-width:100%;overflow-x:auto}
+.record-preview-table-section .record-preview-native-grid .form-layout,
+.record-preview-table-section .record-preview-native-grid .form-page,
+.record-preview-table-section .record-preview-native-grid .form-section,
+.record-preview-table-section .record-preview-native-grid .section-body,
+.record-preview-table-section .record-preview-native-grid .form-column,
+.record-preview-table-section .record-preview-native-grid form{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.record-preview-table-section .record-preview-native-grid .frappe-control[data-fieldtype="Table"]{width:100%;min-width:0;margin:0}
+@media(max-width:520px){.record-preview-tab-content > .record-preview-table-section{padding:8px}}

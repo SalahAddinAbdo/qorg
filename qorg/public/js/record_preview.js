@@ -278,11 +278,11 @@
       body.append(element('h3', '', data.title), element('p', 'record-preview-reference', data.name));
       // Mirror DocField tab / section / column breaks rather than flattening the form.
       const tabs = [];
-      let tab = null, section = null, column = null;
+      let tab = null, section = null, column = null, tableAnchor = null;
       const makeTab = (label) => {
         const content = element('div', 'record-preview-tab-content');
         const entry = { label: label || tr('Details'), content };
-        tabs.push(entry); tab = entry; section = null; column = null;
+        tabs.push(entry); tab = entry; section = null; column = null; tableAnchor = null;
       };
       const makeSection = (label) => {
         if (!tab) makeTab(tr('Details'));
@@ -290,7 +290,7 @@
         if (label) card.append(element('h4', 'record-preview-form-section-title', label));
         const columns = element('div', 'record-preview-form-columns');
         card.append(columns); tab.content.append(card);
-        section = { card, columns }; column = null;
+        section = { card, columns }; column = null; tableAnchor = card;
       };
       const makeColumn = () => {
         if (!section) makeSection('');
@@ -304,9 +304,16 @@
         if (field.fieldtype === 'Table') {
           const table = data.tables.find((t) => t.fieldname === field.fieldname);
           if (table) {
-            // Tables span the section width, as in the native form grid.
-            if (!section) makeSection('');
-            section.card.append(renderChildTable(table));
+            // Child tables are full-width siblings of form cards, never nested
+            // inside a form card or its columns. Keep their DocField order.
+            if (!tab) makeTab(tr('Details'));
+            const tableSection = renderChildTable(table);
+            if (tableAnchor?.parentNode === tab.content) {
+              tableAnchor.after(tableSection);
+            } else {
+              tab.content.append(tableSection);
+            }
+            tableAnchor = tableSection;
           }
           continue;
         }
@@ -330,7 +337,7 @@
         });
       });
       for (let i = tabs.length - 1; i >= 0; i--) {
-        if (!tabs[i].content.querySelector('.record-preview-form-section')) tabs.splice(i, 1);
+        if (!tabs[i].content.querySelector('.record-preview-form-section, .record-preview-table-section')) tabs.splice(i, 1);
       }
       if (tabs.length > 1) {
         const nav = element('nav', 'record-preview-tabs');
