@@ -227,7 +227,6 @@
         if (field.fieldtype === 'Tab Break') { makeTab(field.label); continue; }
         if (field.fieldtype === 'Section Break') { makeSection(field.label); continue; }
         if (field.fieldtype === 'Column Break') { makeColumn(); continue; }
-        if (!column) makeColumn();
         if (field.fieldtype === 'Table') {
           const table = data.tables.find((t) => t.fieldname === field.fieldname);
           if (table) {
@@ -236,6 +235,7 @@
           }
           continue;
         }
+        if (!column) makeColumn();
         const cell = element('div', 'record-preview-field');
         const label = element('label', 'record-preview-label', field.label);
         if (field.reqd) label.append(element('span', 'record-preview-required', ' *'));

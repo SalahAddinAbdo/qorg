@@ -60,9 +60,14 @@ def get_record_preview(doctype, name):
             if not df.hidden:
                 fields.append({"fieldtype": df.fieldtype, "label": _(df.label or "")})
             continue
-        if df.fieldname not in permitted or df.hidden or df.fieldtype in SKIP_TYPES:
+        if df.hidden or df.fieldtype in SKIP_TYPES:
             continue
+        # Frappe's permitted-field listing may omit Table DocFields. A level-0
+        # table belongs to the already read-authorized parent document; higher
+        # permission levels must still be present in the permitted field list.
         if df.fieldtype in TABLE_TYPES:
+            if int(df.permlevel or 0) != 0 and df.fieldname not in permitted:
+                continue
             if len(tables) >= MAX_TABLES or not df.options:
                 continue
             child_meta = frappe.get_meta(df.options)
@@ -72,12 +77,18 @@ def get_record_preview(doctype, name):
             # Child rows inherit read access from the permitted parent table field.
             # Level-0 child fields do not require an independent child DocType role.
             # Elevated permission levels still require an explicit permitted-field result.
-            child_columns = [
+            available_columns = [
                 f for f in child_meta.fields
                 if f.fieldname and not f.hidden and f.fieldtype not in SKIP_TYPES
                 and f.fieldtype not in TABLE_TYPES | {"Section Break", "Column Break", "Tab Break"}
                 and (int(f.permlevel or 0) == 0 or f.fieldname in child_permitted)
-            ][:MAX_COLUMNS]
+            ]
+            # Match the Frappe child-grid column preference. Preserve metadata
+            # order within each priority group, without disclosing hidden fields.
+            grid_columns = [f for f in available_columns if f.in_list_view]
+            preview_columns = [f for f in available_columns if f.in_preview and f not in grid_columns]
+            remaining_columns = [f for f in available_columns if f not in grid_columns and f not in preview_columns]
+            child_columns = (grid_columns + preview_columns + remaining_columns)[:MAX_COLUMNS]
             if not child_columns:
                 continue
             rows = doc.get(df.fieldname) or []
@@ -93,6 +104,8 @@ def get_record_preview(doctype, name):
                            "link_doctype": _text(row.get(col.options)) if col.fieldtype == "Dynamic Link" and col.options else None}
                           for col in child_columns] for row in rows[:MAX_ROWS]],
             })
+            continue
+        if df.fieldname not in permitted:
             continue
         if sum("value" in item for item in fields) >= MAX_FIELDS:
             continue
