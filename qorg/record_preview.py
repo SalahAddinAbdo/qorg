@@ -69,8 +69,15 @@ def get_record_preview(doctype, name):
             # Child rows inherit parent access; the parent table field was checked above.
             # Apply child field-level permissions without requiring a standalone child DocType role.
             child_permitted = _permitted(df.options, parenttype=doctype)
-            child_columns = [f for f in _visible_fields(child_meta, child_permitted)
-                             if f.fieldtype not in TABLE_TYPES | {"Section Break", "Column Break", "Tab Break"}][:MAX_COLUMNS]
+            # Child rows inherit read access from the permitted parent table field.
+            # Level-0 child fields do not require an independent child DocType role.
+            # Elevated permission levels still require an explicit permitted-field result.
+            child_columns = [
+                f for f in child_meta.fields
+                if f.fieldname and not f.hidden and f.fieldtype not in SKIP_TYPES
+                and f.fieldtype not in TABLE_TYPES | {"Section Break", "Column Break", "Tab Break"}
+                and (int(f.permlevel or 0) == 0 or f.fieldname in child_permitted)
+            ][:MAX_COLUMNS]
             if not child_columns:
                 continue
             rows = doc.get(df.fieldname) or []

@@ -136,7 +136,8 @@
       "delete": 1,
       "submit": 1,
       "cancel": 1,
-      "amend": 1
+      "amend": 1,
+      "report": 1
     },
     {
       "role": "Procurement Manager",
@@ -145,13 +146,15 @@
       "create": 1,
       "submit": 1,
       "cancel": 1,
-      "amend": 1
+      "amend": 1,
+      "report": 1
     },
     {
       "role": "Procurement Officer",
       "read": 1,
       "write": 1,
-      "create": 1
+      "create": 1,
+      "report": 1
     }
   ],
   "autoname": "naming_series:",
