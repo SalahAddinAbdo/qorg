@@ -68,3 +68,9 @@
 .record-preview-panel{width:100vw}
 .record-preview-form-columns{flex-direction:column;gap:14px}
 .record-preview-form-section{padding:12px}}
+
+/* Child-row details use Frappe's Dialog shell with a read-only responsive field layout. */
+.record-preview-row-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:8px 0}
+.record-preview-row-details .record-preview-field{min-width:0}
+.record-preview-row-open{white-space:nowrap}
+@media(max-width:600px){.record-preview-row-details{grid-template-columns:minmax(0,1fr)}}

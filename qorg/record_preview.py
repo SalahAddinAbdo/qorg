@@ -92,7 +92,10 @@ def get_record_preview(doctype, name):
             if not child_columns:
                 continue
             rows = doc.get(df.fieldname) or []
-            # Empty child tables are still part of the form and must remain visible.
+            # Preview is a summary: omit empty child tables entirely.
+            if not rows:
+                continue
+            # Only nonempty tables are included in the preview.
             fields.append({"fieldtype": "Table", "fieldname": df.fieldname, "label": _(df.label or df.fieldname)})
             tables.append({
                 "fieldname": df.fieldname,
@@ -100,6 +103,12 @@ def get_record_preview(doctype, name):
                 "count": len(rows),
                 "columns": [{"label": _(col.label), "fieldtype": col.fieldtype,
                              "options": col.options if col.fieldtype in {"Link", "Dynamic Link", "Currency", "Date", "Datetime", "Time", "Int", "Float", "Percent", "Check"} else None} for col in child_columns],
+                "detail_fields": [{"label": _(col.label or col.fieldname), "fieldtype": col.fieldtype,
+                                   "options": col.options if col.fieldtype in {"Link", "Dynamic Link", "Currency", "Date", "Datetime", "Time", "Int", "Float", "Percent", "Check"} else None,
+                                   "fieldname": col.fieldname} for col in available_columns],
+                "detail_rows": [[{"value": _text(row.get(col.fieldname)),
+                                  "link_doctype": _text(row.get(col.options)) if col.fieldtype == "Dynamic Link" and col.options else None}
+                                 for col in available_columns] for row in rows[:MAX_ROWS]],
                 "rows": [[{"value": _text(row.get(col.fieldname)),
                            "link_doctype": _text(row.get(col.options)) if col.fieldtype == "Dynamic Link" and col.options else None}
                           for col in child_columns] for row in rows[:MAX_ROWS]],

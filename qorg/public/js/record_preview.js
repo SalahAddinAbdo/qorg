@@ -116,6 +116,36 @@
     });
     return found;
   }
+  function openChildRow(table, index) {
+    const values = table.detail_rows?.[index];
+    if (!values || !window.frappe?.ui?.Dialog) return;
+    // Native Frappe field controls in a native Dialog, not a parallel HTML form.
+    // All values are read-only and already filtered by the server's field permissions.
+    const fields = [];
+    let shown = 0;
+    (table.detail_fields || []).forEach((df, i) => {
+      const type = df.fieldtype;
+      const allowed = ['Data', 'Link', 'Dynamic Link', 'Select', 'Date', 'Datetime',
+        'Time', 'Currency', 'Float', 'Int', 'Percent', 'Check', 'Small Text',
+        'Text', 'Long Text', 'Read Only'];
+      if (!allowed.includes(type)) return;
+      const value = values[i]?.value ?? '';
+      if (shown && shown % 2 === 0) fields.push({ fieldtype: 'Section Break' });
+      else if (shown) fields.push({ fieldtype: 'Column Break' });
+      shown++;
+      fields.push({
+        fieldname: `preview_field_${i}`, label: df.label,
+        fieldtype: type === 'Dynamic Link' ? 'Data' : type,
+        options: type === 'Link' || type === 'Select' ? df.options : undefined,
+        default: value, read_only: 1,
+      });
+    });
+    if (!fields.length) return;
+    const dialog = new frappe.ui.Dialog({
+      title: `${table.label} (${index + 1})`, size: 'large', fields,
+    });
+    dialog.show();
+  }
   function renderChildTable(table) {
     const section = element('section', 'record-preview-table-section');
     section.append(element('h4', '', `${table.label} (${table.count})`));
@@ -123,20 +153,24 @@
     const tbl = element('table', 'table table-bordered table-sm');
     const thead = element('thead'); const header = element('tr');
     for (const column of table.columns) header.append(element('th', '', column.label));
+    header.append(element('th', '', tr('Details')));
     thead.append(header); tbl.append(thead);
     const tbody = element('tbody');
-    for (const row of table.rows) {
+    for (const [index, row] of table.rows.entries()) {
       const tr = element('tr');
       for (let i = 0; i < row.length; i++) {
         const td = element('td');
         renderValue(td, { ...table.columns[i], ...row[i] });
         tr.append(td);
       }
+      const actionCell = element('td');
+      actionCell.append(button('↗', 'btn btn-xs btn-default record-preview-row-open', () => openChildRow(table, index), tr('View row')));
+      tr.append(actionCell);
       tbody.append(tr);
     }
     if (!table.rows.length) {
       const tr = element('tr'); const td = element('td', 'record-preview-table-empty', trText('No rows'));
-      td.colSpan = Math.max(1, table.columns.length); tr.append(td); tbody.append(tr);
+      td.colSpan = Math.max(1, table.columns.length + 1); tr.append(td); tbody.append(tr);
     }
     tbl.append(tbody); scroll.append(tbl); section.append(scroll);
     if (table.count > table.rows.length) section.append(element('p', 'record-preview-description', `${trText('Showing')} ${table.rows.length} / ${table.count}`));
@@ -244,6 +278,18 @@
         cell.append(label, value);
         if (field.description) cell.append(element('p', 'record-preview-description', field.description));
         column.append(cell);
+      }
+      // Suppress layout-only sections left empty after empty child tables are omitted.
+      tabs.forEach((entry) => {
+        entry.content.querySelectorAll('.record-preview-form-section').forEach((card) => {
+          if (!card.querySelector('.record-preview-field, .record-preview-table-section')) card.remove();
+          else card.querySelectorAll('.record-preview-form-column').forEach((col) => {
+            if (!col.children.length) col.remove();
+          });
+        });
+      });
+      for (let i = tabs.length - 1; i >= 0; i--) {
+        if (!tabs[i].content.querySelector('.record-preview-form-section')) tabs.splice(i, 1);
       }
       if (tabs.length > 1) {
         const nav = element('nav', 'record-preview-tabs');
