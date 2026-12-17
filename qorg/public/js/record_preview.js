@@ -384,12 +384,19 @@
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && state.panel) { event.preventDefault(); close(); }
   });
-  // Frappe uses pushState for Desk routes, so watch route changes rather than popstate alone.
+  // Close the preview on an ordinary click outside its boundary.
+  // Frappe Dialogs (including child-row details) are portaled to document.body;
+  // interacting with them or their backdrop must not dismiss the preview.
   document.addEventListener('click', (event) => {
-    if (!state.panel || event.target.closest?.('.record-preview-panel')) return;
-    setTimeout(() => {
-      if (state.panel && window.frappe?.get_route && JSON.stringify(frappe.get_route()) !== state.route) close(false);
-    }, 0);
+    const panel = state.panel;
+    if (!panel || !panel.isConnected || event.button !== 0) return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (panel.contains(target)) return;
+    if (target.closest('.modal, .modal-backdrop')) return;
+    // A Frappe modal may be open even if a click lands on the page behind it.
+    if (document.querySelector('.modal.show, .modal.in')) return;
+    close(false);
   });
   window.addEventListener('popstate', () => close(false));
 })();
