@@ -116,64 +116,62 @@
     });
     return found;
   }
-  function openChildRow(table, index) {
-    const values = table.detail_rows?.[index];
-    if (!values || !window.frappe?.ui?.Dialog) return;
-    // Native Frappe field controls in a native Dialog, not a parallel HTML form.
-    // All values are read-only and already filtered by the server's field permissions.
-    const fields = [];
-    let shown = 0;
-    (table.detail_fields || []).forEach((df, i) => {
-      const type = df.fieldtype;
-      const allowed = ['Data', 'Link', 'Dynamic Link', 'Select', 'Date', 'Datetime',
-        'Time', 'Currency', 'Float', 'Int', 'Percent', 'Check', 'Small Text',
-        'Text', 'Long Text', 'Read Only'];
-      if (!allowed.includes(type)) return;
-      const value = values[i]?.value ?? '';
-      if (shown && shown % 2 === 0) fields.push({ fieldtype: 'Section Break' });
-      else if (shown) fields.push({ fieldtype: 'Column Break' });
-      shown++;
-      fields.push({
-        fieldname: `preview_field_${i}`, label: df.label,
-        fieldtype: type === 'Dynamic Link' ? 'Data' : type,
-        options: type === 'Link' || type === 'Select' ? df.options : undefined,
-        default: value, read_only: 1,
-      });
-    });
-    if (!fields.length) return;
-    const dialog = new frappe.ui.Dialog({
-      title: `${table.label} (${index + 1})`, size: 'large', fields,
-    });
-    dialog.show();
-  }
   function renderChildTable(table) {
     const section = element('section', 'record-preview-table-section');
-    section.append(element('h4', '', `${table.label} (${table.count})`));
-    const scroll = element('div', 'record-preview-table-scroll');
-    const tbl = element('table', 'table table-bordered table-sm');
-    const thead = element('thead'); const header = element('tr');
-    for (const column of table.columns) header.append(element('th', '', column.label));
-    header.append(element('th', '', tr('Details')));
-    thead.append(header); tbl.append(thead);
-    const tbody = element('tbody');
-    for (const [index, row] of table.rows.entries()) {
-      const tr = element('tr');
-      for (let i = 0; i < row.length; i++) {
-        const td = element('td');
-        renderValue(td, { ...table.columns[i], ...row[i] });
-        tr.append(td);
+    if (!table.count || !table.native_rows?.length || !table.native_fields?.length) return section;
+    const host = element('div', 'record-preview-native-grid');
+    section.append(host);
+    // Frappe FieldGroup instantiates the real ControlTable > Grid > GridRow
+    // lifecycle, including the standard row expansion UI.
+    if (!window.frappe?.ui?.FieldGroup) {
+      section.append(element('p', 'record-preview-description', tr('Native grid is unavailable. Open the document.')));
+      return section;
+    }
+    requestAnimationFrame(() => {
+    if (!host.isConnected) return;
+    try {
+      const df = {
+        fieldtype: 'Table', fieldname: table.fieldname,
+        label: table.label, options: table.child_doctype,
+        read_only: 1, cannot_add_rows: 1, cannot_delete_rows: 1,
+        in_place_edit: false, data: table.native_rows,
+        fields: table.native_fields.map((field) => ({ ...field, read_only: 1, reqd: 0 })),
+        get_data: () => table.native_rows,
+      };
+      // Isolated parent document, never insert these rows into frappe.model.locals.
+      // FieldGroup owns the native Table control; Grid and GridRow are created by Frappe.
+      const parentDoc = {
+        doctype: table.parent_doctype, name: table.parent_name,
+        docstatus: table.docstatus || 0, __islocal: 0,
+        [table.fieldname]: table.native_rows.map((row) => ({ ...row })),
+      };
+      df.data = parentDoc[table.fieldname];
+      df.get_data = () => parentDoc[table.fieldname];
+      const group = new frappe.ui.FieldGroup({ fields: [df], body: $(host) });
+      group.doc = parentDoc;
+      group.make();
+      if (group.layout) group.layout.doc = parentDoc;
+      const control = group.fields_dict?.[table.fieldname];
+      if (!control?.grid || !Array.isArray(control.grid.grid_rows)) {
+        throw Error('Frappe Grid was not initialized');
       }
-      const actionCell = element('td');
-      actionCell.append(button('↗', 'btn btn-xs btn-default record-preview-row-open', () => openChildRow(table, index), tr('View row')));
-      tr.append(actionCell);
-      tbody.append(tr);
+      if (control.grid.grid_rows.length !== table.native_rows.length) {
+        throw Error('Frappe Grid row count differs from the preview data');
+      }
+      // No write-capable parent Form is supplied. All native DocFields are read-only.
+      // This avoids changing the active Form or the document cache.
+      host.__qorgNativeFieldGroup = group;
+      // GridRow handles row opening; disable mutation affordances in preview.
+      host.classList.add('record-preview-native-readonly');
+    } catch (error) {
+      console.error('QOrg native child grid initialization failed', error);
+      host.replaceChildren(element('p', 'record-preview-description', tr('Unable to show native grid. Open the document.')));
     }
-    if (!table.rows.length) {
-      const tr = element('tr'); const td = element('td', 'record-preview-table-empty', trText('No rows'));
-      td.colSpan = Math.max(1, table.columns.length + 1); tr.append(td); tbody.append(tr);
+    });
+    if (table.count > table.native_rows.length) {
+      section.append(element('p', 'record-preview-description',
+        `${tr('Showing')} ${table.native_rows.length} / ${table.count}`));
     }
-    tbl.append(tbody); scroll.append(tbl); section.append(scroll);
-    if (table.count > table.rows.length) section.append(element('p', 'record-preview-description', `${trText('Showing')} ${table.rows.length} / ${table.count}`));
     return section;
   }
   const trText = (value) => tr(value);
@@ -265,6 +263,7 @@
           const table = data.tables.find((t) => t.fieldname === field.fieldname);
           if (table) {
             // Tables span the section width, as in the native form grid.
+            if (!section) makeSection('');
             section.card.append(renderChildTable(table));
           }
           continue;
@@ -279,10 +278,10 @@
         if (field.description) cell.append(element('p', 'record-preview-description', field.description));
         column.append(cell);
       }
-      // Suppress layout-only sections left empty after empty child tables are omitted.
+      // Remove empty sections and tabs, including empty child-table-only sections.
       tabs.forEach((entry) => {
         entry.content.querySelectorAll('.record-preview-form-section').forEach((card) => {
-          if (!card.querySelector('.record-preview-field, .record-preview-table-section')) card.remove();
+          if (!card.querySelector('.record-preview-field, .record-preview-native-grid')) card.remove();
           else card.querySelectorAll('.record-preview-form-column').forEach((col) => {
             if (!col.children.length) col.remove();
           });

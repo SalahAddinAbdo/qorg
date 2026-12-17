@@ -69,8 +69,13 @@
 .record-preview-form-columns{flex-direction:column;gap:14px}
 .record-preview-form-section{padding:12px}}
 
-/* Child-row details use Frappe's Dialog shell with a read-only responsive field layout. */
-.record-preview-row-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:8px 0}
-.record-preview-row-details .record-preview-field{min-width:0}
-.record-preview-row-open{white-space:nowrap}
-@media(max-width:600px){.record-preview-row-details{grid-template-columns:minmax(0,1fr)}}
+/* Native Frappe GridRow is rendered inside the record preview. */
+.record-preview-native-grid{min-width:0;max-width:100%;overflow-x:auto}
+.record-preview-native-grid .frappe-control{min-width:0}
+.record-preview-native-readonly .grid-add-row,
+.record-preview-native-readonly .grid-remove-rows,
+.record-preview-native-readonly .grid-duplicate-row,
+.record-preview-native-readonly .grid-delete-row,
+.record-preview-native-readonly .grid-insert-row,
+.record-preview-native-readonly .grid-row-check,
+.record-preview-native-readonly .grid-row-check-all{display:none!important}

@@ -92,10 +92,9 @@ def get_record_preview(doctype, name):
             if not child_columns:
                 continue
             rows = doc.get(df.fieldname) or []
-            # Preview is a summary: omit empty child tables entirely.
+            # Summary preview must not render empty tables.
             if not rows:
                 continue
-            # Only nonempty tables are included in the preview.
             fields.append({"fieldtype": "Table", "fieldname": df.fieldname, "label": _(df.label or df.fieldname)})
             tables.append({
                 "fieldname": df.fieldname,
@@ -103,12 +102,26 @@ def get_record_preview(doctype, name):
                 "count": len(rows),
                 "columns": [{"label": _(col.label), "fieldtype": col.fieldtype,
                              "options": col.options if col.fieldtype in {"Link", "Dynamic Link", "Currency", "Date", "Datetime", "Time", "Int", "Float", "Percent", "Check"} else None} for col in child_columns],
-                "detail_fields": [{"label": _(col.label or col.fieldname), "fieldtype": col.fieldtype,
-                                   "options": col.options if col.fieldtype in {"Link", "Dynamic Link", "Currency", "Date", "Datetime", "Time", "Int", "Float", "Percent", "Check"} else None,
-                                   "fieldname": col.fieldname} for col in available_columns],
-                "detail_rows": [[{"value": _text(row.get(col.fieldname)),
-                                  "link_doctype": _text(row.get(col.options)) if col.fieldtype == "Dynamic Link" and col.options else None}
-                                 for col in available_columns] for row in rows[:MAX_ROWS]],
+                "child_doctype": df.options,
+                "parent_doctype": doctype,
+                "parent_name": doc.name,
+                "docstatus": int(doc.docstatus or 0),
+                "native_fields": [
+                    {"fieldname": col.fieldname, "label": _(col.label or col.fieldname),
+                     "fieldtype": col.fieldtype, "options": col.options if col.fieldtype in
+                     {"Link", "Dynamic Link", "Currency", "Select", "Date", "Datetime", "Time", "Int", "Float", "Percent", "Check"} else None,
+                     "in_list_view": int(bool(col.in_list_view)), "read_only": 1,
+                     "columns": int(col.columns or 1)}
+                    for col in available_columns
+                    if col.fieldtype in {"Data", "Read Only", "Link", "Dynamic Link", "Select", "Date", "Datetime", "Time", "Currency", "Float", "Int", "Percent", "Check", "Text", "Small Text", "Long Text"}
+                ],
+                "native_rows": [
+                    dict({"doctype": df.options, "name": row.name, "idx": row.idx,
+                          "parent": doc.name, "parenttype": doctype, "parentfield": df.fieldname},
+                         **{col.fieldname: row.get(col.fieldname) for col in available_columns
+                            if col.fieldtype in {"Data", "Read Only", "Link", "Dynamic Link", "Select", "Date", "Datetime", "Time", "Currency", "Float", "Int", "Percent", "Check", "Text", "Small Text", "Long Text"}})
+                    for row in rows[:MAX_ROWS]
+                ],
                 "rows": [[{"value": _text(row.get(col.fieldname)),
                            "link_doctype": _text(row.get(col.options)) if col.fieldtype == "Dynamic Link" and col.options else None}
                           for col in child_columns] for row in rows[:MAX_ROWS]],
