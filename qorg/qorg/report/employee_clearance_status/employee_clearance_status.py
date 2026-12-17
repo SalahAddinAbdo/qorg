@@ -17,7 +17,13 @@ def execute(filters=None):
  for key,src in (("company","companies"),("branch","branches"),("department","departments"),("designation","designations"),("employee","employees"),("custom_overall_clearance_status","clearance_statuses")):
   vals=_multi(f.get(src));
   if vals and meta.has_field(key):db[key]=["in",vals]
- if f.last_working_date_from and meta.has_field("custom_last_working_date"):db.setdefault("custom_last_working_date",["between",[f.last_working_date_from,f.last_working_date_to or today()]])
+ if meta.has_field("custom_last_working_date"):
+  start, end = f.get("last_working_date_from"), f.get("last_working_date_to")
+  if start and end:
+   if start > end: frappe.throw(_("From Date cannot be after To Date"))
+   db["custom_last_working_date"] = ["between", [start, end]]
+  elif start: db["custom_last_working_date"] = [">=", start]
+  elif end: db["custom_last_working_date"] = ["<=", end]
  source=["name","employee"]+[x for x in ["employee_name","company","branch","department","designation","custom_last_working_date","custom_overall_clearance_status","custom_completion_percentage","custom_required_items","custom_completed_items","custom_blocked_items","custom_total_outstanding_amount","custom_financial_clearance_status","custom_payroll_clearance_status","custom_asset_clearance_status","custom_stock_clearance_status","custom_contract_clearance_status","custom_document_clearance_status","custom_system_access_status","custom_access_closed_on","custom_responsibilities_transferred","custom_handover_to_user","custom_user_id","custom_reopened"] if meta.has_field(x)]
  data=frappe.get_all(dt,fields=source,filters=db,limit_page_length=0)
  out=[]
@@ -39,4 +45,23 @@ def execute(filters=None):
  for r in out:counts[r.overall_status]=counts.get(r.overall_status,0)+1
  summary=[{"value":len(out),"indicator":"Blue","label":_("Total Separations"),"datatype":"Int"},{"value":counts.get("Completed",0),"indicator":"Green","label":_("Completed"),"datatype":"Int"},{"value":counts.get("Blocked",0),"indicator":"Red","label":_("Blocked"),"datatype":"Int"},{"value":sum(1 for r in out if r.days_overdue),"indicator":"Orange","label":_("Overdue"),"datatype":"Int"},{"value":sum(1 for r in out if r.get("custom_system_access_status")=="Pending Closure"),"indicator":"Red","label":_("Pending Access Closure"),"datatype":"Int"}]
  view=f.view or "Executive";chart={"data":{"labels":list(counts),"datasets":[{"name":_("Separations"),"values":list(counts.values())}]},"type":"donut","height":260}
+ # Group only the displayed rows; summaries and chart remain based on records.
+ group_fields = {"Company": "company", "Branch": "branch", "Department": "department", "Designation": "designation", "Overall Status": "overall_status"}
+ group = f.get("group_by") or "None"
+ if group not in ("None", *group_fields):
+  frappe.throw(_("Invalid grouping option"))
+ if group != "None":
+  field = group_fields[group]
+  buckets = {}
+  for row in out:
+   value = row.get(field) or _("Not Set")
+   buckets.setdefault(str(value), []).append(row)
+  grouped = []
+  for value in sorted(buckets):
+   heading = frappe._dict({"employee_name": "{}: {} ({})".format(_(group), value, len(buckets[value])), "indent": 0, "is_group": 1})
+   grouped.append(heading)
+   for row in buckets[value]:
+    row.indent = 1
+    grouped.append(row)
+  out = grouped
  return cols,out,None,chart,summary,1

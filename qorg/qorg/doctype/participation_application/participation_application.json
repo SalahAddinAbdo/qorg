@@ -302,7 +302,8 @@
       "write": 1,
       "create": 1,
       "print": 1,
-      "email": 1
+      "email": 1,
+      "report": 1
     },
     {
       "role": "Volunteer Manager",
@@ -311,7 +312,8 @@
       "create": 1,
       "delete": 1,
       "print": 1,
-      "email": 1
+      "email": 1,
+      "report": 1
     },
     {
       "role": "System Manager",
@@ -320,7 +322,8 @@
       "create": 1,
       "delete": 1,
       "print": 1,
-      "email": 1
+      "email": 1,
+      "report": 1
     }
   ],
   "sort_field": "modified",

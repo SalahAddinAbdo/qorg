@@ -18,41 +18,39 @@ frappe.query_reports["Project Risks and Issues"]={filters:[
 formatter(value,row,column,data,default_formatter){let v=default_formatter(value,row,column,data);if(!data)return v;const s=String(value||"");if(["inherent_level","residual_level","issue_severity","current_level","monitoring_status","attention","exposure_trend"].includes(column.fieldname)){const c=["Critical","Critical Attention","Worsened"].includes(s)?"red":["High","Overdue","Review Required","Unchanged"].includes(s)?"orange":["Low","Resolved","No Immediate Issue","Improved"].includes(s)?"green":"blue";return `<span class="indicator-pill ${c}">${frappe.utils.escape_html(s)}</span>`;}if(column.fieldname==="quality_flags"&&s)return `<span style="color:#b42318;font-weight:600">${v}</span>`;return v;},
 onload(report){report.page.add_inner_button(__("Reset Filters"),()=>{(report.filters||[]).forEach(f=>f.set_value(f.df.fieldname==="view"?"Executive Assurance":(f.df.fieldtype==="Check"?0:null)));report.refresh();});const st=document.createElement("style");st.textContent='.query-report .dt-cell__content{white-space:normal!important;line-height:1.35}.query-report .datatable{border:1px solid var(--border-color);border-radius:10px;overflow:hidden}';document.head.appendChild(st);}}
 
-// Q Org KPI card refinement. Column freezing is native through sticky: true.
-;(function qorg_kpi_card_refinement(){
- const STYLE_ID="qfap-kpi-card-refinement-v282";
- if(document.getElementById(STYLE_ID)) return;
- const style=document.createElement("style");
- style.id=STYLE_ID;
- style.textContent=`
-  .query-report .report-summary{display:flex!important;gap:10px!important;align-items:stretch!important;flex-wrap:wrap!important;overflow:visible!important;padding:6px 0 12px!important}
-  .query-report .report-summary .summary-item,.query-report [class*="kpi-card"],.query-report .qfap-kpi-card{height:auto!important;min-height:72px!important;overflow:visible!important;padding:11px 14px!important;display:flex!important;flex-direction:column!important;justify-content:center!important}
-  .query-report .report-summary .summary-item .summary-label,.query-report .report-summary .summary-item .text-muted,.query-report [class*="kpi-card"] .label{height:auto!important;max-height:none!important;overflow:visible!important;white-space:normal!important;line-height:1.35!important;padding:0 0 4px!important}
-  .query-report .report-summary .summary-item .summary-value,.query-report [class*="kpi-card"] .value{line-height:1.25!important;overflow:visible!important}
- `;
- document.head.appendChild(style);
-})();
 
 
-// Q Org Link title display v2.8.4.
-;(function qorg_link_title_display(){
- const config=frappe.query_reports["Project Risks and Issues"];
- if(!config||config.__qorg_link_titles_wrapped) return;
- const original=config.formatter;
- config.formatter=function(value,row,column,data,default_formatter){
-  let rendered=original?original.call(this,value,row,column,data,default_formatter):default_formatter(value,row,column,data);
-  if(data&&column&&column.fieldtype==="Link"&&column.fieldname){
-   const title=data[column.fieldname+"__title"];
-   if(title&&String(title)!==String(value||"")){
-    rendered+=`<span class="qfap-link-title"><span class="qfap-link-title-separator" aria-hidden="true">&nbsp;-&nbsp;</span>${frappe.utils.escape_html(String(title))}</span>`;
-   }
-  }
-  return rendered;
- };
- config.__qorg_link_titles_wrapped=true;
-})();
-
-;(function qorg_link_title_style(){
- const id="qfap-link-title-style-v284";if(document.getElementById(id))return;
- const s=document.createElement("style");s.id=id;s.textContent=`.query-report .qfap-link-title{display:inline;color:var(--text-muted,#6b7280);font-size:11px;line-height:1.25;white-space:normal}.query-report .qfap-link-title-separator{color:var(--text-muted,#6b7280)}`;document.head.appendChild(s);
+// Q Org application report refinement layer
+(function(){
+    const report=frappe.query_report;
+    const add_css=()=>{
+        if(document.getElementById("qfap-project-report-style")) return;
+        const style=document.createElement("style"); style.id="qfap-project-report-style";
+        style.textContent=`
+          .page-form{border-radius:10px;background:#f8fafc;padding:12px!important;margin-bottom:12px}
+          .page-form .frappe-control{margin-bottom:6px}
+          .report-summary{gap:8px;flex-wrap:wrap}
+          .report-summary .summary-item{border-radius:10px;border:1px solid #e5e7eb;background:#fff;min-width:150px;padding:10px 14px}
+          .datatable{border-radius:10px;overflow:hidden;border:1px solid #e5e7eb}
+          .dt-header .dt-cell{background:#f1f5f9;font-weight:600}
+          .dt-row:hover .dt-cell{background:#f8fafc}
+          .qfap-critical{color:#b91c1c;font-weight:700}.qfap-warning{color:#b45309;font-weight:600}.qfap-good{color:#047857;font-weight:600}
+        `; document.head.appendChild(style);
+    };
+    const format_status=(value)=>{
+        const v=String(value||"");
+        if(/critical|overdue|rejected|high/i.test(v)) return `<span class="qfap-critical">${frappe.utils.escape_html(v)}</span>`;
+        if(/risk|due soon|pending|moderate|review/i.test(v)) return `<span class="qfap-warning">${frappe.utils.escape_html(v)}</span>`;
+        if(/approved|completed|on track|verified|closed/i.test(v)) return `<span class="qfap-good">${frappe.utils.escape_html(v)}</span>`;
+        return frappe.utils.escape_html(v);
+    };
+    add_css();
+    if(report && report.columns){
+        (report.columns||[]).forEach(col=>{
+            const key=String(col.fieldname||"");
+            if(/status|health|level|readiness|quality/.test(key) && !col.__qorg_formatter){
+                const original=col.formatter; col.formatter=(value,row,column,data,default_formatter)=>format_status(value); col.__qorg_formatter=1;
+            }
+        });
+    }
 })();

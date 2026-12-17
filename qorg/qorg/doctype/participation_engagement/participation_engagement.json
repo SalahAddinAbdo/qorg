@@ -431,7 +431,8 @@
       "print": 1,
       "email": 1,
       "submit": 1,
-      "cancel": 1
+      "cancel": 1,
+      "report": 1
     },
     {
       "role": "Volunteer Manager",
@@ -442,7 +443,8 @@
       "print": 1,
       "email": 1,
       "submit": 1,
-      "cancel": 1
+      "cancel": 1,
+      "report": 1
     },
     {
       "role": "System Manager",
@@ -453,7 +455,8 @@
       "print": 1,
       "email": 1,
       "submit": 1,
-      "cancel": 1
+      "cancel": 1,
+      "report": 1
     }
   ],
   "sort_field": "modified",

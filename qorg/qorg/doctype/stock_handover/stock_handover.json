@@ -703,7 +703,8 @@
       "delete": 1,
       "submit": 1,
       "cancel": 1,
-      "amend": 1
+      "amend": 1,
+      "report": 1
     },
     {
       "role": "Stock User",
@@ -720,7 +721,8 @@
       "delete": 1,
       "submit": 1,
       "cancel": 1,
-      "amend": 1
+      "amend": 1,
+      "report": 1
     }
   ],
   "is_submittable": 1

@@ -352,7 +352,8 @@
       "print": 1,
       "email": 1,
       "share": 1,
-      "if_owner": 1
+      "if_owner": 1,
+      "report": 1
     },
     {
       "role": "HR User",

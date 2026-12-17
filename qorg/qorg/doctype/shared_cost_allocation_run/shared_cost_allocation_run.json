@@ -462,6 +462,12 @@
       "print": 1,
       "email": 1,
       "share": 1
+    },
+    {
+      "role": "System Manager",
+      "permlevel": 0,
+      "read": 1,
+      "report": 1
     }
   ],
   "sort_field": "modified",
