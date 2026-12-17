@@ -1042,3 +1042,9 @@ html[data-qorg-theme-runtime="1"] .frappe-control:is(
     border: 0 !important;
     box-shadow: none !important;
 }
+
+.navbar-modal-wrapper #navbar-search {
+    display: flex;
+    background: unset !important;
+    border: unset !important;
+}
