@@ -1,0 +1,99 @@
+"""Read-only, permission-aware record summary for Desk List View.
+
+No permission bypass, writes, or independent preview settings.
+"""
+
+import frappe
+from frappe import _
+
+MAX_FIELDS = 24
+MAX_TABLES = 3
+MAX_ROWS = 5
+MAX_COLUMNS = 4
+SKIP_TYPES = {
+    "Password", "HTML", "Button", "Code", "Text Editor", "Markdown Editor",
+    "Attach", "Attach Image", "Signature", "Image", "Geolocation", "JSON",
+    "Section Break", "Column Break", "Tab Break", "Fold", "Heading",
+}
+TABLE_TYPES = {"Table", "Table MultiSelect"}
+
+
+def _permitted(doctype):
+    return set(frappe.get_permitted_fields(doctype, permission_type="read"))
+
+
+def _visible_fields(meta, permitted):
+    for field in meta.fields:
+        if not field.fieldname or field.fieldname not in permitted:
+            continue
+        if field.hidden or field.fieldtype in SKIP_TYPES:
+            continue
+        yield field
+
+
+def _text(value):
+    if value is None:
+        return ""
+    return str(value)[:500]
+
+
+@frappe.whitelist()
+@frappe.read_only()
+def get_record_preview(doctype, name):
+    if not isinstance(doctype, str) or not isinstance(name, str) or not doctype or not name:
+        frappe.throw(_("Invalid document reference"))
+    meta = frappe.get_meta(doctype)
+    if meta.issingle or meta.istable:
+        frappe.throw(_("Preview is not available for this document type"))
+    # Check access before loading document contents, including user permissions and shares.
+    if not frappe.has_permission(doctype, "read", doc=name):
+        frappe.throw(_("Not permitted"), frappe.PermissionError)
+    doc = frappe.get_doc(doctype, name)
+    doc.check_permission("read")
+    permitted = _permitted(doctype)
+    fields = []
+    tables = []
+    for df in _visible_fields(meta, permitted):
+        if df.fieldtype in TABLE_TYPES:
+            if len(tables) >= MAX_TABLES or not df.options:
+                continue
+            child_meta = frappe.get_meta(df.options)
+            # Child rows inherit parent access; the parent table field was checked above.
+            # Apply child field-level permissions without requiring a standalone child DocType role.
+            child_permitted = _permitted(df.options)
+            child_columns = [f for f in _visible_fields(child_meta, child_permitted)
+                             if f.fieldtype not in TABLE_TYPES][:MAX_COLUMNS]
+            if not child_columns:
+                continue
+            rows = doc.get(df.fieldname) or []
+            if not rows:
+                continue
+            tables.append({
+                "label": _(df.label),
+                "count": len(rows),
+                "columns": [_(col.label) for col in child_columns],
+                "rows": [[_text(row.get(col.fieldname)) for col in child_columns]
+                         for row in rows[:MAX_ROWS]],
+            })
+            continue
+        if len(fields) >= MAX_FIELDS:
+            continue
+        value = doc.get(df.fieldname)
+        if value is None or value == "" or isinstance(value, (list, dict)):
+            continue
+        fields.append({
+            "label": _(df.label),
+            "value": _text(value),
+            "fieldtype": df.fieldtype,
+            "options": df.options if df.fieldtype in {"Currency", "Date", "Datetime", "Time", "Int", "Float", "Percent"} else None,
+        })
+    title_field = meta.title_field
+    title = doc.get(title_field) if title_field and title_field in permitted else None
+    return {
+        "doctype": doctype,
+        "name": doc.name,
+        "title": _text(title or doc.name),
+        "fields": fields,
+        "tables": tables,
+        "can_print": bool(frappe.has_permission(doctype, "print", doc=doc)),
+    }

@@ -1,0 +1,158 @@
+/* Desk List View record preview. Progressive enhancement, no Frappe core patches. */
+(() => {
+  'use strict';
+  if (window.__recordPreviewInstalled) return;
+  window.__recordPreviewInstalled = true;
+
+  const tr = (s) => (typeof window.__ === 'function' ? window.__(s) : s);
+  const state = { panel: null, serial: 0, refs: [], index: -1, restoreFocus: null, route: null };
+  const element = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = String(text ?? '');
+    return node;
+  };
+  const button = (label, className, action, title) => {
+    const node = element('button', className, label);
+    node.type = 'button';
+    if (title) node.title = title;
+    node.addEventListener('click', action);
+    return node;
+  };
+  function close(restore = true) {
+    state.serial++;
+    if (state.panel) state.panel.remove();
+    state.panel = null;
+    document.body.classList.remove('record-preview-active');
+    if (restore && state.restoreFocus?.isConnected) state.restoreFocus.focus({ preventScroll: true });
+  }
+  function navigate(doctype, name, print) {
+    close(false);
+    if (window.frappe?.set_route) frappe.set_route(print ? 'print' : 'Form', doctype, name);
+  }
+  function getRef(anchor) {
+    if (!window.frappe?.get_route || !anchor) return null;
+    const route = frappe.get_route();
+    if (route[0] !== 'List' || route[2] !== 'List' || !route[1]) return null;
+    const row = anchor.closest('.list-row-container, .list-row');
+    if (!row || row.classList.contains('list-row-head') || !row.closest('.frappe-list, .list-view, .list-container')) return null;
+    if (anchor.closest('.list-row-checkbox, .list-row-actions, .dropdown, .btn')) return null;
+    const name = row.dataset.name || row.closest('[data-name]')?.dataset.name || anchor.dataset.name;
+    const href = anchor.getAttribute('href') || '';
+    if (!name || !href || !/\/(app|desk)\//.test(href)) return null;
+    const path = href.split(/[?#]/)[0].replace(/\/+$/, '');
+    const last = path.split('/').pop();
+    if (last !== name && last !== encodeURIComponent(name)) return null;
+    // Only the row's own document link, not links to related records.
+    const slug = String(route[1]).toLowerCase().replace(/\s+/g, '-');
+    if (!path.toLowerCase().includes('/' + slug + '/')) return null;
+    if (anchor.getAttribute('role') === 'button') return null;
+    return { doctype: route[1], name, anchor };
+  }
+  function visibleRefs(doctype) {
+    const found = [], seen = new Set();
+    document.querySelectorAll('.frappe-list .list-row a[href], .list-view .list-row a[href], .list-container .list-row a[href]').forEach((a) => {
+      const ref = getRef(a);
+      if (ref && ref.doctype === doctype && !seen.has(ref.name)) {
+        seen.add(ref.name); found.push(ref);
+      }
+    });
+    return found;
+  }
+  function show(doctype, name, focusSource) {
+    close(false);
+    state.restoreFocus = focusSource || state.restoreFocus;
+    state.route = JSON.stringify(frappe.get_route());
+    state.refs = visibleRefs(doctype);
+    state.index = state.refs.findIndex((r) => r.name === name);
+    const request = ++state.serial;
+    const panel = element('aside', 'record-preview-panel');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-label', tr('Record preview'));
+    panel.setAttribute('aria-modal', 'false');
+    const head = element('header', 'record-preview-header');
+    const label = element('div', 'record-preview-heading', doctype);
+    const controls = element('div', 'record-preview-controls');
+    const previous = button('‹', 'record-preview-icon', () => move(-1), tr('Previous'));
+    const next = button('›', 'record-preview-icon', () => move(1), tr('Next'));
+    previous.setAttribute('aria-label', tr('Previous'));
+    next.setAttribute('aria-label', tr('Next'));
+    previous.disabled = state.index <= 0;
+    next.disabled = state.index < 0 || state.index >= state.refs.length - 1;
+    const dismiss = button('×', 'record-preview-icon', () => close(), tr('Close'));
+    dismiss.setAttribute('aria-label', tr('Close'));
+    controls.append(previous, next, dismiss);
+    head.append(label, controls);
+    const body = element('div', 'record-preview-body', tr('Loading...'));
+    body.setAttribute('aria-live', 'polite');
+    const foot = element('footer', 'record-preview-footer');
+    foot.append(button(tr('Open'), 'btn btn-primary btn-sm', () => navigate(doctype, name, false)));
+    panel.append(head, body, foot);
+    document.body.appendChild(panel);
+    document.body.classList.add('record-preview-active');
+    state.panel = panel;
+    dismiss.focus({ preventScroll: true });
+    Promise.resolve(frappe.call({
+      method: 'qorg.record_preview.get_record_preview', args: { doctype, name }
+    })).then((result) => {
+      if (request !== state.serial || state.panel !== panel) return;
+      const data = result?.message;
+      if (!data || !Array.isArray(data.fields) || !Array.isArray(data.tables)) throw Error('Invalid preview');
+      body.replaceChildren();
+      body.append(element('h3', '', data.title), element('p', 'record-preview-reference', data.name));
+      const grid = element('dl', 'record-preview-fields');
+      for (const field of data.fields) {
+        const cell = element('div', 'record-preview-field');
+        const value = element('dd', '', field.value);
+        cell.append(element('dt', '', field.label), value);
+        grid.append(cell);
+      }
+      body.append(grid);
+      for (const table of data.tables) {
+        const section = element('section', 'record-preview-table-section');
+        section.append(element('h4', '', `${table.label} (${table.count})`));
+        const scroll = element('div', 'record-preview-table-scroll');
+        const tbl = element('table', 'table table-bordered table-sm');
+        const thead = element('thead'); const header = element('tr');
+        for (const column of table.columns) header.append(element('th', '', column));
+        thead.append(header); tbl.append(thead);
+        const tbody = element('tbody');
+        for (const row of table.rows) {
+          const tr = element('tr');
+          for (const value of row) tr.append(element('td', '', value));
+          tbody.append(tr);
+        }
+        tbl.append(tbody); scroll.append(tbl); section.append(scroll); body.append(section);
+      }
+      if (data.can_print) foot.append(button(tr('Print'), 'btn btn-default btn-sm', () => navigate(doctype, name, true)));
+    }).catch(() => {
+      if (request === state.serial && state.panel === panel) {
+        body.textContent = tr('Unable to load preview. Open the document to view it.');
+      }
+    });
+  }
+  function move(step) {
+    const ref = state.refs[state.index + step];
+    if (ref) show(ref.doctype, ref.name, state.restoreFocus);
+  }
+  document.addEventListener('click', (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const anchor = event.target.closest?.('a[href]');
+    if (!anchor || (anchor.target && anchor.target !== '_self') || anchor.hasAttribute('download')) return;
+    const ref = getRef(anchor);
+    if (!ref) return;
+    event.preventDefault(); event.stopPropagation();
+    show(ref.doctype, ref.name, anchor);
+  }, true);
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && state.panel) { event.preventDefault(); close(); }
+  });
+  // Frappe uses pushState for Desk routes, so watch route changes rather than popstate alone.
+  document.addEventListener('click', (event) => {
+    if (!state.panel || event.target.closest?.('.record-preview-panel')) return;
+    setTimeout(() => {
+      if (state.panel && window.frappe?.get_route && JSON.stringify(frappe.get_route()) !== state.route) close(false);
+    }, 0);
+  });
+  window.addEventListener('popstate', () => close(false));
+})();

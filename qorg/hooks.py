@@ -89,7 +89,8 @@ app_include_js = ['/assets/qorg/js/browser_print_page_numbering_v3.js',
  '/assets/qorg/js/qorg_smart_header.js',
  '/assets/qorg/js/procurement_reports.js',
  '/assets/qorg/js/procurement_communications.js',
- '/assets/qorg/js/inventory_cycle.js']
+ '/assets/qorg/js/inventory_cycle.js',
+ '/assets/qorg/js/record_preview.js']
 
 app_include_css = ['/assets/qorg/css/browser_print_page_numbering_v3.css','/assets/qorg/css/model_policy.css',
  '/assets/qorg/css/qorg_action_rail.css',
@@ -109,7 +110,8 @@ app_include_css = ['/assets/qorg/css/browser_print_page_numbering_v3.css','/asse
  '/assets/qorg/css/qorg_smart_header.css',
  '/assets/qorg/css/procurement_reports.css',
  '/assets/qorg/css/governance_reports.css',
- '/assets/qorg/css/web_experience_v2.css']
+ '/assets/qorg/css/web_experience_v2.css',
+ '/assets/qorg/css/record_preview.css']
 
 # ==============================================================================
 # WEBSITE ASSETS AND ROUTING

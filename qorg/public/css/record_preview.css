@@ -1,0 +1,23 @@
+/* Uses Frappe/Desk tokens. Logical properties mirror with RTL automatically. */
+.record-preview-panel{position:fixed;inset-block:0;inset-inline-end:0;width:min(460px,100vw);z-index:1050;background:var(--card-bg,var(--bg-color,#fff));color:var(--text-color,#222);border-inline-start:1px solid var(--border-color,#ddd);box-shadow:0 0 28px #0002;display:flex;flex-direction:column;direction:inherit;max-height:100dvh}
+.record-preview-header,.record-preview-footer{padding:12px 16px;display:flex;align-items:center;gap:10px;border-color:var(--border-color,#ddd);flex-shrink:0}
+.record-preview-header{border-bottom:1px solid var(--border-color,#ddd);justify-content:space-between;min-height:56px}
+.record-preview-heading{font-weight:600;min-width:0;overflow-wrap:anywhere}
+.record-preview-controls{display:flex;gap:3px;align-items:center;flex-shrink:0}
+.record-preview-icon{border:0;background:transparent;color:inherit;font-size:24px;cursor:pointer;min-width:36px;min-height:36px;border-radius:var(--border-radius,6px)}
+.record-preview-icon:hover:not(:disabled){background:var(--control-bg,var(--subtle-fg,#eee))}
+.record-preview-icon:disabled{opacity:.35;cursor:default}
+.record-preview-body{padding:18px;overflow-y:auto;overscroll-behavior:contain;flex:1;min-height:0}
+.record-preview-body h3{margin:0 0 5px;font-size:20px;overflow-wrap:anywhere}
+.record-preview-reference{color:var(--text-muted,#777);overflow-wrap:anywhere}
+.record-preview-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 18px;margin-top:22px}
+.record-preview-field{min-width:0}.record-preview-fields dt{color:var(--text-muted,#777);font-weight:400;font-size:12px;margin-bottom:5px}
+.record-preview-fields dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap;font-size:13px}
+.record-preview-table-section{margin-top:24px}.record-preview-table-section h4{font-size:14px;font-weight:600}
+.record-preview-table-scroll{overflow-x:auto;max-width:100%}.record-preview-table-scroll table{width:100%;font-size:12px}
+.record-preview-table-scroll th,.record-preview-table-scroll td{white-space:normal;overflow-wrap:anywhere;min-width:75px}
+.record-preview-footer{border-top:1px solid var(--border-color,#ddd);flex-wrap:wrap}
+.record-preview-panel button:focus-visible{outline:2px solid var(--primary,#367bf5);outline-offset:2px}
+@media(max-width:767px){.record-preview-panel{width:100vw;border-inline-start:0}.record-preview-body{padding:14px}.record-preview-fields{gap:12px}}
+@media(max-width:420px){.record-preview-fields{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.record-preview-panel *{scroll-behavior:auto!important}}
