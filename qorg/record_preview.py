@@ -8,9 +8,9 @@ from frappe import _
 from frappe.model import get_permitted_fields
 
 MAX_FIELDS = 80
-MAX_TABLES = 3
-MAX_ROWS = 5
-MAX_COLUMNS = 4
+MAX_TABLES = 12
+MAX_ROWS = 20
+MAX_COLUMNS = 8
 SKIP_TYPES = {
     "Password", "HTML", "Button", "Code", "Text Editor", "Markdown Editor",
     "Attach", "Attach Image", "Signature", "Image", "Geolocation", "JSON",
@@ -70,13 +70,14 @@ def get_record_preview(doctype, name):
             # Apply child field-level permissions without requiring a standalone child DocType role.
             child_permitted = _permitted(df.options, parenttype=doctype)
             child_columns = [f for f in _visible_fields(child_meta, child_permitted)
-                             if f.fieldtype not in TABLE_TYPES][:MAX_COLUMNS]
+                             if f.fieldtype not in TABLE_TYPES | {"Section Break", "Column Break", "Tab Break"}][:MAX_COLUMNS]
             if not child_columns:
                 continue
             rows = doc.get(df.fieldname) or []
-            if not rows:
-                continue
+            # Empty child tables are still part of the form and must remain visible.
+            fields.append({"fieldtype": "Table", "fieldname": df.fieldname, "label": _(df.label or df.fieldname)})
             tables.append({
+                "fieldname": df.fieldname,
                 "label": _(df.label),
                 "count": len(rows),
                 "columns": [{"label": _(col.label), "fieldtype": col.fieldtype,

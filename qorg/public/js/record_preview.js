@@ -116,6 +116,33 @@
     });
     return found;
   }
+  function renderChildTable(table) {
+    const section = element('section', 'record-preview-table-section');
+    section.append(element('h4', '', `${table.label} (${table.count})`));
+    const scroll = element('div', 'record-preview-table-scroll');
+    const tbl = element('table', 'table table-bordered table-sm');
+    const thead = element('thead'); const header = element('tr');
+    for (const column of table.columns) header.append(element('th', '', column.label));
+    thead.append(header); tbl.append(thead);
+    const tbody = element('tbody');
+    for (const row of table.rows) {
+      const tr = element('tr');
+      for (let i = 0; i < row.length; i++) {
+        const td = element('td');
+        renderValue(td, { ...table.columns[i], ...row[i] });
+        tr.append(td);
+      }
+      tbody.append(tr);
+    }
+    if (!table.rows.length) {
+      const tr = element('tr'); const td = element('td', 'record-preview-table-empty', trText('No rows'));
+      td.colSpan = Math.max(1, table.columns.length); tr.append(td); tbody.append(tr);
+    }
+    tbl.append(tbody); scroll.append(tbl); section.append(scroll);
+    if (table.count > table.rows.length) section.append(element('p', 'record-preview-description', `${trText('Showing')} ${table.rows.length} / ${table.count}`));
+    return section;
+  }
+  const trText = (value) => tr(value);
   function show(doctype, name, focusSource) {
     // Keep the drawer mounted while switching records; only replace its contents.
     const existingPanel = state.panel?.isConnected ? state.panel : null;
@@ -175,13 +202,40 @@
       if (!data || !Array.isArray(data.fields) || !Array.isArray(data.tables)) throw Error('Invalid preview');
       body.replaceChildren();
       body.append(element('h3', '', data.title), element('p', 'record-preview-reference', data.name));
-      const grid = element('div', 'record-preview-fields');
+      // Mirror DocField tab / section / column breaks rather than flattening the form.
+      const tabs = [];
+      let tab = null, section = null, column = null;
+      const makeTab = (label) => {
+        const content = element('div', 'record-preview-tab-content');
+        const entry = { label: label || tr('Details'), content };
+        tabs.push(entry); tab = entry; section = null; column = null;
+      };
+      const makeSection = (label) => {
+        if (!tab) makeTab(tr('Details'));
+        const card = element('section', 'record-preview-form-section');
+        if (label) card.append(element('h4', 'record-preview-form-section-title', label));
+        const columns = element('div', 'record-preview-form-columns');
+        card.append(columns); tab.content.append(card);
+        section = { card, columns }; column = null;
+      };
+      const makeColumn = () => {
+        if (!section) makeSection('');
+        column = element('div', 'record-preview-form-column');
+        section.columns.append(column);
+      };
       for (const field of data.fields) {
-        if (['Section Break', 'Tab Break'].includes(field.fieldtype)) {
-          if (field.label) grid.append(element('h4', 'record-preview-section', field.label));
+        if (field.fieldtype === 'Tab Break') { makeTab(field.label); continue; }
+        if (field.fieldtype === 'Section Break') { makeSection(field.label); continue; }
+        if (field.fieldtype === 'Column Break') { makeColumn(); continue; }
+        if (!column) makeColumn();
+        if (field.fieldtype === 'Table') {
+          const table = data.tables.find((t) => t.fieldname === field.fieldname);
+          if (table) {
+            // Tables span the section width, as in the native form grid.
+            section.card.append(renderChildTable(table));
+          }
           continue;
         }
-        if (field.fieldtype === 'Column Break') continue;
         const cell = element('div', 'record-preview-field');
         const label = element('label', 'record-preview-label', field.label);
         if (field.reqd) label.append(element('span', 'record-preview-required', ' *'));
@@ -189,29 +243,28 @@
         renderValue(value, field);
         cell.append(label, value);
         if (field.description) cell.append(element('p', 'record-preview-description', field.description));
-        grid.append(cell);
+        column.append(cell);
       }
-      body.append(grid);
-      for (const table of data.tables) {
-        const section = element('section', 'record-preview-table-section');
-        section.append(element('h4', '', `${table.label} (${table.count})`));
-        const scroll = element('div', 'record-preview-table-scroll');
-        const tbl = element('table', 'table table-bordered table-sm');
-        const thead = element('thead'); const header = element('tr');
-        for (const column of table.columns) header.append(element('th', '', column.label));
-        thead.append(header); tbl.append(thead);
-        const tbody = element('tbody');
-        for (const row of table.rows) {
-          const tr = element('tr');
-          for (let i = 0; i < row.length; i++) {
-            const td = element('td');
-            renderValue(td, { ...table.columns[i], ...row[i] });
-            tr.append(td);
-          }
-          tbody.append(tr);
-        }
-        tbl.append(tbody); scroll.append(tbl); section.append(scroll); body.append(section);
-      }
+      if (tabs.length > 1) {
+        const nav = element('nav', 'record-preview-tabs');
+        nav.setAttribute('aria-label', tr('Document sections'));
+        const selectTab = (selected) => {
+          tabs.forEach((entry, i) => {
+            entry.content.hidden = i !== selected;
+            entry.button.classList.toggle('active', i === selected);
+            entry.button.setAttribute('aria-selected', String(i === selected));
+          });
+        };
+        tabs.forEach((entry, i) => {
+          entry.button = button(entry.label, 'record-preview-tab-button', () => selectTab(i));
+          entry.button.setAttribute('role', 'tab');
+          nav.append(entry.button);
+        });
+        nav.setAttribute('role', 'tablist');
+        body.append(nav);
+        tabs.forEach((entry) => body.append(entry.content));
+        selectTab(0);
+      } else if (tabs.length) body.append(tabs[0].content);
       printButton.hidden = !data.can_print;
       printButton.disabled = !data.can_print;
       printButton.title = data.can_print ? tr('Print') : tr('Print not permitted');
