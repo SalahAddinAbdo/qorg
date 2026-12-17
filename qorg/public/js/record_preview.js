@@ -32,16 +32,39 @@
         event.preventDefault();
         navigate(target, raw, false);
       });
+      // Use Frappe's link-title cache, not an independent title resolver.
+      const utils = window.frappe?.utils;
+      const cached = utils?.get_link_title?.(target, raw);
+      if (cached) { a.textContent = cached; a.title = raw; }
+      else if (utils?.fetch_link_title) {
+        Promise.resolve(utils.fetch_link_title(target, raw)).then((title) => {
+          // Do not update a detached cell after switching records.
+          if (a.isConnected && title) { a.textContent = title; a.title = raw; }
+        }).catch(() => {});
+      }
       parent.append(a);
       return;
     }
     let display = raw;
-    if (type === 'Check') display = raw === '1' || raw === 'true' ? tr('Yes') : tr('No');
+    if (type === 'Check') {
+      const check = element('input', 'record-preview-checkbox');
+      check.type = 'checkbox'; check.disabled = true;
+      check.checked = raw === '1' || raw === 'true';
+      check.setAttribute('aria-label', check.checked ? tr('Yes') : tr('No'));
+      parent.append(check);
+      return;
+    }
     else if (raw && window.frappe?.format && ['Date', 'Datetime', 'Time', 'Currency', 'Int', 'Float', 'Percent'].includes(type)) {
       try { display = frappe.format(raw, { fieldtype: type, options: field.options || undefined }); }
       catch (_) { display = raw; }
     }
-    // frappe.format may return HTML; display as text to avoid unsafe markup.
+    // Frappe formatters may return HTML wrappers (e.g. currency/percent).
+    // Extract visible text without injecting formatter markup into the document.
+    if (display != null && typeof display === 'string' && /<[^>]+>/.test(display)) {
+      const template = document.createElement('template');
+      template.innerHTML = display;
+      display = template.content.textContent || '';
+    }
     const value = element('span', 'record-preview-value', display);
     if (['Currency', 'Int', 'Float', 'Percent', 'Date', 'Datetime', 'Time'].includes(type)) value.setAttribute('dir', 'auto');
     parent.append(value);
@@ -94,13 +117,14 @@
     return found;
   }
   function show(doctype, name, focusSource) {
-    close(false, false);
+    // Keep the drawer mounted while switching records; only replace its contents.
+    const existingPanel = state.panel?.isConnected ? state.panel : null;
     state.restoreFocus = focusSource || state.restoreFocus;
     state.route = JSON.stringify(frappe.get_route());
     state.refs = visibleRefs(doctype);
     state.index = state.refs.findIndex((r) => r.name === name);
     const request = ++state.serial;
-    const panel = element('aside', 'record-preview-panel');
+    const panel = existingPanel || element('aside', 'record-preview-panel');
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', tr('Record preview'));
     panel.setAttribute('aria-modal', 'false');
@@ -133,12 +157,16 @@
     printButton.title = tr('Checking print permission');
     printButton.hidden = true;
     foot.append(printButton);
-    panel.append(head, body, foot);
-    document.body.appendChild(panel);
-    document.body.classList.add('record-preview-active');
-    requestAnimationFrame(() => { if (state.panel === panel) panel.classList.add('record-preview-visible'); });
+    panel.replaceChildren(head, body, foot);
+    if (!existingPanel) {
+      document.body.appendChild(panel);
+      document.body.classList.add('record-preview-active');
+    }
     state.panel = panel;
-    dismiss.focus({ preventScroll: true });
+    if (!existingPanel) {
+      requestAnimationFrame(() => { if (state.panel === panel) panel.classList.add('record-preview-visible'); });
+      dismiss.focus({ preventScroll: true });
+    }
     Promise.resolve(frappe.call({
       method: 'qorg.record_preview.get_record_preview', args: { doctype, name }
     })).then((result) => {
@@ -147,12 +175,20 @@
       if (!data || !Array.isArray(data.fields) || !Array.isArray(data.tables)) throw Error('Invalid preview');
       body.replaceChildren();
       body.append(element('h3', '', data.title), element('p', 'record-preview-reference', data.name));
-      const grid = element('dl', 'record-preview-fields');
+      const grid = element('div', 'record-preview-fields');
       for (const field of data.fields) {
+        if (['Section Break', 'Tab Break'].includes(field.fieldtype)) {
+          if (field.label) grid.append(element('h4', 'record-preview-section', field.label));
+          continue;
+        }
+        if (field.fieldtype === 'Column Break') continue;
         const cell = element('div', 'record-preview-field');
-        const value = element('dd');
+        const label = element('label', 'record-preview-label', field.label);
+        if (field.reqd) label.append(element('span', 'record-preview-required', ' *'));
+        const value = element('div', 'record-preview-control');
         renderValue(value, field);
-        cell.append(element('dt', '', field.label), value);
+        cell.append(label, value);
+        if (field.description) cell.append(element('p', 'record-preview-description', field.description));
         grid.append(cell);
       }
       body.append(grid);

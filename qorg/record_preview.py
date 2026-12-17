@@ -7,14 +7,14 @@ import frappe
 from frappe import _
 from frappe.model import get_permitted_fields
 
-MAX_FIELDS = 24
+MAX_FIELDS = 80
 MAX_TABLES = 3
 MAX_ROWS = 5
 MAX_COLUMNS = 4
 SKIP_TYPES = {
     "Password", "HTML", "Button", "Code", "Text Editor", "Markdown Editor",
     "Attach", "Attach Image", "Signature", "Image", "Geolocation", "JSON",
-    "Section Break", "Column Break", "Tab Break", "Fold", "Heading",
+    "Fold", "Heading",
 }
 TABLE_TYPES = {"Table", "Table MultiSelect"}
 
@@ -54,7 +54,14 @@ def get_record_preview(doctype, name):
     permitted = _permitted(doctype)
     fields = []
     tables = []
-    for df in _visible_fields(meta, permitted):
+    for df in meta.fields:
+        if df.fieldtype in {"Section Break", "Tab Break", "Column Break"}:
+            # Layout markers contain no values and reveal no protected field contents.
+            if not df.hidden:
+                fields.append({"fieldtype": df.fieldtype, "label": _(df.label or "")})
+            continue
+        if df.fieldname not in permitted or df.hidden or df.fieldtype in SKIP_TYPES:
+            continue
         if df.fieldtype in TABLE_TYPES:
             if len(tables) >= MAX_TABLES or not df.options:
                 continue
@@ -79,13 +86,15 @@ def get_record_preview(doctype, name):
                           for col in child_columns] for row in rows[:MAX_ROWS]],
             })
             continue
-        if len(fields) >= MAX_FIELDS:
+        if sum("value" in item for item in fields) >= MAX_FIELDS:
             continue
         value = doc.get(df.fieldname)
-        if value is None or value == "" or isinstance(value, (list, dict)):
+        if isinstance(value, (list, dict)):
             continue
         fields.append({
             "label": _(df.label),
+            "description": _(df.description) if df.description else "",
+            "reqd": bool(df.reqd),
             "value": _text(value),
             "fieldtype": df.fieldtype,
             "options": df.options if df.fieldtype in {"Link", "Dynamic Link", "Currency", "Date", "Datetime", "Time", "Int", "Float", "Percent", "Check"} else None,
