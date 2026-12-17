@@ -72,9 +72,11 @@ def get_record_preview(doctype, name):
             tables.append({
                 "label": _(df.label),
                 "count": len(rows),
-                "columns": [_(col.label) for col in child_columns],
-                "rows": [[_text(row.get(col.fieldname)) for col in child_columns]
-                         for row in rows[:MAX_ROWS]],
+                "columns": [{"label": _(col.label), "fieldtype": col.fieldtype,
+                             "options": col.options if col.fieldtype in {"Link", "Dynamic Link", "Currency", "Date", "Datetime", "Time", "Int", "Float", "Percent", "Check"} else None} for col in child_columns],
+                "rows": [[{"value": _text(row.get(col.fieldname)),
+                           "link_doctype": _text(row.get(col.options)) if col.fieldtype == "Dynamic Link" and col.options else None}
+                          for col in child_columns] for row in rows[:MAX_ROWS]],
             })
             continue
         if len(fields) >= MAX_FIELDS:
@@ -86,7 +88,8 @@ def get_record_preview(doctype, name):
             "label": _(df.label),
             "value": _text(value),
             "fieldtype": df.fieldtype,
-            "options": df.options if df.fieldtype in {"Currency", "Date", "Datetime", "Time", "Int", "Float", "Percent"} else None,
+            "options": df.options if df.fieldtype in {"Link", "Dynamic Link", "Currency", "Date", "Datetime", "Time", "Int", "Float", "Percent", "Check"} else None,
+            "link_doctype": _text(doc.get(df.options)) if df.fieldtype == "Dynamic Link" and df.options else None,
         })
     title_field = meta.title_field
     title = doc.get(title_field) if title_field and title_field in permitted else None

@@ -19,6 +19,33 @@
     node.addEventListener('click', action);
     return node;
   };
+  // Render from DocField metadata. Keep raw values as text, never as injected HTML.
+  function renderValue(parent, field) {
+    const raw = field?.value == null ? '' : String(field.value);
+    const type = field?.fieldtype || 'Data';
+    const target = type === 'Link' ? field.options : type === 'Dynamic Link' ? field.link_doctype : null;
+    if (raw && target && window.frappe?.router?.slug) {
+      const a = element('a', 'record-preview-link', raw);
+      a.href = '/app/' + encodeURIComponent(frappe.router.slug(target)) + '/' + encodeURIComponent(raw);
+      a.addEventListener('click', (event) => {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        navigate(target, raw, false);
+      });
+      parent.append(a);
+      return;
+    }
+    let display = raw;
+    if (type === 'Check') display = raw === '1' || raw === 'true' ? tr('Yes') : tr('No');
+    else if (raw && window.frappe?.format && ['Date', 'Datetime', 'Time', 'Currency', 'Int', 'Float', 'Percent'].includes(type)) {
+      try { display = frappe.format(raw, { fieldtype: type, options: field.options || undefined }); }
+      catch (_) { display = raw; }
+    }
+    // frappe.format may return HTML; display as text to avoid unsafe markup.
+    const value = element('span', 'record-preview-value', display);
+    if (['Currency', 'Int', 'Float', 'Percent', 'Date', 'Datetime', 'Time'].includes(type)) value.setAttribute('dir', 'auto');
+    parent.append(value);
+  }
   function close(restore = true, animate = true) {
     state.serial++;
     const old = state.panel;
@@ -94,7 +121,14 @@
     body.setAttribute('aria-live', 'polite');
     const foot = element('footer', 'record-preview-footer');
     foot.append(button(tr('Open'), 'btn btn-primary btn-sm', () => navigate(doctype, name, false)));
-    const printButton = button(tr('Print'), 'btn btn-default btn-sm', () => navigate(doctype, name, true));
+    const printButton = button('', 'btn btn-default btn-sm record-preview-print', () => navigate(doctype, name, true));
+    printButton.setAttribute('aria-label', tr('Print'));
+    const printIcon = element('span', 'record-preview-print-icon');
+    printIcon.setAttribute('aria-hidden', 'true');
+    // Frappe's icon utility supplies the Desk icon without changing the print action.
+    if (window.frappe?.utils?.icon) printIcon.innerHTML = frappe.utils.icon('printer', 'sm');
+    else printIcon.textContent = '⎙';
+    printButton.append(printIcon);
     printButton.disabled = true;
     printButton.title = tr('Checking print permission');
     printButton.hidden = true;
@@ -116,7 +150,8 @@
       const grid = element('dl', 'record-preview-fields');
       for (const field of data.fields) {
         const cell = element('div', 'record-preview-field');
-        const value = element('dd', '', field.value);
+        const value = element('dd');
+        renderValue(value, field);
         cell.append(element('dt', '', field.label), value);
         grid.append(cell);
       }
@@ -127,12 +162,16 @@
         const scroll = element('div', 'record-preview-table-scroll');
         const tbl = element('table', 'table table-bordered table-sm');
         const thead = element('thead'); const header = element('tr');
-        for (const column of table.columns) header.append(element('th', '', column));
+        for (const column of table.columns) header.append(element('th', '', column.label));
         thead.append(header); tbl.append(thead);
         const tbody = element('tbody');
         for (const row of table.rows) {
           const tr = element('tr');
-          for (const value of row) tr.append(element('td', '', value));
+          for (let i = 0; i < row.length; i++) {
+            const td = element('td');
+            renderValue(td, { ...table.columns[i], ...row[i] });
+            tr.append(td);
+          }
           tbody.append(tr);
         }
         tbl.append(tbody); scroll.append(tbl); section.append(scroll); body.append(section);

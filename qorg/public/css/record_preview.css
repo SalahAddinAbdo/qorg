@@ -29,3 +29,14 @@
 .record-preview-panel.record-preview-leaving{pointer-events:none}
 .record-preview-footer [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.record-preview-panel{transition:none;transform:none;opacity:1;will-change:auto}}
+
+/* Native-like, metadata-aware values and accessible icon-only print control. */
+.record-preview-print{display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:30px;padding:5px 8px}
+.record-preview-print-icon,.record-preview-print-icon svg{display:inline-flex;width:16px;height:16px;align-items:center;justify-content:center}
+.record-preview-link{color:var(--primary,#3276b1);text-decoration:none;overflow-wrap:anywhere}
+.record-preview-link:hover{text-decoration:underline}
+.record-preview-link:focus-visible{outline:2px solid var(--primary,#3276b1);outline-offset:2px;border-radius:2px}
+.record-preview-value{unicode-bidi:plaintext}
+.record-preview-table-scroll th{background:var(--subtle-fg,#f5f6f7);font-weight:500;color:var(--text-color,#333)}
+.record-preview-table-scroll td{vertical-align:middle}
+.record-preview-table-scroll tbody tr:hover{background:var(--control-bg,#f7f7f7)}
