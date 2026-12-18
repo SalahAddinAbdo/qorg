@@ -43,7 +43,6 @@
     "executive_show_attention",
     "executive_page_col",
     "executive_show_analytics",
-    "executive_show_actions",
     "executive_page_actions_section",
     "executive_page_actions_mode",
     "executive_page_actions",
@@ -301,15 +300,6 @@
       "fieldtype": "Check",
       "label": "Show Executive Analytics",
       "default": "1",
-      "depends_on": "eval:doc.enable_executive_brief"
-    },
-    {
-      "fieldname": "executive_show_actions",
-      "fieldtype": "Check",
-      "label": "Show Executive Actions",
-      "default": "1",
-      "read_only": 1,
-      "description": "Reserved for a future implementation. This setting is not active.",
       "depends_on": "eval:doc.enable_executive_brief"
     },
     {

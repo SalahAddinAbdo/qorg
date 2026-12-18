@@ -9,7 +9,7 @@ import frappe
 from frappe.utils import cint
 
 PAGE_FIELDS = {
-    "executive-brief": ("enable_executive_brief", "executive_show_metrics", "executive_show_attention", "executive_show_actions", "executive_show_analytics"),
+    "executive-brief": ("enable_executive_brief", "executive_show_metrics", "executive_show_attention", "executive_show_analytics"),
     "my-work-center": ("enable_my_work", "my_work_show_workflow", "my_work_show_tasks", "my_work_show_overdue", "my_work_show_alerts", "my_work_show_recent", "my_work_show_actions", "my_work_show_current_user_documents", "my_work_show_owned_drafts"),
     "experience-preview": ("enable_experience_preview", "preview_show_profiles", "preview_show_navigation", "preview_show_widgets", "preview_allow_draft"),
 }
