@@ -122,7 +122,7 @@
         // Fixed page layouts: no section reordering or hiding from legacy rows.
         const modes = response.modes || {};
         for (const [kind, key, nativeSelector, configuredSelector] of [
-            ['actions', 'Quick Actions', '.mw-quick-actions', '.experience-configured-actions'],
+            ['actions', 'Quick Actions', '.mw-quick-actions,.eb-native-actions', '.experience-configured-actions'],
             ['metrics', 'KPI Cards', '.mw-summary,.mw-more,.experience-executive-metrics,.ep-preview-summary', '.experience-configured-metrics']
         ]) {
             const visibility = modeVisibility(modes[kind]);

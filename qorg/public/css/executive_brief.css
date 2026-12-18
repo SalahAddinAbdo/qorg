@@ -36,3 +36,7 @@
 @media(max-width:1200px){.experience-executive-brief .eb-card.qorg-home-metric--action{min-block-size:140px}}
 @media(max-width:480px){.experience-executive-brief .eb-card.qorg-home-metric--action{grid-template-columns:38px minmax(0,1fr) 14px;gap:5px 8px;padding:11px;min-block-size:145px}.experience-executive-brief .eb-card .mw-metric-icon.qorg-home-metric__icon{inline-size:38px;block-size:38px}.experience-executive-brief .eb-card strong{font-size:1.4rem}}
 @media(prefers-reduced-motion:reduce){.experience-executive-brief .eb-native-actions button{transition:none;transform:none}}
+
+/* Configured actions are mounted by experiencePageComponents inside the header. */
+.experience-executive-brief .mw-header .experience-configured-actions{flex:1 1 100%;inline-size:100%;margin-block-start:8px;justify-content:flex-start}
+.experience-executive-brief .mw-header .experience-configured-actions[hidden],.experience-executive-brief .mw-header .eb-native-actions[hidden]{display:none!important}
