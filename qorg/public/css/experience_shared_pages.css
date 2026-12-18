@@ -1,4 +1,4 @@
-/* Shared Experience page presentation. Canonical visual rules for My Work Center and Executive Brief.
+/* My Work Center presentation. Single source of page-specific layout.
    Native QOrg Desktop and Workspace Presentation classes provide card/header
    visuals; this stylesheet only adapts their structure to this page. Loaded
    after shared Experience CSS via hooks.py. */

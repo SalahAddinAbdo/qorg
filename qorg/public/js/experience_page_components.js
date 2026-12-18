@@ -62,7 +62,7 @@
                 button.on('click', () => navigate(item));
                 nav.append(button);
             });
-            if (root.hasClass('experience-my-work')) {
+            if (root.hasClass('experience-my-work') || root.hasClass('experience-executive-brief')) {
                 header.append(nav);
             } else {
                 anchor.after(nav); anchor = nav;
