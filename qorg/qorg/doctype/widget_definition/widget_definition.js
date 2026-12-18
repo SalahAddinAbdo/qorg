@@ -1,6 +1,6 @@
 frappe.ui.form.on('Widget Definition', {
     refresh(frm) {
-        frm.set_intro(__("Choose an approved widget, give it a clear label, then preview its placement and data. Technical provider settings are managed by the application."), 'blue');
+        frm.set_intro(__("Choose a data source and widget type, configure its fields, then link it from Experience Settings. Page rows control its title, icon, filters and placement."), 'blue');
         frm.trigger('explain_supported_widget');
         frm.trigger('configure_advanced_fields');
         frm.trigger('load_metric_fields');
@@ -53,6 +53,16 @@ frappe.ui.form.on('Widget Definition', {
         const map = {'My Assigned Work':'my_work_assignments','Needs Attention':'attention_center','Executive Metrics':'executive_metrics'};
         if (map[frm.doc.widget_purpose]) dialog.set_value('purpose', map[frm.doc.widget_purpose]);
     },
+    data_source_type(frm) {
+        if (frm.doc.data_source_type === 'Report') {
+            frm.set_value('widget_type', 'Metric');
+            frm.set_value('provider_method', 'qorg.qorg.experience.widget_data_sources.get_report_metric');
+        }
+        if (frm.doc.data_source_type === 'DocType') {
+            if (!['Metric', 'Chart', 'Table'].includes(frm.doc.widget_type)) frm.set_value('widget_type', 'Metric');
+            frm.set_value('provider_method', 'qorg.qorg.experience.widget_data_sources.get_metric');
+        }
+    },
     preview_widget(frm) {
         if (!frm.doc.widget_key) { frappe.msgprint(__("Select a Widget Purpose first.")); return; }
         frappe.call({method: 'qorg.qorg.experience.widget_runtime.preview_widget',
@@ -87,11 +97,12 @@ frappe.ui.form.on('Widget Definition', {
     configure_advanced_fields(frm) {
         const advanced = ['provider_method','permission_mode','refresh_policy','stale_after_seconds','route_json',
             'surfaces','device_classes','languages','required_feature','allowed_roles',
-            'states','metric_source_doctype',
+            'states',
             'metric_filter_field','metric_filter_operator','metric_filter_source','metric_filter_value'];
         const known = ['my_work_assignments', 'attention_center'].includes(frm.doc.widget_key);
-        const visible = Boolean(frm.__advanced_visible) || !known || !frm.doc.provider_method;
+        const visible = Boolean(frm.__advanced_visible) || (!known && !['DocType', 'Report'].includes(frm.doc.data_source_type) && !frm.doc.provider_method);
         advanced.forEach(field => frm.toggle_display(field, visible));
+        ['data_source_type', 'metric_source_doctype', 'data_aggregate', 'data_value_field', 'data_group_field', 'data_report', 'data_allow_empty_report_filters'].forEach(field => frm.toggle_display(field, true));
         if (frm.__advanced_button_label) frm.remove_custom_button(frm.__advanced_button_label);
         const label = frm.__advanced_visible ? __('Hide advanced settings') : __('Show advanced settings');
         frm.__advanced_button_label = label;

@@ -1,5 +1,36 @@
 /* Experience Settings: bind the proven Workspace Presentation Metric editor to each page metrics grid. */
+frappe.ui.form.on("Experience Settings", {
+  refresh(frm) {
+    ["executive_page_metrics", "my_work_page_metrics", "preview_page_metrics"].forEach(table => {
+      frm.set_query("widget_definition", table, () => ({
+        filters: { enabled: 1, widget_type: ["in", ["Metric", "Chart", "Table"]] }
+      }));
+    });
+  }
+});
+
 frappe.ui.form.on("Workspace Presentation Metric", {
+  async widget_definition(frm, cdt, cdn) {
+    const row = locals[cdt]?.[cdn];
+    if (!row || !row.widget_definition || row.parenttype !== "Experience Settings") return;
+    const selected = row.widget_definition;
+    try {
+      const result = await frappe.db.get_value("Widget Definition", selected,
+        ["widget_type", "enabled", "metric_source_doctype", "data_source_type", "data_report"]);
+      if (locals[cdt]?.[cdn]?.widget_definition !== selected) return;
+      const definition = result?.message || {};
+      if (!definition.enabled || !["Metric", "Chart", "Table"].includes(definition.widget_type) || (definition.data_source_type !== "Report" && !definition.metric_source_doctype) || (definition.data_source_type === "Report" && !definition.data_report)) {
+        frappe.msgprint(__("Select an enabled Metric, Chart, or Table Widget Definition with a registered data source."));
+        await frappe.model.set_value(cdt, cdn, "widget_definition", "");
+        return;
+      }
+      if (definition.metric_source_doctype && row.doctype_name !== definition.metric_source_doctype) {
+        await frappe.model.set_value(cdt, cdn, "doctype_name", definition.metric_source_doctype);
+      }
+    } catch (error) {
+      frappe.msgprint(__("The selected Widget Definition could not be loaded."));
+    }
+  },
   doctype_name(frm, cdt, cdn) {
     frappe.model.set_value(cdt, cdn, "filter_1_field", "");
     frappe.model.set_value(cdt, cdn, "filter_2_field", "");

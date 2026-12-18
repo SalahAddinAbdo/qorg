@@ -39,6 +39,12 @@
     "states_section",
     "states",
     "metric_filter_section",
+    "data_source_type",
+    "data_aggregate",
+    "data_report",
+    "data_allow_empty_report_filters",
+    "data_group_field",
+    "data_value_field",
     "metric_source_doctype",
     "metric_filter_field",
     "metric_filter_column",
@@ -79,7 +85,7 @@
       "fieldname": "widget_type",
       "fieldtype": "Select",
       "label": "Widget Type",
-      "options": "Metric\nList\nAttention\nAction\nJourney\nDocument Summary\nModule Counter",
+      "options": "Metric\nList\nAttention\nAction\nJourney\nDocument Summary\nModule Counter\nChart\nTable",
       "reqd": 1,
       "in_list_view": 1
     },
@@ -316,6 +322,51 @@
       "label": "Widget Purpose",
       "options": "\nMy Assigned Work\nNeeds Attention\nExecutive Metrics",
       "description": "Choose an approved purpose. Technical fields are filled automatically."
+    },
+    {
+      "fieldname": "data_source_type",
+      "fieldtype": "Select",
+      "label": "Data Source Type",
+      "options": "Registered Provider\nDocType\nReport",
+      "default": "Registered Provider",
+      "description": "Choose an approved provider, permission-aware DocType aggregate, or a named Frappe Script/Query Report."
+    },
+    {
+      "fieldname": "data_aggregate",
+      "fieldtype": "Select",
+      "label": "Calculation",
+      "options": "Count\nSum",
+      "default": "Count",
+      "depends_on": "eval:doc.data_source_type==\"DocType\""
+    },
+    {
+      "fieldname": "data_value_field",
+      "fieldtype": "Data",
+      "label": "Numeric Field for Sum",
+      "depends_on": "eval:(doc.data_source_type==\"DocType\" && doc.data_aggregate==\"Sum\") || doc.data_source_type==\"Report\""
+    },
+    {
+      "fieldname": "data_report",
+      "fieldtype": "Link",
+      "label": "Source Report",
+      "options": "Report",
+      "depends_on": "eval:doc.data_source_type==\"Report\"",
+      "mandatory_depends_on": "eval:doc.data_source_type==\"Report\""
+    },
+    {
+      "fieldname": "data_group_field",
+      "fieldtype": "Data",
+      "label": "Group By Field",
+      "depends_on": "eval:doc.data_source_type==\"DocType\" && [\"Chart\",\"Table\"].includes(doc.widget_type)",
+      "mandatory_depends_on": "eval:doc.data_source_type==\"DocType\" && [\"Chart\",\"Table\"].includes(doc.widget_type)"
+    },
+    {
+      "fieldname": "data_allow_empty_report_filters",
+      "fieldtype": "Check",
+      "label": "Report Accepts Empty Filters",
+      "default": "0",
+      "depends_on": "eval:doc.data_source_type==\"Report\"",
+      "description": "Advanced: enable only after confirming this report runs correctly without mandatory filters. Otherwise the widget remains unavailable."
     }
   ],
   "links": [],

@@ -56,6 +56,66 @@ def preview_widget(widget_key):
         frappe.throw('Sign in to preview widgets', frappe.PermissionError)
     if not frappe.has_permission('Widget Definition', 'read'):
         frappe.throw('Not permitted to preview widget configuration', frappe.PermissionError)
+    # Individual registered executive KPI definitions are reusable from the
+    # page Metric Cards table, not standalone arbitrary Python providers.
+    from qorg.qorg.experience.executive_brief import KPI_DEFINITIONS, _count
+    record_name = frappe.db.get_value('Widget Definition', {'widget_key': widget_key}, 'name')
+    if record_name:
+        source_widget = frappe.db.get_value('Widget Definition', record_name,
+            ['enabled', 'widget_type', 'data_source_type', 'data_aggregate', 'data_value_field', 'metric_source_doctype', 'provider_method', 'data_report', 'data_allow_empty_report_filters'], as_dict=True)
+        if source_widget and source_widget.enabled and source_widget.data_source_type == 'DocType' and source_widget.widget_type in ('Chart', 'Table') and source_widget.provider_method == 'qorg.qorg.experience.widget_data_sources.get_metric':
+            from qorg.qorg.experience.widget_data_sources import get_grouped_data
+            source_widget.data_group_field = frappe.db.get_value('Widget Definition', record_name, 'data_group_field')
+            source_widget.item_limit = frappe.db.get_value('Widget Definition', record_name, 'item_limit')
+            try:
+                grouped = get_grouped_data(source_widget)
+            except Exception:
+                grouped = None
+            if grouped is None:
+                return {'status': 'restricted', 'reason': 'Grouped source is unavailable or exceeds its safe limit.'}
+            return {'status': 'available', 'widget_key': widget_key, 'surface': 'Configured page',
+                    'placement': 'Data Views', 'count': grouped['total'],
+                    'reason': 'Link this definition from a page Metric Cards row to display the chart or table.'}
+        if source_widget and source_widget.enabled and source_widget.data_source_type == 'DocType' and source_widget.provider_method == 'qorg.qorg.experience.widget_data_sources.get_metric':
+            from qorg.qorg.experience.widget_data_sources import get_metric
+            try:
+                result = get_metric(source_widget)
+            except (ValueError, TypeError):
+                result = None
+            if result is None:
+                return {'status': 'restricted', 'reason': 'Source is invalid or unavailable to this user.'}
+            return {'status': 'available', 'widget_key': widget_key,
+                    'placement': 'Metric Cards', 'surface': 'Configured page',
+                    'count': result['value'], 'valid_routes': 1,
+                    'reason': 'Link this definition from a page Metric Cards row.'}
+    if record_name and source_widget and source_widget.enabled and source_widget.data_source_type == 'Report' and source_widget.provider_method == 'qorg.qorg.experience.widget_data_sources.get_report_metric':
+        from qorg.qorg.experience.widget_data_sources import get_report_metric
+        try:
+            report_value = get_report_metric(source_widget)
+        except Exception:
+            report_value = None
+        if report_value is None:
+            return {'status': 'restricted', 'reason': 'Report source is unavailable or not permitted.'}
+        return {'status': 'available', 'widget_key': widget_key, 'surface': 'Configured page',
+                'placement': 'Metric Cards', 'count': report_value['value'], 'valid_routes': 1,
+                'reason': 'Link this report metric from a page Metric Cards row.'}
+    metric = next((d for d in KPI_DEFINITIONS if d['key'] == widget_key), None)
+    if metric:
+        record_name = frappe.db.get_value('Widget Definition', {'widget_key': widget_key}, 'name')
+        record = (frappe.db.get_value('Widget Definition', record_name,
+            ['enabled', 'widget_key', 'widget_type', 'metric_source_doctype'], as_dict=True)
+            if record_name else None)
+        if not record or not record.enabled or record.widget_type != 'Metric' or record.metric_source_doctype != metric['doctype']:
+            return {'status': 'unsupported', 'reason': 'This metric definition is disabled or its source does not match the registered KPI.'}
+        result = _count(metric, None, user=frappe.session.user)
+        if result is None:
+            return {'status': 'restricted', 'reason': 'Metric data is unavailable or not permitted for the current user.'}
+        return {'status': 'available', 'widget_key': widget_key,
+                'placement': 'Metric Cards', 'surface': 'executive-brief',
+                'provider': 'qorg.qorg.experience.executive_brief._count',
+                'count': result['value'], 'valid_routes': int(bool(result.get('route'))),
+                'duplicated_in_page': None,
+                'reason': 'To display this metric, link it from an Executive Brief Metric Cards row in Experience Settings.'}
     if widget_key not in {'my_work_assignments', 'attention_center', 'executive_metrics'}:
         return {'status': 'unsupported', 'reason': 'This widget has no implemented page binding.'}
     definition = BUILTINS[widget_key]

@@ -1,17 +1,14 @@
+"""Regression checks for the fixed page-section model."""
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[2]
-def test_section_groups_and_theme():
-    js=(ROOT/'../public/js/experience_page_components.js').read_text()
-    css=(ROOT/'../public/css/experience_page_components.css').read_text()
-    assert 'groups.get(key).nodes.push(node)' in js
-    assert 'ordered.flatMap(group => group.nodes)' in js
-    assert "a.key === 'Header'" in js
-    assert 'node.hidden = Boolean' in js
-    assert '[data-theme="dark"]' in css
-    assert '[data-page-section][hidden]' in css
+ROOT=Path(__file__).resolve().parents[3]
 
-def test_all_pages_have_render_contract():
-    for name in ('executive_brief','my_work_center','experience_preview'):
-        js=(ROOT/f'page/{name}/{name}.js').read_text()
-        assert 'data-page-section' in js
-        assert 'experiencePageComponents?.mount' in js
+def test_fixed_section_visibility_and_theme():
+    js=(ROOT/'public/js/experience_page_components.js').read_text()
+    css=(ROOT/'public/css/experience_page_components.css').read_text()
+    assert 'modeVisibility' in js
+    assert 'experience-configured-metrics' in js
+    assert 'experience-linked-widget-metrics' in js
+    assert 'experience-content-widgets' in js
+    assert '--experience-accent' in js
+    assert '[hidden]' in css
+    assert 'groups.get(key).nodes.push(node)' not in js

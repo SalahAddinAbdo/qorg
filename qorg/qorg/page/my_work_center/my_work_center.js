@@ -12,6 +12,7 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         ["project_activities", "Project activities", "my_work_show_tasks"],
         ["project_deliverables", "Project deliverables", "my_work_show_tasks"]
     ];
+    root.on('qorg:work-filter', (event, filter) => { if (typeof filter === 'string' && last) { currentFilter = filter; render(last); } });
     let generation = 0;
     let last = null;
     let currentFilter = "all";

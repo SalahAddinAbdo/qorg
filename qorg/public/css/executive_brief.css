@@ -19,12 +19,23 @@
 /* Keep the native KPI heading consistent with the shared presentation mode. */
 .experience-executive-brief .eb-metrics:has(>.experience-executive-metrics[hidden]){display:none}
 
-/* Executive-only card composition; preserve the original My Work card rules. */
-.experience-executive-brief .eb-card.qorg-home-metric--action{grid-template-columns:48px minmax(0,1fr) 18px;grid-template-rows:auto auto auto;gap:4px 12px;min-block-size:154px;align-content:center;padding:16px}
-.experience-executive-brief .eb-card .mw-metric-icon.qorg-home-metric__icon{grid-column:1;grid-row:1/4;inline-size:48px;block-size:48px}
-.experience-executive-brief .eb-card .mw-metric-label{grid-column:2;grid-row:1;line-height:1.4;overflow-wrap:normal;word-break:normal;white-space:normal;font-size:var(--text-base,14px)}
-.experience-executive-brief .eb-card strong{grid-column:2;grid-row:2;min-inline-size:0;font-size:clamp(1.4rem,2vw,1.85rem);line-height:1.2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.experience-executive-brief .eb-card .mw-metric-context{grid-column:2/4;grid-row:3;line-height:1.45;min-inline-size:0}
+/* Executive KPI layout: content-based tracks, never overlapping text and numbers. */
+.experience-executive-brief .eb-card.qorg-home-metric--action{
+ display:grid;grid-template-columns:48px minmax(0,1fr) 22px;
+ grid-template-rows:minmax(0,auto) auto;align-content:center;align-items:center;
+ gap:5px 12px;min-inline-size:0;min-block-size:118px;padding:16px;
+}
+.experience-executive-brief .eb-card .mw-metric-icon.qorg-home-metric__icon{
+ grid-column:1;grid-row:1/3;inline-size:48px;block-size:48px;
+}
+.experience-executive-brief .eb-card .mw-metric-label{
+ grid-column:2;grid-row:1;min-inline-size:0;line-height:1.35;
+ overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+}
+.experience-executive-brief .eb-card strong{
+ grid-column:2;grid-row:2;min-inline-size:0;font-size:clamp(1.4rem,2vw,1.9rem);
+ line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
 .experience-executive-brief .eb-card .mw-metric-arrow{grid-column:3;grid-row:1/3;align-self:center}
 .experience-executive-brief .eb-card:disabled .mw-metric-arrow{visibility:hidden}
 .experience-executive-brief .qorg-wp-icon svg{display:block;inline-size:28px;block-size:28px}
@@ -39,4 +50,4 @@
 
 /* Configured actions are mounted by experiencePageComponents inside the header. */
 .experience-executive-brief .mw-header .experience-configured-actions{flex:1 1 100%;inline-size:100%;margin-block-start:8px;justify-content:flex-start}
-.experience-executive-brief .mw-header .experience-configured-actions[hidden],.experience-executive-brief .mw-header .eb-native-actions[hidden]{display:none!important}
+.experience-executive-brief .mw-header .experience-configured-actions[hidden],.experience-executive-brief .mw-header .eb-native-actions[hidden]{display:none}

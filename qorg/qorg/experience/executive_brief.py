@@ -100,8 +100,17 @@ def build_executive_brief(company=None, user=None):
         return {"disabled": True, "settings": settings, "metrics": [], "attention": {"items": []}}
     company = validate_company(company, user)
     experience = get_effective_experience(company=company, user=user)
-    metrics = ([item for definition in KPI_DEFINITIONS if (item := _count(definition, company, user=user))]
-               if settings.get("executive_show_metrics", True) else [])
+    from qorg.qorg.experience.page_modes import visibility
+    presentation = frappe.get_cached_doc('Experience Settings')
+    native_mode = presentation.get('executive_page_metrics_mode') or 'Extend Defaults'
+    native_enabled = visibility(native_mode)['native']
+    # Defaults remain independent of configured rows in Extend Defaults.
+    metrics = ([item for definition in KPI_DEFINITIONS
+                if (item := _count(definition, company, user=user))]
+               if native_enabled and settings.get('executive_show_metrics', True) else [])
+    # The built-in distribution is a native chart, not a configured Chart Widget.
+    # Reuse the permission-filtered counts instead of querying them again.
+    analytics_metrics = metrics if native_enabled and settings.get('executive_show_analytics', False) else []
     provider_config = experience.get("attention_providers")
     if provider_config is None:
         provider_config = [
@@ -122,8 +131,8 @@ def build_executive_brief(company=None, user=None):
         "analytics": [{"key": metric["key"], "label": metric["label"],
                        "value": metric.get("value", 0), "display_value": metric.get("display_value"), "route": metric.get("route"),
                        "filters": metric.get("filters")}
-                      for metric in metrics]
-            if settings.get("executive_show_analytics", False) else [],
+                      for metric in analytics_metrics]
+            if native_enabled and settings.get("executive_show_analytics", False) else [],
         "attention": attention,
         "allowed_widget_keys": allowed_page_widget_keys("executive-brief", user=user,
             company=company, profile=experience.get("profile")),

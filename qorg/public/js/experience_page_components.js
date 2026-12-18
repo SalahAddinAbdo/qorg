@@ -24,7 +24,7 @@
         return typeof frappe.utils.icon === 'function' ? frappe.utils.icon(name, 'sm') : '';
     }
     function render(root, response) {
-        root.find('.experience-configured-actions,.experience-configured-metrics').remove();
+        root.find('.experience-configured-actions,.experience-configured-metrics,.experience-linked-widget-metrics,.experience-content-widgets').remove();
         const visual = response.visual || {};
         const hex = value => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
         if (hex(visual.primary)) root[0].style.setProperty('--experience-accent', visual.primary);
@@ -49,6 +49,8 @@
             $('<p class="experience-scope-notice" role="status"></p>').text(__(response.scope_notice)).insertAfter(root.children('.mw-summary'));
         }
         const metrics = (response.metrics || []).filter(x => x && x.label);
+        // Native work cards remain authoritative in Extend Defaults.
+        // In Configured Only, native cards are hidden by modeVisibility below.
         const diagnostics = (response.metric_diagnostics || []).filter(x => x && x.label);
         let anchor = header;
         if (actions.length) {
@@ -89,11 +91,12 @@
                 $('<span class="experience-configured-metric-icon"></span>').append($(makeIcon(item.icon))).appendTo(button);
                 $('<strong></strong>').text(unavailable ? __('Unavailable') : String(item.value == null ? 0 : item.value)).appendTo(button);
                 $('<span></span>').text(__(item.label)).appendTo(button);
-                if (unavailable || !['Open Filtered List', 'Open Report', 'Open Workspace'].includes(item.click_action)) {
+                if (unavailable || !['Open Filtered List', 'Open Report', 'Open Workspace', 'Filter My Work'].includes(item.click_action)) {
                     button.prop('disabled', true).attr('aria-disabled', 'true');
                 } else {
                     button.on('click', () => {
                         const type = item.click_action;
+                          if (type === 'Filter My Work' && item.work_filter) { root.trigger('qorg:work-filter', [item.work_filter]); return; }
                         if (type === 'Open Filtered List' && item.doctype) {
                             frappe.route_options = item.filters || {};
                             frappe.set_route('List', item.doctype);
@@ -116,7 +119,82 @@
                 const summary = root.children('.mw-summary');
                 (summary.length ? summary : header).after(section);
             } else {
-                anchor.after(section);
+                const native = root.find('.experience-executive-metrics').closest('.eb-metrics');
+                (native.length ? native : anchor).after(section);
+            }
+        }
+        // Widget-linked metrics form the second row, preserving the established
+        // summary-card appearance and the row-level title/icon overrides.
+        const linked = (response.widget_metrics || []).filter(x => x && x.label);
+        if (linked.length) {
+            const section = $('<section class="experience-linked-widget-metrics" data-page-section="Widget Metric Cards" aria-label="Widget metric cards"></section>');
+            linked.forEach(item => {
+                const card = $('<button type="button" class="experience-linked-widget-card"></button>');
+                $('<strong></strong>').text(String(item.value == null ? 0 : item.value)).appendTo(card);
+                $('<span class="experience-linked-widget-title"></span>').text(__(item.label)).appendTo(card);
+                $('<span class="experience-linked-widget-icon" aria-hidden="true"></span>').append($(makeIcon(item.icon))).appendTo(card);
+                if (item.description) card.attr('title', __(item.description));
+                if (item.click_action === 'Open Report' && item.click_reference) {
+                    card.on('click', () => frappe.set_route('query-report', item.click_reference));
+                } else if (item.click_action === 'Open Filtered List' && item.doctype && item.filters) card.on('click', () => {
+                    frappe.route_options = item.filters;
+                    frappe.set_route('List', item.doctype);
+                });
+                else card.prop('disabled', true);
+                section.append(card);
+            });
+            const direct = root.children('.experience-configured-metrics');
+            const native = root.find('.mw-summary,.eb-metrics').first();
+            (direct.length ? direct : native.length ? native : header).after(section);
+        }
+        const content = (response.content_widgets || []).filter(w => w && ['chart', 'table'].includes(w.kind));
+        if (content.length) {
+            const groups = new Map();
+            content.forEach(widget => {
+                const placement = ['Automatic', 'After Metrics', 'Before Main Content', 'After Main Content'].includes(widget.placement)
+                    ? widget.placement : 'Automatic';
+                if (!groups.has(placement)) groups.set(placement, $('<section class="experience-content-widgets" data-page-section="Data Views" aria-label="Data views"></section>'));
+                const container = groups.get(placement);
+                const panel = $('<article class="experience-content-widget"></article>');
+                $('<h3></h3>').text(__(widget.label || 'Data view')).appendTo(panel);
+                if (widget.description) $('<p></p>').text(__(widget.description)).appendTo(panel);
+                const rows = (widget.rows || []).slice(0, 20);
+                if (widget.kind === 'table') {
+                    const table = $('<table><thead><tr><th scope="col"></th><th scope="col"></th></tr></thead><tbody></tbody></table>');
+                    table.find('th').eq(0).text(__(widget.label || 'Category'));
+                    table.find('th').eq(1).text(__("Count"));
+                    rows.forEach(r => {
+                        const tr = $('<tr></tr>');
+                        $('<td></td>').text(__(r.label)).appendTo(tr);
+                        $('<td></td>').text(String(r.value)).appendTo(tr);
+                        table.find('tbody').append(tr);
+                    });
+                    panel.append($('<div class="experience-content-scroll"></div>').append(table));
+                } else {
+                    const max = Math.max(1, ...rows.map(r => Number(r.value) || 0));
+                    const bars = $('<div class="experience-content-bars" role="list"></div>');
+                    rows.forEach(r => {
+                        const line = $('<div class="experience-content-bar" role="listitem"></div>');
+                        $('<span></span>').text(__(r.label)).appendTo(line);
+                        const track = $('<div class="experience-content-track"></div>');
+                        $('<span></span>').css('width', `${Math.max(0, Math.min(100, 100 * Number(r.value || 0) / max))}%`).appendTo(track);
+                        line.append(track);
+                        $('<strong></strong>').text(String(r.value)).appendTo(line);
+                        bars.append(line);
+                    });
+                    panel.append(bars);
+                }
+                container.append(panel);
+            });
+            const metricsAnchor = root.children('.experience-linked-widget-metrics,.experience-configured-metrics').last();
+            const nativeAnchor = root.find('.mw-summary,.eb-metrics').first();
+            const afterMetrics = metricsAnchor.length ? metricsAnchor : nativeAnchor.length ? nativeAnchor : header;
+            const main = root.find('.mw-responsibilities,.experience-executive-attention,.ep-preview-summary').first();
+            const mainEnd = root.find('.mw-attention,.eb-grid,.experience-executive-analytics').last();
+            for (const [placement, container] of groups) {
+                if (placement === 'Before Main Content' && main.length) main.before(container);
+                else if (placement === 'After Main Content' && mainEnd.length) mainEnd.after(container);
+                else afterMetrics.after(container);
             }
         }
         // Fixed page layouts: no section reordering or hiding from legacy rows.
@@ -130,6 +208,7 @@
             const configured = root.find(configuredSelector);
             native.prop('hidden', !visibility.native);
             configured.prop('hidden', !visibility.configured);
+            if (kind === 'metrics') root.find('.experience-linked-widget-metrics,.experience-content-widgets').prop('hidden', !visibility.configured);
         }
 
     }

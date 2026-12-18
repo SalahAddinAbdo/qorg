@@ -21,7 +21,21 @@ class WidgetDefinition(Document):
                 frappe.throw(_("Built-in widget type must match the approved definition."))
             if self.placement != trusted['placement']:
                 frappe.throw(_("Built-in widget placement must match the approved definition."))
-        if self.metric_filter_field:
+        if self.widget_key in BUILTINS and self.get('data_source_type') in ('DocType', 'Report'):
+            frappe.throw(_('Built-in widgets cannot change their registered source type.'))
+        if self.get('data_source_type') == 'DocType':
+            if method != 'qorg.qorg.experience.widget_data_sources.get_metric':
+                frappe.throw(_('DocType metrics must use the approved generic source provider.'))
+            from qorg.qorg.experience.widget_data_sources import validate_source
+            validate_source(self)
+        if self.get('data_source_type') == 'Report':
+            if self.widget_type != 'Metric':
+                frappe.throw(_('Report sources currently support Metric widgets only.'))
+            if method != 'qorg.qorg.experience.widget_data_sources.get_report_metric':
+                frappe.throw(_('Reports must use the approved report adapter.'))
+            from qorg.qorg.experience.widget_data_sources import validate_report_source
+            validate_report_source(self)
+        if self.metric_filter_field and self.get('data_source_type') != 'DocType':
             from qorg.qorg.experience.indicator_filters import validate_metric_definition
             validate_metric_definition(self)
         if self.route_json:
