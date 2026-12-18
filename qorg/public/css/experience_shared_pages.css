@@ -1,0 +1,160 @@
+/* Shared Experience page presentation. Canonical visual rules for My Work Center and Executive Brief.
+   Native QOrg Desktop and Workspace Presentation classes provide card/header
+   visuals; this stylesheet only adapts their structure to this page. Loaded
+   after shared Experience CSS via hooks.py. */
+:is(.experience-my-work,.experience-executive-brief){
+ --qorg-wp-primary:var(--experience-accent,var(--qorg-brand-primary,var(--primary-color)));
+ --qorg-wp-secondary:var(--experience-secondary,var(--qorg-secondary-color,var(--qorg-wp-primary)));
+ --qorg-home-primary:var(--qorg-brand-primary,var(--primary-color));
+ --qorg-home-surface:var(--qorg-surface-bg,var(--card-bg,var(--fg-color)));
+ --qorg-home-line:var(--border-color);
+ --qorg-home-text:var(--text-color);
+ --qorg-home-muted:var(--text-muted);
+ --mw-surface:var(--card-bg,var(--fg-color));
+ --mw-radius:var(--experience-card-radius,var(--qorg-component-radius,var(--border-radius-lg,12px)));
+ --mw-soft-hover:color-mix(in srgb,var(--qorg-wp-primary) 6%,var(--mw-surface));
+ --mw-soft-shadow:0 7px 18px color-mix(in srgb,var(--qorg-wp-primary) 9%,transparent);
+ display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,1fr);
+ gap:var(--margin-md,14px);align-items:start;box-sizing:border-box;
+ inline-size:100%;max-inline-size:1500px;min-inline-size:0;margin-inline:auto;
+ padding:var(--padding-md,16px);color:var(--text-color);direction:inherit;
+}
+:is(.experience-my-work,.experience-executive-brief)>*{min-inline-size:0;max-inline-size:100%}
+:is(.experience-my-work,.experience-executive-brief)>:not(.mw-responsibilities):not(.mw-attention){grid-column:1/-1}
+:is(.experience-my-work,.experience-executive-brief)>[hidden],:is(.experience-my-work,.experience-executive-brief) [hidden]{display:none!important}
+/* Native workspace header, with page-specific content flow. */
+:is(.experience-my-work,.experience-executive-brief) .mw-header.qorg-wp-header{
+ display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-height:0;
+ margin:0;padding:20px 24px;border:0;border-radius:var(--mw-radius)!important;
+ background:linear-gradient(120deg,var(--qorg-wp-primary),color-mix(in srgb,var(--qorg-wp-primary) 42%,var(--qorg-wp-secondary)));
+ color:#fff;box-shadow:0 14px 34px rgb(15 23 42 / 12%);
+}
+:is(.experience-my-work,.experience-executive-brief) .mw-header .qorg-wp-identity{flex:1 1 280px;min-inline-size:0;display:flex;align-items:center;gap:16px}
+:is(.experience-my-work,.experience-executive-brief) .mw-header .qorg-wp-icon{inline-size:64px;block-size:64px;flex:0 0 64px;display:grid;place-items:center;border-radius:var(--qorg-component-radius,10px);background:rgb(255 255 255 / 17%)}
+:is(.experience-my-work,.experience-executive-brief) .mw-header .qorg-wp-icon svg{inline-size:28px;block-size:28px;color:#fff}
+:is(.experience-my-work,.experience-executive-brief) .mw-header-copy{min-inline-size:0}
+:is(.experience-my-work,.experience-executive-brief) .mw-header h2{font-size:clamp(1.25rem,1.8vw,1.65rem);font-weight:750;line-height:1.25;margin:0;color:#fff}
+:is(.experience-my-work,.experience-executive-brief) .mw-header p{margin:5px 0;color:#fff;opacity:.85}
+:is(.experience-my-work,.experience-executive-brief) .mw-header>small{color:#fff;opacity:.8;unicode-bidi:plaintext;white-space:normal}
+:is(.experience-my-work,.experience-executive-brief) .mw-eyebrow{display:none}
+:is(.experience-my-work,.experience-executive-brief) .mw-attention-summary{display:inline-flex;margin-block-start:10px;min-block-size:36px;padding:6px 12px;align-items:center;border:1px solid rgb(255 255 255 / 25%);border-radius:var(--experience-action-radius,8px);background:rgb(255 255 255 / 12%);color:#fff;cursor:pointer}
+:is(.experience-my-work,.experience-executive-brief) .mw-attention-summary:not(:disabled):hover{background:rgb(255 255 255 / 20%);box-shadow:0 5px 12px rgb(0 0 0 / 10%)}
+:is(.experience-my-work,.experience-executive-brief) .mw-attention-summary:disabled{opacity:.7;cursor:default}
+:is(.experience-my-work,.experience-executive-brief) .mw-header .experience-configured-actions{display:flex;flex-wrap:wrap;gap:9px;align-items:center;max-inline-size:100%}
+:is(.experience-my-work,.experience-executive-brief) .mw-header .experience-configured-action.qorg-wp-action{display:inline-flex;gap:8px;align-items:center;min-block-size:var(--experience-button-height,40px);padding:8px 14px;border:1px solid rgb(255 255 255 / 25%);border-radius:var(--experience-action-radius,var(--qorg-component-radius,8px))!important;background:rgb(255 255 255 / 11%);color:#fff;box-shadow:none}
+:is(.experience-my-work,.experience-executive-brief) .mw-header .experience-configured-action.qorg-wp-action:hover{background:rgb(255 255 255 / 20%);filter:brightness(1.05);transform:translateY(-1px)}
+:is(.experience-my-work,.experience-executive-brief) .mw-header .experience-configured-action.qorg-wp-action[data-style="primary"]{background:#fff;color:#102047}
+/* Desktop metrics use the native metric action classes and color tokens. */
+:is(.experience-my-work,.experience-executive-brief) .mw-summary{display:grid;gap:12px}
+:is(.experience-my-work,.experience-executive-brief) .mw-cards{display:grid;grid-template-columns:repeat(var(--mw-columns,4),minmax(0,1fr));gap:12px}
+:is(.experience-my-work,.experience-executive-brief) .mw-card.qorg-home-metric--action{
+ --qorg-metric-primary:var(--qorg-home-primary);
+ display:grid;grid-template-columns:64px minmax(0,1fr) auto;grid-template-rows:auto auto auto;
+ gap:3px 12px;align-items:center;min-inline-size:0;min-block-size:94px;
+ padding:14px;border:1px solid var(--qorg-home-line);border-radius:var(--mw-radius)!important;
+ background:var(--qorg-home-surface);color:var(--qorg-home-text);text-align:start;
+ box-shadow:none;cursor:pointer;font:inherit;
+ transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+:is(.experience-my-work,.experience-executive-brief) .mw-card .mw-metric-icon.qorg-home-metric__icon{grid-column:1;grid-row:1/4;inline-size:64px;block-size:52px;display:flex;align-items:center;justify-content:center;margin:0;border-radius:var(--qorg-component-radius,10px);background:color-mix(in srgb,var(--qorg-metric-primary) 12%,var(--qorg-home-surface));color:var(--qorg-metric-primary)}
+:is(.experience-my-work,.experience-executive-brief) .mw-card .mw-metric-icon svg{inline-size:24px;block-size:24px}
+:is(.experience-my-work,.experience-executive-brief) .mw-card .mw-metric-label{grid-column:2;grid-row:1;min-inline-size:0;line-height:1.35;overflow-wrap:anywhere;color:var(--qorg-home-muted)}
+:is(.experience-my-work,.experience-executive-brief) .mw-card strong{grid-column:2;grid-row:2;font-size:1.55rem;line-height:1.1;color:var(--qorg-home-text)}
+:is(.experience-my-work,.experience-executive-brief) .mw-card .mw-metric-context{grid-column:2/4;grid-row:3;font-size:var(--text-sm,12px);color:var(--qorg-home-muted)}
+:is(.experience-my-work,.experience-executive-brief) .mw-card .mw-metric-arrow{grid-column:3;grid-row:1/3;color:var(--text-muted)}
+:is(.experience-my-work,.experience-executive-brief) .mw-card.qorg-home-metric--action:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--qorg-metric-primary) 35%,var(--qorg-home-line));background:linear-gradient(135deg,color-mix(in srgb,var(--qorg-metric-primary) 8%,var(--qorg-home-surface)),color-mix(in srgb,var(--qorg-metric-secondary) 5%,var(--qorg-home-surface)));box-shadow:0 8px 22px color-mix(in srgb,var(--qorg-metric-primary) 12%,transparent)}
+:is(.experience-my-work,.experience-executive-brief) .mw-card.active{box-shadow:inset 3px 0 0 var(--qorg-metric-primary);background:color-mix(in srgb,var(--qorg-metric-primary) 7%,var(--qorg-home-surface))}
+/* Configured metrics inherit the Workspace Presentation metric pattern. */
+:is(.experience-my-work,.experience-executive-brief) .experience-configured-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;min-inline-size:0}
+/* Workspace metric layout: compact icon above value above label, with the
+   same low-profile surface and decorative corner as the native workspace. */
+:is(.experience-my-work,.experience-executive-brief) .experience-configured-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;min-inline-size:0}
+:is(.experience-my-work,.experience-executive-brief) .experience-configured-metric.qorg-wp-metric{
+ position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
+ gap:5px;min-inline-size:0;min-block-size:0;block-size:auto;padding:16px 18px;
+ border:1px solid var(--border-color);border-inline-start:1px solid var(--border-color);
+ border-radius:var(--mw-radius)!important;
+ background:linear-gradient(135deg,color-mix(in srgb,var(--qorg-wp-card-1) 12%,var(--mw-surface)),color-mix(in srgb,var(--qorg-wp-card-2) 10%,var(--mw-surface)));
+ color:var(--text-color);box-shadow:0 4px 14px rgb(15 23 42 / 5%);
+ text-align:start;overflow:hidden;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease;
+}
+:is([data-theme="dark"],.dark) :is(.experience-my-work,.experience-executive-brief) .experience-configured-metric.qorg-wp-metric{--qorg-wp-card-1:var(--mw-metric-dark-1,var(--qorg-wp-primary));--qorg-wp-card-2:var(--mw-metric-dark-2,var(--qorg-wp-secondary))}
+:is(.experience-my-work,.experience-executive-brief) .experience-configured-metric.qorg-wp-metric::after{content:"";position:absolute;inset-block-start:0;inset-inline-end:0;inline-size:65px;block-size:65px;border-radius:0 var(--mw-radius) 0 100%;background:color-mix(in srgb,var(--qorg-wp-card-2) 16%,transparent);pointer-events:none}
+[dir="rtl"] :is(.experience-my-work,.experience-executive-brief) .experience-configured-metric.qorg-wp-metric::after{border-radius:0 0 100% 0}
+:is(.experience-my-work,.experience-executive-brief) .experience-configured-metric.qorg-wp-metric .experience-configured-metric-icon{display:block;inline-size:22px;block-size:22px;color:var(--qorg-wp-card-1);margin:0 0 2px;position: absolute;inset-block-start: 16px;inset-inline-end: 18px;}
+:is(.experience-my-work,.experience-executive-brief) .experience-configured-metric.qorg-wp-metric .experience-configured-metric-icon svg{inline-size:20px;block-size:20px}
+:is(.experience-my-work,.experience-executive-brief) .experience-configured-metric.qorg-wp-metric strong{display:block;font-size:clamp(1.4rem,2vw,1.85rem);line-height:1.1;margin:0;color:var(--text-color)}
+:is(.experience-my-work,.experience-executive-brief) .experience-configured-metric.qorg-wp-metric>span:last-child{font-size:var(--text-base,14px);line-height:1.35;color:var(--text-muted);margin:0}
+:is(.experience-my-work,.experience-executive-brief) .experience-configured-metric.qorg-wp-metric:hover{transform:translateY(-2px);border-color:var(--border-color);box-shadow:0 8px 20px color-mix(in srgb,var(--qorg-wp-card-1) 10%,transparent)}
+/* Work panels, supplementary categories and widgets. */
+:is(.experience-my-work,.experience-executive-brief) .mw-responsibilities{grid-column:1}
+:is(.experience-my-work,.experience-executive-brief) .mw-attention{grid-column:2}
+:is(.experience-my-work,.experience-executive-brief) .mw-panel,:is(.experience-my-work,.experience-executive-brief) .mw-more{min-inline-size:0;border:1px solid var(--border-color);border-radius:var(--mw-radius);background:var(--mw-surface);overflow:hidden}
+:is(.experience-my-work,.experience-executive-brief) .mw-panel-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:14px 16px;border-bottom:1px solid var(--border-color)}
+:is(.experience-my-work,.experience-executive-brief) .mw-panel-head h3{margin:0;font-size:1.05rem;font-weight:650}
+:is(.experience-my-work,.experience-executive-brief) .mw-panel-head span{color:var(--text-muted)}
+:is(.experience-my-work,.experience-executive-brief) .mw-items{min-inline-size:0}
+:is(.experience-my-work,.experience-executive-brief) .mw-item{display:flex;align-items:center;gap:12px;inline-size:100%;min-inline-size:0;padding:13px 16px;border:0;border-block-end:1px solid var(--border-color);background:transparent;color:var(--text-color);text-align:start;cursor:pointer}
+:is(.experience-my-work,.experience-executive-brief) .mw-item:hover,:is(.experience-my-work,.experience-executive-brief) .mw-widget-action:hover:not(:disabled){background:var(--mw-soft-hover);box-shadow:0 5px 14px color-mix(in srgb,var(--qorg-wp-primary) 7%,transparent)}
+:is(.experience-my-work,.experience-executive-brief) .mw-item-text{flex:1;min-inline-size:0;display:flex;flex-direction:column;gap:4px;overflow-wrap:anywhere}
+:is(.experience-my-work,.experience-executive-brief) .mw-item-text small,:is(.experience-my-work,.experience-executive-brief) .mw-due{color:var(--text-muted)}
+:is(.experience-my-work,.experience-executive-brief) .mw-status{inline-size:8px;block-size:8px;flex:0 0 8px;border-radius:50%;background:var(--text-muted)}
+:is(.experience-my-work,.experience-executive-brief) .mw-status[data-severity="critical"],:is(.experience-my-work,.experience-executive-brief) .mw-status[data-severity="overdue"]{background:var(--red-500,var(--danger-color,#c83d3d))}
+:is(.experience-my-work,.experience-executive-brief) .mw-status[data-severity="warning"]{background:var(--yellow-500,var(--warning-color,#ad7900))}
+:is(.experience-my-work,.experience-executive-brief) .mw-open-label{padding:4px 9px;border:1px solid var(--border-color);border-radius:var(--experience-action-radius,8px)}
+:is(.experience-my-work,.experience-executive-brief) .mw-empty{padding:20px 16px;color:var(--text-muted)}
+:is(.experience-my-work,.experience-executive-brief) .mw-more{padding:4px 16px 16px}
+:is(.experience-my-work,.experience-executive-brief) .mw-more .mw-panel-head{padding-inline:0}
+:is(.experience-my-work,.experience-executive-brief) .mw-secondary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding-block-start:14px}
+:is(.experience-my-work,.experience-executive-brief) .mw-secondary .mw-card{min-block-size:65px;padding:10px;grid-template-columns:32px minmax(0,1fr) auto auto;grid-template-rows:auto}
+:is(.experience-my-work,.experience-executive-brief) .mw-secondary .mw-metric-icon{grid-column:1;grid-row:1}
+:is(.experience-my-work,.experience-executive-brief) .mw-secondary .mw-metric-icon svg{inline-size:18px;block-size:18px}
+:is(.experience-my-work,.experience-executive-brief) .mw-secondary .mw-metric-label{grid-column:2;grid-row:1}
+:is(.experience-my-work,.experience-executive-brief) .mw-secondary .mw-card strong{grid-column:3;grid-row:1;font-size:1rem}
+:is(.experience-my-work,.experience-executive-brief) .mw-secondary .mw-metric-arrow{grid-column:4;grid-row:1}
+:is(.experience-my-work,.experience-executive-brief) .mw-secondary .mw-metric-context{display:none}
+:is(.experience-my-work,.experience-executive-brief) .mw-filter-summary,:is(.experience-my-work,.experience-executive-brief) .mw-partial,:is(.experience-my-work,.experience-executive-brief) .experience-scope-notice{grid-column:1/-1;min-inline-size:0;margin:0;padding:10px 14px;border-radius:var(--mw-radius);background:var(--amber-200);color:var(--text-color)}
+:is(.experience-my-work,.experience-executive-brief) .mw-filter-summary{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center}
+:is(.experience-my-work,.experience-executive-brief) .mw-widget-info{display:flex;flex-direction:column;gap:8px;padding:12px;min-inline-size:0}
+:is(.experience-my-work,.experience-executive-brief) .mw-widget-compact{gap:4px;padding:8px}
+:is(.experience-my-work,.experience-executive-brief) .mw-widget-action{min-block-size:40px;text-align:start;white-space:normal}
+:is(.experience-my-work,.experience-executive-brief) .mw-widget-label{padding:7px 0}
+:is(.experience-my-work,.experience-executive-brief) .experience-metric-unavailable{opacity:.75;cursor:default;border-style:dashed}
+:is(.experience-my-work,.experience-executive-brief) .experience-metric-unavailable:hover{transform:none;box-shadow:none}
+:is(.experience-my-work,.experience-executive-brief) :is(button,summary):focus-visible{outline:2px solid var(--qorg-wp-primary);outline-offset:2px}
+:is(.experience-my-work,.experience-executive-brief) .mw-header :is(button,summary):focus-visible{outline-color:#fff}
+:is(.experience-my-work,.experience-executive-brief).mw-compact .mw-card{min-block-size:70px;padding:10px}
+:is(.experience-my-work,.experience-executive-brief).mw-compact .mw-panel-head{padding:10px 12px}
+[dir="rtl"] :is(.experience-my-work,.experience-executive-brief){text-align:start}
+[dir="rtl"] :is(.experience-my-work,.experience-executive-brief) .mw-metric-arrow{transform:scaleX(-1)}
+/* Responsive to the actual Desk content area; never create an implicit second column. */
+@media(max-width:1200px){:is(.experience-my-work,.experience-executive-brief){max-inline-size:none;grid-template-columns:minmax(0,1fr)}:is(.experience-my-work,.experience-executive-brief)>.mw-responsibilities,:is(.experience-my-work,.experience-executive-brief)>.mw-attention{grid-column:1/-1}:is(.experience-my-work,.experience-executive-brief) .mw-cards{grid-template-columns:repeat(2,minmax(0,1fr))}:is(.experience-my-work,.experience-executive-brief) .mw-secondary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){:is(.experience-my-work,.experience-executive-brief){padding:12px;gap:12px}:is(.experience-my-work,.experience-executive-brief) .mw-header.qorg-wp-header{padding:18px;align-items:flex-start}:is(.experience-my-work,.experience-executive-brief) .mw-header .qorg-wp-identity{flex-basis:100%}:is(.experience-my-work,.experience-executive-brief) .mw-header .qorg-wp-icon{inline-size:48px;block-size:48px;flex-basis:48px}:is(.experience-my-work,.experience-executive-brief) .mw-header .experience-configured-actions{inline-size:100%}:is(.experience-my-work,.experience-executive-brief) .mw-secondary{grid-template-columns:repeat(2,minmax(0,1fr))}:is(.experience-my-work,.experience-executive-brief) .mw-panel{min-block-size:0}}
+@media(max-width:480px){:is(.experience-my-work,.experience-executive-brief) .mw-secondary{grid-template-columns:minmax(0,1fr)}:is(.experience-my-work,.experience-executive-brief) .mw-cards{grid-template-columns:repeat(2,minmax(0,1fr))}:is(.experience-my-work,.experience-executive-brief) .mw-card{grid-template-columns:42px minmax(0,1fr) auto;gap:5px 8px;padding:10px}:is(.experience-my-work,.experience-executive-brief) .mw-card .mw-metric-icon{inline-size:40px;block-size:42px}:is(.experience-my-work,.experience-executive-brief) .mw-card .mw-metric-icon svg{inline-size:20px;block-size:20px}:is(.experience-my-work,.experience-executive-brief) .mw-header .experience-configured-action{flex:1 1 125px}:is(.experience-my-work,.experience-executive-brief) .mw-item{flex-wrap:wrap}}
+@media(max-width:350px){:is(.experience-my-work,.experience-executive-brief) .mw-cards{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){:is(.experience-my-work,.experience-executive-brief) :is(.mw-card,.experience-configured-metric,.experience-configured-action){transition:none!important;transform:none!important}}
+
+/* Workspace action styles come from Workspace Presentation Action.style. */
+:is(.experience-my-work,.experience-executive-brief) .mw-header .experience-configured-action[data-style="ghost"]{background:transparent;border-color:rgb(255 255 255 / 22%);color:#fff}
+:is(.experience-my-work,.experience-executive-brief) .mw-header .experience-configured-action[data-style="primary"]{background:#fff;border-color:#fff;color:#102047}
+:is(.experience-my-work,.experience-executive-brief) .mw-header .experience-configured-action[data-style="primary"]:hover{background:color-mix(in srgb,#fff 90%,var(--qorg-wp-primary));color:#102047}
+
+/* Header content follows natural flow at narrow Desk widths; no oversized gaps. */
+@media(max-width:900px){
+ :is(.experience-my-work,.experience-executive-brief) .mw-header.qorg-wp-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:10px 14px;padding:16px 18px;min-height:0}
+ :is(.experience-my-work,.experience-executive-brief) .mw-header .qorg-wp-identity{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-basis:auto}
+ :is(.experience-my-work,.experience-executive-brief) .mw-header .qorg-wp-icon{inline-size:44px;block-size:44px;flex-basis:44px}
+ :is(.experience-my-work,.experience-executive-brief) .mw-header .qorg-wp-icon svg{inline-size:23px;block-size:23px}
+ :is(.experience-my-work,.experience-executive-brief) .mw-header>small{grid-column:1/-1;justify-self:start;margin:0}
+ :is(.experience-my-work,.experience-executive-brief) .mw-header .experience-configured-actions{grid-column:1/-1;inline-size:100%;justify-content:flex-start;gap:8px}
+ :is(.experience-my-work,.experience-executive-brief) .mw-attention-summary{margin-block-start:7px}
+}
+@media(max-width:480px){
+ :is(.experience-my-work,.experience-executive-brief) .mw-header.qorg-wp-header{padding:14px;gap:9px}
+ :is(.experience-my-work,.experience-executive-brief) .mw-header .qorg-wp-identity{align-items:flex-start}
+ :is(.experience-my-work,.experience-executive-brief) .mw-header .experience-configured-actions{flex-wrap:wrap}
+ :is(.experience-my-work,.experience-executive-brief) .experience-configured-metric.qorg-wp-metric{padding:13px 15px}
+}
+/* Actionable work records use theme colors without changing document permissions. */
+:is(.experience-my-work,.experience-executive-brief) .mw-item .mw-open-label{color:var(--qorg-wp-primary);background:color-mix(in srgb,var(--qorg-wp-primary) 9%,var(--mw-surface));border-color:transparent;font-weight:600;transition:background-color .15s,color .15s,box-shadow .15s}
+:is(.experience-my-work,.experience-executive-brief) .mw-item:hover .mw-open-label{color:var(--qorg-wp-secondary);background:color-mix(in srgb,var(--qorg-wp-secondary) 14%,var(--mw-surface));border-color:transparent;box-shadow:0 3px 9px color-mix(in srgb,var(--qorg-wp-secondary) 10%,transparent)}

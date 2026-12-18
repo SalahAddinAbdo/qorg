@@ -11,7 +11,7 @@ def test_todo_opens_exact_permitted_record():
     assert "if (route[0] === 'List') return false" in js
 
 def test_compact_workspace_metric_and_responsive_header():
-    css=(PUBLIC/'css/my_work_center.css').read_text()
+    css=(PUBLIC/'css/experience_shared_pages.css').read_text()
     assert 'block-size:auto;padding:16px 18px' in css
     assert 'flex-direction:column;align-items:flex-start' in css
     assert '@media(max-width:900px)' in css

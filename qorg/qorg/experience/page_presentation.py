@@ -70,8 +70,9 @@ def build_page_presentation(page, company=None):
     company = validate_company(company, frappe.session.user)
     prefix = PAGES[page]
     doc = frappe.get_cached_doc('Experience Settings')
-    actions = [item for row in (doc.get(f'{prefix}_page_actions') or [])
-               if (item := _action(row)) is not None]
+    show_actions = switches.get('executive_show_actions', True) if page == 'executive-brief' else True
+    actions = ([item for row in (doc.get(f'{prefix}_page_actions') or [])
+                if (item := _action(row)) is not None] if show_actions else [])
     rows = doc.get(f'{prefix}_page_metrics') or []
     omitted = []
     # Frappe get_list applies document-level permissions. Do not require a
@@ -133,11 +134,15 @@ def build_page_presentation(page, company=None):
               'button_radius': radius(theme.get('desk_button_radius')),
               'button_height': button_height(theme.get('desk_button_height')),
               'card_radius': radius(theme.get('workspace_widget_radius'))}
+    if not switches.get('page_use_theme', True):
+        visual = {}
     modes = {}
     for kind in ('actions', 'metrics'):
         field = f'{prefix}_page_{kind}_mode'
         choice = doc.get(field) or 'Extend Defaults'
         modes[kind] = choice if choice in ('Extend Defaults', 'Defaults Only', 'Configured Only', 'Hide') else 'Extend Defaults'
+    if not show_actions:
+        modes['actions'] = 'Hide'
     return {'actions': actions, 'metrics': cards, 'metric_diagnostics': omitted, 'scope_notice': ('Metrics use document permissions and configured filters; the selected company is not automatically applied.' if company else None), 'mode': 'extend', 'modes': modes,
             'visual': visual, 'sections': sections, 'company': company}
 
