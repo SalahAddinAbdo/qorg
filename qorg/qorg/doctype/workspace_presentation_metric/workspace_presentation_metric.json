@@ -4,36 +4,51 @@
  "editable_grid": 1,
  "engine": "InnoDB",
  "field_order": [
+  "layout_section_initial",
   "label",
-  "registered_indicator",
-  "widget_definition",
-  "description",
+  "enabled",
   "card_design",
+  "layout_column_0",
+  "icon",
   "display_placement",
   "display_width",
+  "layout_full_0",
+  "description",
+  "layout_section_1",
+  "registered_indicator",
+  "widget_definition",
+  "layout_column_1",
   "doctype_name",
   "direct_aggregate",
   "direct_value_field",
-  "filter_section",
+  "layout_section_2",
   "filter_1_field",
   "filter_1_operator",
   "filter_1_value",
+  "layout_column_2",
   "filter_2_field",
   "filter_2_operator",
   "filter_2_value",
   "only_my_records",
-  "click_action",
-  "report",
-  "workspace",
-  "appearance_section",
+  "layout_section_3",
   "color_source",
   "primary_color",
+  "layout_column_3",
   "secondary_color",
-  "icon",
-  "enabled",
+  "layout_section_4",
+  "click_action",
+  "report",
+  "layout_column_4",
+  "workspace",
+  "layout_legacy_advanced",
   "filters_json"
  ],
  "fields": [
+  {
+   "fieldname": "layout_section_initial",
+   "fieldtype": "Section Break",
+   "label": "General"
+  },
   {
    "fieldname": "label",
    "fieldtype": "Data",
@@ -42,6 +57,62 @@
    "in_list_view": 1,
    "translatable": 1,
    "columns": 3
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1"
+  },
+  {
+   "fieldname": "card_design",
+   "fieldtype": "Select",
+   "label": "Card Design",
+   "options": "\nStandard Card\nSummary Card",
+   "description": "Choose either existing metric card appearance for this page. Leave blank to preserve the current appearance until the unified renderer is enabled.",
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "layout_column_0",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "icon",
+   "fieldtype": "Icon",
+   "label": "Icon"
+  },
+  {
+   "fieldname": "display_placement",
+   "fieldtype": "Select",
+   "label": "Display Placement",
+   "options": "Automatic\nAfter Metrics\nBefore Main Content\nAfter Main Content",
+   "default": "Automatic",
+   "description": "For Chart/Table widgets. Automatic places data views after metric cards. Metric cards retain their upper/lower rows."
+  },
+  {
+   "fieldname": "display_width",
+   "fieldtype": "Select",
+   "label": "Data View Width",
+   "options": "Half Width\nFull Width",
+   "default": "Half Width",
+   "depends_on": "eval:doc.widget_definition",
+   "description": "For Chart/Table only. Full Width spans both columns on desktop; mobile always uses one column."
+  },
+  {
+   "fieldname": "layout_full_0",
+   "fieldtype": "Section Break",
+   "label": "Card Details"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Card Description",
+   "description": "Optional explanatory text. Displayed as a tooltip for widget-linked metric cards."
+  },
+  {
+   "fieldname": "layout_section_1",
+   "fieldtype": "Section Break",
+   "label": "Data Source"
   },
   {
    "fieldname": "registered_indicator",
@@ -58,10 +129,8 @@
    "description": "Optional. Leave empty for a direct card in the upper row. Select an enabled, registered KPI definition for a summary card in the lower row. The source DocType is filled automatically in Experience Settings."
   },
   {
-   "fieldname": "description",
-   "fieldtype": "Small Text",
-   "label": "Card Description",
-   "description": "Optional explanatory text. Displayed as a tooltip for widget-linked metric cards."
+   "fieldname": "layout_column_1",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "doctype_name",
@@ -74,9 +143,26 @@
    "description": "Required for direct cards. Automatically populated when the linked Widget has a DocType source."
   },
   {
-   "fieldname": "filter_section",
+   "fieldname": "direct_aggregate",
+   "fieldtype": "Select",
+   "label": "Direct Calculation",
+   "options": "Count\nSum",
+   "default": "Count",
+   "depends_on": "eval:!!doc.doctype_name && !doc.widget_definition && !doc.registered_indicator",
+   "description": "Count records or sum a permitted numeric field in one DocType."
+  },
+  {
+   "fieldname": "direct_value_field",
+   "fieldtype": "Autocomplete",
+   "label": "Sum Field",
+   "depends_on": "eval:doc.direct_aggregate==\"Sum\"",
+   "mandatory_depends_on": "eval:doc.direct_aggregate==\"Sum\"",
+   "description": "Numeric DocType field used for Sum."
+  },
+  {
+   "fieldname": "layout_section_2",
    "fieldtype": "Section Break",
-   "label": "Optional Filters"
+   "label": "Filters"
   },
   {
    "fieldname": "filter_1_field",
@@ -96,6 +182,10 @@
    "fieldtype": "Data",
    "label": "Value",
    "depends_on": "eval:doc.filter_1_field && ![\"Is Set\",\"Is Not Set\"].includes(doc.filter_1_operator)"
+  },
+  {
+   "fieldname": "layout_column_2",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "filter_2_field",
@@ -124,30 +214,7 @@
    "description": "Counts and opens only records whose Owner is the signed-in user."
   },
   {
-   "fieldname": "click_action",
-   "fieldtype": "Select",
-   "label": "When Clicked",
-   "options": "Open Filtered List\nOpen Report\nOpen Workspace\nNo Action",
-   "default": "Open Filtered List"
-  },
-  {
-   "fieldname": "report",
-   "fieldtype": "Link",
-   "label": "Report",
-   "options": "Report",
-   "depends_on": "eval:doc.click_action==\"Open Report\"",
-   "mandatory_depends_on": "eval:doc.click_action==\"Open Report\""
-  },
-  {
-   "fieldname": "workspace",
-   "fieldtype": "Link",
-   "label": "Workspace",
-   "options": "Workspace",
-   "depends_on": "eval:doc.click_action==\"Open Workspace\"",
-   "mandatory_depends_on": "eval:doc.click_action==\"Open Workspace\""
-  },
-  {
-   "fieldname": "appearance_section",
+   "fieldname": "layout_section_3",
    "fieldtype": "Section Break",
    "label": "Appearance"
   },
@@ -168,6 +235,10 @@
    "mandatory_depends_on": "eval:doc.color_source==\"Custom\""
   },
   {
+   "fieldname": "layout_column_3",
+   "fieldtype": "Column Break"
+  },
+  {
    "fieldname": "secondary_color",
    "fieldtype": "Color",
    "label": "Card Secondary Color",
@@ -175,15 +246,42 @@
    "mandatory_depends_on": "eval:doc.color_source==\"Custom\""
   },
   {
-   "fieldname": "icon",
-   "fieldtype": "Icon",
-   "label": "Icon"
+   "fieldname": "layout_section_4",
+   "fieldtype": "Section Break",
+   "label": "Interaction"
   },
   {
-   "fieldname": "enabled",
-   "fieldtype": "Check",
-   "label": "Enabled",
-   "default": "1"
+   "fieldname": "click_action",
+   "fieldtype": "Select",
+   "label": "When Clicked",
+   "options": "Open Filtered List\nOpen Report\nOpen Workspace\nNo Action",
+   "default": "Open Filtered List"
+  },
+  {
+   "fieldname": "report",
+   "fieldtype": "Link",
+   "label": "Report",
+   "options": "Report",
+   "depends_on": "eval:doc.click_action==\"Open Report\"",
+   "mandatory_depends_on": "eval:doc.click_action==\"Open Report\""
+  },
+  {
+   "fieldname": "layout_column_4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "workspace",
+   "fieldtype": "Link",
+   "label": "Workspace",
+   "options": "Workspace",
+   "depends_on": "eval:doc.click_action==\"Open Workspace\"",
+   "mandatory_depends_on": "eval:doc.click_action==\"Open Workspace\""
+  },
+  {
+   "fieldname": "layout_legacy_advanced",
+   "fieldtype": "Section Break",
+   "label": "Advanced Compatibility",
+   "collapsible": 1
   },
   {
    "fieldname": "filters_json",
@@ -192,48 +290,6 @@
    "hidden": 1,
    "read_only": 1,
    "default": "{}"
-  },
-  {
-   "fieldname": "display_placement",
-   "fieldtype": "Select",
-   "label": "Display Placement",
-   "options": "Automatic\nAfter Metrics\nBefore Main Content\nAfter Main Content",
-   "default": "Automatic",
-   "description": "For Chart/Table widgets. Automatic places data views after metric cards. Metric cards retain their upper/lower rows."
-  },
-  {
-   "fieldname": "display_width",
-   "fieldtype": "Select",
-   "label": "Data View Width",
-   "options": "Half Width\nFull Width",
-   "default": "Half Width",
-   "depends_on": "eval:doc.widget_definition",
-   "description": "For Chart/Table only. Full Width spans both columns on desktop; mobile always uses one column."
-  },
-  {
-   "fieldname": "card_design",
-   "fieldtype": "Select",
-   "label": "Card Design",
-   "options": "\nStandard Card\nSummary Card",
-   "description": "Choose either existing metric card appearance for this page. Leave blank to preserve the current appearance until the unified renderer is enabled.",
-   "in_list_view": 0
-  },
-  {
-   "fieldname": "direct_aggregate",
-   "fieldtype": "Select",
-   "label": "Direct Calculation",
-   "options": "Count\nSum",
-   "default": "Count",
-   "depends_on": "eval:!!doc.doctype_name && !doc.widget_definition && !doc.registered_indicator",
-   "description": "Count records or sum a permitted numeric field in one DocType."
-  },
-  {
-   "fieldname": "direct_value_field",
-   "fieldtype": "Autocomplete",
-   "label": "Sum Field",
-   "depends_on": "eval:doc.direct_aggregate==\"Sum\"",
-   "mandatory_depends_on": "eval:doc.direct_aggregate==\"Sum\"",
-   "description": "Numeric DocType field used for Sum."
   }
  ],
  "istable": 1,

@@ -23,6 +23,6 @@ def test_existing_native_css_is_unchanged_and_reused():
 
 def test_native_css_unmodified_from_main125():
     import zipfile
-    with zipfile.ZipFile('/mnt/data/qorg-main125.txt') as z:
+    with zipfile.ZipFile('/mnt/data/qorg-main127.txt') as z:
         path='qorg/public/css/my_work_center.css'
         assert (ROOT.parent.parent/path).read_bytes()==z.read('qorg-main/'+path)
