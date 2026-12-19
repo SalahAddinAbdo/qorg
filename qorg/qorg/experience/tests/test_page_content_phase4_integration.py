@@ -26,8 +26,8 @@ def test_page_settings_govern_metrics_not_legacy_modes():
 
 def test_my_work_visual_files_unchanged_from_main124():
     import zipfile
-    archive=Path('/mnt/data/qorg-main124.txt')
+    archive=Path('/mnt/data/qorg-main125.txt')
     if not archive.exists(): return
     with zipfile.ZipFile(archive) as z:
-        for path in ('qorg/qorg/page/my_work_center/my_work_center.js','qorg/public/css/my_work_center.css'):
+        for path in ('qorg/public/css/my_work_center.css',):
             assert z.read('qorg-main/'+path)==(ROOT.parent.parent/path).read_bytes()

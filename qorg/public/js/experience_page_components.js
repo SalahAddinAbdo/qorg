@@ -29,11 +29,11 @@
             return {action, target: item.doctype, filters: item.filters};
         }
         if (action === 'Open Report' && typeof item.click_reference === 'string' && item.click_reference &&
-                !item.report_filters_unresolved) {
+                !item.report_filters_unresolved && (!item.report_filters || (typeof item.report_filters === 'object' && !Array.isArray(item.report_filters)))) {
             return {action, target: item.click_reference, filters: item.filters || {}};
         }
         if (action === 'Open Workspace' && typeof item.click_reference === 'string' && item.click_reference)
-            return {action, target: item.click_reference};
+            return {action, target: item.click_reference, filters: item.report_filters || {}};
         if (action === 'Filter My Work' && typeof item.work_filter === 'string' && item.work_filter)
             return {action, target: item.work_filter};
         return null;
@@ -185,28 +185,47 @@
         }
         // Widget-linked metrics form the second row, preserving the established
         // summary-card appearance and the row-level title/icon overrides.
+        // Summary Card on My Work reuses the *same* DOM classes and layout
+        // primitives as the native mw-card, not a look-alike CSS redesign.
         const linked = summary;
         if (linked.length) {
+            const nativeSummary = root.hasClass('experience-my-work');
             const section = $('<section class="experience-linked-widget-metrics" data-page-section="Widget Metric Cards" aria-label="Widget metric cards"></section>');
+            const grid = nativeSummary ? $('<div class="mw-cards"></div>').appendTo(section) : section;
             linked.forEach(item => {
-                const card = $('<button type="button" class="experience-linked-widget-card"></button>');
                 const unavailable = Boolean(item.unavailable);
-                $('<strong></strong>').text(unavailable ? __('Unavailable') : String(item.value == null ? 0 : item.value)).appendTo(card);
-                $('<span class="experience-linked-widget-title"></span>').text(__(item.label)).appendTo(card);
-                $('<span class="experience-linked-widget-icon" aria-hidden="true"></span>').append($(makeIcon(item.icon))).appendTo(card);
-                if (item.description) card.attr('title', __(item.description));
+                const card = nativeSummary
+                    ? $('<button type="button" class="mw-card mw-desktop-card qorg-home-metric qorg-home-metric--action"></button>')
+                    : $('<button type="button" class="experience-linked-widget-card"></button>');
+                const value = unavailable ? __('Unavailable') : String(item.value == null ? 0 : item.value);
+                if (nativeSummary) {
+                    $('<span class="mw-metric-icon qorg-home-metric__icon" aria-hidden="true"></span>')
+                        .append($(makeIcon(item.icon || 'file-text'))).appendTo(card);
+                    $('<span class="mw-metric-label"></span>').text(__(item.label)).appendTo(card);
+                    $('<strong></strong>').text(value).appendTo(card);
+                    if (item.description) $('<small class="mw-metric-context"></small>').text(__(item.description)).appendTo(card);
+                    $('<span class="mw-metric-arrow" aria-hidden="true"></span>')
+                        .append($(makeIcon('chevron-right'))).appendTo(card);
+                } else {
+                    $('<strong></strong>').text(value).appendTo(card);
+                    $('<span class="experience-linked-widget-title"></span>').text(__(item.label)).appendTo(card);
+                    $('<span class="experience-linked-widget-icon" aria-hidden="true"></span>')
+                        .append($(makeIcon(item.icon))).appendTo(card);
+                    if (item.description) card.attr('title', __(item.description));
+                }
                 const destination = resolvedDestination(item);
                 if (!unavailable && item.click_action === 'Open Breakdown' && item.row_id && item.widget_definition)
                     card.on('click', () => showBreakdown(root, item, page, response.company));
-                else if (!destination) card.prop('disabled', true).attr('aria-disabled', 'true');
-                else card.on('click', () => activateDestination(root, destination));
-                section.append(card);
+                else if (!unavailable && destination)
+                    card.on('click', () => activateDestination(root, destination));
+                else card.prop('disabled', true).attr('aria-disabled', 'true');
+                grid.append(card);
             });
             const direct = root.children('.experience-configured-metrics');
             const native = root.find('.mw-summary,.eb-metrics').first();
             (direct.length ? direct : native.length ? native : header).after(section);
         }
-        const content = ordered.filter(w => w && ['Chart', 'Table'].includes(w.content_type)).map(w => ({...w, kind: w.content_type.toLowerCase()}));
+        const content = ordered.filter(w => w && ['Chart', 'Table', 'List'].includes(w.content_type)).map(w => ({...w, kind: w.content_type.toLowerCase()}));
         if (content.length) {
             const groups = new Map();
             content.forEach(widget => {
@@ -215,9 +234,17 @@
                 if (!groups.has(placement)) groups.set(placement, $('<section class="experience-content-widgets" data-page-section="Data Views" aria-label="Data views"></section>'));
                 const container = groups.get(placement);
                 const panel = $('<article class="experience-content-widget"></article>');
+                if (widget.display_width === 'Full Width') panel.addClass('experience-content-widget-full');
                 $('<h3></h3>').text(__(widget.label || 'Data view')).appendTo(panel);
                 if (widget.description) $('<p></p>').text(__(widget.description)).appendTo(panel);
-                const rows = (widget.rows || []).slice(0, 20);
+                const rows = (Array.isArray(widget.rows) ? widget.rows : []).slice(0, 20);
+                if (!rows.length) {
+                    $('<p class="experience-content-empty" role="status"></p>')
+                        .text(__("No data available for the selected filters."))
+                        .appendTo(panel);
+                    container.append(panel);
+                    return;
+                }
                 const openGroup = (row) => {
                     const drill = widget.drilldown;
                     if (!drill || !drill.doctype || !drill.group_field || !row ||
@@ -229,7 +256,21 @@
                 };
                 const canDrill = row => Boolean(widget.drilldown && row && row.label != null &&
                     row.label !== '' && row.label !== 'Not Set');
-                if (widget.kind === 'table') {
+                if (widget.kind === 'list') {
+                    const list = $('<div class="experience-record-list" role="list"></div>');
+                    rows.forEach(r => {
+                        const entry = $('<div class="experience-record-list-item" role="listitem"></div>');
+                        const button = $('<button type="button" class="btn btn-default btn-sm"></button>').text(r.title || r.name || __('Record'));
+                        if (Array.isArray(r.route) && r.route.length === 3 && r.route[0] === 'Form' && r.route[1] === r.doctype && r.route[2] === r.name)
+                            button.on('click', () => frappe.set_route(...r.route));
+                        else button.prop('disabled', true);
+                        entry.append(button);
+                        if (r.status) $('<span></span>').text(String(r.status)).appendTo(entry);
+                        if (r.due_date) $('<small></small>').text(String(r.due_date)).appendTo(entry);
+                        list.append(entry);
+                    });
+                    panel.append(list);
+                } else if (widget.kind === 'table') {
                     const table = $('<table><thead><tr><th scope="col"></th><th scope="col"></th></tr></thead><tbody></tbody></table>');
                     table.find('th').eq(0).text(__(widget.label || 'Category'));
                     table.find('th').eq(1).text(__("Count"));
@@ -247,12 +288,21 @@
                     panel.append($('<div class="experience-content-scroll"></div>').append(table));
                 } else {
                     const max = Math.max(1, ...rows.map(r => Number(r.value) || 0));
+                    const total = rows.reduce((sum, r) => sum + Math.max(0, Number(r.value) || 0), 0);
+                    const chartType = ['Bar', 'Horizontal Bar', 'Donut'].includes(widget.chart_type) ? widget.chart_type : 'Bar';
+                    const palette = ['Theme', 'Primary', 'Secondary'].includes(widget.chart_palette) ? widget.chart_palette : 'Theme';
                     const bars = $('<div class="experience-content-bars" role="list"></div>');
+                    bars.attr('data-chart-type', chartType).attr('data-chart-palette', palette);
                     rows.forEach(r => {
                         const line = $('<div class="experience-content-bar" role="listitem"></div>');
                         $('<span></span>').text(__(r.label)).appendTo(line);
                         const track = $('<div class="experience-content-track"></div>');
                         $('<span></span>').css('width', `${Math.max(0, Math.min(100, 100 * Number(r.value || 0) / max))}%`).appendTo(track);
+                        if (chartType === 'Donut') {
+                            track.addClass('experience-content-ring');
+                            track.attr('role', 'img').attr('aria-label', __(r.label) + ': ' + String(r.value));
+                            track.css('--experience-ring-percent', (total > 0 ? Math.max(0, Math.min(100, 100 * Math.max(0, Number(r.value) || 0) / total)) : 0) + '%');
+                        }
                         line.append(track);
                         $('<strong></strong>').text(String(r.value)).appendTo(line);
                         if (canDrill(r)) {
@@ -271,10 +321,18 @@
             const afterMetrics = metricsAnchor.length ? metricsAnchor : nativeAnchor.length ? nativeAnchor : header;
             const main = root.find('.mw-responsibilities,.experience-executive-attention,.ep-preview-summary').first();
             const mainEnd = root.find('.mw-attention,.eb-grid,.experience-executive-analytics').last();
+            // Advance each insertion anchor so multiple groups retain their configured order.
+            let metricsInsertionAnchor = afterMetrics;
+            let mainEndInsertionAnchor = mainEnd;
             for (const [placement, container] of groups) {
                 if (placement === 'Before Main Content' && main.length) main.before(container);
-                else if (placement === 'After Main Content' && mainEnd.length) mainEnd.after(container);
-                else afterMetrics.after(container);
+                else if (placement === 'After Main Content' && mainEndInsertionAnchor.length) {
+                    mainEndInsertionAnchor.after(container);
+                    mainEndInsertionAnchor = container;
+                } else {
+                    metricsInsertionAnchor.after(container);
+                    metricsInsertionAnchor = container;
+                }
             }
         }
         // Reversible My Work migration: retire native cards only after server
@@ -308,10 +366,20 @@
         try {
             const result = await frappe.call({method: 'qorg.qorg.experience.page_presentation.get_page_presentation', args: {page, company: options.company || null}});
             if (requests.get(element) !== token || !element.isConnected) return;
+            root.find('.experience-presentation-error').remove();
             render(root, result.message || {});
         } catch (error) {
-            // Fail closed for unmanaged Executive metrics even when the page settings
-            // endpoint fails. Do not hide My Work's operational navigation cards.
+            if (requests.get(element) !== token || !element.isConnected) return;
+            // Never silently replace a failed settings request with stale counters.
+            // Keep native My Work navigation intact and provide a retry path.
+            root.find('.experience-presentation-error').remove();
+            const notice = $('<div class="experience-presentation-error" role="alert"></div>');
+            $('<span></span>').text(__("Page content could not be loaded. Please retry.")).appendTo(notice);
+            $('<button type="button" class="btn btn-default btn-xs"></button>')
+                .text(__("Retry"))
+                .on('click', () => mount(root, page, options))
+                .appendTo(notice);
+            root.prepend(notice);
             if (root.hasClass('experience-executive-brief'))
                 root.find('.eb-metrics,.experience-analytics-panel').prop('hidden', true);
         }

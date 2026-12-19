@@ -1,0 +1,55 @@
+{
+ "doctype": "DocType",
+ "name": "QOrg Widget Filter",
+ "module": "QOrg",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "fieldname",
+  "operator",
+  "value_source",
+  "value"
+ ],
+ "fields": [
+  {
+   "fieldname": "fieldname",
+   "fieldtype": "Select",
+   "label": "Field",
+   "options": "\n",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "operator",
+   "fieldtype": "Select",
+   "label": "Operator",
+   "options": "=\n!=\n>\n>=\n<\n<=\nIs Set\nIs Not Set",
+   "default": "=",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "value_source",
+   "fieldtype": "Select",
+   "label": "Value Source",
+   "options": "Fixed Value\nCurrent User\nCurrent Company\nToday",
+   "default": "Fixed Value",
+   "in_list_view": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "value",
+   "fieldtype": "Data",
+   "label": "Value",
+   "depends_on": "eval:doc.value_source==\"Fixed Value\"",
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "sort_field": "idx",
+ "sort_order": "ASC",
+ "actions": [],
+ "links": [],
+ "states": []
+}

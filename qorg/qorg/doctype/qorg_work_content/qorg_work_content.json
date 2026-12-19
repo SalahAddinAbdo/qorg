@@ -1,0 +1,41 @@
+{
+ "doctype": "DocType",
+ "name": "QOrg Work Content",
+ "module": "QOrg",
+ "istable": 1,
+ "editable_grid": 1,
+ "field_order": [
+  "widget_definition",
+  "section",
+  "enabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "widget_definition",
+   "fieldtype": "Link",
+   "options": "Widget Definition",
+   "label": "Widget Definition",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "section",
+   "fieldtype": "Select",
+   "options": "My Responsibilities\nNeeds Attention\nMore Work Categories",
+   "label": "Section",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "actions": [],
+ "links": [],
+ "states": []
+}

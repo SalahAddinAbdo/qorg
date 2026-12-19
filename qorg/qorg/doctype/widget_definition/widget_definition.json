@@ -23,6 +23,9 @@
   "show_empty_state",
   "show_item_count",
   "show_item_actions",
+  "list_columns",
+  "list_order_by",
+  "record_action_type",
   "presentation",
   "interaction",
   "refresh_policy",
@@ -40,14 +43,20 @@
   "states",
   "metric_filter_section",
   "data_source_type",
+  "work_provider_key",
   "data_aggregate",
+  "source_doctypes",
   "multi_source_json",
   "data_report",
+  "report_filter_rows",
   "data_report_filters_json",
   "data_allow_empty_report_filters",
   "data_group_field",
+  "chart_type",
+  "chart_palette",
   "data_value_field",
   "metric_source_doctype",
+  "source_filters",
   "metric_filter_field",
   "metric_filter_column",
   "metric_filter_operator",
@@ -89,7 +98,8 @@
    "label": "Widget Type",
    "options": "Metric\nList\nAttention\nAction\nJourney\nDocument Summary\nModule Counter\nChart\nTable",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "description": "Choose Metric, List, Chart, Table or an approved operational widget."
   },
   {
    "fieldname": "enabled",
@@ -107,8 +117,7 @@
    "fieldname": "provider_method",
    "fieldtype": "Data",
    "label": "Provider Method",
-   "reqd": 1,
-   "description": "Approved server provider path. This is a technical integration field; reuse a registered provider rather than entering an arbitrary method.",
+   "description": "Advanced provider, filled automatically for supported sources; built-in providers remain protected.",
    "read_only_depends_on": "eval:[\"my_work_assignments\",\"attention_center\",\"executive_metrics\"].includes(doc.widget_key)"
   },
   {
@@ -130,9 +139,8 @@
    "fieldtype": "Select",
    "label": "Placement",
    "options": "Overview\nExecutive Brief\nDocument Context\nAttention Center\nJourney Rail\nMy Work Center\nExperience Preview",
-   "reqd": 1,
    "in_list_view": 1,
-   "description": "Choose the page or surface where this widget is permitted to appear. An effective Experience Profile may further restrict it."
+   "description": "Legacy default placement for built-in widgets. Page-specific placement is controlled in Experience Settings."
   },
   {
    "fieldname": "interaction",
@@ -176,8 +184,7 @@
    "fieldtype": "Small Text",
    "label": "Description",
    "translatable": 1,
-   "reqd": 1,
-   "description": "Describe what data this widget displays and which user action it supports."
+   "description": "Optional description of the calculation and its scope."
   },
   {
    "fieldname": "visibility",
@@ -245,8 +252,16 @@
    "fieldtype": "Link",
    "label": "Source DocType",
    "options": "DocType",
-   "read_only": 1,
-   "description": "Filled automatically for registered Executive Brief indicators."
+   "description": "Filled automatically for registered Executive Brief indicators.",
+   "depends_on": "eval:doc.data_source_type==\"DocType\""
+  },
+  {
+   "fieldname": "source_filters",
+   "fieldtype": "Table",
+   "label": "Source Filters",
+   "options": "QOrg Widget Filter",
+   "description": "Choose source fields and dynamic values. Filters apply to Count, Sum, Chart and Table.",
+   "depends_on": "eval:doc.data_source_type==\"DocType\""
   },
   {
    "fieldname": "metric_filter_field",
@@ -331,7 +346,15 @@
    "label": "Data Source Type",
    "options": "Registered Provider\nDocType\nReport\nMultiple DocTypes",
    "default": "Registered Provider",
-   "description": "Choose an approved provider, permission-aware DocType aggregate, or a named Frappe Script/Query Report."
+   "description": "Choose DocType, Report, Multiple DocTypes or an approved QOrg source. No Python path needed."
+  },
+  {
+   "fieldname": "work_provider_key",
+   "fieldtype": "Select",
+   "label": "Work Source",
+   "options": "\nworkflow\ntodo\ncurrent_responsibility\nworkflow_current_user\nowned_workflow_drafts\nevaluation_assignments\nbudget_alerts\nproject_activities\nproject_deliverables",
+   "depends_on": "eval:doc.data_source_type==\"Registered Provider\" && [\"List\",\"Attention\"].includes(doc.widget_type)",
+   "description": "Use an approved QOrg attention provider. The current user and record permissions are applied by the provider."
   },
   {
    "fieldname": "data_aggregate",
@@ -363,6 +386,13 @@
    "mandatory_depends_on": "eval:doc.data_source_type==\"DocType\" && [\"Chart\",\"Table\"].includes(doc.widget_type)"
   },
   {
+   "fieldname": "report_filter_rows",
+   "fieldtype": "Table",
+   "options": "QOrg Report Filter",
+   "label": "Report Filters",
+   "depends_on": "eval:doc.data_source_type==\"Report\""
+  },
+  {
    "fieldname": "data_report_filters_json",
    "fieldtype": "Code",
    "options": "JSON",
@@ -379,13 +409,58 @@
    "description": "Advanced: enable only after confirming this report runs correctly without mandatory filters. Otherwise the widget remains unavailable."
   },
   {
+   "fieldname": "source_doctypes",
+   "fieldtype": "Table",
+   "options": "QOrg Widget Source",
+   "label": "Source DocTypes",
+   "depends_on": "eval:doc.data_source_type==\"Multiple DocTypes\""
+  },
+  {
    "fieldname": "multi_source_json",
    "fieldtype": "Code",
    "label": "Multiple DocType Sources (JSON)",
    "options": "JSON",
-   "description": "Two to five unique DocTypes; Count only. Each source supports up to three validated filters. No automatic drilldown.",
-   "depends_on": "eval:doc.data_source_type==\"Multiple DocTypes\"",
-   "mandatory_depends_on": "eval:doc.data_source_type==\"Multiple DocTypes\""
+   "description": "Legacy advanced JSON alternative to Source DocTypes rows. Do not populate both.",
+   "depends_on": "eval:doc.data_source_type==\"Multiple DocTypes\""
+  },
+  {
+   "fieldname": "list_columns",
+   "fieldtype": "Small Text",
+   "label": "Record List Columns",
+   "description": "Comma-separated permitted DocType fields, maximum six. Blank uses the standard title/status/due-date fields.",
+   "depends_on": "eval:doc.widget_type==\"List\""
+  },
+  {
+   "fieldname": "list_order_by",
+   "fieldtype": "Select",
+   "label": "Record List Order",
+   "options": "Modified (Newest First)\nModified (Oldest First)\nCreated (Newest First)\nCreated (Oldest First)",
+   "default": "Modified (Newest First)",
+   "depends_on": "eval:doc.widget_type==\"List\""
+  },
+  {
+   "fieldname": "record_action_type",
+   "fieldtype": "Select",
+   "label": "Record Action",
+   "options": "Open Record\nNo Action",
+   "default": "Open Record",
+   "depends_on": "eval:doc.widget_type==\"List\""
+  },
+  {
+   "fieldname": "chart_type",
+   "fieldtype": "Select",
+   "label": "Chart Type",
+   "options": "Bar\nHorizontal Bar\nDonut",
+   "default": "Bar",
+   "depends_on": "eval:doc.widget_type==\"Chart\""
+  },
+  {
+   "fieldname": "chart_palette",
+   "fieldtype": "Select",
+   "label": "Chart Palette",
+   "options": "Theme\nPrimary\nSecondary",
+   "default": "Theme",
+   "depends_on": "eval:doc.widget_type==\"Chart\""
   }
  ],
  "links": [],

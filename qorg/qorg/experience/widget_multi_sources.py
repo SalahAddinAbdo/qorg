@@ -9,7 +9,7 @@ from decimal import Decimal
 
 MAX_SOURCES = 5
 MAX_FILTERS = 3
-ALLOWED_FILTER_OPERATORS = frozenset({'=', '!=', '>', '>=', '<', '<=', 'in'})
+ALLOWED_FILTER_OPERATORS = frozenset({'=', '!=', '>', '>=', '<', '<=', 'in', 'is'})
 
 
 def parse_sources(raw):
@@ -43,6 +43,8 @@ def parse_sources(raw):
             if operator == 'in':
                 if not isinstance(value, list) or not 1 <= len(value) <= 20 or any(not isinstance(v, (str, int, float, bool)) or (isinstance(v, float) and not Decimal(str(v)).is_finite()) for v in value):
                     raise ValueError('IN requires 1-20 scalar values')
+            elif operator == 'is' and value not in ('set', 'not set'):
+                raise ValueError('Invalid Is Set filter')
             elif not isinstance(value, (str, int, float, bool)) or isinstance(value, float) and not Decimal(str(value)).is_finite():
                 raise ValueError('Source filter value must be a finite scalar')
             seen_fields.add(field)
@@ -71,12 +73,46 @@ def validate_sources(raw):
     return sources
 
 
+
+def resolve_sources(widget):
+    """Use simple source rows or the legacy filtered-source definition, never both."""
+    rows = widget.get('source_doctypes') or []
+    legacy = widget.get('multi_source_json')
+    if rows:
+        if legacy and str(legacy).strip() not in ('', '[]'):
+            raise ValueError('Choose source rows or legacy source JSON, not both.')
+        names = [row.get('source_doctype') for row in rows]
+        if not 2 <= len(names) <= MAX_SOURCES or any(not n for n in names) or len(set(names)) != len(names):
+            raise ValueError('Choose two to five distinct source DocTypes.')
+        # One filter per source row, with dynamic values resolved under the
+        # current user. Legacy JSON remains available for complex older rules.
+        from qorg.qorg.experience.widget_data_sources import _filter_value
+        result = []
+        for row in rows:
+            field = row.get('filter_field')
+            predicates = []
+            if field:
+                op = row.get('filter_operator') or '='
+                if op not in ('=', '!=', '>', '>=', '<', '<=', 'Is Set', 'Is Not Set'):
+                    raise ValueError('Unsupported source filter operator')
+                if op in ('Is Set', 'Is Not Set'):
+                    predicates.append({'field': field, 'operator': 'is',
+                                       'value': 'set' if op == 'Is Set' else 'not set'})
+                else:
+                    predicates.append({'field': field, 'operator': op,
+                                       'value': _filter_value({
+                                           'value_source': row.get('filter_value_source') or 'Fixed Value',
+                                           'value': row.get('filter_value')})})
+            result.append({'doctype': row.get('source_doctype'), 'filters': predicates})
+        return result
+    return legacy
+
 def get_multi_metric(widget):
     """Fail closed when any source is inaccessible; never show a partial total."""
     import frappe
     if widget.get('data_source_type') != 'Multiple DocTypes' or widget.get('widget_type') != 'Metric':
         raise ValueError('Unsupported multi-source widget type')
-    sources = validate_sources(widget.get('multi_source_json'))
+    sources = validate_sources(resolve_sources(widget))
     breakdown = []
     total = 0
     for entry in sources:

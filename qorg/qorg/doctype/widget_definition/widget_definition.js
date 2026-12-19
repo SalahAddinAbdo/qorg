@@ -4,6 +4,7 @@ frappe.ui.form.on('Widget Definition', {
         frm.trigger('explain_supported_widget');
         frm.trigger('configure_advanced_fields');
         frm.trigger('load_metric_fields');
+        frm.trigger('load_source_fields');
         if (!frm.doc.widget_purpose) frm.add_custom_button(__('Choose Approved Widget'), () => frm.trigger('choose_approved_widget'));
         if (!frm.is_new()) frm.add_custom_button(__('Preview Widget'), () => frm.trigger('preview_widget'));
     },
@@ -53,18 +54,61 @@ frappe.ui.form.on('Widget Definition', {
         const map = {'My Assigned Work':'my_work_assignments','Needs Attention':'attention_center','Executive Metrics':'executive_metrics'};
         if (map[frm.doc.widget_purpose]) dialog.set_value('purpose', map[frm.doc.widget_purpose]);
     },
+    work_provider_key(frm) {
+        if (!frm.doc.work_provider_key) return;
+        const values = {data_source_type: 'Registered Provider', widget_type: 'List',
+            provider_method: 'qorg.qorg.experience.attention.collect_attention',
+            placement: 'My Work Center', permission_mode: 'Current User',
+            interaction: 'Route', refresh_policy: 'On Load', stale_after_seconds: 900};
+        Object.entries(values).forEach(([key, value]) => frm.set_value(key, value));
+    },
+    metric_source_doctype(frm) { frm.trigger('load_source_fields'); },
+    load_source_fields(frm) {
+        const doctype = frm.doc.metric_source_doctype;
+        if (!doctype) return;
+        frappe.model.with_doctype(doctype, () => {
+            if (frm.doc.metric_source_doctype !== doctype) return;
+            const meta = frappe.get_meta(doctype);
+            const allowed = ['Data', 'Select', 'Link', 'Dynamic Link', 'Check', 'Int', 'Float',
+                'Currency', 'Percent', 'Date', 'Datetime', 'Time', 'Small Text'];
+            const names = ['name', 'owner', 'creation', 'modified', 'docstatus']
+                .concat((meta.fields || []).filter(df => allowed.includes(df.fieldtype)).map(df => df.fieldname));
+            const options = [''].concat([...new Set(names)]).join('\n');
+            const grid = frm.fields_dict.source_filters && frm.fields_dict.source_filters.grid;
+            if (grid) { grid.update_docfield_property('fieldname', 'options', options); grid.refresh(); }
+        });
+    },
     data_source_type(frm) {
+        // Built-in definitions are registered contracts, not generic data sources.
+        const reserved = ['my_work_assignments', 'attention_center', 'executive_metrics'];
+        if (reserved.includes(frm.doc.widget_key) && frm.doc.data_source_type && frm.doc.data_source_type !== 'Registered Provider') {
+            frappe.msgprint(__('Built-in widgets use their registered provider. Create a new Widget Key for a custom data source.'));
+            frm.set_value('data_source_type', 'Registered Provider');
+            return;
+        }
         frm.trigger('configure_advanced_fields');
+        if (frm.doc.data_source_type === 'Multiple DocTypes') {
+            frm.set_value('widget_type', 'Metric');
+            frm.set_value('provider_method', 'qorg.qorg.experience.widget_multi_sources.get_multi_metric');
+        }
         if (frm.doc.data_source_type === 'Report') {
             frm.set_value('widget_type', 'Metric');
             frm.set_value('provider_method', 'qorg.qorg.experience.widget_data_sources.get_report_metric');
         }
         if (frm.doc.data_source_type === 'DocType') {
-            if (!['Metric', 'Chart', 'Table'].includes(frm.doc.widget_type)) frm.set_value('widget_type', 'Metric');
+            if (!['Metric', 'Chart', 'Table', 'List'].includes(frm.doc.widget_type)) frm.set_value('widget_type', 'Metric');
             frm.set_value('provider_method', 'qorg.qorg.experience.widget_data_sources.get_metric');
         }
     },
-    widget_type(frm) { frm.trigger('configure_advanced_fields'); },
+    widget_type(frm) {
+        if (['Report', 'Multiple DocTypes'].includes(frm.doc.data_source_type)
+            && frm.doc.widget_type !== 'Metric') {
+            frappe.msgprint(__('This source currently supports Metric widgets only.'));
+            frm.set_value('widget_type', 'Metric');
+            return;
+        }
+        frm.trigger('configure_advanced_fields');
+    },
     data_aggregate(frm) { frm.trigger('configure_advanced_fields'); },
     preview_widget(frm) {
         if (!frm.doc.widget_key) { frappe.msgprint(__("Select a Widget Purpose first.")); return; }
@@ -109,16 +153,26 @@ frappe.ui.form.on('Widget Definition', {
         // technical input at once (which previously overrode depends_on rules).
         const source = frm.doc.data_source_type;
         const grouped = source === 'DocType' && ['Chart', 'Table'].includes(frm.doc.widget_type);
+        const recordList = source === 'DocType' && frm.doc.widget_type === 'List';
+        frm.toggle_reqd('data_group_field', grouped);
         const show = {
             data_source_type: true,
             metric_source_doctype: source === 'DocType',
+            source_filters: source === 'DocType',
+            list_columns: recordList,
+            list_order_by: recordList,
+            record_action_type: recordList,
+            chart_type: source === 'DocType' && frm.doc.widget_type === 'Chart',
+            chart_palette: source === 'DocType' && frm.doc.widget_type === 'Chart',
             data_aggregate: source === 'DocType' && !grouped,
             data_value_field: source === 'Report' || (source === 'DocType' && frm.doc.data_aggregate === 'Sum'),
             data_group_field: grouped,
             data_report: source === 'Report',
-            data_report_filters_json: source === 'Report',
+            report_filter_rows: source === 'Report',
+            data_report_filters_json: source === 'Report' && !(frm.doc.report_filter_rows || []).length,
             data_allow_empty_report_filters: source === 'Report',
-            multi_source_json: source === 'Multiple DocTypes'
+            source_doctypes: source === 'Multiple DocTypes',
+            multi_source_json: source === 'Multiple DocTypes' && !(frm.doc.source_doctypes || []).length
         };
         Object.entries(show).forEach(([field, enabled]) => frm.toggle_display(field, enabled));
         if (frm.__advanced_button_label) frm.remove_custom_button(frm.__advanced_button_label);
@@ -137,6 +191,7 @@ frappe.ui.form.on('Widget Definition', {
         frm.trigger('explain_supported_widget');
         frm.trigger('configure_advanced_fields');
         frm.trigger('load_metric_fields');
+        frm.trigger('load_source_fields');
     },
     load_metric_fields(frm) {
         if (frm.doc.widget_type !== 'Metric' || !frm.doc.widget_key) {

@@ -31,6 +31,15 @@ def validate_page_rows(doc):
             if len(rows) > 12:
                 frappe.throw('A page supports at most 12 configured actions or metric cards.')
         for row in doc.get(f'{prefix}_page_metrics') or []:
+            if row.get('direct_aggregate') == 'Sum':
+                if row.get('widget_definition') or row.get('registered_indicator') or not row.get('doctype_name'):
+                    frappe.throw('Direct Sum requires one DocType without a linked Widget or registered indicator.')
+                meta = frappe.get_meta(row.get('doctype_name'))
+                df = meta.get_field(row.get('direct_value_field')) if row.get('direct_value_field') else None
+                if not df or df.fieldtype not in ('Int', 'Float', 'Currency', 'Percent'):
+                    frappe.throw('Direct Sum requires a valid numeric field.')
+            elif row.get('direct_aggregate') not in (None, '', 'Count'):
+                frappe.throw('Unsupported direct metric calculation.')
             if row.get('card_design') not in (None, '', 'Standard Card', 'Summary Card'):
                 frappe.throw('Invalid page metric card design.')
             if row.get('registered_indicator'):
@@ -61,8 +70,11 @@ def validate_page_rows(doc):
                 (widget.get('data_source_type') == 'Multiple DocTypes'
                  and widget.widget_type == 'Metric'
                  and widget.provider_method == 'qorg.qorg.experience.widget_multi_sources.get_multi_metric') or
-                (widget.get('data_source_type') == 'DocType' and widget.widget_type in ('Metric', 'Chart', 'Table')
-                 and widget.provider_method == 'qorg.qorg.experience.widget_data_sources.get_metric') or
+                (widget.get('data_source_type') == 'DocType' and (
+                    (widget.widget_type in ('Metric', 'Chart', 'Table')
+                     and widget.provider_method == 'qorg.qorg.experience.widget_data_sources.get_metric') or
+                    (widget.widget_type == 'List'
+                     and widget.provider_method == 'qorg.qorg.experience.widget_record_list.get_record_list'))) or
                 (widget.get('data_source_type') == 'Report' and widget.widget_type == 'Metric'
                  and widget.provider_method == 'qorg.qorg.experience.widget_data_sources.get_report_metric') or
                 (widget.get('data_source_type') in (None, '', 'Registered Provider') and widget.widget_type == 'Metric'
@@ -74,7 +86,7 @@ def validate_page_rows(doc):
                 frappe.throw('Unsupported page widget placement.')
             if widget.widget_type == 'Metric' and placement != 'Automatic':
                 frappe.throw('Metric cards use fixed upper and lower rows; placement applies only to Chart and Table.')
-            if widget.get('data_source_type') != 'Report' and row.get('doctype_name') and row.get('doctype_name') != widget.metric_source_doctype:
+            if widget.get('data_source_type') not in ('Report', 'Multiple DocTypes') and row.get('doctype_name') and row.get('doctype_name') != widget.metric_source_doctype:
                 frappe.throw('Card DocType must match the linked Widget Definition source.')
         for row in doc.get(f'{prefix}_page_actions') or []:
             if not row.get('enabled'):
@@ -215,8 +227,7 @@ def build_page_presentation(page, company=None):
             if not frappe.db.exists('Widget Definition', name):
                 omitted.append({'label': row.get('label'), 'reason': 'Widget Definition does not exist'})
                 continue
-            widget = frappe.db.get_value('Widget Definition', name,
-                ['widget_key', 'widget_type', 'metric_source_doctype', 'provider_method', 'data_source_type', 'data_aggregate', 'data_value_field', 'data_group_field', 'item_limit', 'data_report', 'data_allow_empty_report_filters', 'multi_source_json', 'enabled'], as_dict=True)
+            widget = frappe.get_doc('Widget Definition', name)
             if (widget and widget.enabled and widget.widget_type == 'Metric'
                     and widget.get('data_source_type') == 'Multiple DocTypes'
                     and widget.provider_method == 'qorg.qorg.experience.widget_multi_sources.get_multi_metric'):
@@ -241,6 +252,30 @@ def build_page_presentation(page, company=None):
                     'value': result['value'], 'breakdown': result['breakdown'],
                     'click_action': 'Open Breakdown', 'widget_definition': name})
                 continue
+            if (widget and widget.enabled and widget.widget_type == 'List'
+                    and widget.get('data_source_type') == 'DocType'
+                    and widget.provider_method == 'qorg.qorg.experience.widget_record_list.get_record_list'):
+                from qorg.qorg.experience.widget_record_list import get_record_list
+                try:
+                    source = widget.get('metric_source_doctype')
+                    if row.get('doctype_name') and row.get('doctype_name') != source:
+                        raise ValueError('Record List source mismatch')
+                    filter_row = frappe._dict(row.as_dict())
+                    filter_row.doctype_name = source
+                    filters = _filters(filter_row)
+                    if row.get('only_my_records'):
+                        if 'owner' in filters:
+                            raise ValueError('Conflicting owner filter')
+                        filters['owner'] = ['=', frappe.session.user]
+                    result = get_record_list(widget, filters)
+                    if result:
+                        content_widgets.append({'row_id': row.get('name'), 'label': row.get('label') or widget.label,
+                            'description': row.get('description') or '', 'kind': 'list', 'rows': result['rows'],
+                            'placement': row.get('display_placement') or 'Automatic',
+                            'display_width': row.get('display_width') or 'Half Width'})
+                except Exception:
+                    omitted.append({'label': row.get('label'), 'reason': 'Record List source unavailable'})
+                continue
             if widget and widget.enabled and widget.widget_type in ('Chart', 'Table') and widget.get('data_source_type') == 'DocType' and widget.provider_method == 'qorg.qorg.experience.widget_data_sources.get_metric':
                 from qorg.qorg.experience.widget_data_sources import get_grouped_data
                 try:
@@ -256,12 +291,15 @@ def build_page_presentation(page, company=None):
                     if result:
                         content_widgets.append({'row_id': row.get('name'), 'label': row.get('label'), 'description': row.get('description') or '',
                             'kind': result['kind'], 'rows': result['rows'], 'total': result['total'],
+                            'chart_type': widget.get('chart_type') or 'Bar',
+                            'chart_palette': widget.get('chart_palette') or 'Theme',
                             'placement': row.get('display_placement') or 'Automatic',
+                            'display_width': 'Full Width' if row.get('display_width') == 'Full Width' else 'Half Width',
                             # Only offer drilldown for an exact, representable group filter.
                             'drilldown': ({'doctype': source, 'group_field': result['group_field'],
-                                           'filters': filters} if
+                                           'filters': result['filters']} if
                                           frappe.get_meta(source).get_field(result['group_field']).fieldtype
-                                          in ('Select', 'Link', 'Data') and result['group_field'] not in filters
+                                          in ('Select', 'Link', 'Data') and result['group_field'] not in result['filters']
                                           else None)})
                 except Exception:
                     omitted.append({'label': row.get('label'), 'reason': 'Chart or table source unavailable'})
@@ -284,7 +322,7 @@ def build_page_presentation(page, company=None):
                         continue
                     widget_cards.append({'row_id': row.get('name'), 'label': row.get('label'), 'icon': row.get('icon'),
                         'description': row.get('description') or '', 'value': result['value'],
-                        'doctype': source, 'filters': filters, 'click_action': 'Open Filtered List',
+                        'doctype': source, 'filters': result['filters'], 'click_action': 'Open Filtered List',
                         'widget_definition': name})
                 except Exception:
                     omitted.append({'label': row.get('label'), 'reason': 'Invalid or unavailable widget source'})
@@ -304,6 +342,7 @@ def build_page_presentation(page, company=None):
                         'description': row.get('description') or '', 'value': report_value['value'],
                         'doctype': report_value['doctype'], 'filters': report_value['filters'],
                         'click_action': 'Open Report', 'click_reference': report_value['report'],
+                        'report_filters': report_value['filters'],
                         'widget_definition': name})
                 continue
             definition = definitions.get(widget.widget_key) if widget and widget.enabled and widget.widget_type == 'Metric' else None
@@ -353,6 +392,9 @@ def build_page_presentation(page, company=None):
         action = row.get('click_action')
         if row.get('unavailable'):
             action = 'No Action'
+        elif row.get('direct_aggregate') == 'Sum' and action == 'Open Filtered List':
+            # The list shows contributing records, not a count equal to the sum.
+            action = 'Open Filtered List'
         elif action == 'Open Report':
             if row.get('filters'):
                 action = 'No Action'

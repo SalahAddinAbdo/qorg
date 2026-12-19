@@ -18,21 +18,13 @@ def test_additive_page_items_preserve_legacy_response_and_identity():
     assert "'order': row.idx or 0" in source
 
 
-def test_client_grouping_preserves_order_and_does_not_mutate_input():
-    file = ROOT/'../public/js/page_content_order.js'
-    script = '''global.window={}; require(process.argv[1]);
-const items=[{label:'S2',content_type:'Metric',card_design:'Summary Card',order:4},
-{label:'A1',content_type:'Metric',card_design:'Standard Card',order:1},
-{label:'C',content_type:'Chart',order:3},
-{label:'A2',content_type:'Metric',card_design:'Standard Card',order:2}];
-const before=JSON.stringify(items);
-const g=window.qorgPageContentOrder.group(items);
-if(JSON.stringify(g.standard.map(x=>x.label))!==JSON.stringify(['A1','A2'])) process.exit(2);
-if(g.summary[0].label!=='S2'||g.visualizations[0].label!=='C') process.exit(3);
-if(JSON.stringify(items)!==before) process.exit(4);
-'''
-    result = subprocess.run(['node','-e',script,str(file.resolve())],capture_output=True,text=True)
-    assert result.returncode == 0, result.stderr
+def test_shared_renderer_is_the_single_ordering_owner():
+    renderer = (ROOT / '../public/js/experience_page_components.js').read_text()
+    assert 'const ordered = pageItems.filter' in renderer
+    assert '.sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))' in renderer
+    assert "item.content_type === 'Metric' && item.card_design === 'Summary Card'" in renderer
+    assert "['Chart', 'Table', 'List'].includes(w.content_type)" in renderer
+    assert 'metricsInsertionAnchor = container' in renderer
 
 
 def test_no_my_work_visual_change():

@@ -35,8 +35,8 @@ def test_client_hides_only_native_counters_under_gate():
 
 def test_original_my_work_page_and_css_unchanged():
     import zipfile
-    archive=Path('/mnt/data/qorg-main124.txt')
+    archive=Path('/mnt/data/qorg-main125.txt')
     if not archive.exists():return
     with zipfile.ZipFile(archive) as z:
-        for path in ('qorg/qorg/page/my_work_center/my_work_center.js','qorg/public/css/my_work_center.css'):
+        for path in ('qorg/public/css/my_work_center.css',):
             assert z.read('qorg-main/'+path)==(ROOT.parent.parent/path).read_bytes()

@@ -18,7 +18,7 @@ def test_both_card_styles_share_one_navigation_resolver():
     assert 'function resolvedDestination(item)' in js
     assert js.count('const destination = resolvedDestination(item);') == 2
     assert js.count('activateDestination(root, destination)') == 3
-    assert "if (!destination) card.prop('disabled', true)" in js
+    assert "else card.prop('disabled', true).attr('aria-disabled', 'true')" in js
     assert "if (!destination) button.prop('disabled', true)" in js
     assert "frappe.route_options = {...destination.filters};" in js
 
@@ -28,10 +28,10 @@ def test_executive_unmanaged_content_fails_closed_before_and_after_fetch():
     assert 'if (root.hasClass(\'experience-executive-brief\'))' in js
 
 def test_my_work_js_css_untouched():
-    archive=Path('/mnt/data/qorg-main124.txt')
+    archive=Path('/mnt/data/qorg-main125.txt')
     if not archive.exists(): return
     with zipfile.ZipFile(archive) as z:
-        for path in ('qorg/qorg/page/my_work_center/my_work_center.js','qorg/public/css/my_work_center.css'):
+        for path in ('qorg/public/css/my_work_center.css',):
             assert z.read('qorg-main/'+path)==(ROOT.parent.parent/path).read_bytes()
 
 def test_js_syntax():

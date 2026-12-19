@@ -1,0 +1,57 @@
+{
+ "doctype": "DocType",
+ "name": "QOrg Widget Source",
+ "module": "QOrg",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "source_doctype",
+  "filter_field",
+  "filter_operator",
+  "filter_value_source",
+  "filter_value"
+ ],
+ "fields": [
+  {
+   "fieldname": "source_doctype",
+   "fieldtype": "Link",
+   "options": "DocType",
+   "label": "Source DocType",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "filter_field",
+   "fieldtype": "Autocomplete",
+   "label": "Filter Field",
+   "description": "Optional source-specific field, validated against the selected DocType."
+  },
+  {
+   "fieldname": "filter_operator",
+   "fieldtype": "Select",
+   "label": "Operator",
+   "options": "=\n!=\n>\n>=\n<\n<=\nIs Set\nIs Not Set",
+   "default": "=",
+   "depends_on": "eval:doc.filter_field"
+  },
+  {
+   "fieldname": "filter_value_source",
+   "fieldtype": "Select",
+   "label": "Value Source",
+   "options": "Fixed Value\nCurrent User\nCurrent Company\nToday",
+   "default": "Fixed Value",
+   "depends_on": "eval:doc.filter_field"
+  },
+  {
+   "fieldname": "filter_value",
+   "fieldtype": "Data",
+   "label": "Fixed Value",
+   "depends_on": "eval:doc.filter_field && doc.filter_value_source==\"Fixed Value\""
+  }
+ ],
+ "permissions": [],
+ "actions": [],
+ "links": [],
+ "states": []
+}

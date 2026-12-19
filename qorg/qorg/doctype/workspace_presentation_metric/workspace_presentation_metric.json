@@ -10,7 +10,10 @@
   "description",
   "card_design",
   "display_placement",
+  "display_width",
   "doctype_name",
+  "direct_aggregate",
+  "direct_value_field",
   "filter_section",
   "filter_1_field",
   "filter_1_operator",
@@ -199,12 +202,38 @@
    "description": "For Chart/Table widgets. Automatic places data views after metric cards. Metric cards retain their upper/lower rows."
   },
   {
+   "fieldname": "display_width",
+   "fieldtype": "Select",
+   "label": "Data View Width",
+   "options": "Half Width\nFull Width",
+   "default": "Half Width",
+   "depends_on": "eval:doc.widget_definition",
+   "description": "For Chart/Table only. Full Width spans both columns on desktop; mobile always uses one column."
+  },
+  {
    "fieldname": "card_design",
    "fieldtype": "Select",
    "label": "Card Design",
    "options": "\nStandard Card\nSummary Card",
    "description": "Choose either existing metric card appearance for this page. Leave blank to preserve the current appearance until the unified renderer is enabled.",
    "in_list_view": 0
+  },
+  {
+   "fieldname": "direct_aggregate",
+   "fieldtype": "Select",
+   "label": "Direct Calculation",
+   "options": "Count\nSum",
+   "default": "Count",
+   "depends_on": "eval:!!doc.doctype_name && !doc.widget_definition && !doc.registered_indicator",
+   "description": "Count records or sum a permitted numeric field in one DocType."
+  },
+  {
+   "fieldname": "direct_value_field",
+   "fieldtype": "Autocomplete",
+   "label": "Sum Field",
+   "depends_on": "eval:doc.direct_aggregate==\"Sum\"",
+   "mandatory_depends_on": "eval:doc.direct_aggregate==\"Sum\"",
+   "description": "Numeric DocType field used for Sum."
   }
  ],
  "istable": 1,

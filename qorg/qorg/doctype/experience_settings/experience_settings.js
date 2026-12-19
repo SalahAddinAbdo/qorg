@@ -3,7 +3,7 @@ frappe.ui.form.on("Experience Settings", {
   refresh(frm) {
     ["executive_page_metrics", "my_work_page_metrics", "preview_page_metrics"].forEach(table => {
       frm.set_query("widget_definition", table, () => ({
-        filters: { enabled: 1, widget_type: ["in", ["Metric", "Chart", "Table"]] }
+        filters: { enabled: 1, widget_type: ["in", ["Metric", "Chart", "Table", "List"]] }
       }));
     });
   }
@@ -19,8 +19,8 @@ frappe.ui.form.on("Workspace Presentation Metric", {
         ["widget_type", "enabled", "metric_source_doctype", "data_source_type", "data_report"]);
       if (locals[cdt]?.[cdn]?.widget_definition !== selected) return;
       const definition = result?.message || {};
-      if (!definition.enabled || !["Metric", "Chart", "Table"].includes(definition.widget_type) || (definition.data_source_type !== "Report" && !definition.metric_source_doctype) || (definition.data_source_type === "Report" && !definition.data_report)) {
-        frappe.msgprint(__("Select an enabled Metric, Chart, or Table Widget Definition with a registered data source."));
+      if (!definition.enabled || !["Metric", "Chart", "Table", "List"].includes(definition.widget_type) || (definition.data_source_type === "DocType" && !definition.metric_source_doctype) || (definition.data_source_type === "Report" && !definition.data_report)) {
+        frappe.msgprint(__("Select an enabled Metric, Chart, Table, or List Widget Definition with a valid source."));
         await frappe.model.set_value(cdt, cdn, "widget_definition", "");
         return;
       }
@@ -35,10 +35,15 @@ frappe.ui.form.on("Workspace Presentation Metric", {
     frappe.model.set_value(cdt, cdn, "filter_1_field", "");
     frappe.model.set_value(cdt, cdn, "filter_2_field", "");
     experience_set_filter_options(frm, cdt, cdn);
+    experience_set_sum_options(frm, cdt, cdn);
     qorg_dynamic_filter_value.refresh(frm, locals[cdt][cdn].parentfield, cdt, cdn);
+  },
+  direct_aggregate(frm, cdt, cdn) {
+    experience_set_sum_options(frm, cdt, cdn);
   },
   form_render(frm, cdt, cdn) {
     experience_set_filter_options(frm, cdt, cdn);
+    experience_set_sum_options(frm, cdt, cdn);
     qorg_dynamic_filter_value.refresh(frm, locals[cdt][cdn].parentfield, cdt, cdn);
   },
   filter_1_field(frm, cdt, cdn) {
@@ -106,5 +111,19 @@ function experience_set_filter_options(frm, cdt, cdn) {
       const inline_control = grid_row?.columns?.[fieldname]?.field;
       experience_set_control_data(dialog_control || inline_control, options);
     });
+  });
+}
+
+function experience_set_sum_options(frm, cdt, cdn) {
+  const row = locals[cdt]?.[cdn];
+  if (!row || row.parenttype !== 'Experience Settings' || !row.doctype_name) return;
+  frappe.model.with_doctype(row.doctype_name, () => {
+    const meta = frappe.get_meta(row.doctype_name);
+    const numeric = new Set(['Int', 'Float', 'Currency', 'Percent']);
+    const options = (meta.fields || []).filter(df => df.fieldname && numeric.has(df.fieldtype))
+      .map(df => ({value: df.fieldname, label: __(df.label || df.fieldname), description: df.fieldtype}));
+    const gridRow = frm.fields_dict[row.parentfield]?.grid?.grid_rows_by_docname?.[cdn];
+    experience_set_control_data(gridRow?.get_field?.('direct_value_field') ||
+      gridRow?.columns?.direct_value_field?.field, options);
   });
 }

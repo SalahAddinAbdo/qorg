@@ -2,7 +2,7 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
     const page = frappe.ui.make_app_page({ parent: wrapper, title: __("My Work Center"), single_column: true });
     const root = $('<div class="experience-my-work"></div>').appendTo(page.main);
     const escape = value => frappe.utils.escape_html(String(value == null ? "" : value));
-    const categories = [
+    const defaultCategories = [
         ["workflow", "Pending approvals", "my_work_show_workflow"],
         ["todo", "Assigned tasks", "my_work_show_tasks"],
         ["current_responsibility", "Under my responsibility", "my_work_show_current_user_documents"], ["workflow_current_user", "Other workflow responsibilities", "my_work_show_current_user_documents"],
@@ -41,13 +41,20 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         if (data.disabled) { root.html(`<p class="mw-empty">${escape(__("My Work Center is disabled in Experience Settings."))}</p>`); return; }
         const settings = data.settings || {};
         const items = data.items || [];
-        const enabled = categories.filter(c => settings[c[2]] !== false);
+        const configuredWork = Array.isArray(data.work_content) ? data.work_content : [];
+        const categories = data.work_content_managed
+            ? configuredWork.map(c => [c.key, c.label || c.key, null, c.section])
+            : defaultCategories;
+        const enabled = categories.filter(c => !c[2] || settings[c[2]] !== false);
         const available = items.filter(i => (i.source_providers || [i.provider]).some(p => enabled.some(c => c[0] === p)));
         const providerCounts = data.provider_counts || {};
         const completeCounts = data.counts || {};
         const sourceError = (data.diagnostics || []).some(d => d.status === "error");
         const partial = Number(data.total || 0) > items.length || sourceError;
-        const attentionItems = available.filter(i => ['critical', 'overdue'].includes(i.severity));
+        const workSections = Object.fromEntries(configuredWork.map(c => [c.key, c.section]));
+        const attentionItems = available.filter(i => data.work_content_managed
+            ? (i.source_providers || [i.provider]).some(p => workSections[p] === 'Needs Attention')
+            : ['critical', 'overdue'].includes(i.severity));
         const attentionCount = attentionItems.length;
         const countContext = {
             all: attentionCount ? `${attentionCount} ${__("need attention")}` : '',
@@ -64,15 +71,15 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         const resultSummary = selectedCard && currentFilter !== 'all'
             ? `<div class="mw-filter-summary" role="status"><span>${escape(selectedCard[1])}: ${visible.length} ${escape(__("loaded records"))}${Number(selectedCard[2]) > visible.length ? ` · ${escape(__("More results may be available"))}` : ''}</span>${visible.length === 1 && Array.isArray(visible[0].route) ? `<button type="button" class="btn btn-default mw-open-selected">${escape(__("Open record"))}</button>` : ''}</div>` : '';
         const boundWidgets = (data.widgets || []).filter(w => w && w.key && Array.isArray(w.items));
-        const mainCards = cards.filter(c => ['all','overdue','workflow','todo'].includes(c[0]));
-        const extraCards = cards.filter(c => !['all','overdue','workflow','todo'].includes(c[0]));
+        const mainCards = cards.filter(c => data.work_content_managed ? ['all','overdue'].includes(c[0]) : ['all','overdue','workflow','todo'].includes(c[0]));
+        const extraCards = cards.filter(c => data.work_content_managed ? workSections[c[0]] === 'More Work Categories' : !['all','overdue','workflow','todo'].includes(c[0]));
         const metricIcons = {all: 'file-text', overdue: 'clock', workflow: 'users', todo: 'list', current_responsibility: 'users', workflow_current_user: 'git-branch', owned_workflow_drafts: 'file-text', evaluation_assignments: 'file-text', budget_alerts: 'database', project_activities: 'list', project_deliverables: 'box'};
         const icon = key => typeof frappe.utils.icon === 'function' ? frappe.utils.icon(metricIcons[key] || 'file', 'sm') : '';
         const metric = c => `<button type="button" class="mw-card mw-desktop-card qorg-home-metric qorg-home-metric--action ${currentFilter === c[0] ? 'active' : ''}" data-filter="${escape(c[0])}" aria-pressed="${currentFilter === c[0]}"><span class="mw-metric-icon qorg-home-metric__icon" aria-hidden="true">${icon(c[0])}</span><span class="mw-metric-label">${escape(c[1])}</span><strong>${escape(c[2])}</strong>${countContext[c[0]] ? `<small class="mw-metric-context">${escape(countContext[c[0]])}</small>` : ''}<span class="mw-metric-arrow" aria-hidden="true">${icon('all') ? (typeof frappe.utils.icon === 'function' ? frappe.utils.icon('chevron-right', 'sm') : '') : ''}</span></button>`;
         const html = `<header class="mw-header mw-workspace-header qorg-wp-header" data-page-section="Header"><div class="qorg-wp-identity"><span class="qorg-wp-icon" aria-hidden="true">${icon("all")}</span><div class="mw-header-copy"><span class="mw-eyebrow">${escape(__("Your work overview"))}</span><h2>${escape(__("My Work Center"))}</h2><p>${escape(data.profile || __("Personal workspace"))}${data.company ? " · " + escape(data.company) : ""}</p><button type="button" class="mw-attention-summary" ${attentionCount ? '' : 'disabled'}>${escape(attentionCount ? `${attentionCount} ${__("items need attention")}` : __("No urgent items currently loaded"))}</button></div></div><small>${escape(__("Updated"))}: ${escape(data.generated_at ? frappe.datetime.str_to_user(data.generated_at) : "")}</small></header>
         <section class="mw-summary" data-page-section="KPI Cards" aria-label="${escape(__("Work summary"))}"><div class="mw-cards">${mainCards.map(metric).join('')}</div></section>
-        ${renderWorkPanel('My responsibilities', 'mw-responsibilities', visible.filter(i => !['critical', 'overdue'].includes(i.severity)), 'responsibility', sourceError)}
-        ${renderWorkPanel('Needs attention', 'mw-attention', visible.filter(i => ['critical', 'overdue'].includes(i.severity)), 'attention', sourceError)}
+        ${renderWorkPanel('My responsibilities', 'mw-responsibilities', visible.filter(i => data.work_content_managed ? (i.source_providers || [i.provider]).some(p => workSections[p] === 'My Responsibilities') : !['critical', 'overdue'].includes(i.severity)), 'responsibility', sourceError)}
+        ${renderWorkPanel('Needs attention', 'mw-attention', visible.filter(i => data.work_content_managed ? (i.source_providers || [i.provider]).some(p => workSections[p] === 'Needs Attention') : ['critical', 'overdue'].includes(i.severity)), 'attention', sourceError)}
         ${extraCards.length ? `<section class="mw-more" data-page-section="More Work Categories"><div class="mw-panel-head"><h3>${escape(__("More work categories"))}</h3></div><div class="mw-secondary">${extraCards.map(metric).join('')}</div></section>` : ''}`;
         root.html(html);
         root.find('.mw-attention-summary').on('click', () => {

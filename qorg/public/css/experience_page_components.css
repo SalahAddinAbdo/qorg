@@ -245,3 +245,31 @@
    My Work Center card geometry or its existing layout selectors. */
 .experience-source-breakdown-list{display:flex;flex-wrap:wrap;gap:10px;margin-block:14px}
 .experience-source-breakdown-list .btn{max-inline-size:100%;white-space:normal;text-align:start}
+
+/* Page-controlled data view width; mobile grid remains single column. */
+@media (min-width:768px){.experience-content-widgets>.experience-content-widget-full{grid-column:1/-1}}
+
+.experience-presentation-error{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-block:12px;padding:12px;border:1px solid var(--border-color);border-radius:var(--experience-card-radius,12px);background:var(--card-bg,var(--fg-color));color:var(--text-color)}
+
+/* Shared Record List: scoped; does not override My Work native cards. */
+.experience-record-list{display:grid;gap:8px}
+.experience-record-list-item{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px;border-block-end:1px solid var(--border-color)}
+.experience-record-list-item small{color:var(--text-muted)}
+
+/* Scoped chart variants; native My Work and Executive cards are unchanged. */
+.experience-content-bars[data-chart-palette="Primary"]{--experience-chart-fill:var(--primary,var(--experience-accent))}
+.experience-content-bars[data-chart-palette="Secondary"]{--experience-chart-fill:var(--secondary-color,var(--experience-accent))}
+.experience-content-bars[data-chart-palette="Theme"]{--experience-chart-fill:var(--experience-accent,var(--primary))}
+.experience-content-bars .experience-content-track>span{background:var(--experience-chart-fill,var(--experience-accent))}
+.experience-content-bars[data-chart-type="Horizontal Bar"] .experience-content-bar{grid-template-columns:minmax(110px,1fr) minmax(100px,3fr) auto}
+.experience-content-bars[data-chart-type="Donut"] .experience-content-bar{grid-template-columns:minmax(90px,1fr) 52px auto}
+.experience-content-bars[data-chart-type="Donut"] .experience-content-ring{width:46px;height:46px;border-radius:50%;background:conic-gradient(var(--experience-chart-fill,var(--experience-accent)) var(--experience-ring-percent,0%),var(--control-bg,var(--border-color)) 0);position:relative}
+.experience-content-bars[data-chart-type="Donut"] .experience-content-ring::after{content:"";position:absolute;inset:10px;border-radius:50%;background:var(--card-bg,var(--fg-color))}
+.experience-content-bars[data-chart-type="Donut"] .experience-content-ring>span{display:none}
+
+/* Exact My Work Summary Card reuse: grid and cards use the native mw-cards /
+   mw-card / mw-metric-* selectors from my_work_center.css, not new geometry. */
+.experience-my-work .experience-linked-widget-metrics{margin-block:12px}
+.experience-my-work .experience-linked-widget-metrics>.mw-cards{display:grid;grid-template-columns:repeat(var(--mw-columns,4),minmax(0,1fr));gap:12px}
+@media(max-width:900px){.experience-my-work .experience-linked-widget-metrics>.mw-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.experience-my-work .experience-linked-widget-metrics>.mw-cards{grid-template-columns:1fr}}

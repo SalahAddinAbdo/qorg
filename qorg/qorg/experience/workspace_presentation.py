@@ -1,4 +1,5 @@
 import json, re, frappe
+from decimal import Decimal
 OP={'Equals':'=','Not Equals':'!=','Greater Than':'>','Greater Than or Equal':'>=','Less Than':'<','Less Than or Equal':'<=','Contains':'like','Not Contains':'not like','Is Set':'is','Is Not Set':'is'}
 def _slug(value): return re.sub(r'[^a-z0-9]+','_',str(value or '').lower()).strip('_')
 def _resolve_workspace(route_key):
@@ -44,6 +45,23 @@ def _metric_value(row, filters, log_title):
     """Return a count and explicit availability, never silently broaden filters."""
     doctype = row.get('doctype_name')
     try:
+        calculation = row.get('direct_aggregate') or 'Count'
+        if row.get('parenttype') != 'Experience Settings':
+            calculation = 'Count'
+        if calculation == 'Sum':
+            field = row.get('direct_value_field')
+            meta = frappe.get_meta(doctype)
+            df = meta.get_field(field) if field else None
+            if not df or df.fieldtype not in ('Int', 'Float', 'Currency', 'Percent'):
+                raise ValueError('Sum requires an existing numeric field')
+            result = frappe.get_list(doctype, filters=filters,
+                fields=[{'SUM': field, 'as': 'value'}], limit_page_length=1)
+            value = Decimal(str((result[0].get('value') if result else 0) or 0))
+            if not value.is_finite():
+                raise ValueError('Non-finite metric sum')
+            return float(value), False
+        if calculation != 'Count':
+            raise ValueError('Unsupported direct calculation')
         result = frappe.get_list(doctype, filters=filters,
                                  fields=[{'COUNT': 'name', 'as': 'value'}], limit_page_length=1)
         return int((result[0].get('value') if result else 0) or 0), False
