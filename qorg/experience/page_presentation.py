@@ -1,0 +1,503 @@
+"""Page-specific actions and metrics using existing child DocTypes.
+
+This is a backend contract only; it does not replace any existing page UI.
+Configured entries EXTEND built-in content, rather than replacing it.
+"""
+from __future__ import annotations
+
+import frappe
+from qorg.qorg.experience.workspace_presentation import _allowed, build_metric_rows, _filters
+from qorg.qorg.experience.page_access import validate_company
+from qorg.qorg.experience.page_configuration import effective_page_settings
+
+SECTIONS = {
+    'executive': ('Header','Quick Actions','KPI Cards','Needs Attention','Analytics'),
+    'my_work': ('Header','Quick Actions','KPI Cards','Responsibilities','Needs Attention','More Work Categories','Recent Activity','Additional Work Views'),
+    'preview': ('Header','Quick Actions','KPI Cards','Effective Modules','Workspace Availability','Page Configuration','Widget Definitions','Attention Providers','Validation','Safe Fallback'),
+}
+
+PAGES = {'executive-brief': 'executive', 'my-work-center': 'my_work', 'experience-preview': 'preview'}
+
+
+def validate_page_rows(doc):
+    for prefix in PAGES.values():
+        # Section ordering is retired. Keep legacy child rows in metadata for
+        # migration compatibility, but do not validate or apply them.
+        for kind in ('actions', 'metrics'):
+            mode = doc.get(f'{prefix}_page_{kind}_mode') or 'Extend Defaults'
+            if mode not in ('Extend Defaults', 'Defaults Only', 'Configured Only', 'Hide'):
+                frappe.throw('Invalid page content mode.')
+            rows = doc.get(f'{prefix}_page_{kind}') or []
+            if len(rows) > 12:
+                frappe.throw('A page supports at most 12 configured actions or metric cards.')
+        for row in doc.get(f'{prefix}_page_metrics') or []:
+            if row.get('direct_aggregate') == 'Sum' and row.get('doctype_name') and not row.get('widget_definition') and not row.get('registered_indicator'):
+                if row.get('widget_definition') or row.get('registered_indicator') or not row.get('doctype_name'):
+                    frappe.throw('Direct Sum requires one DocType without a linked Widget or registered indicator.')
+                meta = frappe.get_meta(row.get('doctype_name'))
+                df = meta.get_field(row.get('direct_value_field')) if row.get('direct_value_field') else None
+                if not df or df.fieldtype not in ('Int', 'Float', 'Currency', 'Percent'):
+                    frappe.throw('Direct Sum requires a valid numeric field.')
+            elif row.get('direct_aggregate') not in (None, '', 'Count', 'Sum'):
+                frappe.throw('Unsupported direct metric calculation.')
+            if row.get('card_design') not in (None, '', 'Standard Card', 'Summary Card'):
+                frappe.throw('Invalid page metric card design.')
+            if row.get('registered_indicator'):
+                work_names = ('All Open Work', 'Overdue Work', 'Pending Approvals',
+                    'Assigned Tasks', 'Under My Responsibility', 'Other Workflow Responsibilities',
+                    'My Draft Documents', 'Evaluation Assignments', 'Budget Alerts',
+                    'Project Activities', 'Project Deliverables')
+                executive_names = ('Active Projects', 'Open Purchase Orders',
+                    'Outstanding Sales Invoices', 'Open Asset Incidents',
+                    'Pending Travel Settlements', 'Open Training Follow-ups')
+                valid = (prefix == 'my_work' and row.get('registered_indicator') in work_names or
+                         prefix == 'executive' and row.get('registered_indicator') in executive_names)
+                if not valid:
+                    frappe.throw('Registered indicator is not supported on this page.')
+                if (row.get('widget_definition') or row.get('doctype_name') or
+                        row.get('only_my_records') or any(row.get(f'filter_{i}_field') for i in (1, 2))):
+                    frappe.throw('Registered indicators cannot select another source, owner restriction, or extra filters.')
+            if not row.get('enabled') or not row.get('widget_definition'):
+                continue
+            widget_name = row.get('widget_definition')
+            if not frappe.db.exists('Widget Definition', widget_name):
+                frappe.throw('Selected Widget Definition does not exist.')
+            widget = frappe.db.get_value('Widget Definition', widget_name,
+                ['widget_key', 'widget_type', 'metric_source_doctype', 'provider_method', 'data_source_type', 'data_aggregate', 'data_value_field', 'data_group_field', 'item_limit', 'data_report', 'data_allow_empty_report_filters', 'multi_source_json', 'enabled'], as_dict=True)
+            from qorg.qorg.experience.executive_brief import KPI_DEFINITIONS
+            supported = {d['key']: d['doctype'] for d in KPI_DEFINITIONS}
+            valid_source = (widget and (
+                (widget.get('data_source_type') == 'Multiple DocTypes'
+                 and widget.widget_type == 'Metric'
+                 and widget.provider_method == 'qorg.qorg.experience.widget_multi_sources.get_multi_metric') or
+                (widget.get('data_source_type') == 'DocType' and (
+                    (widget.widget_type in ('Metric', 'Chart', 'Table')
+                     and widget.provider_method == 'qorg.qorg.experience.widget_data_sources.get_metric') or
+                    (widget.widget_type == 'List'
+                     and widget.provider_method == 'qorg.qorg.experience.widget_record_list.get_record_list'))) or
+                (widget.get('data_source_type') == 'Report' and widget.widget_type == 'Metric'
+                 and widget.provider_method == 'qorg.qorg.experience.widget_data_sources.get_report_metric') or
+                (widget.get('data_source_type') in (None, '', 'Registered Provider') and widget.widget_type == 'Metric'
+                 and supported.get(widget.widget_key) == widget.metric_source_doctype)))
+            if not widget or not widget.enabled or not valid_source:
+                frappe.throw('Select an enabled registered KPI Metric Widget Definition.')
+            placement = row.get('display_placement') or 'Automatic'
+            if placement not in ('Automatic', 'After Metrics', 'Before Main Content', 'After Main Content'):
+                frappe.throw('Unsupported page widget placement.')
+            if widget.widget_type == 'Metric' and placement != 'Automatic':
+                frappe.throw('Metric cards use fixed upper and lower rows; placement applies only to Chart and Table.')
+            if widget.get('data_source_type') not in ('Report', 'Multiple DocTypes') and row.get('doctype_name') and row.get('doctype_name') != widget.metric_source_doctype:
+                frappe.throw('Card DocType must match the linked Widget Definition source.')
+        for row in doc.get(f'{prefix}_page_actions') or []:
+            if not row.get('enabled'):
+                continue
+            if not (row.get('label') or '').strip() or row.get('action_type') == 'Advanced Route':
+                frappe.throw('A quick action requires a label and a supported destination.')
+            field = {'New Document': 'document_type', 'Open List': 'document_type',
+                     'Open Report': 'report', 'Open Page': 'page',
+                     'Open Workspace': 'workspace'}.get(row.get('action_type'))
+            if not field or not row.get(field):
+                frappe.throw('A quick action requires a valid destination.')
+
+
+def _action(row):
+    if not row.get('enabled') or not _allowed(row):
+        return None
+    target = {'New Document': row.get('document_type'), 'Open List': row.get('document_type'),
+              'Open Report': row.get('report'), 'Open Page': row.get('page'),
+              'Open Workspace': row.get('workspace')}.get(row.get('action_type'))
+    if not target:
+        return None
+    return {'label': row.get('label'), 'icon': row.get('icon'),
+            'action_type': row.get('action_type'), 'target': target, 'style': row.get('style')}
+
+
+def build_page_presentation(page, company=None):
+    if frappe.session.user == 'Guest':
+        frappe.throw('Sign in required', frappe.PermissionError)
+    if page not in PAGES:
+        frappe.throw('Unsupported page', frappe.ValidationError)
+    switches = effective_page_settings(page)
+    enable_field = {'executive-brief': 'enable_executive_brief',
+                    'my-work-center': 'enable_my_work',
+                    'experience-preview': 'enable_experience_preview'}[page]
+    if not switches.get(enable_field, False):
+        frappe.throw('Page is disabled', frappe.PermissionError)
+    if page == 'experience-preview' and 'System Manager' not in frappe.get_roles(frappe.session.user):
+        frappe.throw('Preview requires an administrator', frappe.PermissionError)
+    company = validate_company(company, frappe.session.user)
+    prefix = PAGES[page]
+    doc = frappe.get_cached_doc('Experience Settings')
+    from qorg.qorg.experience.page_modes import visibility
+    action_mode = visibility(doc.get(f'{prefix}_page_actions_mode'))
+    actions = ([item for row in ((doc.get(f'{prefix}_page_actions') or []) if action_mode['configured'] else [])
+                if (item := _action(row)) is not None])
+    rows = doc.get(f'{prefix}_page_metrics') or []
+    configured_metrics_visible = True  # Page rows govern all configured metric content
+    omitted = []
+    # Frappe get_list applies document-level permissions. Do not require a
+    # Company field or silently force owner scope: both are opt-in filters.
+    # A selected company is page context, not an implicit filter for every DocType.
+    # Explicit company/owner filters from the configured metric remain intact.
+    # Direct cards retain their existing filters and permission-aware counting.
+    # Linked cards reuse only the approved Executive KPI provider; arbitrary
+    # Widget Definition provider_method values are never executed here.
+    # Registered work indicators reuse existing provider counts and do not
+    # query an unrelated DocType or expose unrestricted List routes.
+    WORK_KEYS = {
+        'All Open Work': 'all', 'Overdue Work': 'overdue',
+        'Pending Approvals': 'workflow', 'Assigned Tasks': 'todo',
+        'Under My Responsibility': 'current_responsibility',
+        'Other Workflow Responsibilities': 'workflow_current_user',
+        'My Draft Documents': 'owned_workflow_drafts',
+        'Evaluation Assignments': 'evaluation_assignments',
+        'Budget Alerts': 'budget_alerts', 'Project Activities': 'project_activities',
+        'Project Deliverables': 'project_deliverables',
+    }
+    registered_cards = []
+    if (page == 'my-work-center' and configured_metrics_visible and
+            any(row.get('enabled') and row.get('registered_indicator') for row in rows)):
+        from qorg.qorg.experience.my_work import build_my_work
+        # Use exactly the same permission-filtered service as the page.
+        work = build_my_work(company=company, user=frappe.session.user, limit=50)
+        counts = work.get('provider_counts') or {}
+        switches_for_work = work.get('settings') or {}
+        visibility = {
+            'workflow': 'my_work_show_workflow', 'todo': 'my_work_show_tasks',
+            'current_responsibility': 'my_work_show_current_user_documents',
+            'workflow_current_user': 'my_work_show_current_user_documents',
+            'owned_workflow_drafts': 'my_work_show_owned_drafts',
+            'evaluation_assignments': 'my_work_show_tasks',
+            'budget_alerts': 'my_work_show_alerts',
+            'project_activities': 'my_work_show_tasks',
+            'project_deliverables': 'my_work_show_tasks',
+            'overdue': 'my_work_show_overdue',
+        }
+        for row in rows:
+            key = WORK_KEYS.get(row.get('registered_indicator'))
+            if not key or not row.get('enabled'):
+                continue
+            if row.get('widget_definition') or row.get('doctype_name'):
+                continue  # Ambiguous source: validation rejects this on save.
+            setting = visibility.get(key)
+            if setting and not switches_for_work.get(setting, True):
+                continue
+            # In Extend, keep the native work card when it is already visible.
+            count = (work.get('total', 0) if key == 'all' else
+                     (work.get('counts') or {}).get('overdue', 0) if key == 'overdue' else
+                     counts.get(key, 0))
+            registered_cards.append({'row_id': row.get('name'), 'label': row.get('label'), 'icon': row.get('icon'),
+                'value': int(count or 0), 'work_filter': key,
+                'click_action': 'Filter My Work', 'registered_indicator': row.get('registered_indicator')})
+    if page == 'executive-brief' and configured_metrics_visible:
+        from qorg.qorg.experience.executive_brief import KPI_DEFINITIONS, _count
+        executive_definitions = {d['label']: d for d in KPI_DEFINITIONS}
+        for row in rows:
+            name = row.get('registered_indicator')
+            definition = executive_definitions.get(name)
+            if not definition or not row.get('enabled'):
+                continue
+            if row.get('widget_definition') or row.get('doctype_name'):
+                continue
+            # The native KPI is the identical company-scoped card in Extend.
+            metric = _count(definition, company, user=frappe.session.user)
+            if metric:
+                registered_cards.append({
+                    'row_id': row.get('name'), 'label': row.get('label') or definition['label'],
+                    'icon': row.get('icon'), 'description': row.get('description') or definition['definition'],
+                    'value': metric['value'], 'doctype': definition['doctype'],
+                    'filters': metric.get('filters') or {},
+                    'click_action': 'Open Filtered List',
+                    'registered_indicator': name,
+                })
+    rows = [r for r in rows if not r.get('registered_indicator')]
+    # Each enabled settings row is intentional. Do not silently drop a second
+    # occurrence of a Widget Definition: it may have different presentation,
+    # position, label or interaction on the same page.
+    direct_rows = [r for r in rows if not r.get('widget_definition')]
+    linked_rows = [r for r in rows if r.get('widget_definition') and r.get('enabled')]
+    metrics = build_metric_rows(direct_rows, limit=12)
+    widget_cards = []
+    content_widgets = []
+    if linked_rows:
+        from qorg.qorg.experience.executive_brief import KPI_DEFINITIONS, _count
+        definitions = {d['key']: d for d in KPI_DEFINITIONS}
+        for row in linked_rows:
+            name = row.get('widget_definition')
+            if not frappe.db.exists('Widget Definition', name):
+                omitted.append({'label': row.get('label'), 'reason': 'Widget Definition does not exist'})
+                continue
+            widget = frappe.get_doc('Widget Definition', name)
+            if (widget and widget.enabled and widget.widget_type == 'Metric'
+                    and widget.get('data_source_type') == 'Multiple DocTypes'
+                    and widget.provider_method == 'qorg.qorg.experience.widget_multi_sources.get_multi_metric'):
+                # A composite count cannot open one arbitrary DocType list.
+                # Row-level filters and owner restrictions are unsupported here;
+                # every constituent source must define its own validated filters.
+                if (row.get('doctype_name') or row.get('only_my_records') or
+                        any(row.get(f'filter_{i}_field') for i in (1, 2))):
+                    omitted.append({'label': row.get('label'), 'reason': 'Multi-source rows must configure filters inside Widget Definition'})
+                    continue
+                from qorg.qorg.experience.widget_multi_sources import get_multi_metric
+                try:
+                    result = get_multi_metric(widget)
+                except Exception:
+                    frappe.log_error(title='Multi-source widget unavailable', message=frappe.get_traceback())
+                    result = None
+                if result is None:
+                    omitted.append({'label': row.get('label'), 'reason': 'Multi-source metric is unavailable'})
+                    continue
+                widget_cards.append({'row_id': row.get('name'), 'label': row.get('label') or name,
+                    'icon': row.get('icon'), 'description': row.get('description') or '',
+                    'value': result['value'], 'breakdown': result['breakdown'],
+                    'click_action': 'Open Breakdown', 'widget_definition': name})
+                continue
+            if (widget and widget.enabled and widget.widget_type == 'List'
+                    and widget.get('data_source_type') == 'DocType'
+                    and widget.provider_method == 'qorg.qorg.experience.widget_record_list.get_record_list'):
+                from qorg.qorg.experience.widget_record_list import get_record_list
+                try:
+                    source = widget.get('metric_source_doctype')
+                    if row.get('doctype_name') and row.get('doctype_name') != source:
+                        raise ValueError('Record List source mismatch')
+                    filter_row = frappe._dict(row.as_dict())
+                    filter_row.doctype_name = source
+                    filters = _filters(filter_row)
+                    if row.get('only_my_records'):
+                        if 'owner' in filters:
+                            raise ValueError('Conflicting owner filter')
+                        filters['owner'] = ['=', frappe.session.user]
+                    result = get_record_list(widget, filters)
+                    if result:
+                        content_widgets.append({'row_id': row.get('name'), 'label': row.get('label') or widget.label,
+                            'description': row.get('description') or '', 'kind': 'list', 'rows': result['rows'],
+                            'placement': row.get('display_placement') or 'Automatic',
+                            'display_width': row.get('display_width') or 'Half Width'})
+                except Exception:
+                    omitted.append({'label': row.get('label'), 'reason': 'Record List source unavailable'})
+                continue
+            if widget and widget.enabled and widget.widget_type in ('Chart', 'Table') and widget.get('data_source_type') == 'DocType' and widget.provider_method == 'qorg.qorg.experience.widget_data_sources.get_metric':
+                from qorg.qorg.experience.widget_data_sources import get_grouped_data
+                try:
+                    source = widget.metric_source_doctype
+                    if row.get('doctype_name') and row.get('doctype_name') != source:
+                        raise ValueError('Source mismatch')
+                    filter_row = frappe._dict(row.as_dict())
+                    filter_row.doctype_name = source
+                    filters = _filters(filter_row)
+                    if row.get('only_my_records'):
+                        filters['owner'] = ['=', frappe.session.user]
+                    result = get_grouped_data(widget, filters)
+                    if result:
+                        content_widgets.append({'row_id': row.get('name'), 'label': row.get('label'), 'description': row.get('description') or '',
+                            'kind': result['kind'], 'rows': result['rows'], 'total': result['total'],
+                            'chart_type': widget.get('chart_type') or 'Bar',
+                            'chart_palette': widget.get('chart_palette') or 'Theme',
+                            'placement': row.get('display_placement') or 'Automatic',
+                            'display_width': 'Full Width' if row.get('display_width') == 'Full Width' else 'Half Width',
+                            # Only offer drilldown for an exact, representable group filter.
+                            'drilldown': ({'doctype': source, 'group_field': result['group_field'],
+                                           'filters': result['filters']} if
+                                          frappe.get_meta(source).get_field(result['group_field']).fieldtype
+                                          in ('Select', 'Link', 'Data') and result['group_field'] not in result['filters']
+                                          else None)})
+                except Exception:
+                    omitted.append({'label': row.get('label'), 'reason': 'Chart or table source unavailable'})
+                continue
+            if widget and widget.enabled and widget.widget_type == 'Metric' and widget.get('data_source_type') == 'DocType' and widget.provider_method == 'qorg.qorg.experience.widget_data_sources.get_metric':
+                from qorg.qorg.experience.widget_data_sources import get_metric
+                try:
+                    source = widget.metric_source_doctype
+                    if row.get('doctype_name') and row.get('doctype_name') != source:
+                        raise ValueError('Card source mismatch')
+                    filter_row = frappe._dict(row.as_dict())
+                    filter_row.doctype_name = source
+                    filters = _filters(filter_row)
+                    if row.get('only_my_records'):
+                        if 'owner' in filters:
+                            raise ValueError('Conflicting owner filter')
+                        filters['owner'] = ['=', frappe.session.user]
+                    result = get_metric(widget, filters)
+                    if result is None:
+                        continue
+                    widget_cards.append({'row_id': row.get('name'), 'label': row.get('label'), 'icon': row.get('icon'),
+                        'description': row.get('description') or '', 'value': result['value'],
+                        'doctype': source, 'filters': result['filters'], 'click_action': 'Open Filtered List',
+                        'widget_definition': name})
+                except Exception:
+                    omitted.append({'label': row.get('label'), 'reason': 'Invalid or unavailable widget source'})
+                continue
+            if widget and widget.enabled and widget.widget_type == 'Metric' and widget.get('data_source_type') == 'Report' and widget.provider_method == 'qorg.qorg.experience.widget_data_sources.get_report_metric':
+                from qorg.qorg.experience.widget_data_sources import get_report_metric
+                # Report filters cannot be silently mapped to card DocType filters.
+                if any(row.get(f'filter_{i}_field') for i in (1, 2)) or row.get('only_my_records'):
+                    omitted.append({'label': row.get('label'), 'reason': 'Report metrics do not support card record filters'})
+                    continue
+                try:
+                    report_value = get_report_metric(widget)
+                except Exception:
+                    report_value = None
+                if report_value:
+                    widget_cards.append({'row_id': row.get('name'), 'label': row.get('label'), 'icon': row.get('icon'),
+                        'description': row.get('description') or '', 'value': report_value['value'],
+                        'doctype': report_value['doctype'], 'filters': report_value['filters'],
+                        'click_action': 'Open Report', 'click_reference': report_value['report'],
+                        'report_filters': report_value['filters'],
+                        'widget_definition': name})
+                continue
+            definition = definitions.get(widget.widget_key) if widget and widget.enabled and widget.widget_type == 'Metric' else None
+            # A saved row is intentional even when it reuses the same provider.
+            # No native-display deduplication is allowed here.
+            if not definition or widget.metric_source_doctype != definition['doctype']:
+                omitted.append({'label': row.get('label'), 'reason': 'Unsupported or disabled widget definition'})
+                continue
+            if row.get('doctype_name') and row.get('doctype_name') != definition['doctype']:
+                omitted.append({'label': row.get('label'), 'reason': 'Widget source and card DocType differ'})
+                continue
+            result = _count(definition, None, user=frappe.session.user)
+            if not result:
+                continue  # No visible card or diagnostic when source permissions deny access.
+            # Apply the card's existing filters as additional constraints. Never
+            # ignore a configured filter or override the registered KPI filters.
+            try:
+                # The shared validator needs a DocType, which linked rows may omit.
+                filter_row = frappe._dict(row.as_dict())
+                filter_row.doctype_name = definition['doctype']
+                extra = _filters(filter_row)
+                combined = dict(result.get('filters') or {})
+                if set(extra).intersection(combined):
+                    raise ValueError('Conflicting widget and card filters')
+                combined.update(extra)
+                if row.get('only_my_records'):
+                    if 'owner' in combined:
+                        raise ValueError('Conflicting owner filter')
+                    combined['owner'] = ['=', frappe.session.user]
+                if combined == (result.get('filters') or {}):
+                    value = result['value']
+                else:
+                    counted = frappe.get_list(definition['doctype'], filters=combined,
+                        fields=[{'COUNT': 'name', 'as': 'value'}], limit_page_length=1)
+                    value = int((counted[0].get('value') if counted else 0) or 0)
+            except Exception:
+                omitted.append({'label': row.get('label'), 'reason': 'Widget card filters are invalid or unavailable'})
+                continue
+            widget_cards.append({'row_id': row.get('name'), 'label': row.get('label') or result['label'],
+                'icon': row.get('icon'), 'description': row.get('description') or '',
+                'value': value, 'doctype': definition['doctype'],
+                'filters': combined, 'click_action': 'Open Filtered List',
+                'widget_definition': name})
+    cards = []
+    for row in metrics:
+        # Fail closed: no clickable destination on unavailable values.
+        action = row.get('click_action')
+        if row.get('unavailable'):
+            action = 'No Action'
+        elif row.get('direct_aggregate') == 'Sum' and action == 'Open Filtered List':
+            # The list shows contributing records, not a count equal to the sum.
+            action = 'Open Filtered List'
+        elif action == 'Open Report':
+            if row.get('filters'):
+                action = 'No Action'
+            target = row.get('report')
+            if action == 'No Action' or not target or not frappe.db.exists('Report', target):
+                action = 'No Action'
+            else:
+                report = frappe.get_doc('Report', target)
+                if not (report.ref_doctype and frappe.has_permission(report.ref_doctype, 'read')
+                        and frappe.has_permission('Report', 'read', doc=report)):
+                    action = 'No Action'
+        elif action == 'Open Workspace':
+            target = row.get('workspace')
+            if not (target and frappe.db.exists('Workspace', target)
+                    and frappe.has_permission('Workspace', 'read', doc=target)):
+                action = 'No Action'
+        elif action == 'Open Filtered List':
+            if not row.get('doctype_name') or not frappe.has_permission(row.get('doctype_name'), 'read'):
+                action = 'No Action'
+        elif action not in ('Open Filtered List', 'Open Report', 'Open Workspace'):
+            action = 'No Action'
+        cards.append({'row_id': row.get('name'), 'label': row.get('label'), 'icon': row.get('icon'),
+                      'value': row.get('value'), 'unavailable': bool(row.get('unavailable')),
+                      'doctype': row.get('doctype_name'),
+                      'filters': row.get('filters') if not row.get('unavailable') else {},
+                      'click_action': action, 'click_reference': (row.get('click_reference') if action != 'No Action' else None),
+                      'light_colors': row.get('light_colors'), 'dark_colors': row.get('dark_colors')})
+    # Page layout is owned by the page. Legacy section rows are intentionally ignored.
+    sections = []
+    theme = frappe.get_cached_doc('Q Org Design System Settings')
+    def color(value):
+        value = str(value or '')
+        return value if len(value) == 7 and value.startswith('#') and all(c in '0123456789abcdefABCDEF' for c in value[1:]) else None
+    def radius(value):
+        try:
+            return max(0, min(32, int(value)))
+        except (ValueError, TypeError):
+            return None
+    def button_height(value):
+        try:
+            return max(32, min(64, int(value or 40)))
+        except (TypeError, ValueError, OverflowError):
+            return 40
+    visual = {'primary': color(theme.get('primary_color')),
+              'secondary': color(theme.get('secondary_color')),
+              'button_radius': radius(theme.get('desk_button_radius')),
+              'button_height': button_height(theme.get('desk_button_height')),
+              'card_radius': radius(theme.get('workspace_widget_radius'))}
+    if not switches.get('page_use_theme', True):
+        visual = {}
+    modes = {}
+    for kind in ('actions', 'metrics'):
+        field = f'{prefix}_page_{kind}_mode'
+        choice = doc.get(field) or 'Extend Defaults'
+        modes[kind] = choice if choice in ('Extend Defaults', 'Defaults Only', 'Configured Only', 'Hide') else 'Extend Defaults'
+    # Phase 3: a single page-ordered presentation contract. Preserve legacy
+    # response keys for existing consumers until the visual acceptance gate.
+    by_row = {}
+    for card in cards + registered_cards + widget_cards:
+        if card.get('row_id'):
+            by_row[card['row_id']] = ('Metric', card)
+    for widget in content_widgets:
+        if widget.get('row_id'):
+            by_row[widget['row_id']] = (widget.get('kind', '').title(), widget)
+    page_items = []
+    for row in doc.get(f'{prefix}_page_metrics') or []:
+        if not row.get('enabled') or row.name not in by_row:
+            continue
+        kind, item = by_row[row.name]
+        page_items.append({**item, 'content_type': kind,
+            'card_design': (row.get('card_design') or
+                ('Summary Card' if row.get('widget_definition') and kind == 'Metric' else 'Standard Card'))
+                if kind == 'Metric' else None,
+            'order': row.idx or 0})
+    my_work_cards_managed = False
+    if page == 'my-work-center' and doc.get('my_work_page_cards_managed'):
+        from qorg.qorg.experience.page_content_reconciliation import reconcile_my_work
+        audit = reconcile_my_work(
+            [row.as_dict() for row in (doc.get('my_work_page_metrics') or [])],
+            {field: doc.get(field) for field in (
+                'my_work_show_workflow', 'my_work_show_tasks', 'my_work_show_overdue',
+                'my_work_show_alerts', 'my_work_show_current_user_documents',
+                'my_work_show_owned_drafts')})
+        # A saved row is not proof that its data resolved. Never hide native
+        # My Work counters if an enabled configured replacement failed to render.
+        configured_rows = doc.get('my_work_page_metrics') or []
+        rendered_ids = {item.get('row_id') for item in page_items if item.get('content_type') == 'Metric'}
+        resolved = all(
+            not row.get('enabled') or not row.get('registered_indicator') or row.name in rendered_ids
+            for row in configured_rows
+        )
+        my_work_cards_managed = bool(audit['ready_for_native_card_retirement'] and resolved)
+    return {'my_work_cards_managed': my_work_cards_managed, 'page_items': page_items, 'actions': actions, 'metrics': cards + registered_cards, 'widget_metrics': widget_cards, 'content_widgets': content_widgets, 'metric_diagnostics': omitted, 'scope_notice': ('Metrics use document permissions and configured filters; the selected company is not automatically applied.' if company else None), 'mode': 'extend', 'modes': modes,
+            'visual': visual, 'sections': sections, 'company': company}
+
+
+@frappe.whitelist()
+def get_page_presentation(page, company=None):
+    return build_page_presentation(page, company=company)
+
+
+@frappe.whitelist()
+def get_page_metric_breakdown(page, row_id, company=None):
+    """Current-user breakdown: resolve from saved settings, never client filters."""
+    from qorg.qorg.experience.widget_multi_sources import get_page_breakdown
+    return get_page_breakdown(page, row_id, company=company)

@@ -1,0 +1,524 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "field:widget_key",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "identity",
+  "label",
+  "widget_key",
+  "rebuild_column_0",
+  "widget_type",
+  "enabled",
+  "metric_filter_section",
+  "data_source_type",
+  "metric_source_doctype",
+  "data_report",
+  "source_doctypes",
+  "work_provider_key",
+  "multi_source_json",
+  "data_aggregate",
+  "data_value_field",
+  "rebuild_column_1",
+  "data_group_field",
+  "source_filters",
+  "metric_filter_field",
+  "metric_filter_operator",
+  "metric_filter_value",
+  "report_filter_rows",
+  "data_report_filters_json",
+  "data_allow_empty_report_filters",
+  "display_options_section",
+  "chart_type",
+  "chart_palette",
+  "display_style",
+  "item_limit",
+  "list_columns",
+  "rebuild_column_2",
+  "list_order_by",
+  "record_action_type",
+  "show_empty_state",
+  "show_item_count",
+  "show_item_actions",
+  "presentation",
+  "interaction",
+  "route_json",
+  "rebuild_column_3",
+  "refresh_policy",
+  "stale_after_seconds",
+  "placement",
+  "visibility",
+  "permission_mode",
+  "surfaces",
+  "device_classes",
+  "rebuild_column_4",
+  "languages",
+  "required_feature",
+  "allowed_roles",
+  "states",
+  "states_section",
+  "provider_method",
+  "widget_purpose",
+  "definition",
+  "metric_filter_source",
+  "provider_column",
+  "identity_col_3",
+  "presentation_column",
+  "visibility_col",
+  "metric_filter_column"
+ ],
+ "fields": [
+  {
+   "fieldname": "identity",
+   "fieldtype": "Section Break",
+   "label": "Basic Information"
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Display Label",
+   "reqd": 1,
+   "translatable": 1,
+   "in_list_view": 1,
+   "description": "Friendly title shown to users. Suggested from the key when empty."
+  },
+  {
+   "fieldname": "widget_key",
+   "fieldtype": "Data",
+   "label": "Widget Key",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "description": "Unique technical key. Auto-suggested from the label for new widgets; editable before saving.",
+   "read_only": 0,
+   "hidden": 0
+  },
+  {
+   "fieldname": "rebuild_column_0",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "widget_type",
+   "fieldtype": "Select",
+   "label": "Widget Type",
+   "options": "Metric\nList\nAttention\nAction\nJourney\nDocument Summary\nModule Counter\nChart\nTable",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Choose Metric, List, Chart, Table or an approved operational widget.",
+   "hidden": 0
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "metric_filter_section",
+   "fieldtype": "Section Break",
+   "label": "Metric Filter (Advanced)",
+   "collapsible": 1,
+   "depends_on": "eval:doc.widget_type==\"Metric\"",
+   "description": "Optional additional filter for a supported Executive Brief indicator. Base filters remain enforced."
+  },
+  {
+   "fieldname": "data_source_type",
+   "fieldtype": "Select",
+   "label": "Data Source Type",
+   "options": "Registered Provider\nDocType\nReport\nMultiple DocTypes",
+   "default": "Registered Provider",
+   "description": "Choose DocType, Report, Multiple DocTypes or an approved QOrg source. No Python path needed.",
+   "hidden": 0
+  },
+  {
+   "fieldname": "metric_source_doctype",
+   "fieldtype": "Link",
+   "label": "Source DocType",
+   "options": "DocType",
+   "description": "Filled automatically for registered Executive Brief indicators.",
+   "depends_on": "eval:doc.data_source_type==\"DocType\""
+  },
+  {
+   "fieldname": "data_report",
+   "fieldtype": "Link",
+   "label": "Source Report",
+   "options": "Report",
+   "depends_on": "eval:doc.data_source_type==\"Report\"",
+   "mandatory_depends_on": "eval:doc.data_source_type==\"Report\""
+  },
+  {
+   "fieldname": "source_doctypes",
+   "fieldtype": "Table",
+   "options": "QOrg Widget Source",
+   "label": "Source DocTypes",
+   "depends_on": "eval:doc.data_source_type==\"Multiple DocTypes\""
+  },
+  {
+   "fieldname": "work_provider_key",
+   "fieldtype": "Select",
+   "label": "Work Source",
+   "options": "\nworkflow\ntodo\ncurrent_responsibility\nworkflow_current_user\nowned_workflow_drafts\nevaluation_assignments\nbudget_alerts\nproject_activities\nproject_deliverables",
+   "depends_on": "eval:doc.data_source_type==\"Registered Provider\" && [\"List\",\"Attention\"].includes(doc.widget_type)",
+   "description": "Use an approved QOrg attention provider. The current user and record permissions are applied by the provider."
+  },
+  {
+   "fieldname": "multi_source_json",
+   "fieldtype": "Code",
+   "label": "Multiple DocType Sources (JSON)",
+   "options": "JSON",
+   "description": "Legacy advanced JSON alternative to Source DocTypes rows. Do not populate both.",
+   "depends_on": "eval:doc.data_source_type==\"Multiple DocTypes\""
+  },
+  {
+   "fieldname": "data_aggregate",
+   "fieldtype": "Select",
+   "label": "Calculation",
+   "options": "Count\nSum",
+   "default": "Count",
+   "depends_on": "eval:doc.data_source_type==\"DocType\""
+  },
+  {
+   "fieldname": "data_value_field",
+   "fieldtype": "Data",
+   "label": "Numeric Field for Sum",
+   "depends_on": "eval:(doc.data_source_type==\"DocType\" && doc.data_aggregate==\"Sum\") || doc.data_source_type==\"Report\""
+  },
+  {
+   "fieldname": "rebuild_column_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "data_group_field",
+   "fieldtype": "Data",
+   "label": "Group By Field",
+   "depends_on": "eval:doc.data_source_type==\"DocType\" && [\"Chart\",\"Table\"].includes(doc.widget_type)",
+   "mandatory_depends_on": "eval:doc.data_source_type==\"DocType\" && [\"Chart\",\"Table\"].includes(doc.widget_type)"
+  },
+  {
+   "fieldname": "source_filters",
+   "fieldtype": "Table",
+   "label": "Source Filters",
+   "options": "QOrg Widget Filter",
+   "description": "Choose source fields and dynamic values. Filters apply to Count, Sum, Chart and Table.",
+   "depends_on": "eval:doc.data_source_type==\"DocType\""
+  },
+  {
+   "fieldname": "metric_filter_field",
+   "fieldtype": "Select",
+   "label": "Filter Field",
+   "options": "\n",
+   "description": "Select a supported field from the indicator source."
+  },
+  {
+   "fieldname": "metric_filter_operator",
+   "fieldtype": "Select",
+   "label": "Operator",
+   "options": "=\n!=\n>\n>=\n<\n<=",
+   "default": "="
+  },
+  {
+   "fieldname": "metric_filter_value",
+   "fieldtype": "Data",
+   "label": "Fixed Value",
+   "depends_on": "eval:doc.metric_filter_source==\"Fixed Value\"",
+   "description": "The value is validated against the selected field type before use."
+  },
+  {
+   "fieldname": "report_filter_rows",
+   "fieldtype": "Table",
+   "options": "QOrg Report Filter",
+   "label": "Report Filters",
+   "depends_on": "eval:doc.data_source_type==\"Report\""
+  },
+  {
+   "fieldname": "data_report_filters_json",
+   "fieldtype": "Code",
+   "options": "JSON",
+   "label": "Report Filters (JSON)",
+   "description": "Explicit filter values required by the selected Script or Query Report. Use a JSON object of field names and scalar values.",
+   "depends_on": "eval:doc.data_source_type==\"Report\""
+  },
+  {
+   "fieldname": "data_allow_empty_report_filters",
+   "fieldtype": "Check",
+   "label": "Report Accepts Empty Filters",
+   "default": "0",
+   "depends_on": "eval:doc.data_source_type==\"Report\"",
+   "description": "Advanced: enable only after confirming this report runs correctly without mandatory filters. Otherwise the widget remains unavailable."
+  },
+  {
+   "fieldname": "display_options_section",
+   "fieldtype": "Section Break",
+   "label": "Display Options"
+  },
+  {
+   "fieldname": "chart_type",
+   "fieldtype": "Select",
+   "label": "Chart Type",
+   "options": "Bar\nHorizontal Bar\nDonut",
+   "default": "Bar",
+   "depends_on": "eval:doc.widget_type==\"Chart\" && doc.data_source_type==\"DocType\"",
+   "hidden": 0
+  },
+  {
+   "fieldname": "chart_palette",
+   "fieldtype": "Select",
+   "label": "Chart Palette",
+   "options": "Theme\nPrimary\nSecondary",
+   "default": "Theme",
+   "depends_on": "eval:doc.widget_type==\"Chart\" && doc.data_source_type==\"DocType\"",
+   "hidden": 0
+  },
+  {
+   "fieldname": "display_style",
+   "fieldtype": "Select",
+   "label": "Display Style",
+   "options": "List\nCompact List",
+   "default": "List"
+  },
+  {
+   "fieldname": "item_limit",
+   "fieldtype": "Int",
+   "label": "Maximum Items",
+   "default": "5",
+   "description": "1 to 50 records; default 5."
+  },
+  {
+   "fieldname": "list_columns",
+   "fieldtype": "Small Text",
+   "label": "Record List Columns",
+   "description": "Comma-separated permitted DocType fields, maximum six. Blank uses the standard title/status/due-date fields.",
+   "depends_on": "eval:doc.widget_type==\"List\""
+  },
+  {
+   "fieldname": "rebuild_column_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "list_order_by",
+   "fieldtype": "Select",
+   "label": "Record List Order",
+   "options": "Modified (Newest First)\nModified (Oldest First)\nCreated (Newest First)\nCreated (Oldest First)",
+   "default": "Modified (Newest First)",
+   "depends_on": "eval:doc.widget_type==\"List\""
+  },
+  {
+   "fieldname": "record_action_type",
+   "fieldtype": "Select",
+   "label": "Record Action",
+   "options": "Open Record\nNo Action",
+   "default": "Open Record",
+   "depends_on": "eval:doc.widget_type==\"List\""
+  },
+  {
+   "fieldname": "show_empty_state",
+   "fieldtype": "Check",
+   "label": "Show Empty State",
+   "default": "1"
+  },
+  {
+   "fieldname": "show_item_count",
+   "fieldtype": "Check",
+   "label": "Show Item Count",
+   "default": "1"
+  },
+  {
+   "fieldname": "show_item_actions",
+   "fieldtype": "Check",
+   "label": "Show Item Actions",
+   "default": "1"
+  },
+  {
+   "fieldname": "presentation",
+   "fieldtype": "Section Break",
+   "label": "Advanced Configuration"
+  },
+  {
+   "fieldname": "interaction",
+   "fieldtype": "Select",
+   "label": "Interaction",
+   "options": "None\nRoute\nDialog\nInline Expand",
+   "default": "Route",
+   "reqd": 1,
+   "description": "Route opens a permitted record when the provider returns a valid route. It does not create navigation automatically."
+  },
+  {
+   "fieldname": "route_json",
+   "fieldtype": "Code",
+   "label": "Default Route",
+   "options": "JSON",
+   "description": "Advanced route JSON. Invalid routes are ignored; use standard list/form routes."
+  },
+  {
+   "fieldname": "rebuild_column_3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "refresh_policy",
+   "fieldtype": "Select",
+   "label": "Refresh Policy",
+   "options": "On Load\nManual\nEvery 5 Minutes\nEvery 15 Minutes\nHourly",
+   "default": "On Load",
+   "reqd": 1,
+   "description": "Controls the widget refresh preference. The hosting page may have its own refresh interval."
+  },
+  {
+   "fieldname": "stale_after_seconds",
+   "fieldtype": "Int",
+   "label": "Stale After (Seconds)",
+   "default": "900",
+   "reqd": 1,
+   "description": "Age in seconds after which cached widget data is considered stale. 300 means five minutes."
+  },
+  {
+   "fieldname": "placement",
+   "fieldtype": "Select",
+   "label": "Placement",
+   "options": "Overview\nExecutive Brief\nDocument Context\nAttention Center\nJourney Rail\nMy Work Center\nExperience Preview",
+   "in_list_view": 1,
+   "description": "Legacy default placement for built-in widgets. Page-specific placement is controlled in Experience Settings.",
+   "depends_on": "eval:!doc.data_source_type || doc.data_source_type==\"Registered Provider\""
+  },
+  {
+   "fieldname": "visibility",
+   "fieldtype": "Section Break",
+   "label": "Audience and Visibility"
+  },
+  {
+   "fieldname": "permission_mode",
+   "fieldtype": "Select",
+   "label": "Permission Mode",
+   "options": "Current User\nSystem Manager Only",
+   "default": "Current User",
+   "reqd": 1,
+   "description": "Current User respects the signed-in user. Use System Manager Only only for administrative widgets."
+  },
+  {
+   "fieldname": "surfaces",
+   "fieldtype": "Small Text",
+   "label": "Surfaces",
+   "description": "Comma-separated surfaces; use known page placements."
+  },
+  {
+   "fieldname": "device_classes",
+   "fieldtype": "Small Text",
+   "label": "Device Classes",
+   "default": "Desktop,Tablet,Mobile",
+   "description": "Comma-separated: Desktop,Tablet,Mobile."
+  },
+  {
+   "fieldname": "rebuild_column_4",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "languages",
+   "fieldtype": "Small Text",
+   "label": "Languages",
+   "description": "Blank allows all languages."
+  },
+  {
+   "fieldname": "required_feature",
+   "fieldtype": "Data",
+   "label": "Required Feature Key"
+  },
+  {
+   "fieldname": "allowed_roles",
+   "fieldtype": "Small Text",
+   "label": "Allowed Roles",
+   "description": "Comma-separated Role names. Empty allows normal permission filtering."
+  },
+  {
+   "fieldname": "states",
+   "fieldtype": "Data",
+   "label": "States",
+   "default": "loading,ready,empty,stale,restricted,error",
+   "read_only": 1
+  },
+  {
+   "fieldname": "states_section",
+   "fieldtype": "Section Break",
+   "label": "Runtime States (Advanced)",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "provider_method",
+   "fieldtype": "Data",
+   "label": "Provider Method",
+   "description": "Advanced provider, filled automatically for supported sources; built-in providers remain protected.",
+   "read_only_depends_on": "eval:[\"my_work_assignments\",\"attention_center\",\"executive_metrics\"].includes(doc.widget_key)",
+   "depends_on": "eval:!doc.data_source_type || doc.data_source_type==\"Registered Provider\""
+  },
+  {
+   "fieldname": "widget_purpose",
+   "fieldtype": "Select",
+   "label": "Widget Purpose",
+   "options": "\nMy Assigned Work\nNeeds Attention\nExecutive Metrics",
+   "description": "Choose an approved purpose. Technical fields are filled automatically.",
+   "depends_on": "eval:!doc.data_source_type || doc.data_source_type==\"Registered Provider\""
+  },
+  {
+   "fieldname": "definition",
+   "fieldtype": "Small Text",
+   "label": "Description",
+   "translatable": 1,
+   "description": "Optional description of the calculation and its scope."
+  },
+  {
+   "fieldname": "metric_filter_source",
+   "fieldtype": "Select",
+   "label": "Value Source",
+   "options": "Fixed Value\nCurrent User\nCurrent Company\nToday",
+   "default": "Fixed Value"
+  },
+  {
+   "fieldname": "provider_column",
+   "fieldtype": "Column Break",
+   "hidden": 1
+  },
+  {
+   "fieldname": "identity_col_3",
+   "fieldtype": "Column Break",
+   "label": "Provider Controls",
+   "hidden": 1
+  },
+  {
+   "fieldname": "presentation_column",
+   "fieldtype": "Column Break",
+   "hidden": 1
+  },
+  {
+   "fieldname": "visibility_col",
+   "fieldtype": "Column Break",
+   "label": "Access & Feature Rules",
+   "hidden": 1
+  },
+  {
+   "fieldname": "metric_filter_column",
+   "fieldtype": "Column Break",
+   "label": "Filter Value",
+   "hidden": 1
+  }
+ ],
+ "links": [],
+ "module": "QOrg",
+ "name": "Widget Definition",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "title_field": "label"
+}

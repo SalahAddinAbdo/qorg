@@ -1,0 +1,281 @@
+{
+ "actions": [],
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "label",
+  "enabled",
+  "metric_identity_col",
+  "description",
+  "metric_source_section",
+  "registered_indicator",
+  "widget_definition",
+  "metric_source_col",
+  "doctype_name",
+  "direct_aggregate",
+  "direct_value_field",
+  "filter_section",
+  "filter_1_field",
+  "filter_1_operator",
+  "filter_1_value",
+  "metric_filter_col",
+  "filter_2_field",
+  "filter_2_operator",
+  "filter_2_value",
+  "only_my_records",
+  "metric_display_section",
+  "card_design",
+  "icon",
+  "color_source",
+  "metric_display_col",
+  "primary_color",
+  "secondary_color",
+  "display_placement",
+  "display_width",
+  "metric_interaction_section",
+  "click_action",
+  "report",
+  "workspace",
+  "appearance_section",
+  "filters_json"
+ ],
+ "fields": [
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Label",
+   "reqd": 1,
+   "in_list_view": 1,
+   "translatable": 1,
+   "columns": 3
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1"
+  },
+  {
+   "fieldname": "metric_identity_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Card Description",
+   "description": "Optional explanatory text. Displayed as a tooltip for widget-linked metric cards."
+  },
+  {
+   "fieldname": "metric_source_section",
+   "fieldtype": "Section Break",
+   "label": "Data Source"
+  },
+  {
+   "fieldname": "registered_indicator",
+   "fieldtype": "Select",
+   "label": "Registered Operational Indicator",
+   "options": "\nAll Open Work\nOverdue Work\nPending Approvals\nAssigned Tasks\nUnder My Responsibility\nOther Workflow Responsibilities\nMy Draft Documents\nEvaluation Assignments\nBudget Alerts\nProject Activities\nProject Deliverables\nActive Projects\nOpen Purchase Orders\nOutstanding Sales Invoices\nOpen Asset Incidents\nPending Travel Settlements\nOpen Training Follow-ups",
+   "description": "Choose only one source. Other source fields are cleared when this selection changes."
+  },
+  {
+   "fieldname": "widget_definition",
+   "fieldtype": "Link",
+   "label": "Widget Definition (optional)",
+   "options": "Widget Definition",
+   "description": "Choose only one source. Other source fields are cleared when this selection changes."
+  },
+  {
+   "fieldname": "metric_source_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "doctype_name",
+   "fieldtype": "Link",
+   "label": "DocType",
+   "options": "DocType",
+   "in_list_view": 1,
+   "columns": 3,
+   "mandatory_depends_on": "eval:!doc.widget_definition && !doc.registered_indicator",
+   "description": "Choose only one source. Other source fields are cleared when this selection changes."
+  },
+  {
+   "fieldname": "direct_aggregate",
+   "fieldtype": "Select",
+   "label": "Direct Calculation",
+   "options": "Count\nSum",
+   "default": "Count",
+   "depends_on": "eval:!!doc.doctype_name && !doc.widget_definition && !doc.registered_indicator",
+   "description": "Count records or sum a permitted numeric field in one DocType."
+  },
+  {
+   "fieldname": "direct_value_field",
+   "fieldtype": "Autocomplete",
+   "label": "Sum Field",
+   "depends_on": "eval:!!doc.doctype_name && !doc.widget_definition && !doc.registered_indicator && doc.direct_aggregate==\"Sum\"",
+   "mandatory_depends_on": "eval:!!doc.doctype_name && !doc.widget_definition && !doc.registered_indicator && doc.direct_aggregate==\"Sum\"",
+   "description": "Numeric DocType field used for Sum."
+  },
+  {
+   "fieldname": "filter_section",
+   "fieldtype": "Section Break",
+   "label": "Optional Filters"
+  },
+  {
+   "fieldname": "filter_1_field",
+   "fieldtype": "Autocomplete",
+   "label": "First Filter Field"
+  },
+  {
+   "fieldname": "filter_1_operator",
+   "fieldtype": "Select",
+   "label": "Operator",
+   "options": "Equals\nNot Equals\nGreater Than\nGreater Than or Equal\nLess Than\nLess Than or Equal\nContains\nNot Contains\nIs Set\nIs Not Set",
+   "default": "Equals",
+   "depends_on": "eval:doc.filter_1_field"
+  },
+  {
+   "fieldname": "filter_1_value",
+   "fieldtype": "Data",
+   "label": "Value",
+   "depends_on": "eval:doc.filter_1_field && ![\"Is Set\",\"Is Not Set\"].includes(doc.filter_1_operator)"
+  },
+  {
+   "fieldname": "metric_filter_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "filter_2_field",
+   "fieldtype": "Autocomplete",
+   "label": "Second Filter Field"
+  },
+  {
+   "fieldname": "filter_2_operator",
+   "fieldtype": "Select",
+   "label": "Operator",
+   "options": "Equals\nNot Equals\nGreater Than\nGreater Than or Equal\nLess Than\nLess Than or Equal\nContains\nNot Contains\nIs Set\nIs Not Set",
+   "default": "Equals",
+   "depends_on": "eval:doc.filter_2_field"
+  },
+  {
+   "fieldname": "filter_2_value",
+   "fieldtype": "Data",
+   "label": "Value",
+   "depends_on": "eval:doc.filter_2_field && ![\"Is Set\",\"Is Not Set\"].includes(doc.filter_2_operator)"
+  },
+  {
+   "fieldname": "only_my_records",
+   "fieldtype": "Check",
+   "label": "Only Records Created by Current User",
+   "default": "0",
+   "description": "Counts and opens only records whose Owner is the signed-in user."
+  },
+  {
+   "fieldname": "metric_display_section",
+   "fieldtype": "Section Break",
+   "label": "Presentation"
+  },
+  {
+   "fieldname": "card_design",
+   "fieldtype": "Select",
+   "label": "Card Design",
+   "options": "\nStandard Card\nSummary Card",
+   "description": "Choose either existing metric card appearance for this page. Leave blank to preserve the current appearance until the unified renderer is enabled.",
+   "in_list_view": 0
+  },
+  {
+   "fieldname": "icon",
+   "fieldtype": "Icon",
+   "label": "Icon"
+  },
+  {
+   "fieldname": "color_source",
+   "fieldtype": "Select",
+   "label": "Color Source",
+   "options": "Theme Colors\nCustom",
+   "default": "Theme Colors",
+   "in_list_view": 1,
+   "columns": 3
+  },
+  {
+   "fieldname": "metric_display_col",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "primary_color",
+   "fieldtype": "Color",
+   "label": "Card Primary Color",
+   "depends_on": "eval:doc.color_source==\"Custom\"",
+   "mandatory_depends_on": "eval:doc.color_source==\"Custom\""
+  },
+  {
+   "fieldname": "secondary_color",
+   "fieldtype": "Color",
+   "label": "Card Secondary Color",
+   "depends_on": "eval:doc.color_source==\"Custom\"",
+   "mandatory_depends_on": "eval:doc.color_source==\"Custom\""
+  },
+  {
+   "fieldname": "display_placement",
+   "fieldtype": "Select",
+   "label": "Display Placement",
+   "options": "Automatic\nAfter Metrics\nBefore Main Content\nAfter Main Content",
+   "default": "Automatic",
+   "description": "For Chart/Table widgets. Automatic places data views after metric cards. Metric cards retain their upper/lower rows."
+  },
+  {
+   "fieldname": "display_width",
+   "fieldtype": "Select",
+   "label": "Data View Width",
+   "options": "Half Width\nFull Width",
+   "default": "Half Width",
+   "depends_on": "eval:!!doc.widget_definition",
+   "description": "For Chart/Table only. Full Width spans both columns on desktop; mobile always uses one column."
+  },
+  {
+   "fieldname": "metric_interaction_section",
+   "fieldtype": "Section Break",
+   "label": "Interaction"
+  },
+  {
+   "fieldname": "click_action",
+   "fieldtype": "Select",
+   "label": "When Clicked",
+   "options": "Open Filtered List\nOpen Report\nOpen Workspace\nNo Action",
+   "default": "Open Filtered List"
+  },
+  {
+   "fieldname": "report",
+   "fieldtype": "Link",
+   "label": "Report",
+   "options": "Report",
+   "depends_on": "eval:doc.click_action==\"Open Report\"",
+   "mandatory_depends_on": "eval:doc.click_action==\"Open Report\""
+  },
+  {
+   "fieldname": "workspace",
+   "fieldtype": "Link",
+   "label": "Workspace",
+   "options": "Workspace",
+   "depends_on": "eval:doc.click_action==\"Open Workspace\"",
+   "mandatory_depends_on": "eval:doc.click_action==\"Open Workspace\""
+  },
+  {
+   "fieldname": "appearance_section",
+   "fieldtype": "Section Break",
+   "label": "Appearance"
+  },
+  {
+   "fieldname": "filters_json",
+   "fieldtype": "Small Text",
+   "label": "Legacy Filters",
+   "hidden": 1,
+   "read_only": 1,
+   "default": "{}"
+  }
+ ],
+ "istable": 1,
+ "module": "QOrg",
+ "name": "Workspace Presentation Metric",
+ "permissions": []
+}

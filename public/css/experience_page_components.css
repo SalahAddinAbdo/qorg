@@ -1,0 +1,292 @@
+/* Scoped extension styles; inherited from Frappe and existing design tokens. */
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) {
+  --experience-action-radius: var(--qorg-component-radius, var(--border-radius-md, 10px));
+  --experience-accent: var(--primary-color, #377e96);
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) > header {
+  background: linear-gradient(115deg, var(--experience-accent), var(--experience-secondary, var(--experience-accent)));
+  color: var(--white, #fff);
+  border-radius: var(--qorg-component-radius, var(--border-radius-lg, 12px));
+  padding: clamp(20px, 3vw, 36px);
+  margin-block-end: var(--margin-lg, 20px);
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) > header :is(h2,p,small,.mw-eyebrow) {color:inherit}
+.experience-configured-actions {display:flex;flex-wrap:wrap;gap:var(--margin-sm, 10px);margin-block:var(--margin-md, 14px)}
+.experience-configured-action {display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 16px;border:1px solid var(--border-color);border-radius:var(--experience-action-radius);background:var(--card-bg, var(--fg-color));color:var(--text-color);font:inherit;cursor:pointer}
+.experience-configured-action:hover {border-color:var(--experience-accent);background:var(--control-bg)}
+.experience-configured-metrics {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--margin-md,14px);margin-block:var(--margin-lg,20px)}
+.experience-configured-metric {display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;min-height:128px;padding:18px;text-align:start;border:1px solid var(--border-color);border-inline-start:4px solid var(--experience-metric-accent,var(--experience-accent));border-radius:var(--experience-card-radius,var(--border-radius-lg,12px));background:var(--card-bg,var(--fg-color));color:var(--text-color);cursor:pointer}
+.experience-configured-metric strong {font-size:clamp(24px,2.5vw,34px);line-height:1.2}
+.experience-configured-metric:disabled {opacity:.65;cursor:default}
+.experience-configured-action:focus-visible,.experience-configured-metric:focus-visible {outline:2px solid var(--experience-accent);outline-offset:2px}
+@media(max-width:900px){.experience-configured-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.experience-configured-metrics{grid-template-columns:1fr}.experience-configured-action{flex:1 1 auto}}
+@media(prefers-reduced-motion:reduce){.experience-configured-action,.experience-configured-metric{transition:none}}
+
+/* Keep primary work panels distinct and readable in both directions. */
+.experience-my-work .mw-partial{padding:8px 12px;border-radius:var(--border-radius-md,8px);background:var(--control-bg);color:var(--text-muted);margin-block:10px}
+.experience-my-work .mw-attention{border-inline-start:3px solid var(--orange-500,var(--primary-color))}
+.experience-my-work .mw-responsibilities{border-inline-start:3px solid var(--primary-color)}
+[dir="rtl"] .experience-my-work .mw-panel{text-align:start}
+
+/* Current-value distributions; never imply a historical trend. */
+.experience-executive-brief .experience-analytics-bars{display:grid;gap:14px}
+.experience-executive-brief .experience-analytics-bar{display:grid;grid-template-columns:minmax(110px,1.3fr) minmax(90px,3fr) minmax(40px,.5fr);gap:12px;align-items:center;min-width:0}
+.experience-executive-brief .experience-analytics-track{height:12px;background:var(--control-bg);border-radius:var(--border-radius-lg,12px);overflow:hidden}
+.experience-executive-brief .experience-analytics-fill{height:100%;background:var(--primary-color);border-radius:inherit}
+@media(max-width:480px){.experience-executive-brief .experience-analytics-bar{grid-template-columns:minmax(80px,1fr) minmax(70px,1.5fr) 40px;gap:6px}}
+
+/* Visibility is authoritative even when legacy section selectors specify display. */
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) > [data-page-section][hidden]{display:none!important}
+/* Dark surfaces, contrast and spacing inherit native Frappe tokens. */
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page){
+  --experience-gap:var(--margin-md,14px);
+  --experience-panel-radius:var(--experience-card-radius,var(--border-radius-lg,12px));
+  color:var(--text-color);background:transparent;
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.mw-panel,.experience-executive-attention,.ep-list){
+  border-radius:var(--experience-panel-radius);color:var(--text-color);
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-action svg,
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-metric svg{width:18px;height:18px;flex-shrink:0}
+@media(prefers-color-scheme:dark){
+  :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-metric,
+  :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-action{
+    background:var(--card-bg,var(--fg-color));color:var(--text-color);border-color:var(--border-color);
+  }
+}
+
+/* Theme-aware dark mode follows Frappe's actual theme class, not OS preference alone. */
+[data-theme="dark"] :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page),
+.dark :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page){
+  --experience-panel-radius:var(--experience-card-radius,var(--border-radius-lg,12px));
+  color:var(--text-color);
+}
+[data-theme="dark"] :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.experience-configured-action,.experience-configured-metric),
+.dark :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.experience-configured-action,.experience-configured-metric){
+  background:var(--card-bg,var(--fg-color));color:var(--text-color);border-color:var(--border-color);
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) > [data-page-section][hidden]{display:none!important}
+
+/* Shared default density, icons and diagnostic cards */
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page){
+ --experience-space-sm:var(--margin-sm,8px);--experience-space-md:var(--margin-md,14px);
+ --experience-space-lg:var(--margin-lg,20px);
+}
+.experience-profile-preview-page .ep-preview-controls{display:flex;flex-wrap:wrap;gap:var(--experience-space-md);align-items:center;margin-block:var(--experience-space-lg);color:var(--text-muted)}
+.experience-profile-preview-page .ep-preview-controls label{display:flex;align-items:center;gap:var(--experience-space-sm)}
+.experience-profile-preview-page .ep-layout-select{background:var(--control-bg);color:var(--text-color);border:1px solid var(--border-color);border-radius:var(--experience-action-radius,8px);padding:8px}
+.experience-profile-preview-page .ep-preview-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--experience-space-md);margin-block:var(--experience-space-lg)}
+.experience-profile-preview-page .ep-preview-card{display:flex;flex-direction:column;align-items:flex-start;gap:var(--experience-space-sm);padding:var(--experience-space-lg);min-width:0;background:var(--card-bg,var(--fg-color));color:var(--text-color);border:1px solid var(--border-color);border-radius:var(--experience-card-radius,12px)}
+.experience-profile-preview-page .ep-preview-card strong{font-size:clamp(24px,2.4vw,34px);line-height:1.1}
+.experience-profile-preview-page .ep-preview-icon{color:var(--primary-color);font-size:20px}
+.experience-profile-preview-page.ep-preview-compact .ep-preview-card{padding:var(--experience-space-sm);gap:4px}
+.experience-profile-preview-page.ep-preview-comfortable .ep-preview-card{padding:calc(var(--experience-space-lg) * 1.5)}
+@media(max-width:850px){.experience-profile-preview-page .ep-preview-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:450px){.experience-profile-preview-page .ep-preview-summary{grid-template-columns:1fr}}
+[data-theme="dark"] .experience-profile-preview-page .ep-preview-card,.dark .experience-profile-preview-page .ep-preview-card{background:var(--card-bg,var(--fg-color));color:var(--text-color)}
+
+/* Final focused visual harmonization. No global Desk selectors. */
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page){
+  --experience-unified-radius:var(--experience-card-radius,var(--border-radius-lg,12px));
+  --experience-unified-gap:var(--margin-md,14px);
+  --experience-unified-surface:var(--card-bg,var(--fg-color));
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) > header{
+  background:linear-gradient(115deg,var(--experience-accent,var(--primary-color)),var(--experience-secondary,var(--experience-accent,var(--primary-color))));
+  border-radius:var(--experience-unified-radius);padding:clamp(20px,3vw,32px);
+  box-shadow:var(--shadow-sm,none);margin-block-end:var(--margin-lg,20px);
+}
+.experience-my-work .mw-cards,.experience-executive-brief .experience-executive-metrics,
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-metrics{
+  gap:var(--experience-unified-gap);
+}
+.experience-my-work .mw-card,.experience-executive-brief .experience-executive-metrics > button,
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-metric{
+  border-radius:var(--experience-unified-radius);border:1px solid var(--border-color);
+  border-inline-start:3px solid var(--experience-metric-accent,var(--experience-accent,var(--primary-color)));
+  background:var(--experience-unified-surface);color:var(--text-color);
+  box-shadow:var(--shadow-sm,none);min-width:0;cursor:pointer;
+}
+.experience-my-work .mw-quick-actions .btn,
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-action{
+  border-radius:var(--experience-action-radius,var(--border-radius-md,8px));
+  min-height:var(--experience-button-height,40px);background:var(--control-bg);color:var(--text-color);
+  border:1px solid var(--border-color);display:inline-flex;align-items:center;gap:8px;
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(button,a):focus-visible{
+  outline:2px solid var(--primary-color);outline-offset:2px;
+}
+.experience-profile-preview-page .ep-component-sample{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--experience-unified-gap);margin-block:var(--margin-lg,20px)}
+.experience-profile-preview-page .ep-sample-header{grid-column:1/-1;background:linear-gradient(115deg,var(--experience-accent,var(--primary-color)),var(--experience-secondary,var(--primary-color)));color:var(--white,#fff);padding:20px;border-radius:var(--experience-unified-radius);display:flex;flex-direction:column;gap:8px}
+.experience-profile-preview-page .ep-sample-actions,.experience-profile-preview-page .ep-sample-metric{padding:16px;background:var(--experience-unified-surface);border:1px solid var(--border-color);border-radius:var(--experience-unified-radius);color:var(--text-color)}
+.experience-profile-preview-page .ep-sample-actions button{border:1px solid var(--border-color);background:var(--control-bg);color:var(--text-color);padding:8px 12px;border-radius:var(--experience-action-radius,8px);opacity:1}
+.experience-profile-preview-page .ep-sample-metric{display:flex;flex-direction:column;gap:8px}
+@media(max-width:480px){.experience-profile-preview-page .ep-component-sample{grid-template-columns:1fr}}
+[dir="rtl"] :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page){text-align:start}
+
+/* Batch 31: logical flow, focus and small-screen containment without changing native shell. */
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page){min-inline-size:0;max-inline-size:100%;overflow-wrap:anywhere}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.experience-configured-actions,.experience-configured-metrics,.ep-list,.ep-preview-summary){min-inline-size:0;max-inline-size:100%}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.experience-configured-action,.experience-configured-metric){min-inline-size:0;min-block-size:max(44px,var(--experience-button-height,44px));text-align:start;white-space:normal}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.experience-configured-action,.experience-configured-metric):focus-visible{outline:2px solid var(--primary-color,#137690);outline-offset:2px}
+.experience-profile-preview-page .ep-list li{min-inline-size:0;overflow-wrap:anywhere}
+.experience-profile-preview-page .ep-list li strong{min-inline-size:0;flex:1 1 12rem}
+@media(max-width:480px){
+ :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-actions{display:flex;flex-wrap:wrap;gap:8px}
+ :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-action{flex:1 1 100%}
+ .experience-profile-preview-page .ep-list li{display:flex;flex-direction:column;align-items:stretch}
+}
+[dir="rtl"] :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.experience-configured-action,.experience-configured-metric,.ep-list li){text-align:start}
+[data-theme="dark"] :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) :is(.experience-configured-action,.experience-configured-metric){background:var(--card-bg,var(--fg-color));color:var(--text-color);border-color:var(--border-color)}
+
+/* My Work Center adopts the established Workspace Presentation metric treatment.
+   Kept here because this shared stylesheet loads after my_work_center.css. */
+.experience-my-work .experience-configured-metric.mw-workspace-metric{
+  --mw-card-a:var(--mw-metric-light-1,var(--mw-theme-primary,var(--primary-color)));
+  --mw-card-b:var(--mw-metric-light-2,var(--mw-theme-secondary,var(--primary-color)));
+  border:1px solid var(--border-color);
+  border-inline-start:1px solid var(--border-color);
+  border-radius:var(--experience-card-radius,var(--qorg-component-radius,12px))!important;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--mw-card-a) 12%,var(--card-bg,var(--fg-color))),color-mix(in srgb,var(--mw-card-b) 10%,var(--card-bg,var(--fg-color))));
+  box-shadow:0 7px 20px rgb(15 23 42 / 6%);
+  color:var(--text-color);
+}
+:is([data-theme="dark"],.dark) .experience-my-work .experience-configured-metric.mw-workspace-metric{
+  --mw-card-a:var(--mw-metric-dark-1,var(--mw-theme-primary,var(--primary-color)));
+  --mw-card-b:var(--mw-metric-dark-2,var(--mw-theme-secondary,var(--primary-color)));
+  background:linear-gradient(135deg,color-mix(in srgb,var(--mw-card-a) 12%,var(--card-bg,var(--fg-color))),color-mix(in srgb,var(--mw-card-b) 10%,var(--card-bg,var(--fg-color))));
+}
+.experience-my-work .experience-configured-metric.mw-workspace-metric:not(:disabled):hover{
+  border-color:var(--border-color);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--mw-card-a) 17%,var(--card-bg,var(--fg-color))),color-mix(in srgb,var(--mw-card-b) 14%,var(--card-bg,var(--fg-color))));
+  box-shadow:0 8px 22px color-mix(in srgb,var(--mw-card-a) 11%,transparent);
+  transform:translateY(-2px);
+}
+.experience-my-work .mw-workspace-header .experience-configured-action{
+  color:#fff;background:rgb(255 255 255 / 12%);border-color:rgb(255 255 255 / 22%);
+}
+.experience-my-work .mw-workspace-header .experience-configured-action:not(:disabled):hover{
+  color:#fff;background:rgb(255 255 255 / 21%);border-color:rgb(255 255 255 / 38%);
+  box-shadow:0 5px 14px rgb(0 0 0 / 12%);
+}
+@media(prefers-reduced-motion:reduce){.experience-my-work .experience-configured-metric.mw-workspace-metric:hover{transform:none}}
+
+/* Page-configured direct cards: operational row. Linked widgets: summary row. */
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-metrics{
+ margin-block:14px 18px;
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-metric{
+ display:grid;grid-template-columns:48px minmax(0,1fr) auto;grid-template-rows:auto auto;
+ align-content:center;align-items:center;gap:3px 12px;min-block-size:104px;padding:14px;
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-metric-icon{
+ grid-column:1;grid-row:1/3;display:flex;align-items:center;justify-content:center;
+ inline-size:48px;block-size:48px;border-radius:var(--qorg-component-radius,10px);
+ background:color-mix(in srgb,var(--experience-accent,#397b94) 12%,transparent);
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-metric strong{
+ grid-column:3;grid-row:1/3;white-space:nowrap;font-size:clamp(1.4rem,2vw,1.9rem);
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-metric > span:not(.experience-configured-metric-icon){
+ grid-column:2;grid-row:1/3;min-inline-size:0;overflow-wrap:anywhere;line-height:1.4;
+}
+.experience-linked-widget-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-block:18px 22px}
+.experience-linked-widget-card{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+ min-inline-size:0;min-block-size:118px;padding:18px 20px;border:1px solid var(--border-color);
+ border-radius:var(--experience-card-radius,var(--border-radius-lg,12px));color:var(--text-color);text-align:start;
+ background:linear-gradient(110deg,color-mix(in srgb,var(--experience-accent,#397b94) 10%,var(--card-bg,var(--fg-color))),var(--card-bg,var(--fg-color)));
+ transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;cursor:pointer}
+.experience-linked-widget-card strong{font-size:clamp(1.6rem,2.5vw,2.1rem);line-height:1.2;font-variant-numeric:tabular-nums}
+.experience-linked-widget-title{max-inline-size:calc(100% - 40px);overflow-wrap:anywhere;line-height:1.4}
+.experience-linked-widget-icon{position:absolute;inset-block-start:14px;inset-inline-end:16px;color:var(--experience-accent,#397b94)}
+.experience-linked-widget-icon svg{inline-size:22px;block-size:22px}
+.experience-linked-widget-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-sm,0 4px 14px rgb(0 0 0 / 8%))}
+.experience-linked-widget-card:focus-visible{outline:2px solid var(--experience-accent,#397b94);outline-offset:2px}
+@media(max-width:900px){.experience-linked-widget-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.experience-linked-widget-metrics{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.experience-linked-widget-card{transition:none}}
+
+.experience-linked-widget-metrics[hidden]{display:none!important}
+
+.experience-content-widgets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-block:18px}
+.experience-content-widget{min-width:0;padding:18px;border:1px solid var(--border-color);border-radius:var(--experience-card-radius,12px);background:var(--card-bg,var(--fg-color));color:var(--text-color)}
+.experience-content-widget h3{margin:0 0 12px;font-size:1rem;font-weight:650}
+.experience-content-widget p{color:var(--text-muted);overflow-wrap:anywhere}
+.experience-content-scroll{overflow-x:auto;max-width:100%}
+.experience-content-widget table{width:100%;border-collapse:collapse;text-align:start}
+.experience-content-widget th,.experience-content-widget td{padding:10px;border-block-end:1px solid var(--border-color);text-align:start;overflow-wrap:anywhere}
+.experience-content-bar{display:grid;grid-template-columns:minmax(90px,1fr) minmax(70px,2fr) auto;gap:12px;align-items:center;margin-block:10px}
+.experience-content-bar>span{min-width:0;overflow-wrap:anywhere}
+.experience-content-track{height:10px;background:var(--control-bg,var(--border-color));border-radius:20px;overflow:hidden}
+.experience-content-track>span{display:block;height:100%;background:var(--experience-accent,var(--primary));border-radius:inherit}
+.experience-content-widgets[hidden]{display:none!important}
+@media(max-width:767px){.experience-content-widgets{grid-template-columns:minmax(0,1fr)}.experience-content-bar{grid-template-columns:minmax(0,1fr) auto}.experience-content-track{grid-column:1/-1;grid-row:2}}
+
+/* Phase 4: reuse the existing Executive Brief horizontal card geometry.
+   Scoped to Executive Brief to protect My Work Center's approved layout. */
+.experience-executive-brief .experience-configured-metrics{grid-template-columns:repeat(4,minmax(0,1fr));}
+.experience-executive-brief .experience-standard-card{
+ display:flex;flex-direction:row;align-items:center;gap:14px;min-height:112px;
+ padding:18px 16px;border-inline-start:3px solid var(--experience-metric-accent,var(--experience-accent));
+ background:var(--card-bg,var(--fg-color));
+}
+.experience-executive-brief .experience-standard-card .experience-configured-metric-icon{
+ display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;
+ border-radius:12px;background:color-mix(in srgb,var(--experience-accent) 12%,var(--card-bg));
+}
+.experience-executive-brief .experience-standard-card strong{order:2;font-size:clamp(23px,2vw,32px);margin-inline-start:auto;white-space:nowrap}
+.experience-executive-brief .experience-standard-card>span:last-child{order:1;font-size:var(--text-base,14px);line-height:1.35;color:var(--text-muted);min-width:0}
+.experience-executive-brief .eb-metrics[hidden],
+.experience-executive-brief .experience-analytics-panel[hidden]{display:none!important}
+@media(max-width:900px){.experience-executive-brief .experience-configured-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.experience-executive-brief .experience-configured-metrics{grid-template-columns:1fr}}
+/* Composite metric drilldown uses Frappe's native Dialog, with no changes to
+   My Work Center card geometry or its existing layout selectors. */
+.experience-source-breakdown-list{display:flex;flex-wrap:wrap;gap:10px;margin-block:14px}
+.experience-source-breakdown-list .btn{max-inline-size:100%;white-space:normal;text-align:start}
+
+/* Page-controlled data view width; mobile grid remains single column. */
+@media (min-width:768px){.experience-content-widgets>.experience-content-widget-full{grid-column:1/-1}}
+
+.experience-presentation-error{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-block:12px;padding:12px;border:1px solid var(--border-color);border-radius:var(--experience-card-radius,12px);background:var(--card-bg,var(--fg-color));color:var(--text-color)}
+
+/* Shared Record List: scoped; does not override My Work native cards. */
+.experience-record-list{display:grid;gap:8px}
+.experience-record-list-item{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:8px;border-block-end:1px solid var(--border-color)}
+.experience-record-list-item small{color:var(--text-muted)}
+
+/* Scoped chart variants; native My Work and Executive cards are unchanged. */
+.experience-content-bars[data-chart-palette="Primary"]{--experience-chart-fill:var(--primary,var(--experience-accent))}
+.experience-content-bars[data-chart-palette="Secondary"]{--experience-chart-fill:var(--secondary-color,var(--experience-accent))}
+.experience-content-bars[data-chart-palette="Theme"]{--experience-chart-fill:var(--experience-accent,var(--primary))}
+.experience-content-bars .experience-content-track>span{background:var(--experience-chart-fill,var(--experience-accent))}
+.experience-content-bars[data-chart-type="Horizontal Bar"] .experience-content-bar{grid-template-columns:minmax(110px,1fr) minmax(100px,3fr) auto}
+.experience-content-bars[data-chart-type="Donut"] .experience-content-bar{grid-template-columns:minmax(90px,1fr) 52px auto}
+.experience-content-bars[data-chart-type="Donut"] .experience-content-ring{width:46px;height:46px;border-radius:50%;background:conic-gradient(var(--experience-chart-fill,var(--experience-accent)) var(--experience-ring-percent,0%),var(--control-bg,var(--border-color)) 0);position:relative}
+.experience-content-bars[data-chart-type="Donut"] .experience-content-ring::after{content:"";position:absolute;inset:10px;border-radius:50%;background:var(--card-bg,var(--fg-color))}
+.experience-content-bars[data-chart-type="Donut"] .experience-content-ring>span{display:none}
+
+/* Exact My Work Summary Card reuse: grid and cards use the native mw-cards /
+   mw-card / mw-metric-* selectors from my_work_center.css, not new geometry. */
+.experience-my-work .experience-linked-widget-metrics{margin-block:12px}
+.experience-my-work .experience-linked-widget-metrics>.mw-cards{display:grid;grid-template-columns:repeat(var(--mw-columns,4),minmax(0,1fr));gap:12px}
+@media(max-width:900px){.experience-my-work .experience-linked-widget-metrics>.mw-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.experience-my-work .experience-linked-widget-metrics>.mw-cards{grid-template-columns:1fr}}
+
+/* Shared Summary Card host: never let nested CSS grid shrink cards to min-content. */
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-summary-host{display:block!important;grid-column:1/-1;inline-size:100%;min-inline-size:0;max-inline-size:100%;box-sizing:border-box}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-summary-host>.mw-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;inline-size:100%;min-inline-size:0}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-summary-host .mw-card{inline-size:100%;min-inline-size:0;box-sizing:border-box;overflow:hidden}
+@media(max-width:650px){:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-summary-host>.mw-cards{grid-template-columns:minmax(0,1fr)}}
+
+/* Cross-page native Summary card geometry and palette, independent of My Work root. */
+.experience-summary-host .mw-card.qorg-home-metric--action{display:grid;grid-template-columns:64px minmax(0,1fr) auto minmax(0,1fr) 16px;grid-template-rows:auto auto auto;gap:3px 12px;align-items:center;min-block-size:94px;padding:14px;border:1px solid var(--border-color);border-inline-start:3px solid var(--experience-accent,#397b94);border-radius:var(--mw-radius,var(--qorg-component-radius,12px));background:var(--card-bg,var(--fg-color));color:var(--text-color);text-align:start;cursor:pointer;font:inherit}
+.experience-summary-host .mw-card .mw-metric-icon{grid-column:1;grid-row:1/4;inline-size:64px;block-size:52px;display:flex;align-items:center;justify-content:center;border-radius:var(--qorg-component-radius,10px);background:color-mix(in srgb,var(--experience-accent,#397b94) 12%,var(--card-bg,var(--fg-color)));color:var(--experience-accent,#397b94)}
+.experience-summary-host .mw-card .mw-metric-icon svg{inline-size:24px;block-size:24px}
+.experience-summary-host .mw-card .mw-metric-label{grid-column:2;grid-row:1/4;min-inline-size:0;overflow-wrap:anywhere}
+.experience-summary-host .mw-card strong{grid-column:3;grid-row:1/4;font-size:clamp(1.4rem,2vw,1.85rem);color:var(--text-color)}
+.experience-summary-host .mw-card .mw-metric-context{grid-column:4;grid-row:1/4;min-inline-size:0;overflow-wrap:anywhere;color:var(--text-muted)}
+.experience-summary-host .mw-card .mw-metric-arrow{grid-column:5;grid-row:1/4;color:var(--text-muted)}
+.experience-summary-host .mw-card:focus-visible{outline:2px solid var(--experience-accent,#397b94);outline-offset:2px}
+@media(max-width:900px){.experience-summary-host .mw-card.qorg-home-metric--action{grid-template-columns:52px minmax(0,1fr) auto}.experience-summary-host .mw-card .mw-metric-context{grid-column:2;grid-row:3}.experience-summary-host .mw-card .mw-metric-arrow{grid-column:3}}
