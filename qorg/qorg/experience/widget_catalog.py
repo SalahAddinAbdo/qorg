@@ -1,0 +1,151 @@
+"""Optional, permission-scoped widget catalog. Never changes user configuration."""
+from __future__ import annotations
+
+# (key, title, DocType, kind, group, field, value source, value, audience)
+CATALOG = (
+ # Personal action queues; ordinary single-DocType cards remain in page settings.
+ # Open ToDo is already covered by built-in my_work_assignments and registered todo provider.
+ ('my_assigned_tasks','Tasks Assigned to Me','Task','List',None,'custom_user_id','Current User',None,'my-work-center'),
+ ('my_owned_tasks','Tasks Created by Me','Task','List',None,'owner','Current User',None,'my-work-center'),
+ ('my_draft_material_requests','My Draft Material Requests','Material Request','List',None,'owner','Current User',None,'my-work-center'),
+ ('my_draft_purchase_invoices','My Draft Purchase Invoices','Purchase Invoice','List',None,'owner','Current User',None,'my-work-center'),
+ # Executive category distributions and actionable record feeds.
+ ('tasks_by_status','Task Status Distribution','Task','Chart','status',None,None,None,'executive-brief'),
+ ('tasks_status_table','Task Status Summary','Task','Table','status',None,None,None,'executive-brief'),
+ ('purchase_orders_by_status','Purchase Order Status','Purchase Order','Chart','status',None,None,None,'executive-brief'),
+ ('material_requests_by_status','Material Request Status','Material Request','Chart','status',None,None,None,'executive-brief'),
+ ('sales_orders_by_status','Sales Order Status','Sales Order','Chart','status',None,None,None,'executive-brief'),
+ ('sales_invoices_by_status','Sales Invoice Status','Sales Invoice','Chart','status',None,None,None,'executive-brief'),
+ ('project_status_table','Project Status Summary','Project','Table','status',None,None,None,'executive-brief'),
+ ('recent_purchase_orders','Recent Purchase Orders','Purchase Order','List',None,None,None,None,'executive-brief'),
+ ('recent_sales_orders','Recent Sales Orders','Sales Order','List',None,None,None,None,'executive-brief'),
+
+ # Finance, inventory, HR, service and risk: include only when actual metadata supports the grouping.
+ ('purchase_invoices_by_status','Purchase Invoice Status','Purchase Invoice','Chart','status',None,None,None,'executive-brief'),
+ ('payment_entries_by_type','Payment Entry Types','Payment Entry','Chart','payment_type',None,None,None,'executive-brief'),
+ ('expense_claims_by_status','Expense Claim Status','Expense Claim','Chart','status',None,None,None,'executive-brief'),
+ ('stock_entries_by_purpose','Stock Movement Purposes','Stock Entry','Chart','purpose',None,None,None,'executive-brief'),
+ ('stock_reconciliations_by_status','Stock Reconciliation Status','Stock Reconciliation','Table','docstatus',None,None,None,'executive-brief'),
+ ('assets_by_status','Asset Status Distribution','Asset','Chart','status',None,None,None,'executive-brief'),
+ ('employees_by_status','Employee Status Distribution','Employee','Chart','status',None,None,None,'executive-brief'),
+ ('leave_requests_by_status','Leave Application Status','Leave Application','Chart','status',None,None,None,'executive-brief'),
+ ('job_applicants_by_status','Recruitment Pipeline Status','Job Applicant','Chart','status',None,None,None,'executive-brief'),
+ ('issues_by_status','Service Issues Status','Issue','Chart','status',None,None,None,'executive-brief'),
+ ('opportunities_by_status','Sales Opportunity Status','Opportunity','Chart','status',None,None,None,'executive-brief'),
+ ('quality_inspections_by_status','Quality Inspection Status','Quality Inspection','Chart','status',None,None,None,'executive-brief'),
+ ('recent_payment_entries','Recent Payment Entries','Payment Entry','List',None,None,None,None,'executive-brief'),
+ ('recent_stock_entries','Recent Stock Movements','Stock Entry','List',None,None,None,None,'executive-brief'),
+ ('recent_expense_claims','Recent Expense Claims','Expense Claim','List',None,None,None,None,'executive-brief'),
+ ('recent_issues','Recent Service Issues','Issue','List',None,None,None,None,'executive-brief'),
+ ('my_draft_journal_entries','My Draft Journal Entries','Journal Entry','List',None,'owner','Current User',None,'my-work-center'),
+ ('my_draft_payment_entries','My Draft Payment Entries','Payment Entry','List',None,'owner','Current User',None,'my-work-center'),
+ ('my_draft_expense_claims','My Draft Expense Claims','Expense Claim','List',None,'owner','Current User',None,'my-work-center'),
+ ('my_draft_sales_orders','My Draft Sales Orders','Sales Order','List',None,'owner','Current User',None,'my-work-center'),
+ ('my_draft_purchase_orders','My Draft Purchase Orders','Purchase Order','List',None,'owner','Current User',None,'my-work-center'),
+ ('my_draft_leave_requests','My Draft Leave Requests','Leave Application','List',None,'owner','Current User',None,'my-work-center'),
+
+)
+
+
+# These keys are registered by attention_providers.py and are consumed by
+# the configurable work-content table, not by generic DocType aggregation.
+WORK_PROVIDER_CATALOG = (
+    ('todo', 'Assigned Work', 'My Responsibilities'),
+    ('workflow', 'Workflow Approvals', 'Needs Attention'),
+    ('current_responsibility', 'Documents Under My Responsibility', 'My Responsibilities'),
+    ('workflow_current_user', 'Workflow Documents Awaiting Me', 'My Responsibilities'),
+    ('owned_workflow_drafts', 'My Draft Documents', 'My Responsibilities'),
+    ('evaluation_assignments', 'Evaluation Assignments', 'My Responsibilities'),
+    ('budget_alerts', 'Budget Alerts', 'Needs Attention'),
+    ('project_activities', 'Project Activities', 'My Responsibilities'),
+    ('project_deliverables', 'Project Deliverables', 'My Responsibilities'),
+)
+
+
+def work_provider_records():
+    """Create editable references to existing registered providers only."""
+    records=[]
+    for key,label,section in WORK_PROVIDER_CATALOG:
+        records.append({
+            'doctype':'Widget Definition', 'widget_key':'work_'+key,
+            'label':label, 'widget_type':'Attention' if section=='Needs Attention' else 'List',
+            'data_source_type':'Registered Provider', 'work_provider_key':key,
+            'provider_method':'qorg.qorg.experience.attention.collect_attention',
+            'enabled':1, 'permission_mode':'Current User',
+            'placement':'My Work Center', 'interaction':'Route',
+            'refresh_policy':'Every 5 Minutes', 'stale_after_seconds':300,
+            'item_limit':8, 'surfaces':'my-work-center',
+            'device_classes':'Desktop,Tablet,Mobile',
+            'definition':'Existing permission-aware provider '+key+'; suggested section: '+section,
+        })
+    return records
+
+
+
+def catalog_records():
+    """Pure definitions; runtime metadata determines which are installable."""
+    from qorg.qorg.experience.widget_source_contract import approved_provider
+    records=[]
+    for key,label,doctype,kind,group,field,source,value,audience in CATALOG:
+        record={'doctype':'Widget Definition','widget_key':'catalog_'+key,'label':label,
+                'widget_type':kind,'data_source_type':'DocType',
+                'provider_method':approved_provider('DocType',kind),'metric_source_doctype':doctype,
+                'data_aggregate':'Count','enabled':1,'permission_mode':'Current User',
+                'placement':'My Work Center' if audience=='my-work-center' else 'Executive Brief',
+                'interaction':'Route','refresh_policy':'On Load','stale_after_seconds':900,
+                'item_limit':8,'definition':'Optional permission-filtered '+audience+' source; add to page settings when needed.',
+                'surfaces':audience,'device_classes':'Desktop,Tablet,Mobile'}
+        if group:record['data_group_field']=group
+        if kind=='Chart':record.update(chart_type='Bar',chart_palette='Theme')
+        filters=[]
+        if field:filters.append({'fieldname':field,'operator':'=','value_source':source,'value':value or ''})
+        if source=='Current User' and doctype=='ToDo':
+            filters.append({'fieldname':'status','operator':'=','value_source':'Fixed Value','value':'Open'})
+        if key.startswith('my_draft_'):
+            filters.append({'fieldname':'docstatus','operator':'=','value_source':'Fixed Value','value':'0'})
+        if filters:record['source_filters']=filters
+        records.append(record)
+    return records
+
+
+def provision_catalog():
+    import frappe
+    if not frappe.db.exists('DocType','Widget Definition'):return {'created':0,'skipped':0}
+    created=skipped=0
+    from qorg.qorg.experience import attention_providers  # registers existing sources
+    from qorg.qorg.experience.attention import get_provider_registry
+    available = get_provider_registry()
+    for record in catalog_records() + [row for row in work_provider_records()
+                                       if row['work_provider_key'] in available]:
+        key=record['widget_key']
+        if frappe.db.exists('Widget Definition',key) or frappe.db.exists('Widget Definition',{'widget_key':key}):
+            skipped+=1;continue
+        if record.get('work_provider_key'):
+            try:
+                frappe.get_doc(record).insert(ignore_permissions=True)
+                created+=1
+            except (frappe.ValidationError, frappe.LinkValidationError, frappe.MandatoryError) as exc:
+                frappe.log_error(title='Optional work provider widget skipped', message=f'{key}: {exc}')
+                skipped+=1
+            continue
+        source=record['metric_source_doctype']
+        if not frappe.db.exists('DocType',source):skipped+=1;continue
+        meta=frappe.get_meta(source)
+        if meta.istable or meta.issingle:skipped+=1;continue
+        group=record.get('data_group_field')
+        if group and (not meta.get_field(group) or meta.get_field(group).fieldtype not in ('Select','Link','Data','Check')):
+            skipped+=1;continue
+        if any(not meta.get_field(f['fieldname']) and f['fieldname'] not in ('owner','name','docstatus') for f in record.get('source_filters',[])):
+            skipped+=1;continue
+        # Do not replace manually created or disabled widgets. All inserts pass
+        # the existing Widget Definition server controller validation.
+        try:
+            frappe.get_doc(record).insert(ignore_permissions=True)
+            created+=1
+        except (frappe.ValidationError, frappe.LinkValidationError, frappe.MandatoryError) as exc:
+            # Optional catalog entries must never block migrate on an app/site
+            # with different installed modules or incompatible custom metadata.
+            frappe.log_error(title='Optional widget catalog entry skipped',
+                             message=f'{key}: {exc}')
+            skipped+=1
+    return {'created':created,'skipped':skipped}

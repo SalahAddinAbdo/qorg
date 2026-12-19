@@ -1304,3 +1304,9 @@ _indicator_defaults_hook = "qorg.qorg.experience.widget_defaults.provision_indic
 for _indicator_lifecycle in (after_install, after_migrate):
     if _indicator_defaults_hook not in _indicator_lifecycle:
         _indicator_lifecycle.append(_indicator_defaults_hook)
+
+# Optional generic catalog; existing widgets and user-disabled records are never overwritten.
+_catalog_hook = "qorg.qorg.experience.widget_catalog.provision_catalog"
+for _lifecycle in (after_install, after_migrate):
+    if _catalog_hook not in _lifecycle:
+        _lifecycle.append(_catalog_hook)
