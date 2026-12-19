@@ -21,13 +21,23 @@ class WidgetDefinition(Document):
                 frappe.throw(_("Built-in widget type must match the approved definition."))
             if self.placement != trusted['placement']:
                 frappe.throw(_("Built-in widget placement must match the approved definition."))
-        if self.widget_key in BUILTINS and self.get('data_source_type') in ('DocType', 'Report'):
+        if self.widget_key in BUILTINS and self.get('data_source_type') in ('DocType', 'Report', 'Multiple DocTypes'):
             frappe.throw(_('Built-in widgets cannot change their registered source type.'))
         if self.get('data_source_type') == 'DocType':
             if method != 'qorg.qorg.experience.widget_data_sources.get_metric':
                 frappe.throw(_('DocType metrics must use the approved generic source provider.'))
             from qorg.qorg.experience.widget_data_sources import validate_source
             validate_source(self)
+        if self.get('data_source_type') == 'Multiple DocTypes':
+            if self.widget_type != 'Metric' or method != 'qorg.qorg.experience.widget_multi_sources.get_multi_metric':
+                frappe.throw(_('Multiple DocTypes support only Metric with the approved provider.'))
+            if self.widget_key in BUILTINS:
+                frappe.throw(_('Built-in widgets cannot change their registered source type.'))
+            from qorg.qorg.experience.widget_multi_sources import validate_sources
+            try:
+                validate_sources(self.get('multi_source_json'))
+            except ValueError as exc:
+                frappe.throw(_(str(exc)))
         if self.get('data_source_type') == 'Report':
             if self.widget_type != 'Metric':
                 frappe.throw(_('Report sources currently support Metric widgets only.'))

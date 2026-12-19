@@ -17,4 +17,4 @@ def test_operational_route_preserved_and_duplicates_removed():
     page = (ROOT/'qorg/page/my_work_center/my_work_center.js').read_text()
     assert "root.trigger('qorg:work-filter'" in js
     assert "root.on('qorg:work-filter'" in page
-    assert "if native_metrics_visible:" in (ROOT/'qorg/experience/page_presentation.py').read_text()
+    assert "audit['ready_for_native_card_retirement'] and resolved" in (ROOT/'qorg/experience/page_presentation.py').read_text()

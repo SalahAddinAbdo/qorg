@@ -9,6 +9,16 @@ class ExperienceSettings(Document):
     def validate(self):
         from qorg.qorg.experience.page_presentation import validate_page_rows
         validate_page_rows(self)
+        if cint(self.get('my_work_page_cards_managed')):
+            from qorg.qorg.experience.page_content_reconciliation import reconcile_my_work
+            audit = reconcile_my_work(
+                [row.as_dict() for row in (self.get('my_work_page_metrics') or [])],
+                {field: self.get(field) for field in (
+                    'my_work_show_workflow', 'my_work_show_tasks', 'my_work_show_overdue',
+                    'my_work_show_alerts', 'my_work_show_current_user_documents',
+                    'my_work_show_owned_drafts')})
+            if not audit['ready_for_native_card_retirement']:
+                frappe.throw('My Work card migration requires explicit coverage of all registered work indicators. Review the read-only reconciliation report first.')
         ttl = cint(self.cache_ttl)
         if ttl < 60 or ttl > 300:
             frappe.throw("Configuration Cache Duration must be between 60 and 300 seconds.")

@@ -222,3 +222,26 @@
 .experience-content-track>span{display:block;height:100%;background:var(--experience-accent,var(--primary));border-radius:inherit}
 .experience-content-widgets[hidden]{display:none!important}
 @media(max-width:767px){.experience-content-widgets{grid-template-columns:minmax(0,1fr)}.experience-content-bar{grid-template-columns:minmax(0,1fr) auto}.experience-content-track{grid-column:1/-1;grid-row:2}}
+
+/* Phase 4: reuse the existing Executive Brief horizontal card geometry.
+   Scoped to Executive Brief to protect My Work Center's approved layout. */
+.experience-executive-brief .experience-configured-metrics{grid-template-columns:repeat(4,minmax(0,1fr));}
+.experience-executive-brief .experience-standard-card{
+ display:flex;flex-direction:row;align-items:center;gap:14px;min-height:112px;
+ padding:18px 16px;border-inline-start:3px solid var(--experience-metric-accent,var(--experience-accent));
+ background:var(--card-bg,var(--fg-color));
+}
+.experience-executive-brief .experience-standard-card .experience-configured-metric-icon{
+ display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;
+ border-radius:12px;background:color-mix(in srgb,var(--experience-accent) 12%,var(--card-bg));
+}
+.experience-executive-brief .experience-standard-card strong{order:2;font-size:clamp(23px,2vw,32px);margin-inline-start:auto;white-space:nowrap}
+.experience-executive-brief .experience-standard-card>span:last-child{order:1;font-size:var(--text-base,14px);line-height:1.35;color:var(--text-muted);min-width:0}
+.experience-executive-brief .eb-metrics[hidden],
+.experience-executive-brief .experience-analytics-panel[hidden]{display:none!important}
+@media(max-width:900px){.experience-executive-brief .experience-configured-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.experience-executive-brief .experience-configured-metrics{grid-template-columns:1fr}}
+/* Composite metric drilldown uses Frappe's native Dialog, with no changes to
+   My Work Center card geometry or its existing layout selectors. */
+.experience-source-breakdown-list{display:flex;flex-wrap:wrap;gap:10px;margin-block:14px}
+.experience-source-breakdown-list .btn{max-inline-size:100%;white-space:normal;text-align:start}

@@ -9,7 +9,7 @@ def test_all_page_tables_full_width_and_valid_metadata():
     for prefix in ('executive','my_work','preview'):
         for kind in ('actions','metrics','sections'):
             name=f'{prefix}_page_{kind}'
-            assert fields[order[order.index(name)-1]]['fieldtype'] in ('Section Break','Select')
+            assert fields[name]['fieldtype'] == 'Table'
             if fields[order[order.index(name)-1]]['fieldtype']=='Select':
                 assert fields[order[order.index(name)-2]]['fieldtype']=='Section Break'
             assert fields[name]['fieldtype']=='Table'

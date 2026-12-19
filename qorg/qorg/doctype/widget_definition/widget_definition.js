@@ -54,6 +54,7 @@ frappe.ui.form.on('Widget Definition', {
         if (map[frm.doc.widget_purpose]) dialog.set_value('purpose', map[frm.doc.widget_purpose]);
     },
     data_source_type(frm) {
+        frm.trigger('configure_advanced_fields');
         if (frm.doc.data_source_type === 'Report') {
             frm.set_value('widget_type', 'Metric');
             frm.set_value('provider_method', 'qorg.qorg.experience.widget_data_sources.get_report_metric');
@@ -63,6 +64,8 @@ frappe.ui.form.on('Widget Definition', {
             frm.set_value('provider_method', 'qorg.qorg.experience.widget_data_sources.get_metric');
         }
     },
+    widget_type(frm) { frm.trigger('configure_advanced_fields'); },
+    data_aggregate(frm) { frm.trigger('configure_advanced_fields'); },
     preview_widget(frm) {
         if (!frm.doc.widget_key) { frappe.msgprint(__("Select a Widget Purpose first.")); return; }
         frappe.call({method: 'qorg.qorg.experience.widget_runtime.preview_widget',
@@ -95,14 +98,29 @@ frappe.ui.form.on('Widget Definition', {
         if (examples[key]) frm.set_intro(examples[key], 'blue');
     },
     configure_advanced_fields(frm) {
-        const advanced = ['provider_method','permission_mode','refresh_policy','stale_after_seconds','route_json',
+        const advanced = ['route_json',
             'surfaces','device_classes','languages','required_feature','allowed_roles',
             'states',
             'metric_filter_field','metric_filter_operator','metric_filter_source','metric_filter_value'];
         const known = ['my_work_assignments', 'attention_center'].includes(frm.doc.widget_key);
         const visible = Boolean(frm.__advanced_visible) || (!known && !['DocType', 'Report'].includes(frm.doc.data_source_type) && !frm.doc.provider_method);
         advanced.forEach(field => frm.toggle_display(field, visible));
-        ['data_source_type', 'metric_source_doctype', 'data_aggregate', 'data_value_field', 'data_group_field', 'data_report', 'data_allow_empty_report_filters'].forEach(field => frm.toggle_display(field, true));
+        // Respect the source-specific form contract instead of exposing every
+        // technical input at once (which previously overrode depends_on rules).
+        const source = frm.doc.data_source_type;
+        const grouped = source === 'DocType' && ['Chart', 'Table'].includes(frm.doc.widget_type);
+        const show = {
+            data_source_type: true,
+            metric_source_doctype: source === 'DocType',
+            data_aggregate: source === 'DocType' && !grouped,
+            data_value_field: source === 'Report' || (source === 'DocType' && frm.doc.data_aggregate === 'Sum'),
+            data_group_field: grouped,
+            data_report: source === 'Report',
+            data_report_filters_json: source === 'Report',
+            data_allow_empty_report_filters: source === 'Report',
+            multi_source_json: source === 'Multiple DocTypes'
+        };
+        Object.entries(show).forEach(([field, enabled]) => frm.toggle_display(field, enabled));
         if (frm.__advanced_button_label) frm.remove_custom_button(frm.__advanced_button_label);
         const label = frm.__advanced_visible ? __('Hide advanced settings') : __('Show advanced settings');
         frm.__advanced_button_label = label;

@@ -12,6 +12,6 @@ def test_native_analytics_not_configured_chart():
 
 def test_registered_widget_deduplication_keeps_custom_scope():
     source=(ROOT/'qorg/experience/page_presentation.py').read_text()
-    assert 'same_scope = not company' in source
-    assert "not row.get('only_my_records')" in source
-    assert "definition['label'] in registered_keys" in source
+    assert "if page == 'executive-brief' and configured_metrics_visible:" in source
+    assert "'row_id': row.get('name')" in source
+    assert "row.name not in by_row" in source

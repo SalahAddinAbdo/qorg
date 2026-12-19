@@ -17,7 +17,8 @@ def test_linked_metric_contract():
 def test_linked_rendering_and_preview():
     js = (ROOT / 'public/js/experience_page_components.js').read_text()
     assert 'experience-linked-widget-metrics' in js
-    assert "root.find('.experience-linked-widget-metrics,.experience-content-widgets').prop('hidden', !visibility.configured)" in js
+    assert 'const linked = summary;' in js
+    assert "const pageItems = Array.isArray(response.page_items)" in js
     runtime = (ROOT / 'qorg/experience/widget_runtime.py').read_text()
     assert 'KPI_DEFINITIONS' in runtime and 'Metric Cards' in runtime
 

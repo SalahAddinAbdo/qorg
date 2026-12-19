@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SITE="${SITE:-erpq.erpq.net}"
+SITE="${SITE:-}"
 MODE="${1:---check}"
 COMPANY="${COMPANY:-}"
 DEVICE_CLASS="${DEVICE_CLASS:-Desktop}"
@@ -9,6 +9,11 @@ STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 REPORT_DIR="${REPORT_DIR:-logs/qorg-experience-acceptance-$STAMP}"
 
 [ "$MODE" = "--check" ] || [ "$MODE" = "--apply" ] || { echo "Usage: $0 [--check|--apply]" >&2; exit 2; }
+if [ "$MODE" = "--apply" ]; then
+  [ -n "$SITE" ] || { echo "Set SITE explicitly for staging" >&2; exit 2; }
+  [ "${QORG_STAGING_ACK:-}" = "STAGING_ONLY" ] || { echo "Set QORG_STAGING_ACK=STAGING_ONLY" >&2; exit 2; }
+  [ "$SITE" != "erpq.erpq.net" ] || { echo "Refusing known production site" >&2; exit 2; }
+fi
 mkdir -p "$REPORT_DIR"
 
 run() { printf '+ '; printf '%q ' "$@"; printf '\n'; if [ "$MODE" = "--apply" ]; then "$@"; fi; }

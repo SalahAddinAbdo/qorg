@@ -16,5 +16,5 @@ def test_work_item_navigation_is_indexed_within_each_visible_group():
 
 def test_transient_optional_api_failure_does_not_destroy_native_content():
     text=(ASSETS/'js/experience_page_components.js').read_text()
-    assert 'Preserve last successful configuration on transient failures' in text
-    assert 'applySections(root, response.sections || [])' in text
+    assert 'catch (error)' in text
+    assert "root.find('.mw-summary,.mw-more').prop('hidden', managed)" in text

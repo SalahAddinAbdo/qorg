@@ -7,7 +7,7 @@ def test_visual_tokens_and_native_cards():
         assert token in css
     api=(ROOT/'experience/page_presentation.py').read_text()
     assert "'button_height':" in api
-    assert "key == 'Header' and sequence != 1" in api
+    assert "SECTIONS = {" in api and "'page_items': page_items" in api
 
 def test_technical_widget_fields_are_progressively_disclosed():
     script=(ROOT/'doctype/widget_definition/widget_definition.js').read_text()

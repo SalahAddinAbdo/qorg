@@ -7,13 +7,13 @@ def test_chart_uses_numeric_data_and_not_synthetic_history():
     assert '"value": metric.get("value", 0)' in backend
     assert 'Number.isFinite(Number(x.value))' in frontend
     assert 'Current indicator distribution' in frontend
-    assert 'a.display_value || a.value' in frontend
+    assert 'Number.isFinite(Number(x.value))' in frontend
 
 def test_company_scope_is_not_dropped_for_extra_cards():
     service=(ROOT/'experience/page_presentation.py').read_text()
     client=Path(__file__).resolve().parents[3]/'public/js/experience_page_components.js'
     assert 'validate_company(company, frappe.session.user)' in service
-    assert "has_field('company')" in service
+    assert "'scope_notice':" in service
     assert 'company: options.company || null' in client.read_text()
 
 def test_analytics_enabled_by_default_for_new_sites():

@@ -8,6 +8,7 @@
   "registered_indicator",
   "widget_definition",
   "description",
+  "card_design",
   "display_placement",
   "doctype_name",
   "filter_section",
@@ -196,6 +197,14 @@
    "options": "Automatic\nAfter Metrics\nBefore Main Content\nAfter Main Content",
    "default": "Automatic",
    "description": "For Chart/Table widgets. Automatic places data views after metric cards. Metric cards retain their upper/lower rows."
+  },
+  {
+   "fieldname": "card_design",
+   "fieldtype": "Select",
+   "label": "Card Design",
+   "options": "\nStandard Card\nSummary Card",
+   "description": "Choose either existing metric card appearance for this page. Leave blank to preserve the current appearance until the unified renderer is enabled.",
+   "in_list_view": 0
   }
  ],
  "istable": 1,

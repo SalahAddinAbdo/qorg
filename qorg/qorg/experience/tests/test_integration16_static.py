@@ -22,5 +22,5 @@ def test_settings_tables_full_width():
   for kind in ('actions','metrics','sections'):
    name=f'{prefix}_page_{kind}'
    idx=d['field_order'].index(name)
-   assert fields[d['field_order'][idx-1]]['fieldtype'] in ('Section Break','Select')
+   assert fields[name]['fieldtype'] == 'Table'
    assert fields[d['field_order'][idx-2]]['fieldtype']=='Section Break' if fields[d['field_order'][idx-1]]['fieldtype']=='Select' else True

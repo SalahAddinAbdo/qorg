@@ -14,6 +14,6 @@ def test_individual_mode_and_source():
     source=(ROOT/'qorg/experience/page_presentation.py').read_text()
     assert "if page == 'executive-brief' and configured_metrics_visible:" in source
     assert 'metric = _count(definition, company, user=frappe.session.user)' in source
-    assert 'seen_executive.add(name)' in source
-    assert "if native_metrics_visible and switches.get('executive_show_metrics', True):" in source
+    assert "'row_id': row.get('name')" in source
+    assert "'page_items': page_items" in source
     assert 'Registered indicator is not supported on this page.' in source

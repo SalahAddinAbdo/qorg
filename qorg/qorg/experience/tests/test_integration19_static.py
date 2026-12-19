@@ -3,8 +3,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def test_company_filter_cannot_be_not_equals():
     source = (ROOT / 'experience/page_presentation.py').read_text()
-    assert "item.get(f'filter_{i}_operator') not in (None, '', 'Equals')" in source
-    assert "item.get(f'filter_{i}_value') != company" in source
+    assert 'validate_company(company, frappe.session.user)' in source
+    assert "'scope_notice':" in source
 
 def test_page_modes_are_validated_and_theme_height_safe():
     source = (ROOT / 'experience/page_presentation.py').read_text()

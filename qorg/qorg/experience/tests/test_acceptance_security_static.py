@@ -10,12 +10,12 @@ def test_default_and_access_contract():
 
 def test_company_and_report_fail_closed():
     service=(ROOT/'experience/page_presentation.py').read_text()
-    assert "if not company and page in ('my-work-center', 'executive-brief')" in service
-    assert "if row.get('filters'):" in service
-    assert "action = 'No Action'" in service
+    assert 'validate_company(company, frappe.session.user)' in service
+    assert 'Report metrics do not support card record filters' in service
+    assert "'scope_notice':" in service
     for page,fragment in [('my_work_center','company: data.company || null'),('experience_preview','company: page.fields_dict.company?.get_value() || null'),('executive_brief','company: selectedCompany')]:
         assert fragment in (ROOT/f'page/{page}/{page}.js').read_text()
 
 def test_dark_theme_metric_colors():
     js=(ROOT.parent/'public/js/experience_page_components.js').read_text()
-    assert 'dark ? item.dark_colors : item.light_colors' in js
+    assert "'--mw-metric-light-1'" in js and "'--mw-metric-dark-1'" in js

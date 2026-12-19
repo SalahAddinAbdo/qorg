@@ -23,8 +23,8 @@ def test_refresh_lifecycle_and_optional_page_presentation():
                   'disposed', 'clearTimeout(refreshTimer)', 'experiencePageComponents?.mount'):
         assert token in js
     shared = (PUBLIC / 'js/experience_page_components.js').read_text()
-    for token in ('get_page_presentation', 'modeVisibility', 'configured.prop',
-                  '.mw-summary', 'metric_diagnostics'):
+    for token in ('get_page_presentation', 'modeVisibility', 'response.my_work_cards_managed === true',
+                  '.mw-summary', 'response.page_items'):
         assert token in shared
 
 

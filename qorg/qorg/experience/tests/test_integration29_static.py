@@ -14,6 +14,7 @@ def test_all_six_page_modes_are_valid_and_default_to_extend():
 def test_mode_controller_preserves_both_independent_categories():
     js=(ROOT.parent/'public/js/experience_page_components.js').read_text()
     assert 'function modeVisibility(mode)' in js
-    assert 'const visibility = modeVisibility(modes[kind])' in js
-    assert "native.prop('hidden', !visibility.native)" in js
-    assert "configured.prop('hidden', !visibility.configured)" in js
+    assert 'const visibility = modeVisibility(modes.actions)' in js
+    assert "root.find('.mw-quick-actions,.eb-native-actions').prop('hidden', !visibility.native)" in js
+    assert "root.find('.experience-configured-actions').prop('hidden', !visibility.configured)" in js
+    assert 'const pageItems = Array.isArray(response.page_items)' in js

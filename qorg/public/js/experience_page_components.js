@@ -19,6 +19,70 @@
             case 'Open Workspace': frappe.set_route('Workspaces', item.target); break;
         }
     }
+    // Only navigate to destinations explicitly resolved by the permission-aware
+    // page service. The list filters must be the filters used for the count.
+    function resolvedDestination(item) {
+        if (!item || item.unavailable) return null;
+        const action = item.click_action;
+        if (action === 'Open Filtered List' && typeof item.doctype === 'string' && item.doctype &&
+                item.filters && typeof item.filters === 'object' && !Array.isArray(item.filters)) {
+            return {action, target: item.doctype, filters: item.filters};
+        }
+        if (action === 'Open Report' && typeof item.click_reference === 'string' && item.click_reference &&
+                !item.report_filters_unresolved) {
+            return {action, target: item.click_reference, filters: item.filters || {}};
+        }
+        if (action === 'Open Workspace' && typeof item.click_reference === 'string' && item.click_reference)
+            return {action, target: item.click_reference};
+        if (action === 'Filter My Work' && typeof item.work_filter === 'string' && item.work_filter)
+            return {action, target: item.work_filter};
+        return null;
+    }
+    function activateDestination(root, destination) {
+        if (!destination) return;
+        switch (destination.action) {
+            case 'Open Filtered List':
+                frappe.route_options = {...destination.filters};
+                frappe.set_route('List', destination.target);
+                break;
+            case 'Open Report':
+                frappe.route_options = {...(destination.filters || {})};
+                frappe.set_route('query-report', destination.target);
+                break;
+            case 'Open Workspace': frappe.set_route('Workspaces', destination.target); break;
+            case 'Filter My Work': root.trigger('qorg:work-filter', [destination.target]); break;
+        }
+    }
+    async function showBreakdown(root, item, page, company) {
+        if (!item || !item.row_id || !item.widget_definition || !page) return;
+        try {
+            const response = await frappe.call({
+                method: 'qorg.qorg.experience.page_presentation.get_page_metric_breakdown',
+                args: {page, row_id: item.row_id, company: company || null}
+            });
+            const result = response.message;
+            if (!result || !Array.isArray(result.sources) || !result.sources.length) return;
+            const dialog = new frappe.ui.Dialog({title: __(result.label || 'Indicator breakdown'), size: 'large'});
+            const panel = $('<div class="experience-source-breakdown"></div>');
+            $('<p></p>').text(__('Total') + ': ' + String(result.value ?? 0)).appendTo(panel);
+            const list = $('<div class="experience-source-breakdown-list"></div>').appendTo(panel);
+            result.sources.forEach(source => {
+                if (!source.doctype || !source.filters || typeof source.filters !== 'object' || Array.isArray(source.filters)) return;
+                const button = $('<button type="button" class="btn btn-default btn-sm"></button>');
+                button.text(__(source.doctype) + ' · ' + String(source.value ?? 0));
+                button.on('click', () => {
+                    frappe.route_options = {...source.filters};
+                    dialog.hide();
+                    frappe.set_route('List', source.doctype);
+                });
+                list.append(button);
+            });
+            dialog.$body.empty().append(panel);
+            dialog.show();
+        } catch (error) {
+            frappe.msgprint(__('The indicator breakdown is unavailable for your current permissions.'));
+        }
+    }
     function makeIcon(name) {
         if (!name || !/^[\w-]{1,48}$/.test(name)) return '';
         return typeof frappe.utils.icon === 'function' ? frappe.utils.icon(name, 'sm') : '';
@@ -48,10 +112,17 @@
         if (response.scope_notice && root.hasClass('experience-my-work')) {
             $('<p class="experience-scope-notice" role="status"></p>').text(__(response.scope_notice)).insertAfter(root.children('.mw-summary'));
         }
-        const metrics = (response.metrics || []).filter(x => x && x.label);
-        // Native work cards remain authoritative in Extend Defaults.
-        // In Configured Only, native cards are hidden by modeVisibility below.
-        const diagnostics = (response.metric_diagnostics || []).filter(x => x && x.label);
+        // Page rows are the sole source for configured visual content.
+        // Do not infer identity from a translated or duplicated label.
+        const pageItems = Array.isArray(response.page_items) ? response.page_items : [];
+        const page = root.hasClass('experience-executive-brief') ? 'executive-brief' :
+            root.hasClass('experience-my-work') ? 'my-work-center' : 'experience-preview';
+        const ordered = pageItems.filter(item => item && item.label).slice()
+            .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+        const standard = ordered.filter(item => item.content_type === 'Metric' && item.card_design !== 'Summary Card');
+        const summary = ordered.filter(item => item.content_type === 'Metric' && item.card_design === 'Summary Card');
+        const metrics = standard;
+        const diagnostics = []; // Do not render diagnostics as extra metric cards.
         let anchor = header;
         if (actions.length) {
             const nav = $('<nav class="experience-configured-actions" data-page-section="Quick Actions" aria-label="Quick actions"></nav>');
@@ -74,7 +145,7 @@
             const section = $('<section class="experience-configured-metrics" data-page-section="KPI Cards" aria-label="Additional indicators"></section>');
             metrics.forEach(item => {
                 const unavailable = Boolean(item.unavailable);
-                const button = $('<button type="button" class="experience-configured-metric mw-workspace-metric qorg-wp-metric"></button>');
+                const button = $('<button type="button" class="experience-configured-metric mw-workspace-metric qorg-wp-metric experience-standard-card"></button>');
                 // Both theme palettes are retained so switching theme does not require reloading the page.
                 const palettes = [
                     ['light_colors', '--mw-metric-light-1', '--mw-metric-light-2'],
@@ -91,22 +162,11 @@
                 $('<span class="experience-configured-metric-icon"></span>').append($(makeIcon(item.icon))).appendTo(button);
                 $('<strong></strong>').text(unavailable ? __('Unavailable') : String(item.value == null ? 0 : item.value)).appendTo(button);
                 $('<span></span>').text(__(item.label)).appendTo(button);
-                if (unavailable || !['Open Filtered List', 'Open Report', 'Open Workspace', 'Filter My Work'].includes(item.click_action)) {
-                    button.prop('disabled', true).attr('aria-disabled', 'true');
-                } else {
-                    button.on('click', () => {
-                        const type = item.click_action;
-                          if (type === 'Filter My Work' && item.work_filter) { root.trigger('qorg:work-filter', [item.work_filter]); return; }
-                        if (type === 'Open Filtered List' && item.doctype) {
-                            frappe.route_options = item.filters || {};
-                            frappe.set_route('List', item.doctype);
-                        } else if (type === 'Open Report' && item.click_reference) {
-                            frappe.set_route('query-report', item.click_reference);
-                        } else if (type === 'Open Workspace' && item.click_reference) {
-                            frappe.set_route('Workspaces', item.click_reference);
-                        }
-                    });
-                }
+                const destination = resolvedDestination(item);
+                if (!unavailable && item.click_action === 'Open Breakdown' && item.row_id && item.widget_definition)
+                    button.on('click', () => showBreakdown(root, item, page, response.company));
+                else if (!destination) button.prop('disabled', true).attr('aria-disabled', 'true');
+                else button.on('click', () => activateDestination(root, destination));
                 section.append(button);
             });
             diagnostics.forEach(item => {
@@ -125,29 +185,28 @@
         }
         // Widget-linked metrics form the second row, preserving the established
         // summary-card appearance and the row-level title/icon overrides.
-        const linked = (response.widget_metrics || []).filter(x => x && x.label);
+        const linked = summary;
         if (linked.length) {
             const section = $('<section class="experience-linked-widget-metrics" data-page-section="Widget Metric Cards" aria-label="Widget metric cards"></section>');
             linked.forEach(item => {
                 const card = $('<button type="button" class="experience-linked-widget-card"></button>');
-                $('<strong></strong>').text(String(item.value == null ? 0 : item.value)).appendTo(card);
+                const unavailable = Boolean(item.unavailable);
+                $('<strong></strong>').text(unavailable ? __('Unavailable') : String(item.value == null ? 0 : item.value)).appendTo(card);
                 $('<span class="experience-linked-widget-title"></span>').text(__(item.label)).appendTo(card);
                 $('<span class="experience-linked-widget-icon" aria-hidden="true"></span>').append($(makeIcon(item.icon))).appendTo(card);
                 if (item.description) card.attr('title', __(item.description));
-                if (item.click_action === 'Open Report' && item.click_reference) {
-                    card.on('click', () => frappe.set_route('query-report', item.click_reference));
-                } else if (item.click_action === 'Open Filtered List' && item.doctype && item.filters) card.on('click', () => {
-                    frappe.route_options = item.filters;
-                    frappe.set_route('List', item.doctype);
-                });
-                else card.prop('disabled', true);
+                const destination = resolvedDestination(item);
+                if (!unavailable && item.click_action === 'Open Breakdown' && item.row_id && item.widget_definition)
+                    card.on('click', () => showBreakdown(root, item, page, response.company));
+                else if (!destination) card.prop('disabled', true).attr('aria-disabled', 'true');
+                else card.on('click', () => activateDestination(root, destination));
                 section.append(card);
             });
             const direct = root.children('.experience-configured-metrics');
             const native = root.find('.mw-summary,.eb-metrics').first();
             (direct.length ? direct : native.length ? native : header).after(section);
         }
-        const content = (response.content_widgets || []).filter(w => w && ['chart', 'table'].includes(w.kind));
+        const content = ordered.filter(w => w && ['Chart', 'Table'].includes(w.content_type)).map(w => ({...w, kind: w.content_type.toLowerCase()}));
         if (content.length) {
             const groups = new Map();
             content.forEach(widget => {
@@ -159,6 +218,17 @@
                 $('<h3></h3>').text(__(widget.label || 'Data view')).appendTo(panel);
                 if (widget.description) $('<p></p>').text(__(widget.description)).appendTo(panel);
                 const rows = (widget.rows || []).slice(0, 20);
+                const openGroup = (row) => {
+                    const drill = widget.drilldown;
+                    if (!drill || !drill.doctype || !drill.group_field || !row ||
+                        row.label == null || row.label === '' || row.label === 'Not Set') return false;
+                    // The server supplies the permission-checked source and effective filters.
+                    frappe.route_options = {...(drill.filters || {}), [drill.group_field]: ['=', row.label]};
+                    frappe.set_route('List', drill.doctype);
+                    return true;
+                };
+                const canDrill = row => Boolean(widget.drilldown && row && row.label != null &&
+                    row.label !== '' && row.label !== 'Not Set');
                 if (widget.kind === 'table') {
                     const table = $('<table><thead><tr><th scope="col"></th><th scope="col"></th></tr></thead><tbody></tbody></table>');
                     table.find('th').eq(0).text(__(widget.label || 'Category'));
@@ -167,6 +237,11 @@
                         const tr = $('<tr></tr>');
                         $('<td></td>').text(__(r.label)).appendTo(tr);
                         $('<td></td>').text(String(r.value)).appendTo(tr);
+                        if (canDrill(r)) {
+                            tr.attr('tabindex', '0').attr('role', 'link');
+                            tr.on('click', () => openGroup(r));
+                            tr.on('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGroup(r); } });
+                        }
                         table.find('tbody').append(tr);
                     });
                     panel.append($('<div class="experience-content-scroll"></div>').append(table));
@@ -180,6 +255,11 @@
                         $('<span></span>').css('width', `${Math.max(0, Math.min(100, 100 * Number(r.value || 0) / max))}%`).appendTo(track);
                         line.append(track);
                         $('<strong></strong>').text(String(r.value)).appendTo(line);
+                        if (canDrill(r)) {
+                            line.attr('tabindex', '0').attr('role', 'link');
+                            line.on('click', () => openGroup(r));
+                            line.on('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGroup(r); } });
+                        }
                         bars.append(line);
                     });
                     panel.append(bars);
@@ -197,24 +277,32 @@
                 else afterMetrics.after(container);
             }
         }
+        // Reversible My Work migration: retire native cards only after server
+        // confirms the explicit settings switch and complete row coverage.
+        if (root.hasClass('experience-my-work')) {
+            const managed = response.my_work_cards_managed === true;
+            root.find('.mw-summary,.mw-more').prop('hidden', managed);
+        }
+        // Executive Brief metrics and built-in distribution are not managed rows.
+        // Hide them only after a successful settings response; never on API failure.
+        if (root.hasClass('experience-executive-brief')) {
+            root.find('.eb-metrics,.experience-analytics-panel').prop('hidden', true);
+        }
         // Fixed page layouts: no section reordering or hiding from legacy rows.
         const modes = response.modes || {};
-        for (const [kind, key, nativeSelector, configuredSelector] of [
-            ['actions', 'Quick Actions', '.mw-quick-actions,.eb-native-actions', '.experience-configured-actions'],
-            ['metrics', 'KPI Cards', '.mw-summary,.mw-more,.experience-executive-metrics,.ep-preview-summary', '.experience-configured-metrics']
-        ]) {
-            const visibility = modeVisibility(modes[kind]);
-            const native = root.find(nativeSelector);
-            const configured = root.find(configuredSelector);
-            native.prop('hidden', !visibility.native);
-            configured.prop('hidden', !visibility.configured);
-            if (kind === 'metrics') root.find('.experience-linked-widget-metrics,.experience-content-widgets').prop('hidden', !visibility.configured);
-        }
+        const visibility = modeVisibility(modes.actions);
+        root.find('.mw-quick-actions,.eb-native-actions').prop('hidden', !visibility.native);
+        root.find('.experience-configured-actions').prop('hidden', !visibility.configured);
+
 
     }
     async function mount(root, page, options = {}) {
         const element = root && root[0];
         if (!element) return;
+        // Hide unmanaged Executive indicators before the async settings request,
+        // preventing a transient flash of cards absent from the settings table.
+        if (root.hasClass('experience-executive-brief'))
+            root.find('.eb-metrics,.experience-analytics-panel').prop('hidden', true);
         const token = (requests.get(element) || 0) + 1;
         requests.set(element, token);
         try {
@@ -222,8 +310,10 @@
             if (requests.get(element) !== token || !element.isConnected) return;
             render(root, result.message || {});
         } catch (error) {
-            // Preserve last successful configuration on transient failures.
-            // Built-in page sections remain usable if optional configuration fails.
+            // Fail closed for unmanaged Executive metrics even when the page settings
+            // endpoint fails. Do not hide My Work's operational navigation cards.
+            if (root.hasClass('experience-executive-brief'))
+                root.find('.eb-metrics,.experience-analytics-panel').prop('hidden', true);
         }
     }
     function invalidate(root) {

@@ -10,12 +10,12 @@ def test_four_modes():
     assert visibility('Configured Only') == {'native': False, 'configured': True}
     assert visibility('Hide') == {'native': False, 'configured': False}
 
-def test_server_does_not_calculate_hidden_rows():
+def test_legacy_modes_do_not_override_configured_metric_rows():
     source = (ROOT/'qorg/experience/page_presentation.py').read_text()
-    assert "if not configured_metrics_visible:" in source
-    assert 'rows = []' in source
+    assert 'configured_metrics_visible = True' in source
+    assert 'if not configured_metrics_visible:' not in source
     assert "action_mode['configured']" in source
-    assert 'seen_widgets = set()' in source
+    assert 'seen_widgets = set()' not in source
 
 def test_executive_native_metrics_and_chart_respect_mode():
     source = (ROOT/'qorg/experience/executive_brief.py').read_text()
