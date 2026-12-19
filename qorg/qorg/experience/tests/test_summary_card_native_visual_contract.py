@@ -9,8 +9,8 @@ def test_native_summary_classes_and_markup_reused():
                   'mw-metric-icon qorg-home-metric__icon','mw-metric-label',
                   'mw-metric-context','mw-metric-arrow'):
         assert value in native and value in shared
-    assert "const nativeSummary = root.hasClass('experience-my-work')" in shared
-    assert "const grid = nativeSummary ? $('<div class=\"mw-cards\"></div>')" in shared
+    assert 'experience-summary-host' in shared
+    assert "const grid = $('<div class=\"mw-cards\"></div>')" in shared
 
 def test_existing_native_css_is_unchanged_and_reused():
     css=(ROOT/'../public/css/my_work_center.css').read_text()

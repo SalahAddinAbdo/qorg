@@ -487,7 +487,7 @@ def build_page_presentation(page, company=None):
             for row in configured_rows
         )
         my_work_cards_managed = bool(audit['ready_for_native_card_retirement'] and resolved)
-    return {'my_work_cards_managed': my_work_cards_managed, 'page_items': page_items, 'actions': actions, 'metrics': cards + registered_cards, 'widget_metrics': widget_cards, 'content_widgets': content_widgets, 'metric_diagnostics': omitted, 'scope_notice': ('Metrics use document permissions and configured filters; the selected company is not automatically applied.' if company else None), 'mode': 'extend', 'modes': modes,
+    return {'page_card_columns': max(1, min(4, int(switches.get('page_card_columns') or 4))), 'my_work_cards_managed': my_work_cards_managed, 'page_items': page_items, 'actions': actions, 'metrics': cards + registered_cards, 'widget_metrics': widget_cards, 'content_widgets': content_widgets, 'metric_diagnostics': omitted, 'scope_notice': ('Metrics use document permissions and configured filters; the selected company is not automatically applied.' if company else None), 'mode': 'extend', 'modes': modes,
             'visual': visual, 'sections': sections, 'company': company}
 
 

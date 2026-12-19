@@ -122,6 +122,17 @@
         const standard = ordered.filter(item => item.content_type === 'Metric' && item.card_design !== 'Summary Card');
         const summary = ordered.filter(item => item.content_type === 'Metric' && item.card_design === 'Summary Card');
         const metrics = standard;
+        // The server resolves Page General settings; never hardcode four columns.
+        const requestedColumns = Number(response.page_card_columns);
+        const maxColumns = Number.isInteger(requestedColumns) ? Math.max(1, Math.min(4, requestedColumns)) : 4;
+        function configureCardGrid(grid, count) {
+            // A lone card always fills its row. Multiple cards respect the
+            // configured maximum, while media queries reduce columns on phones.
+            const columns = Math.max(1, Math.min(maxColumns, count));
+            grid.css('--experience-grid-columns', String(columns));
+            grid.attr('data-card-count', String(count));
+        }
+
         const diagnostics = []; // Do not render diagnostics as extra metric cards.
         let anchor = header;
         if (actions.length) {
@@ -143,6 +154,7 @@
         }
         if (metrics.length || diagnostics.length) {
             const section = $('<section class="experience-configured-metrics" data-page-section="KPI Cards" aria-label="Additional indicators"></section>');
+            configureCardGrid(section, metrics.length);
             metrics.forEach(item => {
                 const unavailable = Boolean(item.unavailable);
                 const button = $('<button type="button" class="experience-configured-metric mw-workspace-metric qorg-wp-metric experience-standard-card"></button>');
@@ -183,36 +195,23 @@
                 (native.length ? native : anchor).after(section);
             }
         }
-        // Widget-linked metrics form the second row, preserving the established
-        // summary-card appearance and the row-level title/icon overrides.
-        // Summary Card on My Work reuses the *same* DOM classes and layout
-        // primitives as the native mw-card, not a look-alike CSS redesign.
+        // One Summary renderer for all supported pages, with native My Work DOM.
         const linked = summary;
         if (linked.length) {
-            const nativeSummary = root.hasClass('experience-my-work');
-            const section = $('<section class="experience-linked-widget-metrics" data-page-section="Widget Metric Cards" aria-label="Widget metric cards"></section>');
-            const grid = nativeSummary ? $('<div class="mw-cards"></div>').appendTo(section) : section;
+            const section = $('<section class="experience-linked-widget-metrics experience-summary-host" data-page-section="Widget Metric Cards" aria-label="Widget metric cards"></section>');
+            const grid = $('<div class="mw-cards"></div>').appendTo(section);
+            configureCardGrid(grid, linked.length);
             linked.forEach(item => {
+                const card = $('<button type="button" class="mw-card mw-desktop-card qorg-home-metric qorg-home-metric--action"></button>');
                 const unavailable = Boolean(item.unavailable);
-                const card = nativeSummary
-                    ? $('<button type="button" class="mw-card mw-desktop-card qorg-home-metric qorg-home-metric--action"></button>')
-                    : $('<button type="button" class="experience-linked-widget-card"></button>');
                 const value = unavailable ? __('Unavailable') : String(item.value == null ? 0 : item.value);
-                if (nativeSummary) {
-                    $('<span class="mw-metric-icon qorg-home-metric__icon" aria-hidden="true"></span>')
-                        .append($(makeIcon(item.icon || 'file-text'))).appendTo(card);
-                    $('<span class="mw-metric-label"></span>').text(__(item.label)).appendTo(card);
-                    $('<strong></strong>').text(value).appendTo(card);
-                    if (item.description) $('<small class="mw-metric-context"></small>').text(__(item.description)).appendTo(card);
-                    $('<span class="mw-metric-arrow" aria-hidden="true"></span>')
-                        .append($(makeIcon('chevron-right'))).appendTo(card);
-                } else {
-                    $('<strong></strong>').text(value).appendTo(card);
-                    $('<span class="experience-linked-widget-title"></span>').text(__(item.label)).appendTo(card);
-                    $('<span class="experience-linked-widget-icon" aria-hidden="true"></span>')
-                        .append($(makeIcon(item.icon))).appendTo(card);
-                    if (item.description) card.attr('title', __(item.description));
-                }
+                $('<span class="mw-metric-icon qorg-home-metric__icon" aria-hidden="true"></span>')
+                    .append($(makeIcon(item.icon || 'file-text'))).appendTo(card);
+                $('<span class="mw-metric-label"></span>').text(__(item.label)).appendTo(card);
+                $('<strong></strong>').text(value).appendTo(card);
+                if (item.description) $('<small class="mw-metric-context"></small>').text(__(item.description)).appendTo(card);
+                $('<span class="mw-metric-arrow" aria-hidden="true"></span>')
+                    .append($(makeIcon('chevron-right'))).appendTo(card);
                 const destination = resolvedDestination(item);
                 if (!unavailable && item.click_action === 'Open Breakdown' && item.row_id && item.widget_definition)
                     card.on('click', () => showBreakdown(root, item, page, response.company));
