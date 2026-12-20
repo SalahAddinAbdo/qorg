@@ -49,5 +49,4 @@
 @media(prefers-reduced-motion:reduce){.experience-executive-brief .eb-native-actions button{transition:none;transform:none}}
 
 /* Configured actions are mounted by experiencePageComponents inside the header. */
-.experience-executive-brief .mw-header .experience-configured-actions{flex:1 1 100%;inline-size:100%;margin-block-start:8px;justify-content:flex-start}
 .experience-executive-brief .mw-header .experience-configured-actions[hidden],.experience-executive-brief .mw-header .eb-native-actions[hidden]{display:none}
