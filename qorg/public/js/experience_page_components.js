@@ -411,7 +411,7 @@
         const token = (requests.get(element) || 0) + 1;
         requests.set(element, token);
         try {
-            const result = await frappe.call({method: 'qorg.qorg.experience.page_presentation.get_page_presentation', args: {page, company: options.company || null}});
+            const result = await (options.prefetched || frappe.call({method: 'qorg.qorg.experience.page_presentation.get_page_presentation', args: {page, company: options.company || null}}));
             if (requests.get(element) !== token || !element.isConnected) return;
             root.find('.experience-presentation-error').remove();
             render(root, result.message || {});

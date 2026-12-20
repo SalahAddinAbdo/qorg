@@ -139,6 +139,7 @@ frappe.ui.form.on('Widget Definition', {
         }
         frm.trigger('configure_advanced_fields');
     },
+    chart_palette(frm) { frm.trigger('configure_advanced_fields'); },
     data_aggregate(frm) { frm.trigger('configure_advanced_fields'); },
     preview_widget(frm) {
         if (!frm.doc.widget_key) { frappe.msgprint(__("Select a Widget Purpose first.")); return; }

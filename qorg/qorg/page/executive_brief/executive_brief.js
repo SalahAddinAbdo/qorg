@@ -14,6 +14,7 @@ frappe.pages["executive-brief"].on_page_load = function (wrapper) {
     };
     const icon = name => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.project}</svg>`;
     const metricIcons = {active_projects: 'project', open_purchase_orders: 'purchase', outstanding_receivables: 'invoice', asset_incidents: 'asset', travel_settlements: 'travel', training_followups: 'training'};
+    let pendingPresentation = null;
     let generation = 0;
     const selectedCompany = null;
     let refreshTimer = null;
@@ -58,7 +59,8 @@ frappe.pages["executive-brief"].on_page_load = function (wrapper) {
         const cols = Math.max(1, Math.min(4, Number(settings.page_card_columns) || 4));
         root.find(".experience-executive-metrics").css("--mw-columns", cols);
         root.toggleClass("mw-compact", settings.page_density === "Compact");
-        window.experiencePageComponents?.mount(root, "executive-brief", {company: selectedCompany});
+        window.experiencePageComponents?.mount(root, "executive-brief", {company: selectedCompany, prefetched: pendingPresentation});
+        pendingPresentation = null;
         root.find("[data-kind]").on("click", function () {
             const list = this.dataset.kind === "metric" ? metrics : attention;
             navigate(list[Number(this.dataset.index)]);
@@ -72,6 +74,8 @@ frappe.pages["executive-brief"].on_page_load = function (wrapper) {
         const request = ++generation;
         if (!silent || !latest) { window.experiencePageComponents?.invalidate(root); root.html(`<div class="mw-empty" role="status">${escape(__("Loading executive brief"))}</div>`); }
         try {
+            pendingPresentation = frappe.call({method: 'qorg.qorg.experience.page_presentation.get_page_presentation', args: {page: 'executive-brief', company: selectedCompany}});
+            pendingPresentation.catch(() => {});
             const response = await frappe.call({method: "qorg.qorg.experience.executive_brief.get_executive_brief", args: selectedCompany ? {company: selectedCompany} : {}});
             if (!disposed && request === generation) render(response.message || {});
         } catch (error) {

@@ -2,6 +2,7 @@ frappe.pages["experience-preview"].on_page_load = function (wrapper) {
     const page = frappe.ui.make_app_page({parent: wrapper, title: __("Experience Preview"), single_column: true});
     const root = $("<div class='experience-profile-preview-page'></div>").appendTo(page.main);
     const escape = value => frappe.utils.escape_html(String(value == null ? "" : value));
+    let pendingPresentation = null;
     let generation = 0;
     page.add_field({label: __("Company"), fieldtype: "Link", fieldname: "company", options: "Company", change: load});
     page.add_field({label: __("Device"), fieldtype: "Select", fieldname: "device_class", options: ["Desktop", "Tablet", "Mobile"], default: "Desktop", change: load});
@@ -46,13 +47,17 @@ frappe.pages["experience-preview"].on_page_load = function (wrapper) {
             root.toggleClass('ep-preview-compact', this.value === 'compact');
             root.toggleClass('ep-preview-comfortable', this.value === 'comfortable');
         });
-        window.experiencePageComponents?.mount(root, 'experience-preview', {company: page.fields_dict.company?.get_value() || null});
+        window.experiencePageComponents?.mount(root, 'experience-preview', {company: page.fields_dict.company?.get_value() || null, prefetched: pendingPresentation});
+        pendingPresentation = null;
     }
     async function load() {
         const request = ++generation;
         window.experiencePageComponents?.invalidate(root);
         root.html(`<div class="experience-component-state" role="status">${escape(__("Loading experience preview"))}</div>`);
         try {
+            const company = page.fields_dict.company?.get_value() || null;
+            pendingPresentation = frappe.call({method: 'qorg.qorg.experience.page_presentation.get_page_presentation', args: {page: 'experience-preview', company}});
+            pendingPresentation.catch(() => {});
             const response = await frappe.call({method: "qorg.qorg.experience.profile_governance.preview_effective_experience", args: {company: page.fields_dict.company?.get_value(), device_class: page.fields_dict.device_class?.get_value()}});
             if (request === generation) render(response.message || {});
         } catch (error) {

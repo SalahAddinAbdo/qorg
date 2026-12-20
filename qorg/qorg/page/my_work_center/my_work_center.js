@@ -13,6 +13,15 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         ["project_deliverables", "Project deliverables", "my_work_show_tasks"]
     ];
     root.on('qorg:work-filter', (event, filter) => { if (typeof filter === 'string' && last) { currentFilter = filter; render(last, true); focusWorkResults(); } });
+    // Start the presentation request alongside work data when the user's company is known.
+    // Reuse it only when the resolved company matches, avoiding cross-company content.
+    const initialCompany = frappe.defaults?.get_user_default?.('Company') || null;
+    let initialPresentation = frappe.call({
+        method: 'qorg.qorg.experience.page_presentation.get_page_presentation',
+        args: {page: 'my-work-center', company: initialCompany}
+    });
+    // A rejected prefetch must not become an unhandled promise rejection.
+    initialPresentation.catch(() => {});
     let generation = 0;
     let last = null;
     let currentFilter = "all";
@@ -86,6 +95,7 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         const icon = key => typeof frappe.utils.icon === 'function' ? frappe.utils.icon(metricIcons[key] || 'file', 'sm') : '';
         const metric = c => `<button type="button" class="mw-card mw-desktop-card qorg-home-metric qorg-home-metric--action ${currentFilter === c[0] ? 'active' : ''}" data-filter="${escape(c[0])}" aria-pressed="${currentFilter === c[0]}"><span class="mw-metric-icon qorg-home-metric__icon" aria-hidden="true">${icon(c[0])}</span><span class="mw-metric-label">${escape(c[1])}</span><strong>${escape(c[2])}</strong>${countContext[c[0]] ? `<small class="mw-metric-context">${escape(countContext[c[0]])}</small>` : ''}<span class="mw-metric-arrow" aria-hidden="true">${icon('all') ? (typeof frappe.utils.icon === 'function' ? frappe.utils.icon('chevron-right', 'sm') : '') : ''}</span></button>`;
         const html = `<header class="mw-header mw-workspace-header qorg-wp-header" data-page-section="Header"><div class="qorg-wp-identity"><span class="qorg-wp-icon" aria-hidden="true">${icon("all")}</span><div class="mw-header-copy"><span class="mw-eyebrow">${escape(__("Your work overview"))}</span><h2>${escape(__("My Work Center"))}</h2><p>${escape(data.profile || __("Personal workspace"))}${data.company ? " · " + escape(data.company) : ""}</p></div></div><small>${escape(__("Updated"))}: ${escape(data.generated_at ? frappe.datetime.str_to_user(data.generated_at) : "")}</small></header>
+        ${resultSummary}
         <section class="mw-summary" data-page-section="KPI Cards" aria-label="${escape(__("Work summary"))}"><div class="mw-cards">${mainCards.map(metric).join('')}</div></section>
         ${renderWorkPanel('My responsibilities', 'mw-responsibilities', visible.filter(i => data.work_content_managed ? (i.source_providers || [i.provider]).some(p => workSections[p] === 'My Responsibilities') : !['critical', 'overdue'].includes(i.severity)), 'responsibility', sourceError)}
         ${renderWorkPanel('Needs attention', 'mw-attention', visible.filter(i => data.work_content_managed ? (i.source_providers || [i.provider]).some(p => workSections[p] === 'Needs Attention') : ['critical', 'overdue'].includes(i.severity)), 'attention', sourceError)}
@@ -162,7 +172,12 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
             if (anchor.length) anchor.after(configuredNodes);
             else root.find('.mw-header').first().after(configuredNodes);
         }
-        if (!filterOnly) window.experiencePageComponents?.mount(root, 'my-work-center', {company: data.company || null});
+        if (!filterOnly) {
+            const company = data.company || null;
+            const prefetched = initialPresentation && company === initialCompany ? initialPresentation : null;
+            initialPresentation = null;
+            window.experiencePageComponents?.mount(root, 'my-work-center', {company, prefetched});
+        }
     }
     async function load(silent = false) {
         if (disposed) return;
