@@ -7,12 +7,18 @@
   const tr = (text) => typeof window.__ === 'function' ? __(text) : text;
   const state = { doctype: null, refs: [], loading: null, request: 0 };
   function nativePanelReady() {
-    if (window.frappe?.ui?.get_side_panel) return Promise.resolve();
+    const templateReady = () => Boolean(window.frappe?.templates?.side_panel);
+    if (window.frappe?.ui?.get_side_panel && templateReady()) return Promise.resolve();
     if (!window.frappe?.require) return Promise.reject(new Error('Frappe asset loader unavailable'));
     if (!state.loading) {
-      state.loading = Promise.resolve(frappe.require('/assets/frappe/js/frappe/ui/side_panel.js'))
+      // The native bundle contains BOTH the SidePanel class and its HTML template.
+      // Loading the raw source side_panel.js alone registers the class but leaves
+      // frappe.templates.side_panel undefined (Template side_panel not found).
+      state.loading = Promise.resolve(frappe.require('side_panel.bundle.js'))
         .then(() => {
-          if (!frappe.ui?.get_side_panel) throw new Error('Frappe SidePanel did not register');
+          if (!frappe.ui?.get_side_panel || !templateReady()) {
+            throw new Error('Frappe SidePanel bundle or side_panel template not registered');
+          }
         }).catch((error) => { state.loading = null; throw error; });
     }
     return state.loading;
@@ -52,17 +58,16 @@
   }
 
   function makeButton(icon, label, action, extraClass) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'btn btn-default btn-sm qorg-list-side-action ' + extraClass;
-    button.title = label;
-    button.setAttribute('aria-label', label);
-    if (window.frappe?.utils?.icon) {
-      try { button.innerHTML = frappe.utils.icon(icon, 'sm'); }
-      catch (_) { button.textContent = label; }
-    } else button.textContent = label;
-    button.addEventListener('click', action);
-    return button;
+    // Exactly the same ghost button factory used by Frappe SidePanel.make_buttons().
+    const $button = frappe.ui.button({
+      variant: 'ghost', icon, tooltip: label,
+      css_class: 'qorg-list-side-action ' + extraClass,
+      onclick: action
+    });
+    const node = $button[0];
+    node.type = 'button';
+    node.setAttribute('aria-label', label);
+    return node;
   }
 
   function ensureActions(panel) {
@@ -84,9 +89,8 @@
     const nativeOpen = actions.querySelector('button');
     if (nativeOpen) nativeOpen.after(print);
     else actions.prepend(print);
-    // List-only controls; leave Frappe's own history/back and open/close untouched.
-    const header = root.querySelector('.side-panel-header');
-    if (header) { header.append(previous, next); }
+    // Keep all actions in Frappe's native button row, in one visual sequence.
+    actions.append(previous, next);
     refreshActions(panel);
   }
 
