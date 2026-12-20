@@ -37,13 +37,17 @@
   "layout_section_3",
   "chart_type",
   "chart_palette",
-  "display_style",
+  "chart_color_1",
+  "chart_color_2",
+  "chart_color_3",
   "layout_column_3",
+  "display_style",
   "item_limit",
-  "list_column_rows",
-  "list_columns",
   "list_order_by",
   "record_action_type",
+  "layout_visualization_full",
+  "list_column_rows",
+  "list_columns",
   "layout_section_4",
   "interaction",
   "refresh_policy",
@@ -70,10 +74,7 @@
   "show_item_actions",
   "layout_full_6",
   "definition",
-  "states",
-  "chart_color_1",
-  "chart_color_2",
-  "chart_color_3"
+  "states"
  ],
  "fields": [
   {
@@ -292,9 +293,34 @@
    "fieldname": "chart_palette",
    "fieldtype": "Select",
    "label": "Chart Palette",
-   "options": "Theme\nPrimary\nSecondary",
+   "options": "Theme\nPrimary\nSecondary\nCustom",
    "default": "Theme",
    "depends_on": "eval:doc.widget_type==\"Chart\""
+  },
+  {
+   "fieldname": "chart_color_1",
+   "fieldtype": "Color",
+   "label": "Chart Color 1",
+   "description": "Used only when Chart Palette is Custom.",
+   "depends_on": "eval:doc.widget_type==\"Chart\" && doc.chart_palette==\"Custom\""
+  },
+  {
+   "fieldname": "chart_color_2",
+   "fieldtype": "Color",
+   "label": "Chart Color 2",
+   "description": "Used only when Chart Palette is Custom.",
+   "depends_on": "eval:doc.widget_type==\"Chart\" && doc.chart_palette==\"Custom\""
+  },
+  {
+   "fieldname": "chart_color_3",
+   "fieldtype": "Color",
+   "label": "Chart Color 3",
+   "description": "Used only when Chart Palette is Custom.",
+   "depends_on": "eval:doc.widget_type==\"Chart\" && doc.chart_palette==\"Custom\""
+  },
+  {
+   "fieldname": "layout_column_3",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "display_style",
@@ -304,30 +330,11 @@
    "default": "List"
   },
   {
-   "fieldname": "layout_column_3",
-   "fieldtype": "Column Break"
-  },
-  {
    "fieldname": "item_limit",
    "fieldtype": "Int",
    "label": "Maximum Items",
    "default": "5",
    "description": "1 to 50 records; default 5."
-  },
-  {
-   "fieldname": "list_column_rows",
-   "fieldtype": "Table",
-   "options": "Widget List Column",
-   "label": "Record List Column Rows",
-   "description": "Choose up to six columns in display order; leave empty to retain legacy columns.",
-   "depends_on": "eval:doc.widget_type==\"List\""
-  },
-  {
-   "fieldname": "list_columns",
-   "fieldtype": "Small Text",
-   "label": "Record List Columns",
-   "description": "Legacy comma-separated columns, used only when Record List Column Rows is empty.",
-   "depends_on": "eval:doc.widget_type==\"List\" && !(doc.list_column_rows || []).length"
   },
   {
    "fieldname": "list_order_by",
@@ -344,6 +351,28 @@
    "options": "Open Record\nNo Action",
    "default": "Open Record",
    "depends_on": "eval:doc.widget_type==\"List\""
+  },
+  {
+   "fieldname": "layout_visualization_full",
+   "fieldtype": "Section Break",
+   "label": "Record List Columns",
+   "depends_on": "eval:doc.widget_type==\"List\""
+  },
+  {
+   "fieldname": "list_column_rows",
+   "fieldtype": "Table",
+   "options": "Widget List Column",
+   "label": "Record List Column Rows",
+   "description": "Choose up to six columns in display order; leave empty to retain legacy columns.",
+   "depends_on": "eval:doc.widget_type==\"List\""
+  },
+  {
+   "fieldname": "list_columns",
+   "fieldtype": "Small Text",
+   "label": "Record List Columns",
+   "description": "Legacy comma-separated columns, used only when no Record List Column Rows are configured.",
+   "depends_on": "eval:doc.widget_type==\"List\" && !(doc.list_column_rows || []).length",
+   "hidden": 1
   },
   {
    "fieldname": "layout_section_4",
@@ -512,27 +541,6 @@
    "label": "States",
    "default": "loading,ready,empty,stale,restricted,error",
    "read_only": 1
-  },
-  {
-   "fieldname": "chart_color_1",
-   "fieldtype": "Color",
-   "label": "Chart Color 1",
-   "description": "Optional. Leave empty to use the selected palette and QOrg theme.",
-   "depends_on": "eval:doc.widget_type==\"Chart\" && doc.data_source_type==\"DocType\""
-  },
-  {
-   "fieldname": "chart_color_2",
-   "fieldtype": "Color",
-   "label": "Chart Color 2",
-   "description": "Optional. Leave empty to use the selected palette and QOrg theme.",
-   "depends_on": "eval:doc.widget_type==\"Chart\" && doc.data_source_type==\"DocType\""
-  },
-  {
-   "fieldname": "chart_color_3",
-   "fieldtype": "Color",
-   "label": "Chart Color 3",
-   "description": "Optional. Leave empty to use the selected palette and QOrg theme.",
-   "depends_on": "eval:doc.widget_type==\"Chart\" && doc.data_source_type==\"DocType\""
   }
  ],
  "links": [],

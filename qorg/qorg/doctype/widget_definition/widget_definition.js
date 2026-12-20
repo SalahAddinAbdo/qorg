@@ -5,6 +5,7 @@ frappe.ui.form.on('Widget Definition', {
         frm.trigger('configure_advanced_fields');
         frm.trigger('load_metric_fields');
         frm.trigger('load_source_fields');
+        (frm.doc.source_filters || []).forEach(row => qorg_dynamic_filter_value.widget_refresh(frm, row.doctype, row.name));
         if (!frm.doc.widget_purpose) frm.add_custom_button(__('Choose Approved Widget'), () => frm.trigger('choose_approved_widget'));
         if (!frm.is_new()) frm.add_custom_button(__('Preview Widget'), () => frm.trigger('preview_widget'));
     },
@@ -188,15 +189,16 @@ frappe.ui.form.on('Widget Definition', {
             data_source_type: true,
             metric_source_doctype: source === 'DocType',
             source_filters: source === 'DocType',
-            list_columns: recordList && !(frm.doc.list_column_rows || []).length,
+            // Legacy text is retained in storage, never shown alongside the column table.
+            list_columns: false,
             list_column_rows: recordList,
             list_order_by: recordList,
             record_action_type: recordList,
             chart_type: source === 'DocType' && frm.doc.widget_type === 'Chart',
             chart_palette: source === 'DocType' && frm.doc.widget_type === 'Chart',
-            chart_color_1: source === 'DocType' && frm.doc.widget_type === 'Chart',
-            chart_color_2: source === 'DocType' && frm.doc.widget_type === 'Chart',
-            chart_color_3: source === 'DocType' && frm.doc.widget_type === 'Chart',
+            chart_color_1: source === 'DocType' && frm.doc.widget_type === 'Chart' && frm.doc.chart_palette === 'Custom',
+            chart_color_2: source === 'DocType' && frm.doc.widget_type === 'Chart' && frm.doc.chart_palette === 'Custom',
+            chart_color_3: source === 'DocType' && frm.doc.widget_type === 'Chart' && frm.doc.chart_palette === 'Custom',
             data_aggregate: source === 'DocType' && !grouped,
             data_value_field: source === 'Report' || (source === 'DocType' && frm.doc.data_aggregate === 'Sum'),
             data_group_field: grouped,
@@ -251,4 +253,12 @@ frappe.ui.form.on('Widget Definition', {
         // The backend is authoritative; the UI keeps the operator conservative.
         if (!frm.doc.metric_filter_operator) frm.set_value('metric_filter_operator', '=');
     }
+});
+
+// The value editor is shared with Experience Settings. One typed control per filter row.
+frappe.ui.form.on('QOrg Widget Filter', {
+    form_render(frm, cdt, cdn) { qorg_dynamic_filter_value.widget_refresh(frm, cdt, cdn); },
+    fieldname(frm, cdt, cdn) { qorg_dynamic_filter_value.widget_field_changed(frm, cdt, cdn); },
+    operator(frm, cdt, cdn) { qorg_dynamic_filter_value.widget_refresh(frm, cdt, cdn); },
+    value_source(frm, cdt, cdn) { qorg_dynamic_filter_value.widget_field_changed(frm, cdt, cdn); }
 });

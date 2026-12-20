@@ -89,5 +89,40 @@
     window.setTimeout(() => refresh(frm, table_field, cdt, cdn), 0);
   }
 
-  window.qorg_dynamic_filter_value = {refresh, field_changed};
+  // Widget Definition reuses the same metadata-driven Frappe controls as page metric filters.
+  function widget_refresh(frm, cdt, cdn) {
+    const row = locals[cdt]?.[cdn];
+    const doctype = frm.doc.metric_source_doctype;
+    if (!row || !doctype || !frm.fields_dict.source_filters?.grid) return;
+    frappe.model.with_doctype(doctype, () => {
+      const grid_row = frm.fields_dict.source_filters.grid.grid_rows_by_docname?.[cdn];
+      const base = original_control(grid_row, 'value');
+      if (!base?.$wrapper?.length) return;
+      base.$wrapper.find('.qorg-dynamic-filter-value').remove();
+      base.$wrapper.find('.control-input, .control-value').show();
+      if (row.value_source !== 'Fixed Value' || NO_VALUE_OPERATORS.has(row.operator)) {
+        base.$wrapper.find('.control-input, .control-value').hide();
+        return;
+      }
+      if (!row.fieldname) return;
+      const source = field_df(doctype, row.fieldname);
+      if (!source) return;
+      const mount = $('<div class="qorg-dynamic-filter-value"></div>').appendTo(base.$wrapper);
+      base.$wrapper.find('.control-input, .control-value').not(mount).hide();
+      let control;
+      const sync = () => frappe.model.set_value(cdt, cdn, 'value', control.get_value());
+      control = frappe.ui.form.make_control({
+        parent: mount, df: dynamic_df(source, 'value', row, sync), render_input: true
+      });
+      control.refresh();
+      control.set_value(row.value ?? '');
+      control.$input?.attr('aria-label', __(source.label || 'Value'));
+      base.__qorg_dynamic_control = control;
+    });
+  }
+  function widget_field_changed(frm, cdt, cdn) {
+    frappe.model.set_value(cdt, cdn, 'value', '');
+    window.setTimeout(() => widget_refresh(frm, cdt, cdn), 0);
+  }
+  window.qorg_dynamic_filter_value = {refresh, field_changed, widget_refresh, widget_field_changed};
 })();

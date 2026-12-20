@@ -259,7 +259,7 @@
                     const list = $('<div class="experience-record-list" role="list"></div>');
                     rows.forEach(r => {
                         const entry = $('<div class="experience-record-list-item" role="listitem"></div>');
-                        const button = $('<button type="button" class="btn btn-default btn-sm"></button>').text(r.title || r.name || __('Record'));
+                        const button = $('<button type="button" class="btn btn-default btn-sm experience-record-open"></button>').text(__('Open')); 
                         if (Array.isArray(r.route) && r.route.length === 3 && r.route[0] === 'Form' && r.route[1] === r.doctype && r.route[2] === r.name) {
                             entry.addClass('is-actionable');
                             button.on('click', () => frappe.set_route(...r.route));
@@ -267,20 +267,24 @@
                             entry.attr('tabindex', '0').attr('aria-label', String(r.title || r.name || __('Open record')));
                             entry.on('keydown', event => { if (event.target === entry[0] && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); frappe.set_route(...r.route); } });
                         } else button.prop('disabled', true);
-                        entry.append(button);
                         const configured = r.columns && typeof r.columns === 'object' ? Object.entries(r.columns) : [];
                         if (configured.length) {
                             const details = $('<span class="experience-record-list-details"></span>');
                             configured.forEach(([key, value]) => {
                                 if (value === null || value === undefined || value === '') return;
-                                const label = r.column_labels && r.column_labels[key] || key;
-                                $('<small></small>').text(__(label) + ': ' + String(value)).appendTo(details);
+                                const label = r.column_labels && r.column_labels[key] || key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+                                $('<small></small>').text(__(String(label)) + ': ' + (['status', 'approval_status', 'workflow_state'].includes(key) ? __(String(value)) : String(value))).appendTo(details);
                             });
                             entry.append(details);
                         } else {
-                            if (r.status) $('<span></span>').text(String(r.status)).appendTo(entry);
+                            if (r.status) $('<span></span>').text(__(String(r.status))).appendTo(entry);
                             if (r.due_date) $('<small></small>').text(String(r.due_date)).appendTo(entry);
                         }
+                        entry.append(button);
+                        entry.append(button);
+                        entry.append(button);
+                        entry.append(button);
+                        entry.append(button);
                         list.append(entry);
                     });
                     panel.append(list);
@@ -304,10 +308,10 @@
                     const max = Math.max(1, ...rows.map(r => Number(r.value) || 0));
                     const total = rows.reduce((sum, r) => sum + Math.max(0, Number(r.value) || 0), 0);
                     const chartType = ['Bar', 'Horizontal Bar', 'Donut'].includes(widget.chart_type) ? widget.chart_type : 'Bar';
-                    const palette = ['Theme', 'Primary', 'Secondary'].includes(widget.chart_palette) ? widget.chart_palette : 'Theme';
+                    const palette = ['Theme', 'Primary', 'Secondary', 'Custom'].includes(widget.chart_palette) ? widget.chart_palette : 'Theme';
                     const bars = $('<div class="experience-content-bars" role="list"></div>');
                     bars.attr('data-chart-type', chartType).attr('data-chart-palette', palette);
-                    const configuredColors = Array.isArray(widget.chart_colors) ? widget.chart_colors.filter(c => /^#[0-9a-fA-F]{6}$/.test(c)) : [];
+                    const configuredColors = palette === 'Custom' && Array.isArray(widget.chart_colors) ? widget.chart_colors.filter(c => /^#[0-9a-fA-F]{6}$/.test(c)) : [];
                     if (chartType === 'Donut') {
                         const donut = $('<div class="experience-donut-layout"></div>');
                         const ring = $('<div class="experience-donut-single" role="img"></div>');

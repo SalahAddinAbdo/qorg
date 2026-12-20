@@ -77,13 +77,14 @@ def get_record_list(widget, filters=None):
     records = frappe.get_list(source,filters=applied,fields=fields,
                               order_by=ORDER[widget.get('list_order_by') or 'Modified (Newest First)'],
                               limit_page_length=limit)
-    configured_labels = {row.get('fieldname'): (row.get('label') or row.get('fieldname')) for row in (widget.get('list_column_rows') or [])}
+    configured_labels = {row.get('fieldname'): row.get('label') for row in (widget.get('list_column_rows') or []) if row.get('label')}
+    field_labels = {name: configured_labels.get(name) or (meta.get_field(name).label if meta.get_field(name) else ('Name' if name == 'name' else name)) for name in cols}
     actionable = widget.get('record_action_type') != 'No Action'
     return {'kind':'list','doctype':source,'filters':applied,'rows':[
         {'doctype':source,'name':record['name'],
          'title':str(record.get(title_field) or record['name']),
          'status':record.get('status'), 'due_date':record.get('due_date'),
          'columns':{name:record.get(name) for name in cols},
-         'column_labels':{name:configured_labels.get(name, name) for name in cols},
+         'column_labels':field_labels,
          'route':['Form',source,record['name']] if actionable else None}
         for record in records]}
