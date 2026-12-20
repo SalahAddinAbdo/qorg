@@ -54,6 +54,8 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
     }
     function render(data, filterOnly = false) {
         const configuredNodes = filterOnly ? root.children('.experience-configured-actions,.experience-configured-metrics,.experience-linked-widget-metrics,.experience-content-widgets').detach() : $();
+        // Filter changes must not recreate the header or its configured actions.
+        const stableHeader = filterOnly ? root.find('.mw-header').detach() : $();
         last = data;
         scheduleRefresh(data.settings || {});
         if (data.disabled) { root.html(`<p class="mw-empty">${escape(__("My Work Center is disabled in Experience Settings."))}</p>`); return; }
@@ -101,6 +103,7 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         ${renderWorkPanel('Needs attention', 'mw-attention', visible.filter(i => data.work_content_managed ? (i.source_providers || [i.provider]).some(p => workSections[p] === 'Needs Attention') : ['critical', 'overdue'].includes(i.severity)), 'attention', sourceError)}
         ${extraCards.length ? `<section class="mw-more" data-page-section="More Work Categories"><div class="mw-panel-head"><h3>${escape(__("More work categories"))}</h3></div><div class="mw-secondary">${extraCards.map(metric).join('')}</div></section>` : ''}`;
         root.html(html);
+        if (stableHeader.length) root.find('.mw-header').replaceWith(stableHeader);
         root.find('.mw-attention-summary').on('click', () => {
             if (!attentionCount) return;
             currentFilter = 'all';
@@ -108,7 +111,6 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
             root.find('.mw-attention')[0]?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
         });
         if (resultSummary) {
-            $(resultSummary).insertBefore(root.find('.mw-responsibilities'));
             root.find('.mw-open-selected').on('click', () => routeTo(visible[0]));
         }
         if (partial) $('<p class="mw-partial" role="status"></p>').text(__("Showing a limited set of results. Summary totals may include more records.")).insertBefore(root.find('.mw-responsibilities'));
