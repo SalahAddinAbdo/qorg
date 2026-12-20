@@ -41,7 +41,16 @@ class WidgetDefinition(Document):
             frappe.throw(_('Built-in widgets cannot change their registered source type.'))
         if self.get('data_source_type') == 'DocType' and self.widget_type == 'List':
             from qorg.qorg.experience.widget_record_list import validate_record_list
-            validate_record_list(self)
+            try:
+                validate_record_list(self)
+            except ValueError as exc:
+                frappe.throw(_(str(exc)))
+        if self.widget_type == 'Chart':
+            import re
+            for field in ('chart_color_1', 'chart_color_2', 'chart_color_3'):
+                color = self.get(field)
+                if color and not re.fullmatch(r'#[0-9A-Fa-f]{6}', color):
+                    frappe.throw(_('Chart colors must be six-digit hex colors.'))
         if self.get('data_source_type') == 'DocType' and self.widget_type != 'List':
             if method != 'qorg.qorg.experience.widget_data_sources.get_metric':
                 frappe.throw(_('DocType metrics must use the approved generic source provider.'))

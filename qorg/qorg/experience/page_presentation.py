@@ -1,7 +1,7 @@
 """Page-specific actions and metrics using existing child DocTypes.
 
 This is a backend contract only; it does not replace any existing page UI.
-Configured entries EXTEND built-in content, rather than replacing it.
+Configured rows are the primary content source; legacy mode values remain readable.
 """
 from __future__ import annotations
 
@@ -27,9 +27,6 @@ def validate_page_rows(doc):
             mode = doc.get(f'{prefix}_page_{kind}_mode') or 'Extend Defaults'
             if mode not in ('Extend Defaults', 'Defaults Only', 'Configured Only', 'Hide'):
                 frappe.throw('Invalid page content mode.')
-            rows = doc.get(f'{prefix}_page_{kind}') or []
-            if len(rows) > 12:
-                frappe.throw('A page supports at most 12 configured actions or metric cards.')
         for row in doc.get(f'{prefix}_page_metrics') or []:
             if row.get('direct_aggregate') == 'Sum':
                 if row.get('widget_definition') or row.get('registered_indicator') or not row.get('doctype_name'):
@@ -216,7 +213,7 @@ def build_page_presentation(page, company=None):
     # position, label or interaction on the same page.
     direct_rows = [r for r in rows if not r.get('widget_definition')]
     linked_rows = [r for r in rows if r.get('widget_definition') and r.get('enabled')]
-    metrics = build_metric_rows(direct_rows, limit=12)
+    metrics = build_metric_rows(direct_rows, limit=len(direct_rows))
     widget_cards = []
     content_widgets = []
     if linked_rows:
@@ -293,6 +290,7 @@ def build_page_presentation(page, company=None):
                             'kind': result['kind'], 'rows': result['rows'], 'total': result['total'],
                             'chart_type': widget.get('chart_type') or 'Bar',
                             'chart_palette': widget.get('chart_palette') or 'Theme',
+                            'chart_colors': [c for c in (widget.get('chart_color_1'), widget.get('chart_color_2'), widget.get('chart_color_3')) if isinstance(c, str) and __import__('re').fullmatch(r'#[0-9A-Fa-f]{6}', c)],
                             'placement': row.get('display_placement') or 'Automatic',
                             'display_width': 'Full Width' if row.get('display_width') == 'Full Width' else 'Half Width',
                             # Only offer drilldown for an exact, representable group filter.
@@ -469,24 +467,10 @@ def build_page_presentation(page, company=None):
                 ('Summary Card' if row.get('widget_definition') and kind == 'Metric' else 'Standard Card'))
                 if kind == 'Metric' else None,
             'order': row.idx or 0})
-    my_work_cards_managed = False
-    if page == 'my-work-center' and doc.get('my_work_page_cards_managed'):
-        from qorg.qorg.experience.page_content_reconciliation import reconcile_my_work
-        audit = reconcile_my_work(
-            [row.as_dict() for row in (doc.get('my_work_page_metrics') or [])],
-            {field: doc.get(field) for field in (
-                'my_work_show_workflow', 'my_work_show_tasks', 'my_work_show_overdue',
-                'my_work_show_alerts', 'my_work_show_current_user_documents',
-                'my_work_show_owned_drafts')})
-        # A saved row is not proof that its data resolved. Never hide native
-        # My Work counters if an enabled configured replacement failed to render.
-        configured_rows = doc.get('my_work_page_metrics') or []
-        rendered_ids = {item.get('row_id') for item in page_items if item.get('content_type') == 'Metric'}
-        resolved = all(
-            not row.get('enabled') or not row.get('registered_indicator') or row.name in rendered_ids
-            for row in configured_rows
-        )
-        my_work_cards_managed = bool(audit['ready_for_native_card_retirement'] and resolved)
+    # Native My Work metric cards are retired whenever configured rows are enabled.
+    # This does not retire the work providers, responsibilities, or attention lists.
+    my_work_cards_managed = (page == 'my-work-center' and any(
+        row.get('enabled') for row in doc.get('my_work_page_metrics') or []))
     return {'page_card_columns': max(1, min(4, int(switches.get('page_card_columns') or 4))), 'my_work_cards_managed': my_work_cards_managed, 'page_items': page_items, 'actions': actions, 'metrics': cards + registered_cards, 'widget_metrics': widget_cards, 'content_widgets': content_widgets, 'metric_diagnostics': omitted, 'scope_notice': ('Metrics use document permissions and configured filters; the selected company is not automatically applied.' if company else None), 'mode': 'extend', 'modes': modes,
             'visual': visual, 'sections': sections, 'company': company}
 

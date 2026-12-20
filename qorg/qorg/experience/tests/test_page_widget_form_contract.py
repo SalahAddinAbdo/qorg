@@ -17,7 +17,7 @@ def test_card_form_uses_existing_child_table():
 def test_direct_cards_keep_existing_source():
     source = (ROOT / 'qorg/experience/page_presentation.py').read_text()
     assert "direct_rows = [r for r in rows if not r.get('widget_definition')]" in source
-    assert 'build_metric_rows(direct_rows, limit=12)' in source
+    assert 'build_metric_rows(direct_rows, limit=len(direct_rows))' in source
     assert 'combined.update(extra)' in source
 
 def test_placement_and_source_fields():

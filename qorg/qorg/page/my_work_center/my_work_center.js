@@ -12,7 +12,7 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         ["project_activities", "Project activities", "my_work_show_tasks"],
         ["project_deliverables", "Project deliverables", "my_work_show_tasks"]
     ];
-    root.on('qorg:work-filter', (event, filter) => { if (typeof filter === 'string' && last) { currentFilter = filter; render(last); } });
+    root.on('qorg:work-filter', (event, filter) => { if (typeof filter === 'string' && last) { currentFilter = filter; render(last, true); focusWorkResults(); } });
     let generation = 0;
     let last = null;
     let currentFilter = "all";
@@ -35,7 +35,16 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         return `<section class="mw-panel ${className}" data-page-section="${group === 'attention' ? 'Needs Attention' : 'Responsibilities'}"><div class="mw-panel-head"><h3>${escape(__(title))}</h3><span>${items.length} ${escape(__("shown"))}</span></div>
         ${items.length ? `<div class="mw-items">${items.map((i, index) => `<button type="button" class="mw-item" data-work-index="${index}" data-work-group="${group}" data-work-key="${escape(String(i.action_id || i.key || ''))}" data-work-provider="${escape(i.provider || '')}"><span class="mw-status" data-severity="${escape(i.severity)}"></span><span class="mw-item-text"><strong>${escape(i.label)}</strong><small>${escape(i.description || (i.source_providers || [i.provider]).join(', '))}</small></span><span class="mw-due">${escape(i.due_date || '')}</span>${validRoute(i) ? `<span class="mw-open-label">${escape(__("Open"))}</span>` : ''}</button>`).join('')}</div>` : `<p class="mw-empty">${escape(__(loadingIssue ? "Some work sources could not be loaded." : "No items match this view."))}</p>`}</section>`;
     }
-    function render(data) {
+    function focusWorkResults() {
+        const target = root.find('.mw-filter-summary, .mw-responsibilities:visible, .mw-attention:visible').first();
+        if (target.length) {
+            target.attr('tabindex', '-1');
+            target[0].scrollIntoView({behavior: 'smooth', block: 'nearest'});
+            target.trigger('focus');
+        }
+    }
+    function render(data, filterOnly = false) {
+        const configuredNodes = filterOnly ? root.children('.experience-configured-actions,.experience-configured-metrics,.experience-linked-widget-metrics,.experience-content-widgets').detach() : $();
         last = data;
         scheduleRefresh(data.settings || {});
         if (data.disabled) { root.html(`<p class="mw-empty">${escape(__("My Work Center is disabled in Experience Settings."))}</p>`); return; }
@@ -68,7 +77,7 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         enabled.forEach(c => cards.push([c[0], __(c[1]), Number(providerCounts[c[0]] || 0)]));
         const visible = available.filter(i => currentFilter === "all" || (currentFilter === "overdue" ? i.severity === "overdue" : (i.source_providers || [i.provider]).includes(currentFilter)));
         const selectedCard = cards.find(c => c[0] === currentFilter);
-        const resultSummary = selectedCard && currentFilter !== 'all'
+        const resultSummary = selectedCard
             ? `<div class="mw-filter-summary" role="status"><span>${escape(selectedCard[1])}: ${visible.length} ${escape(__("loaded records"))}${Number(selectedCard[2]) > visible.length ? ` · ${escape(__("More results may be available"))}` : ''}</span>${visible.length === 1 && Array.isArray(visible[0].route) ? `<button type="button" class="btn btn-default mw-open-selected">${escape(__("Open record"))}</button>` : ''}</div>` : '';
         const boundWidgets = (data.widgets || []).filter(w => w && w.key && Array.isArray(w.items));
         const mainCards = cards.filter(c => data.work_content_managed ? ['all','overdue'].includes(c[0]) : ['all','overdue','workflow','todo'].includes(c[0]));
@@ -145,9 +154,13 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
                 row.on('click', () => routeTo(item));
             });
         }
-        root.find('[data-filter]').on('click', function () { currentFilter = $(this).attr('data-filter'); render(last); const target = root.find('.mw-responsibilities:visible, .mw-attention:visible').first(); if (target.length) target[0].scrollIntoView({behavior: 'smooth', block: 'nearest'}); });
+        root.find('[data-filter]').on('click', function () { currentFilter = $(this).attr('data-filter'); render(last, true); focusWorkResults(); });
         root.find('[data-work-index]').on('click', function () { const index = Number($(this).attr('data-work-index')); const group = $(this).attr('data-work-group'); const rows = visible.filter(i => group === 'attention' ? ['critical', 'overdue'].includes(i.severity) : !['critical', 'overdue'].includes(i.severity)); if (Number.isInteger(index) && index >= 0 && index < rows.length) routeTo(rows[index]); });
-        window.experiencePageComponents?.mount(root, 'my-work-center', {company: data.company || null});
+        if (filterOnly && configuredNodes.length) {
+            root.find('.mw-summary,.mw-more').prop('hidden', true);
+            root.append(configuredNodes);
+        }
+        if (!filterOnly) window.experiencePageComponents?.mount(root, 'my-work-center', {company: data.company || null});
     }
     async function load(silent = false) {
         if (disposed) return;

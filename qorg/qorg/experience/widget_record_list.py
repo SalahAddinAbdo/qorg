@@ -15,11 +15,25 @@ ALLOWED_FIELDS = {'Data','Select','Link','Check','Date','Datetime','Int','Float'
 
 
 def _columns(widget, meta):
+    configured = widget.get('list_column_rows') or []
+    if configured:
+        if len(configured) > 6:
+            raise ValueError('Record List supports at most six columns')
+        names = [row.get('fieldname') for row in configured if row.get('enabled', 1)]
+        if any(not name for name in names):
+            raise ValueError('Choose a field for every visible Record List column')
+    else:
+        names = None
     raw = (widget.get('list_columns') or '').strip()
-    names = [s.strip() for s in raw.split(',') if s.strip()] if raw else [
-        name for name in ('status','due_date') if meta.get_field(name)]
+    names = names if names is not None else ([s.strip() for s in raw.split(',') if s.strip()] if raw else [
+        name for name in ('status','due_date') if meta.get_field(name)])
     if len(names) > 6 or len(set(names)) != len(names):
         raise ValueError('Record List supports at most six unique columns')
+    # 'title' is a presentation alias, not necessarily a DocType field.
+    # Resolve it to the title field (or name) before validation and querying.
+    names = [((meta.title_field if meta.title_field and meta.get_field(meta.title_field) else 'name') if name == 'title' else name) for name in names]
+    if len(set(names)) != len(names):
+        raise ValueError('Record List columns resolve to duplicate fields')
     for name in names:
         if name not in ('name','owner','creation','modified','docstatus'):
             df = meta.get_field(name)
@@ -63,11 +77,13 @@ def get_record_list(widget, filters=None):
     records = frappe.get_list(source,filters=applied,fields=fields,
                               order_by=ORDER[widget.get('list_order_by') or 'Modified (Newest First)'],
                               limit_page_length=limit)
+    configured_labels = {row.get('fieldname'): (row.get('label') or row.get('fieldname')) for row in (widget.get('list_column_rows') or [])}
     actionable = widget.get('record_action_type') != 'No Action'
     return {'kind':'list','doctype':source,'filters':applied,'rows':[
         {'doctype':source,'name':record['name'],
          'title':str(record.get(title_field) or record['name']),
          'status':record.get('status'), 'due_date':record.get('due_date'),
          'columns':{name:record.get(name) for name in cols},
+         'column_labels':{name:configured_labels.get(name, name) for name in cols},
          'route':['Form',source,record['name']] if actionable else None}
         for record in records]}

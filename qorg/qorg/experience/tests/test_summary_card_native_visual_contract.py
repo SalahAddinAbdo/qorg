@@ -22,7 +22,7 @@ def test_existing_native_css_is_unchanged_and_reused():
     assert 'display:grid;grid-template-columns:64px minmax(0,1fr) auto' in css
 
 def test_native_css_unmodified_from_main125():
-    import zipfile
-    with zipfile.ZipFile('/mnt/data/qorg-main127.txt') as z:
-        path='qorg/public/css/my_work_center.css'
-        assert (ROOT.parent.parent/path).read_bytes()==z.read('qorg-main/'+path)
+    import hashlib
+    # Approved native stylesheet fingerprint from the qorg-main128 baseline.
+    path = ROOT / '../public/css/my_work_center.css'
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == '25fc36887b74771177755fc7c7c07eaa3fcf0b5cf5d35f196d5724e432e202d9'

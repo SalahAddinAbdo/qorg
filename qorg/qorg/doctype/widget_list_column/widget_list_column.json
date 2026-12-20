@@ -1,0 +1,40 @@
+{
+ "doctype": "DocType",
+ "name": "Widget List Column",
+ "module": "QOrg",
+ "istable": 1,
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "fieldname",
+  "label",
+  "enabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "fieldname",
+   "fieldtype": "Autocomplete",
+   "label": "Field",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Search fields of the selected Source DocType."
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Column Label",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Visible",
+   "default": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "actions": [],
+ "links": [],
+ "states": []
+}

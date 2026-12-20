@@ -73,9 +73,38 @@ frappe.ui.form.on('Widget Definition', {
                 'Currency', 'Percent', 'Date', 'Datetime', 'Time', 'Small Text'];
             const names = ['name', 'owner', 'creation', 'modified', 'docstatus']
                 .concat((meta.fields || []).filter(df => allowed.includes(df.fieldtype)).map(df => df.fieldname));
-            const options = [''].concat([...new Set(names)]).join('\n');
+            const entries = [{label: __('Record ID') + ' (name)', value: 'name'},
+                {label: __('Owner') + ' (owner)', value: 'owner'},
+                {label: __('Created On') + ' (creation)', value: 'creation'},
+                {label: __('Modified On') + ' (modified)', value: 'modified'},
+                {label: __('Document Status') + ' (docstatus)', value: 'docstatus'}]
+                .concat((meta.fields || []).filter(df => allowed.includes(df.fieldtype))
+                    .map(df => ({label: __(df.label || df.fieldname) + ' (' + df.fieldname + ')', value: df.fieldname})));
+            const columnGrid = frm.fields_dict.list_column_rows && frm.fields_dict.list_column_rows.grid;
+            if (columnGrid) {
+                const columnEntries = entries.filter(item => item.value === 'name' || item.value === 'owner' ||
+                    item.value === 'creation' || item.value === 'modified' ||
+                    (meta.fields || []).some(df => df.fieldname === item.value &&
+                        ['Data','Select','Link','Check','Date','Datetime','Int','Float','Currency','Percent','Small Text','Read Only'].includes(df.fieldtype)));
+                columnGrid.update_docfield_property('fieldname', 'options', columnEntries);
+                columnGrid.refresh();
+                (columnGrid.grid_rows || []).forEach(row => {
+                    const control = row.on_grid_fields_dict && row.on_grid_fields_dict.fieldname;
+                    if (control && typeof control.set_data === 'function') control.set_data(columnEntries);
+                });
+            }
             const grid = frm.fields_dict.source_filters && frm.fields_dict.source_filters.grid;
-            if (grid) { grid.update_docfield_property('fieldname', 'options', options); grid.refresh(); }
+            if (grid) {
+                const unique = [...new Map(entries.map(item => [item.value, item])).values()];
+                grid.update_docfield_property('fieldname', 'options', unique);
+                // Autocomplete uses the native searchable Frappe field control.
+                grid.refresh();
+                const active = grid.grid_rows || [];
+                active.forEach(row => {
+                    const control = row.on_grid_fields_dict && row.on_grid_fields_dict.fieldname;
+                    if (control && typeof control.set_data === 'function') control.set_data(unique);
+                });
+            }
         });
     },
     data_source_type(frm) {
@@ -159,11 +188,15 @@ frappe.ui.form.on('Widget Definition', {
             data_source_type: true,
             metric_source_doctype: source === 'DocType',
             source_filters: source === 'DocType',
-            list_columns: recordList,
+            list_columns: recordList && !(frm.doc.list_column_rows || []).length,
+            list_column_rows: recordList,
             list_order_by: recordList,
             record_action_type: recordList,
             chart_type: source === 'DocType' && frm.doc.widget_type === 'Chart',
             chart_palette: source === 'DocType' && frm.doc.widget_type === 'Chart',
+            chart_color_1: source === 'DocType' && frm.doc.widget_type === 'Chart',
+            chart_color_2: source === 'DocType' && frm.doc.widget_type === 'Chart',
+            chart_color_3: source === 'DocType' && frm.doc.widget_type === 'Chart',
             data_aggregate: source === 'DocType' && !grouped,
             data_value_field: source === 'Report' || (source === 'DocType' && frm.doc.data_aggregate === 'Sum'),
             data_group_field: grouped,

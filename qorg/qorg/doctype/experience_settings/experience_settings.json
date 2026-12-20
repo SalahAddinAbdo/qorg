@@ -472,15 +472,15 @@
    "fieldtype": "Select",
    "label": "Executive Brief Metric Cards Mode",
    "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
-   "default": "Extend Defaults",
-   "description": "Extend preserves built-in items; Configured Only replaces the visible group without deleting its definitions."
+   "default": "Configured Only",
+   "description": "Configured Only shows the selected rows without native cards. Legacy modes are retained for existing saved configurations."
   },
   {
    "fieldname": "executive_page_metrics",
    "fieldtype": "Table",
    "label": "Executive Brief Metric Cards",
    "options": "Workspace Presentation Metric",
-   "description": "Optional configuration. Leave empty to retain the built-in content; rows extend the defaults."
+   "description": "Configure cards, charts and lists here. Rows may be added as needed; enabled rows determine displayed content."
   },
   {
    "fieldname": "my_work_page_actions_section",
@@ -516,15 +516,15 @@
    "fieldtype": "Select",
    "label": "My Work Center Metric Cards Mode",
    "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
-   "default": "Extend Defaults",
-   "description": "Legacy compatibility field. Card visibility is controlled by the table and the managed-card migration switch."
+   "default": "Configured Only",
+   "description": "Configured Only shows the selected rows without native cards. Legacy modes are retained for existing saved configurations."
   },
   {
    "fieldname": "my_work_page_metrics",
    "fieldtype": "Table",
    "label": "My Work Center Metric Cards",
    "options": "Workspace Presentation Metric",
-   "description": "Single source for configurable cards, charts and tables. Native work cards are retired only when the controlled migration switch is enabled."
+   "description": "Configure cards, charts and lists here. Rows may be added as needed; enabled rows determine displayed content."
   },
   {
    "fieldname": "preview_page_actions_section",
@@ -560,15 +560,15 @@
    "fieldtype": "Select",
    "label": "Experience Preview Metric Cards Mode",
    "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
-   "default": "Extend Defaults",
-   "description": "Extend preserves built-in items; Configured Only replaces the visible group without deleting its definitions."
+   "default": "Configured Only",
+   "description": "Configured Only shows the selected rows without native cards. Legacy modes are retained for existing saved configurations."
   },
   {
    "fieldname": "preview_page_metrics",
    "fieldtype": "Table",
    "label": "Experience Preview Metric Cards",
    "options": "Workspace Presentation Metric",
-   "description": "Optional configuration. Leave empty to retain the built-in content; rows extend the defaults."
+   "description": "Configure cards, charts and lists here. Rows may be added as needed; enabled rows determine displayed content."
   },
   {
    "fieldname": "executive_page_sections_section",
@@ -630,7 +630,8 @@
    "fieldtype": "Check",
    "label": "Use Configured Cards Only in My Work Center",
    "default": "0",
-   "description": "Advanced migration switch. Enable only after all work indicators are reconciled in the table and the staging visual and click-through tests pass. Does not change responsibilities, approvals, or recent activity."
+   "description": "Legacy migration switch retained for compatibility. Configured metric rows automatically replace native My Work metric cards.",
+   "hidden": 1
   }
  ],
  "links": [],

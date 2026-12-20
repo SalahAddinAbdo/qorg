@@ -260,12 +260,27 @@
                     rows.forEach(r => {
                         const entry = $('<div class="experience-record-list-item" role="listitem"></div>');
                         const button = $('<button type="button" class="btn btn-default btn-sm"></button>').text(r.title || r.name || __('Record'));
-                        if (Array.isArray(r.route) && r.route.length === 3 && r.route[0] === 'Form' && r.route[1] === r.doctype && r.route[2] === r.name)
+                        if (Array.isArray(r.route) && r.route.length === 3 && r.route[0] === 'Form' && r.route[1] === r.doctype && r.route[2] === r.name) {
+                            entry.addClass('is-actionable');
                             button.on('click', () => frappe.set_route(...r.route));
-                        else button.prop('disabled', true);
+                            entry.on('click', event => { if (!$(event.target).closest('button').length) frappe.set_route(...r.route); });
+                            entry.attr('tabindex', '0').attr('aria-label', String(r.title || r.name || __('Open record')));
+                            entry.on('keydown', event => { if (event.target === entry[0] && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); frappe.set_route(...r.route); } });
+                        } else button.prop('disabled', true);
                         entry.append(button);
-                        if (r.status) $('<span></span>').text(String(r.status)).appendTo(entry);
-                        if (r.due_date) $('<small></small>').text(String(r.due_date)).appendTo(entry);
+                        const configured = r.columns && typeof r.columns === 'object' ? Object.entries(r.columns) : [];
+                        if (configured.length) {
+                            const details = $('<span class="experience-record-list-details"></span>');
+                            configured.forEach(([key, value]) => {
+                                if (value === null || value === undefined || value === '') return;
+                                const label = r.column_labels && r.column_labels[key] || key;
+                                $('<small></small>').text(__(label) + ': ' + String(value)).appendTo(details);
+                            });
+                            entry.append(details);
+                        } else {
+                            if (r.status) $('<span></span>').text(String(r.status)).appendTo(entry);
+                            if (r.due_date) $('<small></small>').text(String(r.due_date)).appendTo(entry);
+                        }
                         list.append(entry);
                     });
                     panel.append(list);
@@ -278,7 +293,7 @@
                         $('<td></td>').text(__(r.label)).appendTo(tr);
                         $('<td></td>').text(String(r.value)).appendTo(tr);
                         if (canDrill(r)) {
-                            tr.attr('tabindex', '0').attr('role', 'link');
+                            tr.addClass('is-actionable').attr('tabindex', '0').attr('role', 'link');
                             tr.on('click', () => openGroup(r));
                             tr.on('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGroup(r); } });
                         }
@@ -292,20 +307,49 @@
                     const palette = ['Theme', 'Primary', 'Secondary'].includes(widget.chart_palette) ? widget.chart_palette : 'Theme';
                     const bars = $('<div class="experience-content-bars" role="list"></div>');
                     bars.attr('data-chart-type', chartType).attr('data-chart-palette', palette);
-                    rows.forEach(r => {
+                    const configuredColors = Array.isArray(widget.chart_colors) ? widget.chart_colors.filter(c => /^#[0-9a-fA-F]{6}$/.test(c)) : [];
+                    if (chartType === 'Donut') {
+                        const donut = $('<div class="experience-donut-layout"></div>');
+                        const ring = $('<div class="experience-donut-single" role="img"></div>');
+                        const positive = rows.map(r => Math.max(0, Number(r.value) || 0));
+                        const count = positive.reduce((a, b) => a + b, 0);
+                        const colors = positive.map((_, i) => configuredColors[i % configuredColors.length] ||
+                            ['var(--primary)', 'var(--secondary-color,var(--blue-400))', 'var(--green-500,#37a477)', 'var(--orange-500,#dd9751)', 'var(--purple-400,#906dc0)'][i % 5]);
+                        let cursor = 0;
+                        const stops = positive.map((value, i) => {
+                            const start = cursor;
+                            cursor += count ? value / count * 100 : 0;
+                            return `${colors[i]} ${start.toFixed(4)}% ${cursor.toFixed(4)}%`;
+                        });
+                        ring.css('background', count ? `conic-gradient(${stops.join(', ')})` : 'var(--control-bg,var(--border-color))');
+                        ring.attr('aria-label', rows.map((r, i) => `${__(r.label)}: ${positive[i]}`).join(', '));
+                        $('<span class="experience-donut-total"></span>').text(String(count)).appendTo(ring);
+                        donut.append(ring);
+                        const legend = $('<div class="experience-donut-legend" role="list"></div>');
+                        rows.forEach((r, i) => {
+                            const item = $('<div class="experience-donut-legend-item" role="listitem"></div>');
+                            $('<span class="experience-donut-swatch" aria-hidden="true"></span>').css('background', colors[i]).appendTo(item);
+                            $('<span></span>').text(__(r.label)).appendTo(item);
+                            $('<strong></strong>').text(String(r.value)).appendTo(item);
+                            if (canDrill(r)) {
+                                item.addClass('is-actionable').attr('tabindex', '0').attr('role', 'link');
+                                item.on('click', () => openGroup(r));
+                                item.on('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGroup(r); } });
+                            }
+                            legend.append(item);
+                        });
+                        donut.append(legend);
+                        panel.append(donut);
+                    } else rows.forEach((r, index) => {
                         const line = $('<div class="experience-content-bar" role="listitem"></div>');
+                        if (configuredColors.length) line.css('--experience-chart-accent', configuredColors[index % configuredColors.length]);
                         $('<span></span>').text(__(r.label)).appendTo(line);
                         const track = $('<div class="experience-content-track"></div>');
                         $('<span></span>').css('width', `${Math.max(0, Math.min(100, 100 * Number(r.value || 0) / max))}%`).appendTo(track);
-                        if (chartType === 'Donut') {
-                            track.addClass('experience-content-ring');
-                            track.attr('role', 'img').attr('aria-label', __(r.label) + ': ' + String(r.value));
-                            track.css('--experience-ring-percent', (total > 0 ? Math.max(0, Math.min(100, 100 * Math.max(0, Number(r.value) || 0) / total)) : 0) + '%');
-                        }
                         line.append(track);
                         $('<strong></strong>').text(String(r.value)).appendTo(line);
                         if (canDrill(r)) {
-                            line.attr('tabindex', '0').attr('role', 'link');
+                            line.addClass('is-actionable').attr('tabindex', '0').attr('role', 'link');
                             line.on('click', () => openGroup(r));
                             line.on('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openGroup(r); } });
                         }
@@ -334,11 +378,11 @@
                 }
             }
         }
-        // Reversible My Work migration: retire native cards only after server
-        // confirms the explicit settings switch and complete row coverage.
+        // Configured My Work metrics replace native metric containers; work lists remain.
         if (root.hasClass('experience-my-work')) {
             const managed = response.my_work_cards_managed === true;
-            root.find('.mw-summary,.mw-more').prop('hidden', managed);
+            root.find('.mw-summary').prop('hidden', managed);
+            root.find('.mw-more').prop('hidden', managed);
         }
         // Executive Brief metrics and built-in distribution are not managed rows.
         // Hide them only after a successful settings response; never on API failure.

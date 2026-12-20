@@ -54,9 +54,11 @@ def test_schema_and_rendering_are_connected():
 
 def test_donut_uses_distribution_total_not_maximum():
     js=(ROOT.parent.parent/'public/js/experience_page_components.js').read_text()
-    assert 'const total = rows.reduce(' in js
-    assert 'Number(r.value) || 0) / total' in js
-    assert "track.css('--experience-ring-percent'" in js
+    assert "if (chartType === 'Donut')" in js
+    assert 'const count = positive.reduce(' in js
+    assert 'value / count * 100' in js
+    assert 'conic-gradient' in js
+    assert 'experience-donut-legend' in js
 
 
 def test_page_provider_type_pairing_is_strict():

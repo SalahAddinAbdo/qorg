@@ -14,11 +14,12 @@
  "fields": [
   {
    "fieldname": "fieldname",
-   "fieldtype": "Select",
+   "fieldtype": "Autocomplete",
    "label": "Field",
-   "options": "\n",
+   "options": "",
    "in_list_view": 1,
-   "reqd": 1
+   "reqd": 1,
+   "description": "Search by field label or technical fieldname. Choose one field per filter row."
   },
   {
    "fieldname": "operator",

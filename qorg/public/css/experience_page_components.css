@@ -260,10 +260,10 @@
 .experience-content-bars[data-chart-palette="Primary"]{--experience-chart-fill:var(--primary,var(--experience-accent))}
 .experience-content-bars[data-chart-palette="Secondary"]{--experience-chart-fill:var(--secondary-color,var(--experience-accent))}
 .experience-content-bars[data-chart-palette="Theme"]{--experience-chart-fill:var(--experience-accent,var(--primary))}
-.experience-content-bars .experience-content-track>span{background:var(--experience-chart-fill,var(--experience-accent))}
+.experience-content-bars .experience-content-track>span{background:var(--experience-chart-accent,var(--experience-chart-fill,var(--experience-accent)))}
 .experience-content-bars[data-chart-type="Horizontal Bar"] .experience-content-bar{grid-template-columns:minmax(110px,1fr) minmax(100px,3fr) auto}
 .experience-content-bars[data-chart-type="Donut"] .experience-content-bar{grid-template-columns:minmax(90px,1fr) 52px auto}
-.experience-content-bars[data-chart-type="Donut"] .experience-content-ring{width:46px;height:46px;border-radius:50%;background:conic-gradient(var(--experience-chart-fill,var(--experience-accent)) var(--experience-ring-percent,0%),var(--control-bg,var(--border-color)) 0);position:relative}
+.experience-content-bars[data-chart-type="Donut"] .experience-content-ring{width:46px;height:46px;border-radius:50%;background:conic-gradient(var(--experience-chart-accent,var(--experience-chart-fill,var(--experience-accent))) var(--experience-ring-percent,0%),var(--control-bg,var(--border-color)) 0);position:relative}
 .experience-content-bars[data-chart-type="Donut"] .experience-content-ring::after{content:"";position:absolute;inset:10px;border-radius:50%;background:var(--card-bg,var(--fg-color))}
 .experience-content-bars[data-chart-type="Donut"] .experience-content-ring>span{display:none}
 
@@ -297,3 +297,32 @@
 :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-metrics>.experience-configured-metric{inline-size:100%;min-inline-size:0;max-inline-size:100%;box-sizing:border-box}
 @media(max-width:1100px){:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-metrics,:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-summary-host>.mw-cards{grid-template-columns:repeat(min(2,var(--experience-grid-columns,1)),minmax(0,1fr))}}
 @media(max-width:650px){:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-configured-metrics,:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-summary-host>.mw-cards{grid-template-columns:minmax(0,1fr)}}
+
+/* Single multi-segment donut and its accessible category legend. */
+.experience-donut-layout{display:flex;align-items:center;gap:24px;flex-wrap:wrap;padding:12px 4px}
+.experience-donut-single{width:160px;height:160px;flex:0 0 160px;border-radius:50%;position:relative;display:grid;place-items:center}
+.experience-donut-single::before{content:"";position:absolute;inset:30px;border-radius:50%;background:var(--card-bg,var(--fg-color,#fff))}
+.experience-donut-total{position:relative;z-index:1;font-weight:700;font-size:1.15rem;color:var(--text-color,#222)}
+.experience-donut-legend{display:grid;gap:10px;min-width:min(240px,100%);flex:1}
+.experience-donut-legend-item{display:grid;grid-template-columns:14px minmax(0,1fr) auto;align-items:center;gap:10px;padding:5px;border-radius:5px}
+.experience-donut-legend-item[role="link"]{cursor:pointer}
+.experience-donut-legend-item:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.experience-donut-swatch{width:12px;height:12px;border-radius:3px}
+@media(max-width:480px){.experience-donut-layout{justify-content:center}.experience-donut-legend{flex-basis:100%}}
+
+/* Interactive data views use the existing QOrg/Frappe theme tokens. */
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-record-list{gap:8px}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-record-list-item{min-inline-size:0;display:flex;gap:8px 14px;align-items:center;padding:12px 14px;border:1px solid var(--border-color);border-radius:var(--border-radius-md,9px);background:var(--card-bg,var(--fg-color));color:var(--text-color);transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease}
+.experience-record-list-item .btn{max-inline-size:100%;white-space:normal;text-align:start;border-radius:var(--border-radius-md,8px);background:var(--control-bg);color:var(--text-color);border-color:var(--border-color)}
+.experience-record-list-details{display:flex;flex-wrap:wrap;gap:6px 12px;min-inline-size:0}
+.experience-record-list-details small{color:var(--text-muted);overflow-wrap:anywhere}
+.experience-record-list-item.is-actionable,.experience-content-bar.is-actionable,.experience-content-widget tr.is-actionable,.experience-donut-legend-item.is-actionable{cursor:pointer}
+.experience-record-list-item.is-actionable:hover,.experience-record-list-item.is-actionable:focus-visible,.experience-content-bar.is-actionable:hover,.experience-content-bar.is-actionable:focus-visible,.experience-content-widget tr.is-actionable:hover,.experience-content-widget tr.is-actionable:focus-visible,.experience-donut-legend-item.is-actionable:hover,.experience-donut-legend-item.is-actionable:focus-visible{background:color-mix(in srgb,var(--experience-accent,var(--primary-color)) 9%,var(--card-bg,var(--fg-color)));border-color:color-mix(in srgb,var(--experience-accent,var(--primary-color)) 45%,var(--border-color));}
+.experience-record-list-item.is-actionable:focus-visible,.experience-content-bar.is-actionable:focus-visible,.experience-content-widget tr.is-actionable:focus-visible,.experience-donut-legend-item.is-actionable:focus-visible{outline:2px solid var(--experience-accent,var(--primary-color));outline-offset:2px}
+.experience-content-bar.is-actionable{padding:8px;border:1px solid transparent;border-radius:var(--border-radius-md,8px);transition:background-color .16s ease,border-color .16s ease}
+.experience-content-bar.is-actionable:hover .experience-content-track>span,.experience-content-bar.is-actionable:focus-visible .experience-content-track>span{filter:brightness(1.12)}
+.experience-content-widget tr.is-actionable{transition:background-color .16s ease}
+.experience-donut-legend-item.is-actionable{border:1px solid transparent}
+.experience-configured-metric:disabled,.experience-summary-host .mw-card:disabled{cursor:default!important}
+@media(max-width:480px){.experience-record-list-item{align-items:flex-start;flex-direction:column}.experience-record-list-details{width:100%}}
+@media(prefers-reduced-motion:reduce){.experience-record-list-item,.experience-content-bar,.experience-content-widget tr{transition:none}}
