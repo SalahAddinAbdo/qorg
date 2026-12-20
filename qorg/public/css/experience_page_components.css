@@ -232,7 +232,6 @@
 }
 .experience-executive-brief .experience-standard-card .experience-configured-metric-icon{
  display:grid;place-items:center;flex:0 0 52px;width:52px;height:52px;
- border-radius:12px;background:color-mix(in srgb,var(--experience-accent) 12%,var(--card-bg));
 }
 .experience-executive-brief .experience-standard-card strong{order:2;font-size:clamp(23px,2vw,32px);margin-inline-start:auto;white-space:nowrap}
 .experience-executive-brief .experience-standard-card>span:last-child{order:1;font-size:var(--text-base,14px);line-height:1.35;color:var(--text-muted);min-width:0}
