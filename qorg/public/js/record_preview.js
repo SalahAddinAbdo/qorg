@@ -145,7 +145,7 @@
     });
     dialog.show();
   }
-  function renderChildTable(table, isCurrent) {
+  function renderChildTable(table) {
     const section = element('section', 'record-preview-table-section');
     if (!table.count || !table.native_rows?.length || !table.native_fields?.length) return section;
     const host = element('div', 'record-preview-native-grid');
@@ -157,7 +157,7 @@
       return section;
     }
     requestAnimationFrame(() => {
-    if (!host.isConnected || !isCurrent()) return;
+    if (!host.isConnected) return;
     try {
       const df = {
         fieldtype: 'Table', fieldname: table.fieldname,
@@ -225,7 +225,6 @@
     state.refs = visibleRefs(doctype);
     state.index = state.refs.findIndex((r) => r.name === name);
     const request = ++state.serial;
-    const isCurrent = () => request === state.serial && state.panel === panel;
     const panel = existingPanel || element('aside', 'record-preview-panel');
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', tr('Record preview'));
@@ -272,9 +271,9 @@
     Promise.resolve(frappe.call({
       method: 'qorg.record_preview.get_record_preview', args: { doctype, name }
     })).then((result) => {
-      if (!isCurrent()) return;
+      if (request !== state.serial || state.panel !== panel) return;
       const data = result?.message;
-      if (!data || data.doctype !== doctype || data.name !== name || !Array.isArray(data.fields) || !Array.isArray(data.tables)) throw Error('Preview document identity mismatch');
+      if (!data || !Array.isArray(data.fields) || !Array.isArray(data.tables)) throw Error('Invalid preview');
       body.replaceChildren();
       body.append(element('h3', '', data.title), element('p', 'record-preview-reference', data.name));
       // Mirror DocField tab / section / column breaks rather than flattening the form.
@@ -308,7 +307,7 @@
             // Child tables are full-width siblings of form cards, never nested
             // inside a form card or its columns. Keep their DocField order.
             if (!tab) makeTab(tr('Details'));
-            const tableSection = renderChildTable(table, isCurrent);
+            const tableSection = renderChildTable(table);
             if (tableAnchor?.parentNode === tab.content) {
               tableAnchor.after(tableSection);
             } else {
