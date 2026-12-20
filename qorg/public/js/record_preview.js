@@ -5,30 +5,42 @@
   window.__qorgListSidePanelAdapterInstalled = true;
 
   const tr = (text) => typeof window.__ === 'function' ? __(text) : text;
-  const state = { doctype: null, refs: [] };
+  const state = { doctype: null, refs: [], loading: null, request: 0 };
+  function nativePanelReady() {
+    if (window.frappe?.ui?.get_side_panel) return Promise.resolve();
+    if (!window.frappe?.require) return Promise.reject(new Error('Frappe asset loader unavailable'));
+    if (!state.loading) {
+      state.loading = Promise.resolve(frappe.require('/assets/frappe/js/frappe/ui/side_panel.js'))
+        .then(() => {
+          if (!frappe.ui?.get_side_panel) throw new Error('Frappe SidePanel did not register');
+        }).catch((error) => { state.loading = null; throw error; });
+    }
+    return state.loading;
+  }
   const listRoute = () => {
     const route = window.frappe?.get_route?.() || [];
     return route[0] === 'List' && route[2] === 'List' ? route[1] : null;
   };
 
   function recordLink(anchor, doctype) {
-    if (!anchor || !doctype || anchor.hasAttribute('download') ||
-        (anchor.target && anchor.target !== '_self') || anchor.getAttribute('role') === 'button' ||
-        anchor.closest('.list-row-checkbox, .list-row-actions, .dropdown, .btn')) return null;
+    if (!window.frappe?.get_route || !anchor) return null;
+    const route = frappe.get_route();
+    if (route[0] !== 'List' || route[2] !== 'List' || route[1] !== doctype) return null;
     const row = anchor.closest('.list-row-container, .list-row');
-    if (!row || row.classList.contains('list-row-head') ||
-        !row.closest('.frappe-list, .list-view, .list-container')) return null;
+    if (!row || row.classList.contains('list-row-head') || !row.closest('.frappe-list, .list-view, .list-container')) return null;
+    if (anchor.closest('.list-row-checkbox, .list-row-actions, .dropdown, .btn')) return null;
     const name = row.dataset.name || row.closest('[data-name]')?.dataset.name || anchor.dataset.name;
     const href = anchor.getAttribute('href') || '';
-    if (!name || !/\/(app|desk)\//.test(href)) return null;
+    if (!name || !href || !/\/(app|desk)\//.test(href)) return null;
     const path = href.split(/[?#]/)[0].replace(/\/+$/, '');
-    const slug = window.frappe?.router?.slug?.(doctype) || doctype.toLowerCase().replace(/\s+/g, '-');
-    if (!path.toLowerCase().includes('/' + slug.toLowerCase() + '/')) return null;
     const last = path.split('/').pop();
     if (last !== name && last !== encodeURIComponent(name)) return null;
-    return { doctype, name };
+    // Only the row's own document link, not links to related records.
+    const slug = String(route[1]).toLowerCase().replace(/\s+/g, '-');
+    if (!path.toLowerCase().includes('/' + slug + '/')) return null;
+    if (anchor.getAttribute('role') === 'button') return null;
+    return { doctype, name, anchor };
   }
-
   function visibleRecords(doctype) {
     const seen = new Set();
     const result = [];
@@ -45,8 +57,10 @@
     button.className = 'btn btn-default btn-sm qorg-list-side-action ' + extraClass;
     button.title = label;
     button.setAttribute('aria-label', label);
-    if (window.frappe?.utils?.icon) button.innerHTML = frappe.utils.icon(icon, 'sm');
-    else button.textContent = label;
+    if (window.frappe?.utils?.icon) {
+      try { button.innerHTML = frappe.utils.icon(icon, 'sm'); }
+      catch (_) { button.textContent = label; }
+    } else button.textContent = label;
     button.addEventListener('click', action);
     return button;
   }
@@ -123,15 +137,22 @@
     const doctype = listRoute();
     const anchor = event.target.closest?.('a[href]');
     const ref = recordLink(anchor, doctype);
-    if (!ref || !window.frappe?.ui?.get_side_panel) return;
+    if (!ref) return;
     event.preventDefault();
     event.stopPropagation();
-    const panel = frappe.ui.get_side_panel();
-    state.doctype = doctype;
-    state.refs = visibleRecords(doctype);
-    ensureActions(panel);
-    panel.open(ref.doctype, ref.name, { push: false });
-    refreshActions(panel);
+    const request = ++state.request;
+    nativePanelReady().then(() => {
+      if (request !== state.request || listRoute() !== doctype) return;
+      const panel = frappe.ui.get_side_panel();
+      state.doctype = doctype;
+      state.refs = visibleRecords(doctype);
+      panel.open(ref.doctype, ref.name, { push: false });
+      try { ensureActions(panel); refreshActions(panel); }
+      catch (error) { console.warn('QOrg optional SidePanel actions unavailable', error); }
+    }).catch((error) => {
+      console.error('QOrg: native Frappe SidePanel unavailable', error);
+      frappe.msgprint?.(tr('Document preview is unavailable. Please reload the page.'));
+    });
   }, true);
 
   // Frappe closes its SidePanel on route change; hide only QOrg-owned controls.
