@@ -1310,3 +1310,10 @@ _catalog_hook = "qorg.qorg.experience.widget_catalog.provision_catalog"
 for _lifecycle in (after_install, after_migrate):
     if _catalog_hook not in _lifecycle:
         _lifecycle.append(_catalog_hook)
+
+# DaaD font assets for Arabic localization.
+_qorg_arabic_font_css = "/assets/qorg/css/qorg_almarai_fonts.css"
+if _qorg_arabic_font_css not in app_include_css:
+    app_include_css.append(_qorg_arabic_font_css)
+if _qorg_arabic_font_css not in web_include_css:
+    web_include_css.append(_qorg_arabic_font_css)
