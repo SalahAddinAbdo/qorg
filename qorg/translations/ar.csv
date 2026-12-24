@@ -31617,3 +31617,150 @@ Indicator breakdown,تفاصيل المؤشر
 Executive Reports and Analytics,التقارير والتحليلات التنفيذية
 Configured widgets,عناصر الواجهة المهيأة
 Configured actions,الإجراءات المهيأة
+Invalid page content mode.,وضع محتوى الصفحة غير صالح.
+A page supports at most 12 configured actions or metric cards.,تدعم الصفحة 12 إجراء مهيأ أو بطاقة مؤشر كحد أقصى.
+Direct Sum requires one DocType without a linked Widget or registered indicator.,يتطلب الجمع المباشر نوع مستند واحدا دون ربطه بعنصر واجهة أو مؤشر مسجل.
+Direct Sum requires a valid numeric field.,يتطلب الجمع المباشر حقلا رقميا صالحا.
+Unsupported direct metric calculation.,طريقة احتساب المؤشر المباشر غير مدعومة.
+Invalid page metric card design.,تصميم بطاقة مؤشر الصفحة غير صالح.
+Registered indicator is not supported on this page.,المؤشر المسجل غير مدعوم في هذه الصفحة.
+"Registered indicators cannot select another source, owner restriction, or extra filters.",لا تسمح المؤشرات المسجلة باختيار مصدر آخر أو تقييد المالك أو إضافة مرشحات أخرى.
+Selected Widget Definition does not exist.,تعريف عنصر الواجهة المحدد غير موجود.
+Select an enabled registered KPI Metric Widget Definition.,اختر تعريف عنصر واجهة نشطا ومسجلا من نوع مؤشر أداء رئيسي (KPI).
+Unsupported page widget placement.,موضع عنصر الواجهة في الصفحة غير مدعوم.
+Metric cards use fixed upper and lower rows; placement applies only to Chart and Table.,"تستخدم بطاقات المؤشرات صفين ثابتين، علويا وسفليا؛ وينطبق تحديد الموضع على المخططات والجداول فقط."
+Card DocType must match the linked Widget Definition source.,يجب أن يتطابق نوع المستند الخاص بالبطاقة مع مصدر تعريف عنصر الواجهة المرتبط.
+A quick action requires a label and a supported destination.,يتطلب الإجراء السريع تسمية ووجهة مدعومة.
+A quick action requires a valid destination.,يتطلب الإجراء السريع وجهة صالحة.
+Sign in required,يلزم تسجيل الدخول
+Unsupported page,الصفحة غير مدعومة
+Page is disabled,الصفحة معطلة
+Preview requires an administrator,تتطلب المعاينة صلاحيات مسؤول النظام
+Only a draft Stock Entry can generate distributed rows.,لا يمكن إنشاء صفوف التوزيع إلا لقيد مخزون في حالة المسودة.
+Cost Distribution migration has missing parent rows. Review qorg-cost-distribution-migration-report.json,توجد صفوف رئيسية مفقودة أثناء ترحيل توزيع التكاليف. راجع الملف qorg-cost-distribution-migration-report.json
+Only a draft Work Commencement Notice can be prepared.,لا يمكن إعداد إشعار مباشرة العمل إلا إذا كان في حالة المسودة.
+Authentication required.,يلزم تسجيل الدخول للتحقق من الهوية.
+System Manager role required.,يلزم دور مدير النظام.
+Unknown Experience Profile preset.,الإعداد المسبق لملف تعريف تجربة المستخدم غير معروف.
+Only registered Executive Brief indicators support this filter,لا يدعم هذا المرشح إلا مؤشرات الملخص التنفيذي المسجلة
+Indicator source must match the registered source,يجب أن يتطابق مصدر المؤشر مع المصدر المسجل
+Invalid indicator filter field,حقل مرشح المؤشر غير صالح
+Invalid indicator filter configuration,إعداد مرشح المؤشر غير صالح
+Base and company filters cannot be overridden,لا يمكن تجاوز مرشحات الأساس والشركة
+Current User requires a User Link,يتطلب خيار المستخدم الحالي حقل ربط من نوع مستخدم
+Current Company requires a Company Link,يتطلب خيار الشركة الحالية حقل ربط من نوع شركة
+Today requires a date field,يتطلب خيار اليوم حقلا من نوع تاريخ
+Fixed Value is required,يجب تحديد قيمة ثابتة
+Unsupported comparison for this field,عامل المقارنة غير مدعوم لهذا الحقل
+Not permitted to read this Project.,ليس لديك صلاحية قراءة هذا المشروع.
+Access denied,تم رفض الوصول
+System Manager role required,يلزم دور مدير النظام
+Company not found,الشركة غير موجودة
+Company not permitted,ليس لديك صلاحية الوصول إلى هذه الشركة
+System Manager role is required for page content audit.,يلزم دور مدير النظام لتدقيق محتوى الصفحة.
+Experience Profile inheritance contains a cycle.,تحتوي سلسلة وراثة ملفات تعريف تجربة المستخدم على حلقة دائرية.
+Experience Profile does not exist.,ملف تعريف تجربة المستخدم غير موجود.
+Not permitted for this Company.,ليس لديك صلاحية الوصول إلى هذه الشركة.
+Unsupported DocType widget type.,نوع عنصر الواجهة المرتبط بنوع المستند غير مدعوم.
+Choose an existing source DocType.,اختر نوع مستند مصدر موجودا.
+Unsupported aggregation.,طريقة التجميع غير مدعومة.
+Choose a supported grouping field.,اختر حقل تجميع مدعوما.
+Sum requires a numeric DocType field.,يتطلب الجمع حقلا رقميا في نوع المستند.
+Select an existing Report.,اختر تقريرا موجودا.
+Only Script Report and Query Report are supported.,لا تدعم هذه الوظيفة إلا تقارير Script Report وQuery Report.
+Report must reference a DocType for permission checks.,يجب أن يشير التقرير إلى نوع مستند لإجراء فحوص الصلاحيات.
+Not permitted to configure this report source.,ليس لديك صلاحية تهيئة مصدر هذا التقرير.
+Choose a valid report result column name.,اختر اسما صالحا لعمود في نتائج التقرير.
+Invalid page row,صف الصفحة غير صالح
+Configured breakdown is unavailable,التفصيل المهيأ غير متاح
+Breakdown source is not permitted,لا توجد صلاحية للوصول إلى مصدر التفصيل
+Invalid breakdown filters,مرشحات التفصيل غير صالحة
+Sign in to preview widgets,سجل الدخول لمعاينة عناصر الواجهة
+Not permitted to preview widget configuration,ليس لديك صلاحية معاينة إعدادات عنصر الواجهة
+Project must have a Company,يجب أن يرتبط المشروع بشركة
+Refusing to overwrite an ERPNext Budget not managed by QOrg,تم رفض استبدال موازنة ERPNext غير المدارة بواسطة QOrg
+Commitment Entry amount must be greater than zero,يجب أن يكون مبلغ قيد الالتزام أكبر من صفر
+Decrease events must identify Reverses Event Key,يجب أن تحدد أحداث التخفيض مفتاح الحدث المعكوس
+Unsupported commitment stage,مرحلة الالتزام غير مدعومة
+Release amount exceeds the open commitment,يتجاوز مبلغ الإفراج قيمة الالتزام المفتوح
+Only an Open Budget Period can be closed,لا يمكن إغلاق فترة موازنة إلا إذا كانت مفتوحة
+Net open commitments exist; select Carry Forward To,توجد التزامات مفتوحة بصافي قيمة؛ اختر فترة الترحيل إليها
+Carry-forward target must be a later Open period of the same Company,يجب أن تكون فترة الترحيل المستهدفة فترة مفتوحة لاحقة تابعة للشركة نفسها
+Only a Closed period can be reopened,لا يمكن إعادة فتح فترة إلا إذا كانت مغلقة
+Every distributed target requires Project and Budget Line,يجب تحديد المشروع وبند الموازنة لكل وجهة توزيع
+Funding Agreement Project does not match distributed Project,لا يتطابق مشروع اتفاقية التمويل مع المشروع الموزع عليه
+Distributed Donor does not match Funding Agreement,لا يتطابق المانح المحدد للتوزيع مع اتفاقية التمويل
+Fiscal Year is required by Budget Period Basis,السنة المالية مطلوبة وفقا لأساس فترة الموازنة
+Calendar Month periods must cover one complete calendar month,يجب أن تغطي فترات الشهر التقويمي شهرا تقويميا كاملا
+Fiscal Year is required,السنة المالية مطلوبة
+Year is required,السنة مطلوبة
+Custom Period basis requires manual Budget Period creation,يتطلب أساس الفترة المخصصة إنشاء فترة الموازنة يدويا
+Budget Line Project must have a Company,يجب أن يرتبط مشروع بند الموازنة بشركة
+Purchase return/credit note requires Return Against,تتطلب مرتجعات المشتريات أو الإشعار الدائن تحديد المستند المرتجع مقابله
+Ambiguous Budget Period Resolution Rules at the same priority and specificity,توجد قواعد ملتبسة لتحديد فترة الموازنة لها الأولوية ودرجة التحديد نفسيهما
+Company is required to resolve the Budget Period,يجب تحديد الشركة لتحديد فترة الموازنة
+Period Budget Control is disabled for this Project or Company,الرقابة على موازنة الفترة معطلة لهذا المشروع أو هذه الشركة
+Unsupported transaction type,نوع المعاملة غير مدعوم
+Allocation period must belong to the Project Company,يجب أن تنتمي فترة التوزيع إلى شركة المشروع
+Project must belong to the selected Company,يجب أن ينتمي المشروع إلى الشركة المحددة
+Budget Line must belong to the selected Project,يجب أن ينتمي بند الموازنة إلى المشروع المحدد
+Accountability Settings is not installed.,إعدادات المساءلة غير مثبتة.
+Not permitted to access payroll reports.,ليس لديك صلاحية الوصول إلى تقارير الرواتب.
+Approval is required before publication.,الموافقة مطلوبة قبل النشر.
+Opportunity Manager role is required.,يلزم دور مدير الفرص.
+Administrator is required.,يلزم امتلاك صلاحيات المسؤول.
+Job Opening can only link to an Employment opportunity.,لا يمكن ربط الشاغر الوظيفي إلا بفرصة توظيف.
+The External Opportunity is linked to another Job Opening.,الفرصة الخارجية مرتبطة بشاغر وظيفي آخر.
+Merged profiles cannot be edited.,لا يمكن تعديل الملفات التعريفية المدمجة.
+Web profile updates are disabled.,تحديث الملفات التعريفية عبر الويب معطل.
+Web Form Field table was not found.,لم يتم العثور على جدول حقول نموذج الويب.
+Administrator only,للمسؤول فقط
+Task integration is disabled in Task Management Settings.,تكامل المهام معطل في إعدادات إدارة المهام.
+You are not authorized to enable manual editing for this main task.,ليس لديك صلاحية تفعيل التعديل اليدوي لهذه المهمة الرئيسية.
+This task has no active child tasks.,لا توجد لهذه المهمة مهام فرعية نشطة.
+The main task is already completed and locked.,المهمة الرئيسية مكتملة ومقفلة بالفعل.
+You are not authorized to complete this main task.,ليس لديك صلاحية إكمال هذه المهمة الرئيسية.
+This task is completed and locked. Use Reopen Task before changing operational fields.,هذه المهمة مكتملة ومقفلة. استخدم إجراء إعادة فتح المهمة قبل تغيير الحقول التشغيلية.
+The selected main task does not exist.,المهمة الرئيسية المحددة غير موجودة.
+The main task and child task must belong to the same Project.,يجب أن تنتمي المهمة الرئيسية والمهمة الفرعية إلى المشروع نفسه.
+The selected main task must be a group task.,يجب أن تكون المهمة الرئيسية المحددة مهمة تجميعية.
+"A completed, cancelled, or template task cannot be selected as a main task.",لا يمكن اختيار مهمة مكتملة أو ملغاة أو نموذج مهمة بوصفها مهمة رئيسية.
+A locked task cannot be selected as a main task.,لا يمكن اختيار مهمة مقفلة بوصفها مهمة رئيسية.
+Assign To is required for employee tasks.,حقل إسناد إلى مطلوب لمهام الموظفين.
+The assigned Employee must be active.,يجب أن يكون الموظف المسند إليه نشطا.
+The assigned Employee must be linked to an enabled User account.,يجب أن يكون الموظف المسند إليه مرتبطا بحساب مستخدم مفعل.
+Self-assignment is disabled in Task Management Settings.,الإسناد إلى النفس معطل في إعدادات إدارة المهام.
+You cannot assign a task outside your administrative scope. Create a Task Assignment Request instead.,لا يمكنك إسناد مهمة خارج نطاق صلاحياتك الإدارية. أنشئ طلب إسناد مهمة بدلا من ذلك.
+Assigned By could not be determined from the current User.,تعذر تحديد المسند بواسطة من المستخدم الحالي.
+A task cannot be its own parent.,لا يمكن أن تكون المهمة مهمة رئيسية لنفسها.
+A circular Task hierarchy already exists.,توجد بالفعل حلقة دائرية في التسلسل الهرمي للمهام.
+The selected main task would create a circular hierarchy.,سيؤدي اختيار المهمة الرئيسية المحددة إلى إنشاء حلقة دائرية في التسلسل الهرمي.
+Maximum Task hierarchy depth exceeded.,تم تجاوز الحد الأقصى لعمق التسلسل الهرمي للمهام.
+Carry Forward To must belong to the same Company,يجب أن تنتمي فترة الترحيل إليها إلى الشركة نفسها
+Carry Forward To must start after this period,يجب أن تبدأ فترة الترحيل إليها بعد هذه الفترة
+Valid From cannot be after Valid To,لا يمكن أن يكون تاريخ السريان من بعد تاريخ السريان إلى
+Resolution rule and Budget Period must use the same Company,يجب أن تستخدم قاعدة تحديد الفترة وفترة الموازنة الشركة نفسها
+Select a valid Company.,اختر شركة صالحة.
+Priority must be between 0 and 10000.,يجب أن تتراوح الأولوية بين 0 و10000.
+A Site Default profile cannot also be restricted to a Company.,لا يمكن تقييد ملف تعريف افتراضي للموقع بشركة في الوقت نفسه.
+"Version must use major.minor format, for example 1.0.","يجب أن يكون الإصدار بصيغة رئيسي.فرعي، مثل 1.0."
+Change Note is required when changing an active profile configuration.,ملاحظة التغيير مطلوبة عند تعديل إعدادات ملف تعريف نشط.
+An Experience Profile cannot inherit from itself.,لا يمكن أن يرث ملف تعريف تجربة المستخدم من نفسه.
+Experience Profile Module Sequence cannot be negative.,لا يمكن أن يكون ترتيب وحدات ملف تعريف تجربة المستخدم سالبا.
+Attention Provider Sequence cannot be negative.,لا يمكن أن يكون ترتيب مزود التنبيهات سالبا.
+Attention Provider Item Limit must be between 1 and 50.,يجب أن يتراوح الحد الأقصى لعناصر مزود التنبيهات بين 1 و50.
+Journey Profile Display Order cannot be negative.,لا يمكن أن يكون ترتيب عرض ملف تعريف مسار المستند سالبا.
+Configuration Cache Duration must be between 60 and 300 seconds.,يجب أن تتراوح مدة الاحتفاظ بالإعدادات في الذاكرة المؤقتة بين 60 و300 ثانية.
+Maximum Profile Inheritance Depth must be between 1 and 10.,يجب أن يتراوح الحد الأقصى لعمق وراثة ملفات التعريف بين 1 و10.
+"Default Device Class must be Desktop, Tablet, or Mobile.",يجب أن تكون فئة الجهاز الافتراضية حاسوبا مكتبيا أو جهازا لوحيا أو هاتفا محمولا.
+Default Experience Profile does not exist.,ملف تعريف تجربة المستخدم الافتراضي غير موجود.
+Default Experience Profile must be active.,يجب أن يكون ملف تعريف تجربة المستخدم الافتراضي نشطا.
+Not permitted to create Supplier.,ليس لديك صلاحية إنشاء مورد.
+Only an unused draft Payroll Allocation Run can be deleted.,لا يمكن حذف عملية توزيع تكاليف الرواتب إلا إذا كانت مسودة غير مستخدمة.
+Legacy DocType is closed. Use Service Allowance Accrual.,نوع المستند القديم مغلق. استخدم استحقاق الخدمات والبدلات.
+Frappe Sidebar DocType is required before installing QOrg navigation.,يلزم وجود نوع المستند Frappe Sidebar قبل تثبيت قوائم التنقل في QOrg.
+Job Opening is required for Employment opportunities.,يلزم تحديد شاغر وظيفي لفرص التوظيف.
+Minimum Age cannot exceed Maximum Age.,لا يمكن أن يتجاوز الحد الأدنى للعمر الحد الأقصى.
+An expired opportunity cannot be published.,لا يمكن نشر فرصة انتهت صلاحيتها.
+Only one location can be Primary.,يمكن تعيين موقع رئيسي واحد فقط.
+Full Name is required.,الاسم الكامل مطلوب.
