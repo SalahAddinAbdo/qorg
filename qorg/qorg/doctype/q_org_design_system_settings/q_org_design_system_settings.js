@@ -170,6 +170,35 @@ function qorg_render_font_picker(frm) {
       <div data-qorg-preview style="border:1px solid var(--border-color,#ddd);border-radius:8px;padding:14px;margin-top:12px">
         <p lang="ar" dir="rtl" style="font-size:19px">مرحبًا بكم في نظام إدارة المؤسسة</p><p lang="en" style="font-size:17px">Organization management and daily work</p>
       </div></section>`);
+    // Replace only the font picker HTML selects with Frappe Desk controls.
+    // This leaves existing data attributes and change handlers intact.
+    holder.find('.qorg-font-picker select').each((index, nativeSelect) => {
+        const original = $(nativeSelect);
+        const choices = [...nativeSelect.options].map(option => ({
+            value: option.value, label: option.textContent, selected: option.selected
+        }));
+        const mount = $('<span class="qorg-font-desk-control"></span>');
+        original.replaceWith(mount);
+        const control = frappe.ui.form.make_control({
+            parent: mount[0],
+            df: {fieldtype: 'Select', fieldname: `qorg_font_picker_select_${index}`,
+                options: choices.map(item => item.value).join('\n')},
+            render_input: true
+        });
+        const input = control.$input;
+        if (!input?.length || !input.is('select')) {
+            throw new Error('Frappe Desk Select control unavailable');
+        }
+        input.empty();
+        choices.forEach(item => input.append($('<option>').val(item.value).text(item.label)));
+        const chosen = choices.find(item => item.selected);
+        if (chosen) input.val(chosen.value);
+        [...nativeSelect.attributes].forEach(attribute => {
+            if (attribute.name !== 'class' && attribute.name !== 'style')
+                input.attr(attribute.name, attribute.value);
+        });
+        input.addClass('form-control');
+    });
     const root = holder.find('.qorg-font-picker');
     const chosen = lang => root.find(`[data-qorg-font="${lang}"]`).val();
     const preview = () => {
@@ -218,13 +247,6 @@ function qorg_render_font_picker(frm) {
     });
     root.find('select').not('[data-qorg-system-weight]').on('change', () => {refreshWeights();preview();});
     refreshWeights();preview();
-    // Reuse QOrg's existing accessible select component, scoped to this settings widget.
-    if (typeof frappe.require === 'function') {
-        frappe.require(['/assets/qorg/css/qorg_font_picker_select.css', '/assets/qorg/js/qorg_web_select.js'])
-            .then(() => window.qorgEnhanceScopedSelect?.(root[0]))
-            .catch(() => {}); // Native selects remain functional if an asset is unavailable.
-    }
-
     // Include fonts registered in QOrg public/fonts without changing saved selections.
     frappe.call({method:'qorg.qorg.doctype.q_org_design_system_settings.q_org_design_system_settings.list_local_fonts'}).then(r => {
         (r.message || []).forEach(f => {
