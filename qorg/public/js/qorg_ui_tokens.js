@@ -1,7 +1,7 @@
 (() => {
     "use strict";
     const root = document.documentElement;
-    const cacheKey = "qorg-ui-tokens-v1.2.1";
+    const cacheKey = "qorg-ui-tokens-v1.2.2";
 
     function resolveScope() {
         const path = window.location.pathname.replace(/\/+$/, "") || "/";
@@ -60,12 +60,33 @@
             if (value !== null && value !== undefined && value !== "") root.style.setProperty(name, value);
         });
         root.dataset.qorgTokens = "1";
-        if (tokens.font_stylesheet_url && !document.querySelector("link[data-qorg-ui-font]")) {
+        const oldLink = document.querySelector("link[data-qorg-ui-font]");
+        if (!tokens.font_stylesheet_url) {
+            oldLink?.remove();
+        } else if (!oldLink || oldLink.href !== tokens.font_stylesheet_url) {
+            oldLink?.remove();
             const link = document.createElement("link");
             link.rel = "stylesheet";
             link.href = tokens.font_stylesheet_url;
             link.dataset.qorgUiFont = "1";
             document.head.append(link);
+        }
+        // Local font families added to public/fonts become usable after build/reload.
+        // All values come from a server-side filename allowlist, not user CSS.
+        if (Array.isArray(tokens.local_font_faces)) {
+            const safe = tokens.local_font_faces.filter(f =>
+                /^[A-Za-z][A-Za-z0-9_-]{1,60}$/.test(f.family || '') &&
+                Number.isInteger(f.weight) && f.weight >= 100 && f.weight <= 900 &&
+                /^\/assets\/qorg\/fonts\/[A-Za-z0-9_.-]+\.(woff2|woff|ttf|otf)$/.test(f.url || '')
+            );
+            const css = safe.filter(f => f.family !== 'Almarai').map(f => {
+                const subset = f.subset === 'arabic' ? 'unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFC;' :
+                    f.subset === 'latin' ? 'unicode-range:U+0000-024F;' : '';
+                return `@font-face{font-family:"${f.family}";font-weight:${f.weight};font-style:normal;font-display:swap;${subset}src:url("${f.url}")}`;
+            }).join('\n');
+            let style = document.getElementById('qorg-local-font-faces');
+            if (!style) {style = document.createElement('style');style.id='qorg-local-font-faces';document.head.append(style);}
+            if (style.textContent !== css) style.textContent = css;
         }
     }
 
