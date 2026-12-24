@@ -59,6 +59,10 @@ html[data-qorg-theme-runtime="1"] .input-with-feedback:not([type="checkbox"]):no
     box-shadow: none !important;
 }
 
+html[data-qorg-theme-runtime="1"] .grid-heading-row .filter-row .search:not(.row-check) input {
+    min-height: calc(var(--qorg-desk-field-height) * 0.7) !important;
+}
+
 /* Radius ownership: standalone fields keep all corners. Fields inside an
    input-group leave the adjoining edge square so the selector/action segment
    forms one continuous control. Logical corners work in both LTR and RTL. */
