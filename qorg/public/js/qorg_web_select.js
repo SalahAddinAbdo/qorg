@@ -1,5 +1,7 @@
 (() => {
     "use strict";
+    if (window.__qorgWebSelectInitialized) return;
+    window.__qorgWebSelectInitialized = true;
 
     const ROOT_SELECTOR = 'html[data-qorg-scope="web"]';
     const SELECTOR = 'select.form-control:not([multiple]):not([size]), select.input-with-feedback:not([multiple]):not([size])';
@@ -146,8 +148,8 @@
         });
     }
 
-    function enhance(select) {
-        if (!isWeb() || isExcludedSurface(select) || select.dataset.qorgWebSelect === '1' || select.closest('.qorg-web-select')) return;
+    function enhance(select, explicit = false) {
+        if ((!explicit && !isWeb()) || (!explicit && isExcludedSurface(select)) || select.dataset.qorgWebSelect === '1' || select.closest('.qorg-web-select')) return;
         if (select.multiple || Number(select.size || 0) > 1) return;
 
         const wrapper = document.createElement('div');
@@ -210,6 +212,12 @@
         }).observe(select, {childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'selected']});
         sync(wrapper);
     }
+
+    // Scoped Desk opt-in. Normal web-only behavior is unchanged.
+    window.qorgEnhanceScopedSelect = function(root) {
+        if (!root || !root.closest?.('.qorg-font-picker')) return;
+        root.querySelectorAll('select.form-control:not([multiple])').forEach(select => enhance(select, true));
+    };
 
     function enhanceAll(root = document) {
         if (!isWeb()) return;

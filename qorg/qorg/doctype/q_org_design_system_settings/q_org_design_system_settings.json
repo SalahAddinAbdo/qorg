@@ -2562,14 +2562,16 @@
     {
       "fieldname": "qorg_font_scale_section_2_more_1",
       "label": "Additional Details",
-      "fieldtype": "Section Break"
+      "fieldtype": "Section Break",
+      "collapsible": 1
     },
     {
       "fieldname": "fallback_font_family",
       "fieldtype": "Data",
       "label": "Fallback Font Family",
       "default": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
-      "depends_on": "eval:doc.font_source != \"Frappe Default\""
+      "depends_on": "eval:doc.font_source != \"Frappe Default\"",
+      "description": "Advanced fallback stack used when the selected font cannot load. Leave unchanged unless required."
     },
     {
       "fieldname": "advanced_tokens_tab",

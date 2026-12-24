@@ -148,12 +148,19 @@ function qorg_render_font_picker(frm) {
         });
     }
     const select = (language, selected) => options(language, selected).map(x => `<option value="${escape(x.name)}" ${x.name===selected?'selected':''}>${escape(x.name || tr('Use system default'))}</option>`).join('');
-    holder.html(`<section class="qorg-font-picker" style="border:1px solid var(--border-color,#ddd);border-radius:12px;padding:18px;margin:12px 0;background:var(--card-bg,#fff)">
+    holder.html(`<section class="qorg-font-picker" style="border:1px solid var(--border-color,#ddd);border-radius:12px;padding:18px;margin:12px 0;background:var(--card-bg,var(--fg-color))">
       <h4>${escape(tr('Easy font selection'))}</h4><p>${escape(tr('Choose a font for each language. Preview changes before saving.'))}</p>
       <div style="display:flex;gap:14px;flex-wrap:wrap">
         <label style="flex:1;min-width:190px">${escape(tr('Arabic font'))}<select class="form-control" data-qorg-font="ar">${select('ar',ar)}</select></label>
         <label style="flex:1;min-width:190px">${escape(tr('English font'))}<select class="form-control" data-qorg-font="en">${select('en',en)}</select></label>
         <label style="flex:1;min-width:160px">${escape(tr('Preview weight'))}<select class="form-control" data-qorg-font="weight"><option value="400">${escape(tr('Regular'))}</option><option value="700">${escape(tr('Bold'))}</option></select></label>
+      </div>
+      <div class="qorg-font-weight-controls" style="margin-top:14px">
+        <h5>${escape(tr('System font weights'))}</h5>
+        <p class="text-muted">${escape(tr('These settings affect text throughout QOrg. Preview weight above only changes the sample.'))}</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
+          ${[tr('Regular text'),tr('Medium text'),tr('Semi-bold text'),tr('Bold text')].map((label,i) => `<label>${escape(label)}<select class="form-control" data-qorg-system-weight="${i}"></select></label>`).join('')}
+        </div>
       </div><div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:end">
         <label style="flex:1;min-width:190px">${escape(tr('Add Google Font by family name'))}<input class="form-control" data-qorg-google placeholder="e.g. Cairo, Roboto" maxlength="70"></label>
         <select class="form-control" style="width:auto" data-qorg-google-language><option value="ar">${escape(tr('Arabic'))}</option><option value="en">${escape(tr('English'))}</option></select>
@@ -184,9 +191,40 @@ function qorg_render_font_picker(frm) {
             control.append($('<option>').val(w).text(labels[w] || String(w)));
         });
         control.val(available.has(previous) ? String(previous) : '400');
+        control[0]?.dispatchEvent(new Event('change', {bubbles:false}));
     };
-    root.find('select').on('change', () => {refreshWeights();preview();});
+    // Keep the original font_weights storage and its four positional CSS tokens.
+    const weightLabels = {300:tr('Light'),400:tr('Regular'),500:tr('Medium'),600:tr('Semi Bold'),700:tr('Bold'),800:tr('Extra Bold'),900:tr('Black')};
+    const parseStoredWeights = () => {
+        const values = String(frm.doc.font_weights || '400,500,600,700').split(',').map(x => Number(x.trim()));
+        return [0,1,2,3].map(i => Number.isInteger(values[i]) && values[i]>=100 && values[i]<=900 && values[i]%100===0 ? values[i] : [400,500,600,700][i]);
+    };
+    const weightControls = root.find('[data-qorg-system-weight]');
+    const renderSystemWeights = () => {
+        const saved = parseStoredWeights();
+        weightControls.each((_,element) => {
+            const control = $(element), index = Number(control.attr('data-qorg-system-weight'));
+            control.empty();
+            [300,400,500,600,700,800,900].forEach(w => control.append($('<option>').val(w).text(weightLabels[w] || String(w))));
+            control.val(String(saved[index]));
+        });
+    };
+    renderSystemWeights();
+    weightControls.on('change', async () => {
+        const weights = weightControls.toArray().map(el => Number($(el).val()));
+        // Values remain explicit, ordered and compatible with the existing CSS token mapping.
+        await frm.set_value('font_weights', weights.join(','));
+        preview();
+    });
+    root.find('select').not('[data-qorg-system-weight]').on('change', () => {refreshWeights();preview();});
     refreshWeights();preview();
+    // Reuse QOrg's existing accessible select component, scoped to this settings widget.
+    if (typeof frappe.require === 'function') {
+        frappe.require(['/assets/qorg/css/qorg_font_picker_select.css', '/assets/qorg/js/qorg_web_select.js'])
+            .then(() => window.qorgEnhanceScopedSelect?.(root[0]))
+            .catch(() => {}); // Native selects remain functional if an asset is unavailable.
+    }
+
     // Include fonts registered in QOrg public/fonts without changing saved selections.
     frappe.call({method:'qorg.qorg.doctype.q_org_design_system_settings.q_org_design_system_settings.list_local_fonts'}).then(r => {
         (r.message || []).forEach(f => {
