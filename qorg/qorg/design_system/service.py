@@ -88,8 +88,20 @@ def _font_stack(doc, language=None):
     arabic = str(_value(doc, "arabic_font_family") or "").strip()
     fallback = str(_value(doc, "fallback_font_family") or 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif').strip()
     names = [arabic, primary] if str(language or "").lower().startswith("ar") else [primary, arabic]
-    quoted = [f'"{name}"' for name in names if name and FONT_NAME_RE.fullmatch(name)]
-    return ", ".join(quoted + [fallback])
+    # Preserve CSS font stacks: a comma-separated fallback list is not one font name.
+    def stack(value):
+        parts = []
+        for part in value.split(","):
+            name = part.strip().strip('"\'')
+            if FONT_NAME_RE.fullmatch(name):
+                parts.append(name if name.lower() in ("serif", "sans-serif", "monospace", "system-ui") else '"' + name + '"')
+        return parts
+    ordered = []
+    for value in names:
+        for name in stack(value):
+            if name not in ordered:
+                ordered.append(name)
+    return ", ".join(ordered + stack(fallback))
 
 
 def get_ui_tokens(language=None):
@@ -248,3 +260,22 @@ def get_theme_configuration():
         "secondary_color": _color(doc, "secondary_color"),
         "journey_show_summary": int(doc.get("journey_show_summary") if doc.get("journey_show_summary") is not None else 1),
     }
+
+
+def get_local_font_faces():
+    """Expose only packaged font assets matching the documented naming convention."""
+    from pathlib import Path
+    folder = Path(__file__).resolve().parents[2] / "public" / "fonts"
+    faces = []
+    if not folder.is_dir():
+        return faces
+    for font in sorted(folder.iterdir()):
+        if not font.is_file() or font.suffix.lower() not in (".woff2", ".woff", ".ttf", ".otf"):
+            continue
+        match = re.fullmatch(r"([A-Za-z][A-Za-z0-9_-]{1,60})-(100|200|300|400|500|600|700|800|900)(?:-(arabic|latin))?", font.stem)
+        if not match:
+            continue
+        family, weight, subset = match.groups()
+        faces.append({"family": family, "weight": int(weight), "subset": subset or "all",
+                      "url": "/assets/qorg/fonts/" + font.name})
+    return faces

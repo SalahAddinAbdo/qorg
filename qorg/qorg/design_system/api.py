@@ -6,6 +6,7 @@ from qorg.qorg.design_system.service import (
     get_login_configuration,
     get_theme_configuration,
     get_ui_tokens,
+    get_local_font_faces,
 )
 
 
@@ -13,6 +14,7 @@ from qorg.qorg.design_system.service import (
 def get_ui_configuration():
     config = get_ui_tokens(getattr(frappe.local, "lang", None))
     config["font_stylesheet_url"] = get_font_stylesheet_url()
+    config["local_font_faces"] = get_local_font_faces()
     config["theme"] = get_theme_configuration()
     config["user_theme_mode"] = _get_user_theme_mode()
     return config

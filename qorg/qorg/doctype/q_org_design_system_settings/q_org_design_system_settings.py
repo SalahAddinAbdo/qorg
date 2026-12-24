@@ -235,3 +235,66 @@ class QOrgDesignSystemSettings(Document):
             if row.color_source == "Custom" and (not HEX_RE.fullmatch(row.primary_color or "") or not HEX_RE.fullmatch(row.secondary_color or "")):
                 frappe.throw(_("Two valid custom colors are required in Desktop Metric row {0}.").format(row.idx))
 
+
+
+@frappe.whitelist()
+def list_local_fonts():
+    """Read bundled font filenames, not arbitrary user paths. No filesystem write."""
+    import re
+    from pathlib import Path
+
+    folder = Path(__file__).resolve().parents[3] / "public" / "fonts"
+    families = {}
+    if folder.is_dir():
+        for font in folder.iterdir():
+            if not font.is_file() or font.suffix.lower() not in (".woff2", ".woff", ".ttf", ".otf"):
+                continue
+            match = re.fullmatch(r"([A-Za-z][A-Za-z0-9_-]{1,60})-(100|200|300|400|500|600|700|800|900)(?:-(arabic|latin))?", font.stem)
+            if not match:
+                continue
+            name, weight, subset = match.groups()
+            record = families.setdefault(name, {"name": name, "weights": set(), "subsets": set()})
+            record["weights"].add(int(weight))
+            if subset:
+                record["subsets"].add(subset)
+    return [{"name": f["name"], "weights": sorted(f["weights"]),
+             "language": "ar" if f["subsets"] == {"arabic"} else "en" if f["subsets"] == {"latin"} else "both"}
+            for f in sorted(families.values(), key=lambda x: x["name"].lower())]
+
+
+@frappe.whitelist()
+def validate_google_font_family(family):
+    """Validate one Google CSS2 family using a fixed HTTPS origin; no arbitrary URLs."""
+    import re
+    import urllib.request
+    import urllib.error
+    from urllib.parse import urlencode
+
+    family = str(family or "").strip()
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9 -]{1,68}", family):
+        frappe.throw(_("Enter a valid Google Fonts family name."))
+
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            raise urllib.error.HTTPError(req.full_url, code, "Unexpected Google Fonts redirect", headers, fp)
+
+    opener = urllib.request.build_opener(NoRedirect)
+    # First test 400 and 700; not all families offer both. Fall back to default.
+    for weights in ("400;700", "400", None):
+        query = [("family", family + (":wght@" + weights if weights else "")), ("display", "swap")]
+        url = "https://fonts.googleapis.com/css2?" + urlencode(query)
+        request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; QOrgFontValidator/1.0)", "Accept": "text/css"})
+        try:
+            with opener.open(request, timeout=5) as response:
+                if response.status != 200:
+                    continue
+                css = response.read(180000).decode("utf-8", "replace")
+                if "@font-face" not in css or "font-family:" not in css:
+                    continue
+                declared = re.findall(r"font-family:\s*['\"]?([^;'\"}]+)", css, re.I)
+                if not any(name.strip().casefold() == family.casefold() for name in declared):
+                    continue
+                return {"family": family, "weights": [400, 700] if weights == "400;700" else [400], "url": url}
+        except (urllib.error.URLError, TimeoutError, OSError):
+            continue
+    frappe.throw(_("Google Fonts could not verify this font. Check its name and server internet access."))

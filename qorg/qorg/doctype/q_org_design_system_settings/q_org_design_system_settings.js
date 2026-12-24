@@ -2,6 +2,7 @@ frappe.ui.form.on("Q Org Design System Settings", {
     refresh(frm) {
         frm.set_intro(__("Global colors, shape and typography apply to Desk and web. Login settings only control the login layout and slides."), "blue");
         configure_open_item_queries(frm);
+        qorg_render_font_picker(frm);
     },
 
     font_source(frm) {
@@ -116,3 +117,158 @@ frappe.ui.form.on("Workspace Presentation Metric", {
     filter_2_field(frm, cdt, cdn) { qorg_dynamic_filter_value.field_changed(frm, "desktop_home_metrics", cdt, cdn, 2); },
     filter_2_operator(frm, cdt, cdn) { qorg_dynamic_filter_value.refresh(frm, "desktop_home_metrics", cdt, cdn); },
 });
+
+
+
+// User-friendly font selector. All values are written to existing Design System fields.
+function qorg_render_font_picker(frm) {
+    const holder = frm.fields_dict.qorg_font_picker?.$wrapper;
+    if (!holder || !holder.length) return;
+    const tr = (text) => __(text);
+    const local = [
+        {name:'Almarai', weights:[300,400,700,800], language:'ar'},
+        {name:'Noto Sans Arabic', weights:[400,700], language:'ar'},
+        {name:'Inter', weights:[400,500,600,700], language:'en'},
+        {name:'Arial', weights:[400,700], language:'both'}
+    ];
+    const current = (value) => String(value || '').split(',')[0].trim().replace(/^['"]|['"]$/g, '');
+    const options = (language, selected) => {
+        const list = [{name:'', weights:[], language:'both'}, ...local.filter(x => x.language === language || x.language === 'both')];
+        if (selected && !list.some(x => x.name === selected)) list.push({name:selected,weights:[],language});
+        return list;
+    };
+    const escape = (s) => frappe.utils.escape_html(String(s ?? ''));
+    const ar = current(frm.doc.arabic_font_family), en = current(frm.doc.primary_font_family);
+    if (frm.doc.font_source === 'Google Fonts') {
+        [ar,en].forEach(name => {
+            if (!name) return;
+            const existing=local.find(x=>x.name===name);
+            if (existing && !['Arial','Almarai','Noto Sans Arabic','Inter'].includes(name)) existing.google=true;
+            else if (!existing) local.push({name,weights:[400],language:'both',google:true});
+        });
+    }
+    const select = (language, selected) => options(language, selected).map(x => `<option value="${escape(x.name)}" ${x.name===selected?'selected':''}>${escape(x.name || tr('Use system default'))}</option>`).join('');
+    holder.html(`<section class="qorg-font-picker" style="border:1px solid var(--border-color,#ddd);border-radius:12px;padding:18px;margin:12px 0;background:var(--card-bg,#fff)">
+      <h4>${escape(tr('Easy font selection'))}</h4><p>${escape(tr('Choose a font for each language. Preview changes before saving.'))}</p>
+      <div style="display:flex;gap:14px;flex-wrap:wrap">
+        <label style="flex:1;min-width:190px">${escape(tr('Arabic font'))}<select class="form-control" data-qorg-font="ar">${select('ar',ar)}</select></label>
+        <label style="flex:1;min-width:190px">${escape(tr('English font'))}<select class="form-control" data-qorg-font="en">${select('en',en)}</select></label>
+        <label style="flex:1;min-width:160px">${escape(tr('Preview weight'))}<select class="form-control" data-qorg-font="weight"><option value="400">${escape(tr('Regular'))}</option><option value="700">${escape(tr('Bold'))}</option></select></label>
+      </div><div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+        <label style="flex:1;min-width:190px">${escape(tr('Add Google Font by family name'))}<input class="form-control" data-qorg-google placeholder="e.g. Cairo, Roboto" maxlength="70"></label>
+        <select class="form-control" style="width:auto" data-qorg-google-language><option value="ar">${escape(tr('Arabic'))}</option><option value="en">${escape(tr('English'))}</option></select>
+        <button type="button" class="btn btn-default" data-qorg-add>${escape(tr('Add font'))}</button>
+        <button type="button" class="btn btn-default" data-qorg-default>${escape(tr('Use Frappe default'))}</button>
+      </div><p class="text-muted" style="margin-top:8px">${escape(tr('Google Fonts requires internet access. Existing advanced settings remain available below.'))}</p>
+      <div data-qorg-preview style="border:1px solid var(--border-color,#ddd);border-radius:8px;padding:14px;margin-top:12px">
+        <p lang="ar" dir="rtl" style="font-size:19px">مرحبًا بكم في نظام إدارة المؤسسة</p><p lang="en" style="font-size:17px">Organization management and daily work</p>
+      </div></section>`);
+    const root = holder.find('.qorg-font-picker');
+    const chosen = lang => root.find(`[data-qorg-font="${lang}"]`).val();
+    const preview = () => {
+        const weight = Number(root.find('[data-qorg-font="weight"]').val()) || 400;
+        root.find('[lang="ar"]').css({fontFamily:chosen('ar') ? `"${chosen('ar')}", sans-serif` : '',fontWeight:weight});
+        root.find('[lang="en"]').css({fontFamily:chosen('en') ? `"${chosen('en')}", sans-serif` : '',fontWeight:weight});
+    };
+    // Only offer weights known for the chosen local family. Unknown Google fonts
+    // retain safe regular/bold previews until the provider confirms availability.
+    const refreshWeights = () => {
+        const names = [chosen('ar'), chosen('en')].filter(Boolean);
+        const available = new Set([400, 700]);
+        names.forEach(name => (local.find(x => x.name === name)?.weights || []).forEach(w => available.add(Number(w))));
+        const control = root.find('[data-qorg-font="weight"]');
+        const previous = Number(control.val()) || 400;
+        control.empty();
+        [...available].filter(w => w >= 100 && w <= 900 && w % 100 === 0).sort((a,b) => a-b).forEach(w => {
+            const labels = {300:tr('Light'),400:tr('Regular'),500:tr('Medium'),600:tr('Semi Bold'),700:tr('Bold'),800:tr('Extra Bold')};
+            control.append($('<option>').val(w).text(labels[w] || String(w)));
+        });
+        control.val(available.has(previous) ? String(previous) : '400');
+    };
+    root.find('select').on('change', () => {refreshWeights();preview();});
+    refreshWeights();preview();
+    // Include fonts registered in QOrg public/fonts without changing saved selections.
+    frappe.call({method:'qorg.qorg.doctype.q_org_design_system_settings.q_org_design_system_settings.list_local_fonts'}).then(r => {
+        (r.message || []).forEach(f => {
+            if (!f || !f.name || f.name === 'Claudion') return;
+            if (!local.some(x => x.name === f.name)) local.push(f);
+            ['ar','en'].forEach(lang => {
+                if (f.language !== lang && f.language !== 'both') return;
+                const select = root.find(`[data-qorg-font="${lang}"]`);
+                if (!select.find('option').filter((_,o) => o.value === f.name).length) select.append($('<option>').val(f.name).text(f.name));
+            });
+        });
+        refreshWeights();
+    }).catch(() => {});
+    const remoteFamilies = () => [chosen('ar'), chosen('en')]
+        .filter((f, i, all) => f && all.indexOf(f) === i)
+        .filter(f => local.some(x => x.name === f && x.google));
+    const googleUrl = (families) => 'https://fonts.googleapis.com/css2?' + families.map(f => {
+        const item = local.find(x => x.name === f);
+        const weights = [...new Set((item.weights || [400]).filter(w => Number.isInteger(w) && w >= 100 && w <= 900))]
+            .sort((a,b) => a-b).join(';') || '400';
+        return 'family=' + encodeURIComponent(f).replace(/%20/g, '+') + ':wght@' + weights;
+    }).join('&') + '&display=swap';
+    const apply = async () => {
+        const a = chosen('ar'), e = chosen('en');
+        if (!a && !e) {
+            await frm.set_value('font_source', 'Frappe Default');
+            document.getElementById('qorg-font-preview-google')?.remove();
+            return;
+        }
+        await frm.set_value('arabic_font_family', a || 'Noto Sans Arabic, Arial, sans-serif');
+        await frm.set_value('primary_font_family', e || 'Inter, Arial, sans-serif');
+        const remote = remoteFamilies();
+        if (remote.length) {
+            const url = googleUrl(remote);
+            await frm.set_value('font_stylesheet_url', url);
+            await frm.set_value('font_source', 'Google Fonts');
+            let link = document.getElementById('qorg-font-preview-google');
+            if (!link) { link = document.createElement('link'); link.id = 'qorg-font-preview-google'; link.rel = 'stylesheet'; document.head.appendChild(link); }
+            link.href = url;
+        } else {
+            document.getElementById('qorg-font-preview-google')?.remove();
+            await frm.set_value('font_source', 'System Font');
+        }
+        // Do not alter the original Font Weights, Typography Scale or Rhythm settings.
+    };
+    root.find('[data-qorg-font="ar"],[data-qorg-font="en"]').on('change',apply);
+    root.find('[data-qorg-default]').on('click',() => {root.find('[data-qorg-font="ar"],[data-qorg-font="en"]').val('');frm.set_value('font_source','Frappe Default');document.getElementById('qorg-font-preview-google')?.remove();preview();});
+    root.find('[data-qorg-add]').on('click', async () => {
+        const family = String(root.find('[data-qorg-google]').val() || '').trim();
+        if (!/^[a-zA-Z][a-zA-Z0-9 -]{1,68}$/.test(family)) {
+            frappe.msgprint(tr('Enter a valid Google Fonts family name.')); return;
+        }
+        const button = root.find('[data-qorg-add]');
+        button.prop('disabled', true);
+        try {
+            const response = await frappe.call({
+                method:'qorg.qorg.doctype.q_org_design_system_settings.q_org_design_system_settings.validate_google_font_family',
+                args:{family}
+            });
+            const verified = response.message;
+            if (!verified?.url || !verified?.family) return;
+            const lang = root.find('[data-qorg-google-language]').val();
+            const control = root.find(`[data-qorg-font="${lang}"]`);
+            if (!control.find('option').filter((_,o) => o.value === verified.family).length)
+                control.append($('<option>').val(verified.family).text(verified.family));
+            const item = local.find(f => f.name === verified.family);
+            if (!item) local.push({name:verified.family,weights:verified.weights || [400],language:lang,google:true});
+            else {item.google=true;item.weights=verified.weights || [400];}
+            control.val(verified.family);
+            // Only one Google stylesheet field exists in the legacy schema.
+            // Build a single CSS2 request for all selected remote families.
+            const remote = remoteFamilies();
+            const url = googleUrl(remote);
+            let link = document.getElementById('qorg-font-preview-google');
+            if (!link) {link=document.createElement('link');link.id='qorg-font-preview-google';link.rel='stylesheet';document.head.appendChild(link);}
+            link.href = url;
+            await frm.set_value('font_stylesheet_url',url);
+            await frm.set_value('font_source','Google Fonts');
+            await apply();refreshWeights();preview();
+            frappe.show_alert({message:tr('Font verified. Save settings to apply it.'),indicator:'green'});
+        } catch (error) {
+            frappe.show_alert({message:tr('Font verification failed. No font settings were changed.'),indicator:'red'});
+        } finally {button.prop('disabled',false);}
+    });
+}
