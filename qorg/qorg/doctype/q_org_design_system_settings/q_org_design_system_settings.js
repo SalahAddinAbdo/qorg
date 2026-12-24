@@ -150,7 +150,7 @@ function qorg_render_font_picker(frm) {
     const select = (language, selected) => options(language, selected).map(x => `<option value="${escape(x.name)}" ${x.name===selected?'selected':''}>${escape(x.name || tr('Use system default'))}</option>`).join('');
     holder.html(`<style>
       .qorg-font-picker .frappe-control[data-fieldtype="Select"] .select-icon,
-      .qorg-font-picker .frappe-control[data-fieldtype="Select"].form-group .select-icon {top:0;}
+      .qorg-font-picker .frappe-control[data-fieldtype="Select"].form-group .select-icon {top:8px;}
       .qorg-font-picker .qorg-google-language-control {display:block;flex:0 0 auto;align-self:flex-end;}
       .qorg-font-picker .qorg-google-language-control .form-group {margin:0;}
       .qorg-font-picker .qorg-google-language-control .control-input-wrapper {margin:0;}
