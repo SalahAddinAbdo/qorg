@@ -148,7 +148,14 @@ function qorg_render_font_picker(frm) {
         });
     }
     const select = (language, selected) => options(language, selected).map(x => `<option value="${escape(x.name)}" ${x.name===selected?'selected':''}>${escape(x.name || tr('Use system default'))}</option>`).join('');
-    holder.html(`<section class="qorg-font-picker" style="border:1px solid var(--border-color,#ddd);border-radius:12px;padding:18px;margin:12px 0;background:var(--card-bg,var(--fg-color))">
+    holder.html(`<style>
+      .qorg-font-picker .frappe-control[data-fieldtype="Select"] .select-icon,
+      .qorg-font-picker .frappe-control[data-fieldtype="Select"].form-group .select-icon {top:0;}
+      .qorg-font-picker .qorg-google-language-control {display:block;flex:0 0 auto;align-self:flex-end;}
+      .qorg-font-picker .qorg-google-language-control .form-group {margin:0;}
+      .qorg-font-picker .qorg-google-language-control .control-input-wrapper {margin:0;}
+      .qorg-font-picker .qorg-google-language-control .control-input {margin:0;}
+    </style><section class="qorg-font-picker" style="border:1px solid var(--border-color,#ddd);border-radius:12px;padding:18px;margin:12px 0;background:var(--card-bg,var(--fg-color))">
       <h4>${escape(tr('Easy font selection'))}</h4><p>${escape(tr('Choose a font for each language. Preview changes before saving.'))}</p>
       <div style="display:flex;gap:14px;flex-wrap:wrap">
         <label style="flex:1;min-width:190px">${escape(tr('Arabic font'))}<select class="form-control" data-qorg-font="ar">${select('ar',ar)}</select></label>
@@ -198,6 +205,10 @@ function qorg_render_font_picker(frm) {
                 input.attr(attribute.name, attribute.value);
         });
         input.addClass('form-control');
+        if (input.is('[data-qorg-google-language]')) {
+            // Preserve Frappe's control wrapper and event lifecycle; remove only its layout gap.
+            mount.addClass('qorg-google-language-control');
+        }
     });
     const root = holder.find('.qorg-font-picker');
     const chosen = lang => root.find(`[data-qorg-font="${lang}"]`).val();
