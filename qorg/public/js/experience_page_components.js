@@ -137,6 +137,7 @@
         let anchor = header;
         if (actions.length) {
             const nav = $('<nav class="experience-configured-actions" data-page-section="Quick Actions" aria-label="Quick actions"></nav>');
+            nav.attr('aria-label', __('Quick actions'));
             actions.forEach(item => {
                 const button = $('<button type="button" class="experience-configured-action qorg-wp-action"></button>');
                 const style = String(item.style || 'Secondary').toLowerCase();
@@ -154,6 +155,7 @@
         }
         if (metrics.length || diagnostics.length) {
             const section = $('<section class="experience-configured-metrics" data-page-section="KPI Cards" aria-label="Additional indicators"></section>');
+            section.attr('aria-label', __('Additional indicators'));
             configureCardGrid(section, metrics.length);
             metrics.forEach(item => {
                 const unavailable = Boolean(item.unavailable);
@@ -199,6 +201,7 @@
         const linked = summary;
         if (linked.length) {
             const section = $('<section class="experience-linked-widget-metrics experience-summary-host" data-page-section="Widget Metric Cards" aria-label="Widget metric cards"></section>');
+            section.attr('aria-label', __('Widget metric cards'));
             const grid = $('<div class="mw-cards"></div>').appendTo(section);
             configureCardGrid(grid, linked.length);
             linked.forEach(item => {
@@ -231,6 +234,7 @@
                 const placement = ['Automatic', 'After Metrics', 'Before Main Content', 'After Main Content'].includes(widget.placement)
                     ? widget.placement : 'Automatic';
                 if (!groups.has(placement)) groups.set(placement, $('<section class="experience-content-widgets" data-page-section="Data Views" aria-label="Data views"></section>'));
+                section.attr('aria-label', __('Data views'));
                 const container = groups.get(placement);
                 const panel = $('<article class="experience-content-widget"></article>');
                 if (widget.display_width === 'Full Width') panel.addClass('experience-content-widget-full');
