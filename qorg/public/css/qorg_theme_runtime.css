@@ -1052,3 +1052,107 @@ html[data-qorg-theme-runtime="1"] .frappe-control:is(
     background: unset !important;
     border: unset !important;
 }
+
+
+/* QOrg: native list group-by control theme integration v1.0 */
+/* Frappe's .group-by-selector is a list action; its popover is appended to body.
+   Match the existing filter action and use the live Design System tokens. */
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-selector > button.group-by-button.btn {
+    min-height: var(--qorg-desk-button-height, 32px) !important;
+    height: auto !important;
+    padding: 5px 12px !important;
+    max-width: 100%;
+    border: 1px solid var(--qorg-field-border, var(--qorg-border)) !important;
+    border-radius: var(--qorg-desk-button-radius, 6px) !important;
+    background: var(--qorg-control-bg, var(--qorg-field-bg)) !important;
+    color: var(--qorg-field-text, var(--qorg-text)) !important;
+    box-shadow: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    white-space: nowrap;
+    min-width: 0;
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-selector > button.group-by-button.btn:is(:hover, :focus-visible),
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-selector > button.group-by-button.btn[aria-describedby] {
+    border-color: var(--qorg-field-focus, var(--qorg-brand-primary)) !important;
+    background: var(--qorg-menu-hover-bg, var(--qorg-control-bg)) !important;
+    color: var(--qorg-menu-hover-text, var(--qorg-field-text)) !important;
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-selector > button.group-by-button.btn:focus-visible {
+    outline: 2px solid var(--qorg-field-focus, var(--qorg-brand-primary)) !important;
+    outline-offset: 2px;
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-selector .group-by-icon,
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-selector .group-by-icon svg {
+    color: inherit !important;
+    stroke: currentColor;
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover.popover {
+    background: var(--qorg-menu-bg, var(--qorg-surface-bg)) !important;
+    color: var(--qorg-menu-text, var(--qorg-text)) !important;
+    border: 1px solid var(--qorg-menu-border, var(--qorg-border)) !important;
+    border-radius: var(--qorg-menu-radius, 8px) !important;
+    box-shadow: var(--shadow-md, 0 8px 24px rgba(0,0,0,.12)) !important;
+    max-width: calc(100vw - 24px) !important;
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .popover-body,
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .group-by-box {
+    color: inherit !important;
+    background: transparent !important;
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .group-by-box select.group-by.form-control,
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .group-by-box :is(input.form-control, select.form-control) {
+    min-height: var(--qorg-desk-field-height, 36px) !important;
+    height: auto !important;
+    width: 100%;
+    max-width: 100%;
+    background: var(--qorg-field-bg, var(--qorg-control-bg)) !important;
+    color: var(--qorg-field-text, var(--qorg-text)) !important;
+    border: 1px solid var(--qorg-field-border, var(--qorg-border)) !important;
+    border-radius: var(--qorg-desk-field-radius, 6px) !important;
+    box-shadow: none !important;
+    color-scheme: inherit;
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .group-by-box :is(select.form-control, input.form-control):focus {
+    border-color: var(--qorg-field-focus, var(--qorg-brand-primary)) !important;
+    outline: 2px solid var(--qorg-field-focus, var(--qorg-brand-primary)) !important;
+    outline-offset: 0;
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .group-by-box select.group-by option {
+    background: var(--qorg-menu-bg, #fff);
+    color: var(--qorg-menu-text, #313B44);
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .group-by-box :is(.btn, .close) {
+    color: var(--qorg-menu-text, var(--qorg-text)) !important;
+    border-radius: var(--qorg-desk-button-radius, 6px) !important;
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .group-by-box :is(.btn, .close):hover {
+    background: var(--qorg-menu-hover-bg, var(--qorg-control-bg)) !important;
+    color: var(--qorg-menu-hover-text, var(--qorg-menu-text)) !important;
+}
+
+/* Keep the native group-by form usable when the popover reaches a narrow viewport.
+   Do not change Frappe/Popper positioning, list layout or filtering controls. */
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .group-by-box .list_groupby.row {
+    max-width: 100%;
+    margin-inline: 0;
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .group-by-box .list_groupby.row > [class*="col-"] {
+    min-width: 0;
+}
+@media (max-width: 575.98px) {
+    html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover.popover {
+        max-width: calc(100vw - 16px) !important;
+    }
+    html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .group-by-box .list_groupby.row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+    html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .group-by-box .list_groupby.row > [class*="col-"] {
+        flex: 1 1 135px;
+        max-width: 100%;
+    }
+}
