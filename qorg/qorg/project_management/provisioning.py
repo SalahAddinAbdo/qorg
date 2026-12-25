@@ -140,6 +140,10 @@ def _ensure_configurable_policy_defaults():
         for dt, owner, reviewer, approver in defaults["project_workflow_role_mappings"]: settings.append("project_workflow_role_mappings", {"process_doctype":dt,"enabled":1,"draft_owner_role":owner,"reviewer_role":reviewer,"approver_role":approver})
     if settings.meta.has_field("project_notification_rules") and not settings.project_notification_rules:
         for key, enabled, days in defaults["project_notification_rules"]: settings.append("project_notification_rules", {"notification_key":key,"enabled":enabled,"due_soon_days":days})
+    # Repair only missing project notification links before the Single is saved.
+    # Existing rules, recipients, enable flags and valid links are left untouched.
+    from qorg.qorg.project_management.notification_provisioning import repair_missing_notification_links
+    repair_missing_notification_links(settings)
     settings.save(ignore_permissions=True)
 
 def provision_project_management():

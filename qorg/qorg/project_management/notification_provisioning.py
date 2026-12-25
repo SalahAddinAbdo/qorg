@@ -89,10 +89,50 @@ def _repair_recipient_fields():
         if fieldtype=="Table":
             frappe.delete_doc("Custom Field",custom_name,ignore_permissions=True,force=True)
 
+def repair_missing_notification_links(settings):
+    """Idempotently repair only absent Notification links in known project rules.
+
+    The generated Notification templates are disabled by default. Do not modify
+    existing user rules, recipients, enable flags, or valid Notification links.
+    """
+    if not frappe.db.exists("DocType", "Project Notification Rule"):
+        return 0
+    repaired = 0
+    for row in settings.get("project_notification_rules") or []:
+        key = row.get("notification_key")
+        spec = RULES.get(key)
+        if not spec:
+            continue
+        current = row.get("notification_record")
+        if current and frappe.db.exists("Notification", current):
+            continue
+        label, doctype, _trigger, _days, description = spec
+        if not frappe.db.exists("DocType", doctype):
+            # A dangling link must not prevent unrelated project settings from
+            # saving. The later notification audit will flag missing doctypes.
+            if current:
+                row.notification_record = None
+                repaired += 1
+            continue
+        row.notification_record = _ensure_template(key, label, doctype, description)
+        repaired += 1
+    return repaired
+
+
 def _delete_legacy_project_notifications():
+    # Preserve linked records; deleting them would leave invalid Link values
+    # in Projects Settings and make future migrations fail on save.
+    settings = frappe.get_single("Projects Settings")
+    referenced = {
+        row.get("notification_record")
+        for row in settings.get("project_notification_rules") or []
+        if row.get("notification_record")
+    }
     for name in LEGACY_PROJECT_NOTIFICATIONS:
-        if frappe.db.exists("Notification",name):
-            frappe.delete_doc("Notification",name,ignore_permissions=True,force=True)
+        if name in referenced:
+            continue
+        if frappe.db.exists("Notification", name):
+            frappe.delete_doc("Notification", name, ignore_permissions=True, force=True)
 
 
 def provision_project_notifications():
@@ -111,6 +151,7 @@ def provision_project_notifications():
         if frappe.get_meta("Project Notification Rule").has_field(editable_field):
             make_property_setter("Project Notification Rule", editable_field, "read_only", 0, "Check", validate_fields_for_doctype=False)
     settings=frappe.get_single("Projects Settings")
+    repair_missing_notification_links(settings)
     existing={row.notification_key:row for row in settings.get("project_notification_rules") or []}
     for key, spec in RULES.items():
         label, doctype, trigger, days, description=spec
