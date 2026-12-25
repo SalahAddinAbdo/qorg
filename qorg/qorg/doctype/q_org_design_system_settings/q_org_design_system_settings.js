@@ -148,14 +148,7 @@ function qorg_render_font_picker(frm) {
         });
     }
     const select = (language, selected) => options(language, selected).map(x => `<option value="${escape(x.name)}" ${x.name===selected?'selected':''}>${escape(x.name || tr('Use system default'))}</option>`).join('');
-    holder.html(`<style>
-      .qorg-font-picker .frappe-control[data-fieldtype="Select"] .select-icon,
-      .qorg-font-picker .frappe-control[data-fieldtype="Select"].form-group .select-icon {top:8px;}
-      .qorg-font-picker .qorg-google-language-control {display:block;flex:0 0 auto;align-self:flex-end;}
-      .qorg-font-picker .qorg-google-language-control .form-group {margin:0;}
-      .qorg-font-picker .qorg-google-language-control .control-input-wrapper {margin:0;}
-      .qorg-font-picker .qorg-google-language-control .control-input {margin:0;}
-    </style><section class="qorg-font-picker" style="border:1px solid var(--border-color,#ddd);border-radius:12px;padding:18px;margin:12px 0;background:var(--card-bg,var(--fg-color))">
+    holder.html(`<section class="qorg-font-picker" style="border:1px solid var(--border-color,#ddd);border-radius:12px;padding:18px;margin:12px 0;background:var(--card-bg,var(--fg-color))">
       <h4>${escape(tr('Easy font selection'))}</h4><p>${escape(tr('Choose a font for each language. Preview changes before saving.'))}</p>
       <div style="display:flex;gap:14px;flex-wrap:wrap">
         <label style="flex:1;min-width:190px">${escape(tr('Arabic font'))}<select class="form-control" data-qorg-font="ar">${select('ar',ar)}</select></label>
@@ -168,9 +161,7 @@ function qorg_render_font_picker(frm) {
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
           ${[tr('Regular text'),tr('Medium text'),tr('Semi-bold text'),tr('Bold text')].map((label,i) => `<label>${escape(label)}<select class="form-control" data-qorg-system-weight="${i}"></select></label>`).join('')}
         </div>
-      </div><div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:end">
-        <label style="flex:1;min-width:190px">${escape(tr('Add Google Font by family name'))}<input class="form-control" data-qorg-google placeholder="e.g. Cairo, Roboto" maxlength="70"></label>
-        <select class="form-control" style="width:auto" data-qorg-google-language><option value="ar">${escape(tr('Arabic'))}</option><option value="en">${escape(tr('English'))}</option></select>
+      </div><div>
         <button type="button" class="btn btn-default" data-qorg-add>${escape(tr('Add font'))}</button>
         <button type="button" class="btn btn-default" data-qorg-default>${escape(tr('Use Frappe default'))}</button>
       </div><p class="text-muted" style="margin-top:8px">${escape(tr('Google Fonts requires internet access. Existing advanced settings remain available below.'))}</p>
@@ -205,10 +196,6 @@ function qorg_render_font_picker(frm) {
                 input.attr(attribute.name, attribute.value);
         });
         input.addClass('form-control');
-        if (input.is('[data-qorg-google-language]')) {
-            // Preserve Frappe's control wrapper and event lifecycle; remove only its layout gap.
-            mount.addClass('qorg-google-language-control');
-        }
     });
     const root = holder.find('.qorg-font-picker');
     const chosen = lang => root.find(`[data-qorg-font="${lang}"]`).val();
@@ -306,7 +293,7 @@ function qorg_render_font_picker(frm) {
     root.find('[data-qorg-font="ar"],[data-qorg-font="en"]').on('change',apply);
     root.find('[data-qorg-default]').on('click',() => {root.find('[data-qorg-font="ar"],[data-qorg-font="en"]').val('');frm.set_value('font_source','Frappe Default');document.getElementById('qorg-font-preview-google')?.remove();preview();});
     root.find('[data-qorg-add]').on('click', async () => {
-        const family = String(root.find('[data-qorg-google]').val() || '').trim();
+        const family = String(frm.fields_dict.qorg_google_font_family?.get_value() || '').trim();
         if (!/^[a-zA-Z][a-zA-Z0-9 -]{1,68}$/.test(family)) {
             frappe.msgprint(tr('Enter a valid Google Fonts family name.')); return;
         }
@@ -319,7 +306,7 @@ function qorg_render_font_picker(frm) {
             });
             const verified = response.message;
             if (!verified?.url || !verified?.family) return;
-            const lang = root.find('[data-qorg-google-language]').val();
+            const lang = (frm.fields_dict.qorg_google_font_language?.get_value() === 'English' ? 'en' : 'ar');
             const control = root.find(`[data-qorg-font="${lang}"]`);
             if (!control.find('option').filter((_,o) => o.value === verified.family).length)
                 control.append($('<option>').val(verified.family).text(verified.family));

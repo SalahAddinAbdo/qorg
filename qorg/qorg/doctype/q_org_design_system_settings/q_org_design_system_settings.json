@@ -351,6 +351,11 @@
     "qorg_layout_section_2",
     "theme_typography_tab",
     "font_source_section",
+    "qorg_google_font_section",
+    "qorg_google_font_family",
+    "qorg_google_font_column",
+    "qorg_google_font_language",
+    "qorg_font_picker_section",
     "qorg_font_picker",
     "qorg_font_advanced_section",
     "font_source",
@@ -2671,6 +2676,35 @@
       "read_only": 1,
       "description": "Legacy value retained for migration to Desk and Web theme tokens.",
       "permlevel": 1
+    },
+    {
+      "fieldname": "qorg_google_font_section",
+      "fieldtype": "Section Break",
+      "label": "Add Google Font"
+    },
+    {
+      "fieldname": "qorg_google_font_family",
+      "fieldtype": "Data",
+      "label": "Google Font Family Name",
+      "description": "Enter the Google Fonts family name, for example Cairo or Roboto.",
+      "is_virtual": 1
+    },
+    {
+      "fieldname": "qorg_google_font_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "qorg_google_font_language",
+      "fieldtype": "Select",
+      "label": "Font Language",
+      "options": "Arabic\nEnglish",
+      "default": "Arabic",
+      "is_virtual": 1
+    },
+    {
+      "fieldname": "qorg_font_picker_section",
+      "fieldtype": "Section Break",
+      "label": "Font Selection and Preview"
     }
   ],
   "permissions": [
