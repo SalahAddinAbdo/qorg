@@ -1157,8 +1157,8 @@ html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .gro
     }
 }
 
-/* Theme-matched Group By options. Original select remains the data source. */
-html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .group-by-box select.group-by.form-control.qorg-group-native {
+/* Shared themed options in Desk popovers. Original select remains the data source. */
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .popover select.form-control.qorg-group-native {
     display: none !important;
     position: absolute !important;
     width: 1px !important;
@@ -1167,16 +1167,17 @@ html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .gro
     pointer-events: none !important;
     overflow: hidden !important;
 }
-html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qorg-group-select {
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .popover .qorg-group-select {
     position: relative;
     min-width: 0;
     width: 100%;
 }
-html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qorg-group-select-trigger {
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .popover .qorg-group-select-trigger {
     display: block;
     width: 100%;
     min-height: var(--qorg-desk-field-height, 36px);
-    padding: 6px 28px 6px 12px;
+    padding-block: 6px;
+    padding-inline: 12px 28px;
     text-align: start;
     background: var(--qorg-field-bg, var(--qorg-control-bg));
     color: var(--qorg-field-text, var(--qorg-text));
@@ -1184,14 +1185,14 @@ html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qor
     border-radius: var(--qorg-desk-field-radius, 6px);
     cursor: pointer;
 }
-html[dir="rtl"][data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qorg-group-select-trigger {
+html[dir="rtl"][data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .popover .qorg-group-select-trigger {
     padding-inline: 28px 12px;
 }
-html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qorg-group-select-trigger:focus-visible {
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .popover .qorg-group-select-trigger:focus-visible {
     outline: 2px solid var(--qorg-field-focus, var(--qorg-brand-primary));
     outline-offset: 1px;
 }
-html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qorg-group-select-list:not([hidden]) {
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .popover .qorg-group-select-list:not([hidden]) {
     position: absolute;
     z-index: 30;
     inset-inline: 0;
@@ -1206,7 +1207,7 @@ html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qor
     border-radius: var(--qorg-menu-radius, 8px);
     box-shadow: 0 8px 24px rgba(0,0,0,.12);
 }
-html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qorg-group-select-option {
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .popover .qorg-group-select-option {
     display: block;
     width: 100%;
     padding: 8px var(--qorg-menu-item-padding, 12px);
@@ -1218,8 +1219,14 @@ html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qor
     border-radius: var(--qorg-menu-item-radius, 6px);
     cursor: pointer;
 }
-html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qorg-group-select-option:is(:hover,:focus-visible),
-html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qorg-group-select-option[aria-selected="true"] {
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .popover .qorg-group-select-option:is(:hover,:focus-visible),
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .popover .qorg-group-select-option[aria-selected="true"] {
     background: var(--qorg-menu-hover-bg, var(--qorg-links-item-hover-bg));
     color: var(--qorg-menu-hover-text, var(--qorg-menu-text));
 }
+
+/* Active keyboard cursor is distinct from the selected native option. */
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .popover .qorg-group-select-option.is-active {
+    background: var(--qorg-menu-hover-bg, var(--qorg-links-item-hover-bg));
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .popover .qorg-group-select-list[hidden] { display: none !important; }
