@@ -2686,8 +2686,7 @@
       "fieldname": "qorg_google_font_family",
       "fieldtype": "Data",
       "label": "Google Font Family Name",
-      "description": "Enter the Google Fonts family name, for example Cairo or Roboto.",
-      "is_virtual": 1
+      "description": "Enter the Google Fonts family name, for example Cairo or Roboto."
     },
     {
       "fieldname": "qorg_google_font_column",
@@ -2698,8 +2697,7 @@
       "fieldtype": "Select",
       "label": "Font Language",
       "options": "Arabic\nEnglish",
-      "default": "Arabic",
-      "is_virtual": 1
+      "default": "Arabic"
     },
     {
       "fieldname": "qorg_font_picker_section",
