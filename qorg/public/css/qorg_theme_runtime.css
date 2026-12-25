@@ -1156,3 +1156,70 @@ html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .gro
         max-width: 100%;
     }
 }
+
+/* Theme-matched Group By options. Original select remains the data source. */
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .group-by-box select.group-by.form-control.qorg-group-native {
+    display: none !important;
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    overflow: hidden !important;
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qorg-group-select {
+    position: relative;
+    min-width: 0;
+    width: 100%;
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qorg-group-select-trigger {
+    display: block;
+    width: 100%;
+    min-height: var(--qorg-desk-field-height, 36px);
+    padding: 6px 28px 6px 12px;
+    text-align: start;
+    background: var(--qorg-field-bg, var(--qorg-control-bg));
+    color: var(--qorg-field-text, var(--qorg-text));
+    border: 1px solid var(--qorg-field-border, var(--qorg-border));
+    border-radius: var(--qorg-desk-field-radius, 6px);
+    cursor: pointer;
+}
+html[dir="rtl"][data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qorg-group-select-trigger {
+    padding-inline: 28px 12px;
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qorg-group-select-trigger:focus-visible {
+    outline: 2px solid var(--qorg-field-focus, var(--qorg-brand-primary));
+    outline-offset: 1px;
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qorg-group-select-list:not([hidden]) {
+    position: absolute;
+    z-index: 30;
+    inset-inline: 0;
+    top: calc(100% + 4px);
+    max-height: min(320px, 50vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 5px;
+    background: var(--qorg-menu-bg, var(--qorg-surface-bg));
+    color: var(--qorg-menu-text, var(--qorg-text));
+    border: 1px solid var(--qorg-menu-border, var(--qorg-border));
+    border-radius: var(--qorg-menu-radius, 8px);
+    box-shadow: 0 8px 24px rgba(0,0,0,.12);
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qorg-group-select-option {
+    display: block;
+    width: 100%;
+    padding: 8px var(--qorg-menu-item-padding, 12px);
+    min-height: var(--qorg-menu-item-height, 36px);
+    text-align: start;
+    background: transparent;
+    color: inherit;
+    border: 0;
+    border-radius: var(--qorg-menu-item-radius, 6px);
+    cursor: pointer;
+}
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qorg-group-select-option:is(:hover,:focus-visible),
+html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .qorg-group-select-option[aria-selected="true"] {
+    background: var(--qorg-menu-hover-bg, var(--qorg-links-item-hover-bg));
+    color: var(--qorg-menu-hover-text, var(--qorg-menu-text));
+}

@@ -90,7 +90,7 @@ app_include_js = ['/assets/qorg/js/browser_print_page_numbering_v3.js',
  '/assets/qorg/js/procurement_reports.js',
  '/assets/qorg/js/procurement_communications.js',
  '/assets/qorg/js/inventory_cycle.js',
- '/assets/qorg/js/record_preview.js']
+ '/assets/qorg/js/record_preview.js', '/assets/qorg/js/qorg_group_by_select.js']
 
 app_include_css = ['/assets/qorg/css/browser_print_page_numbering_v3.css','/assets/qorg/css/model_policy.css',
  '/assets/qorg/css/qorg_action_rail.css',
