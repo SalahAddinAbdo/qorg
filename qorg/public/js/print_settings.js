@@ -1,4 +1,18 @@
 frappe.ui.form.on("Print Settings", {
+    async refresh(frm) {
+        try {
+            const result = await frappe.call({method: "qorg.printing.font_options.get_print_font_options"});
+            const fonts = result.message || {};
+            for (const [field, lang] of [["qorg_print_font_ar", "ar"], ["qorg_print_font_en", "en"]]) {
+                const options = ["", ...(fonts[lang] || [])].join("\n");
+                frm.set_df_property(field, "options", options);
+                frm.fields_dict.qorg_rules?.grid?.update_docfield_property(field, "options", options);
+            }
+            frm.fields_dict.qorg_rules?.grid?.refresh();
+        } catch (error) {
+            console.warn("QOrg print font choices unavailable", error);
+        }
+    },
     setup(frm) {
         // qorg_rules is a Table field on the standard Print Settings Single.
         // Configure its child Link query through the supported child-table API.

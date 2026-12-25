@@ -15,6 +15,10 @@
     "include_signatures",
     "include_audit_information",
     "include_attachments",
+    "qorg_rule_font_section",
+    "qorg_print_font_ar",
+    "qorg_rule_font_column",
+    "qorg_print_font_en",
     "pdf_rendering_section",
     "pdf_renderer_policy",
     "browser_print_section",
@@ -268,6 +272,29 @@
       "options": "Automatic\nEach Page Break Is a Page Container",
       "default": "Automatic",
       "description": "Automatic uses explicit page containers first, then page-break containers when they contain printable content."
+    },
+    {
+      "fieldname": "qorg_rule_font_section",
+      "fieldtype": "Section Break",
+      "label": "Print Font Overrides"
+    },
+    {
+      "fieldname": "qorg_print_font_ar",
+      "fieldtype": "Select",
+      "label": "Arabic Print Font (Override)",
+      "options": "\nAlmarai\nNoto Sans Arabic\nArial",
+      "description": "Leave empty to use the default Arabic print font."
+    },
+    {
+      "fieldname": "qorg_rule_font_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "qorg_print_font_en",
+      "fieldtype": "Select",
+      "label": "English Print Font (Override)",
+      "options": "\nInter\nArial",
+      "description": "Leave empty to use the default English print font."
     }
   ],
   "index_web_pages_for_search": 0,

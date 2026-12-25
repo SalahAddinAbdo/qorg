@@ -1,3 +1,24 @@
+{# Print font precedence: exact format rule, then generic DocType rule, then global. #}
+{% set qorg_fonts = namespace(ar='', en='', exact=none, generic=none) %}
+{% if print_settings is defined and print_settings %}
+  {% set qorg_fonts.ar = print_settings.get('qorg_print_font_ar') or '' %}
+  {% set qorg_fonts.en = print_settings.get('qorg_print_font_en') or '' %}
+  {% set qorg_format_name = print_format if print_format is defined else '' %}
+  {% for qorg_rule in print_settings.get('qorg_rules') or [] %}
+    {% if qorg_rule.enabled and qorg_rule.document_type == doc.doctype %}
+      {% if qorg_format_name and qorg_rule.target_print_format == qorg_format_name and qorg_fonts.exact is none %}
+        {% set qorg_fonts.exact = qorg_rule %}
+      {% elif not qorg_rule.target_print_format and qorg_fonts.generic is none %}
+        {% set qorg_fonts.generic = qorg_rule %}
+      {% endif %}
+    {% endif %}
+  {% endfor %}
+  {% set qorg_rule = qorg_fonts.exact or qorg_fonts.generic %}
+  {% if qorg_rule %}
+    {% if qorg_rule.get('qorg_print_font_ar') %}{% set qorg_fonts.ar = qorg_rule.get('qorg_print_font_ar') %}{% endif %}
+    {% if qorg_rule.get('qorg_print_font_en') %}{% set qorg_fonts.en = qorg_rule.get('qorg_print_font_en') %}{% endif %}
+  {% endif %}
+{% endif %}
 {# Q ORG PRINT PROFILE RUNTIME OPTIONS #}
 {% set qorg_include_letter_head = qorg_include_letter_head if qorg_include_letter_head is defined else true %}
 {% set qorg_include_workflow_status = qorg_include_workflow_status if qorg_include_workflow_status is defined else true %}
@@ -215,6 +236,30 @@
 {% endmacro %}
 
 <style>
+{# Browser print can load a selected Google family online; PDF engines may restrict remote fonts. #}
+{% if qorg_fonts.ar and qorg_fonts.ar not in ['Almarai', 'Arial', 'DejaVu Sans'] %}
+@import url("https://fonts.googleapis.com/css2?family={{ qorg_fonts.ar | urlencode }}:wght@400;700&display=swap");
+{% endif %}
+{% if qorg_fonts.en and qorg_fonts.en != qorg_fonts.ar and qorg_fonts.en not in ['Arial', 'DejaVu Sans'] %}
+@import url("https://fonts.googleapis.com/css2?family={{ qorg_fonts.en | urlencode }}:wght@400;700&display=swap");
+{% endif %}
+{# Packaged Almarai font faces: available without a Google Fonts network request. #}
+{% for weight in [300, 400, 700, 800] %}
+@font-face {
+  font-family: 'Almarai';
+  src: url('/assets/qorg/fonts/Almarai-{{ weight }}-arabic.woff2') format('woff2');
+  font-weight: {{ weight }};
+  font-style: normal;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: 'Almarai';
+  src: url('/assets/qorg/fonts/Almarai-{{ weight }}-latin.woff2') format('woff2');
+  font-weight: {{ weight }};
+  font-style: normal;
+  unicode-range: U+0000-024F;
+}
+{% endfor %}
 .universal-print {
     --document-header: {{ document_header_color }};
     --primary: {{ primary_color }};
@@ -228,10 +273,11 @@
     width: 100%;
     color: var(--text);
     background: {{ white_color }};
-    font-family: 'DejaVu Sans', Arial, Tahoma, sans-serif;
+    font-family: {{ (qorg_fonts.en or 'DejaVu Sans') | tojson }}, {{ (qorg_fonts.ar or 'DejaVu Sans') | tojson }}, Arial, Tahoma, sans-serif;
     font-size: 11px;
     line-height: 1.5;
 }
+.universal-print :lang(ar) { font-family: {{ (qorg_fonts.ar or 'DejaVu Sans') | tojson }}, Tahoma, Arial, sans-serif; }
 .universal-print, .universal-print * { box-sizing: border-box; }
 .universal-print[dir='rtl'], .universal-print[dir='rtl'] table { direction: rtl; }
 .universal-print[dir='ltr'], .universal-print[dir='ltr'] table { direction: ltr; }
