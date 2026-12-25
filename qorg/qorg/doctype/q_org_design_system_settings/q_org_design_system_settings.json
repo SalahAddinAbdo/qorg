@@ -355,6 +355,7 @@
     "qorg_google_font_family",
     "qorg_google_font_column",
     "qorg_google_font_language",
+    "qorg_google_font_actions",
     "qorg_font_picker_section",
     "qorg_font_picker",
     "qorg_font_advanced_section",
@@ -2702,7 +2703,12 @@
     {
       "fieldname": "qorg_font_picker_section",
       "fieldtype": "Section Break",
-      "label": "Font Selection and Preview"
+      "label": ""
+    },
+    {
+      "fieldname": "qorg_google_font_actions",
+      "fieldtype": "HTML",
+      "label": "Google Font Actions"
     }
   ],
   "permissions": [

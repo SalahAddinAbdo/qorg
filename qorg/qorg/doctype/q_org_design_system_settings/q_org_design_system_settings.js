@@ -161,9 +161,6 @@ function qorg_render_font_picker(frm) {
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px">
           ${[tr('Regular text'),tr('Medium text'),tr('Semi-bold text'),tr('Bold text')].map((label,i) => `<label>${escape(label)}<select class="form-control" data-qorg-system-weight="${i}"></select></label>`).join('')}
         </div>
-      </div><div>
-        <button type="button" class="btn btn-default" data-qorg-add>${escape(tr('Add font'))}</button>
-        <button type="button" class="btn btn-default" data-qorg-default>${escape(tr('Use Frappe default'))}</button>
       </div><p class="text-muted" style="margin-top:8px">${escape(tr('Google Fonts requires internet access. Existing advanced settings remain available below.'))}</p>
       <div data-qorg-preview style="border:1px solid var(--border-color,#ddd);border-radius:8px;padding:14px;margin-top:12px">
         <p lang="ar" dir="rtl" style="font-size:19px">مرحبًا بكم في نظام إدارة المؤسسة</p><p lang="en" style="font-size:17px">Organization management and daily work</p>
@@ -197,6 +194,10 @@ function qorg_render_font_picker(frm) {
         });
         input.addClass('form-control');
     });
+    const actions = frm.fields_dict.qorg_google_font_actions?.$wrapper;
+    if (actions?.length) {
+        actions.html(`<button type="button" class="btn btn-default" data-qorg-add>${escape(tr('Add font'))}</button> <button type="button" class="btn btn-default" data-qorg-default>${escape(tr('Use Frappe default'))}</button>`);
+    }
     const root = holder.find('.qorg-font-picker');
     const chosen = lang => root.find(`[data-qorg-font="${lang}"]`).val();
     const preview = () => {
@@ -218,7 +219,7 @@ function qorg_render_font_picker(frm) {
             control.append($('<option>').val(w).text(labels[w] || String(w)));
         });
         control.val(available.has(previous) ? String(previous) : '400');
-        control[0]?.dispatchEvent(new Event('change', {bubbles:false}));
+        preview(); // Updating preview weight options must not recursively emit change.
     };
     // Keep the original font_weights storage and its four positional CSS tokens.
     const weightLabels = {300:tr('Light'),400:tr('Regular'),500:tr('Medium'),600:tr('Semi Bold'),700:tr('Bold'),800:tr('Extra Bold'),900:tr('Black')};
@@ -243,7 +244,8 @@ function qorg_render_font_picker(frm) {
         await frm.set_value('font_weights', weights.join(','));
         preview();
     });
-    root.find('select').not('[data-qorg-system-weight]').on('change', () => {refreshWeights();preview();});
+    root.find('[data-qorg-font="ar"],[data-qorg-font="en"]').on('change', () => {refreshWeights();preview();});
+    root.find('[data-qorg-font="weight"]').on('change', preview);
     refreshWeights();preview();
     // Include fonts registered in QOrg public/fonts without changing saved selections.
     frappe.call({method:'qorg.qorg.doctype.q_org_design_system_settings.q_org_design_system_settings.list_local_fonts'}).then(r => {
@@ -291,13 +293,13 @@ function qorg_render_font_picker(frm) {
         // Do not alter the original Font Weights, Typography Scale or Rhythm settings.
     };
     root.find('[data-qorg-font="ar"],[data-qorg-font="en"]').on('change',apply);
-    root.find('[data-qorg-default]').on('click',() => {root.find('[data-qorg-font="ar"],[data-qorg-font="en"]').val('');frm.set_value('font_source','Frappe Default');document.getElementById('qorg-font-preview-google')?.remove();preview();});
-    root.find('[data-qorg-add]').on('click', async () => {
+    actions?.find('[data-qorg-default]').on('click',() => {root.find('[data-qorg-font="ar"],[data-qorg-font="en"]').val('');frm.set_value('font_source','Frappe Default');document.getElementById('qorg-font-preview-google')?.remove();preview();});
+    actions?.find('[data-qorg-add]').on('click', async () => {
         const family = String(frm.fields_dict.qorg_google_font_family?.get_value() || '').trim();
         if (!/^[a-zA-Z][a-zA-Z0-9 -]{1,68}$/.test(family)) {
             frappe.msgprint(tr('Enter a valid Google Fonts family name.')); return;
         }
-        const button = root.find('[data-qorg-add]');
+        const button = actions.find('[data-qorg-add]');
         button.prop('disabled', true);
         try {
             const response = await frappe.call({

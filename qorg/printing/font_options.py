@@ -2,7 +2,7 @@ from __future__ import annotations
 import re
 from urllib.parse import urlparse, parse_qs
 import frappe
-from qorg.design_system.service import get_local_font_faces
+from qorg.qorg.design_system.service import get_local_font_faces
 
 @frappe.whitelist()
 def get_print_font_options():
