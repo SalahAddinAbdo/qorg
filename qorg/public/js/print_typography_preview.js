@@ -1,122 +1,159 @@
-/* QOrg: isolated, additive Desk print preview typography. */
+/* QOrg Desk print preview typography. One controller, one stylesheet per preview document. */
 (() => {
   "use strict";
-  if (window.__qorgPrintTypographyPreviewV6) return;
-  window.__qorgPrintTypographyPreviewV6 = true;
-  const MARKER = "data-qorg-preview-typography";
-  let serial = 0, timer = null, observedRoot = null, rootObserver = null;
-  const route = () => (window.frappe && frappe.get_route && frappe.get_route()) || [];
-  // Frappe v16 routes are module-scoped: /desk/<module>/print/<doctype>/<name>.
-  // Older installations may still use /app/print/<doctype>/<name>.
-  function printContext() {
-    const parts = window.location.pathname.split('/').filter(Boolean).map(x => {
-      try { return decodeURIComponent(x); } catch (_) { return x; }
+  if (window.__qorgPrintTypographyPreviewClean) return;
+  window.__qorgPrintTypographyPreviewClean = true;
+
+  const ATTRIBUTE = "data-qorg-preview-typography";
+  const METHOD = "qorg.printing.typography.get_preview_typography";
+  let revision = 0;
+  let timer = null;
+  let activeRoot = null;
+  let rootObserver = null;
+
+  function context() {
+    const parts = location.pathname.split("/").filter(Boolean).map(part => {
+      try { return decodeURIComponent(part); } catch (_) { return part; }
     });
-    const index = parts.indexOf('print');
-    if (index >= 0 && parts[index + 1] && parts[index + 2] &&
-        (parts[0] === 'desk' || parts[0] === 'app')) {
-      return {doctype: parts[index + 1], name: parts[index + 2]};
+    let i = parts.indexOf("print");
+    if ((parts[0] === "desk" || parts[0] === "app") && i >= 0 && parts[i + 2]) {
+      return {doctype: parts[i + 1], name: parts[i + 2]};
     }
-    const r = route(), i = r.indexOf('print');
-    return i >= 0 && r[i + 1] && r[i + 2] ? {doctype:r[i + 1], name:r[i + 2]} : null;
+    const route = window.frappe?.get_route?.() || [];
+    i = route.indexOf("print");
+    return i >= 0 && route[i + 2] ? {doctype: route[i + 1], name: route[i + 2]} : null;
   }
-  const isPrint = () => Boolean(printContext());
-  function currentFormat() {
-    const page = frappe.pages && frappe.pages.print;
-    const view = page && (page.print_view || page.printView);
-    const control = view && (view.print_format || view.print_format_name || view.frm?.doc?.print_format);
-    if (typeof control === "string" && control.trim()) return control.trim();
-    if (control && typeof control.get_value === "function") return control.get_value() || "";
-    const field = document.querySelector('.page-container [data-fieldname="print_format"]') || document.querySelector('[data-fieldname="print_format"]');
-    const input = field && field.querySelector('input,select');
-    return input && input.value ? input.value.trim() : "";
-  }
-  function previewLanguage(root) {
-    const field = document.querySelector('[data-fieldname="language"] input, [data-fieldname="language"] select');
-    const value = ((field && field.value) || root.getAttribute('lang') || root.ownerDocument.documentElement?.getAttribute('lang') || '').toLowerCase();
-    if (value === 'ar' || value.includes('arab') || value.includes('العرب')) return 'ar';
-    if (value === 'en' || value.includes('english') || value.includes('الإنجل')) return 'en';
-    return (root.getAttribute('dir') === 'rtl' || root.closest('[dir="rtl"]')) ? 'ar' : 'en';
-  }
-  function previewOverrides(fonts, language) {
-    const safe = name => typeof name === 'string' && /^[A-Za-z][A-Za-z0-9 _-]{0,60}$/.test(name.trim()) ? JSON.stringify(name.trim()) : '';
-    const ar = safe(fonts?.ar), en = safe(fonts?.en);
-    if (!ar && !en) return '';
-    const arabic = [ar, en, 'Arial', 'sans-serif'].filter(Boolean).join(',');
-    const english = [en, ar, 'Arial', 'sans-serif'].filter(Boolean).join(',');
-    // Preview-only: Frappe's standard formats often assign font-family to descendants.
-    // Scope to document text, never Desk controls, icons or QR/SVG content.
-    const text = ':is(p,div,span,td,th,li,h1,h2,h3,h4,h5,h6,label,strong,b,em,small,section,article)';
-    const exclude = ':not(.fa):not(.icon):not([class*="icon-"]):not([class*="fa-"])';
-    const main = language === 'ar' ? arabic : english;
-    return `.print-format ${text}${exclude}{font-family:${main} !important;}` +
-      `.print-format ${text}${exclude}[lang="ar"],.print-format [lang="ar"] ${text}${exclude}{font-family:${arabic} !important;}` +
-      `.print-format ${text}${exclude}[lang="en"],.print-format [lang="en"] ${text}${exclude}{font-family:${english} !important;}`;
-  }
-  function printRoot() {
-    // Frappe can render the preview in a same-origin iframe outside .page-container.
-    // Search the current document and same-origin child documents only.
+
+  function root() {
     const seen = new Set();
-    function scan(doc, depth) {
+    function search(doc, depth) {
       if (!doc || seen.has(doc) || depth > 2) return null;
       seen.add(doc);
-      const root = doc.querySelector('.print-format');
-      if (root) return root;
-      for (const frame of doc.querySelectorAll('iframe')) {
-        try { const nested = scan(frame.contentDocument, depth + 1); if (nested) return nested; }
-        catch (_) { /* cross-origin iframe, never access */ }
+      const node = doc.querySelector(".print-format");
+      if (node) return node;
+      for (const iframe of doc.querySelectorAll("iframe")) {
+        try { const match = search(iframe.contentDocument, depth + 1); if (match) return match; }
+        catch (_) { /* Ignore cross-origin frames. */ }
       }
       return null;
     }
-    return scan(document, 0);
+    return search(document, 0);
   }
-  function watchRoot(root) {
-    if (observedRoot === root) return;
-    if (rootObserver) rootObserver.disconnect();
-    observedRoot = root;
-    rootObserver = new MutationObserver(changes => {
-      if (changes.some(m => Array.from(m.addedNodes).some(n => n.nodeType === 1 && !n.hasAttribute?.(MARKER)))) schedule();
+
+  function selectedFormat() {
+    const page = frappe.pages?.print;
+    const view = page?.print_view || page?.printView;
+    const control = view?.print_format || view?.print_format_name;
+    if (typeof control === "string") return control.trim();
+    if (typeof control?.get_value === "function") return String(control.get_value() || "").trim();
+    const field = document.querySelector('[data-fieldname="print_format"]');
+    return String(field?.querySelector("input,select")?.value || "").trim();
+  }
+
+  function language(node) {
+    const field = document.querySelector('[data-fieldname="language"] input, [data-fieldname="language"] select');
+    const value = String(field?.value || node.getAttribute("lang") ||
+      node.ownerDocument.documentElement.getAttribute("lang") || "").toLowerCase();
+    if (/^(ar|arab)|العرب/.test(value)) return "ar";
+    if (/^(en|english)|الإنجل/.test(value)) return "en";
+    return node.closest('[dir="rtl"]') ? "ar" : "en";
+  }
+
+  function fontCSS(fonts, lang) {
+    const quote = value => typeof value === "string" && /^[A-Za-z][A-Za-z0-9 _-]{0,60}$/.test(value.trim())
+      ? JSON.stringify(value.trim()) : "";
+    const ar = quote(fonts?.ar), en = quote(fonts?.en);
+    if (!ar && !en) return "";
+    const arabic = [ar, en, "Arial", "sans-serif"].filter(Boolean).join(",");
+    const english = [en, ar, "Arial", "sans-serif"].filter(Boolean).join(",");
+    const elements = ":is(p,div,span,td,th,li,h1,h2,h3,h4,h5,h6,label,strong,b,em,small,section,article)";
+    const text = `${elements}:not(.fa):not(.icon):not([class*="icon-"]):not([class*="fa-"])`;
+    const family = lang === "ar" ? arabic : english;
+    return `.print-format{font-family:${family} !important;}` +
+      `.print-format ${text}{font-family:${family} !important;}` +
+      `.print-format [lang="ar"] ${text},.print-format ${text}[lang="ar"]{font-family:${arabic} !important;}` +
+      `.print-format [lang="en"] ${text},.print-format ${text}[lang="en"]{font-family:${english} !important;}`;
+  }
+
+  function stylesheet(doc) {
+    return doc.querySelector(`style[${ATTRIBUTE}]`);
+  }
+
+  function observe(node) {
+    if (activeRoot === node) return;
+    rootObserver?.disconnect();
+    activeRoot = node;
+    rootObserver = new MutationObserver(records => {
+      if (records.some(record => [...record.addedNodes].some(item => item.nodeType === 1))) schedule();
     });
-    rootObserver.observe(root, {childList:true, subtree:true});
+    rootObserver.observe(node, {childList:true, subtree:true});
   }
+
   async function update() {
-    if (!isPrint()) { serial++; if (rootObserver) rootObserver.disconnect(); observedRoot = null; return; }
-    const context = printContext(), root = printRoot();
-    if (!context || !root) return;
-    // Universal has its own font rules in the template and already previews correctly.
-    if (root.querySelector('.universal-print')) { root.ownerDocument.querySelector('style[' + MARKER + ']')?.remove(); return; }
-    watchRoot(root);
-    const format = currentFormat(); // Empty means Frappe's default format.
-    const language = previewLanguage(root);
-    const key = [context.doctype, context.name, format, language].join('|');
-    const existing = root.ownerDocument.querySelector('style[' + MARKER + ']');
-    if (existing && existing.dataset.qorgKey === key) return;
-    const token = ++serial;
+    const ctx = context();
+    if (!ctx) {
+      revision++;
+      rootObserver?.disconnect();
+      activeRoot = null;
+      return;
+    }
+    const node = root();
+    if (!node) return;
+    observe(node);
+    const doc = node.ownerDocument;
+    if (node.querySelector(".universal-print")) {
+      stylesheet(doc)?.remove();
+      return;
+    }
+    const format = selectedFormat();
+    const lang = language(node);
+    const key = JSON.stringify([ctx.doctype, ctx.name, format, lang]);
+    if (stylesheet(doc)?.dataset.qorgKey === key) return;
+    const token = ++revision;
     try {
-      const response = await frappe.call({method:'qorg.printing.typography.get_preview_typography',
-        args:{doctype:context.doctype, print_format:format}});
-      if (token !== serial || !isPrint() || printRoot() !== root || currentFormat() !== format || previewLanguage(root) !== language) return;
-      const html = response.message && response.message.css || '';
+      const response = await frappe.call({method: METHOD, args: {doctype: ctx.doctype, print_format: format}});
+      if (token !== revision || context()?.name !== ctx.name || root() !== node ||
+          selectedFormat() !== format || language(node) !== lang) return;
+      const html = response.message?.css || "";
       const match = html.match(/^<style[^>]*>([\s\S]*)<\/style>$/);
-      let style = root.ownerDocument.querySelector('style[' + MARKER + ']');
-      if (!style) { style = root.ownerDocument.createElement('style'); style.setAttribute(MARKER, '1'); (root.ownerDocument.head || root.ownerDocument.documentElement).appendChild(style); }
-      style.textContent = (match ? match[1] : '') + '\n' + previewOverrides(response.message?.fonts || {}, language);
+      const css = (match?.[1] || "") + "\n" + fontCSS(response.message?.fonts, lang);
+      let style = stylesheet(doc);
+      if (!style) {
+        style = doc.createElement("style");
+        style.setAttribute(ATTRIBUTE, "1");
+        (doc.head || doc.documentElement).appendChild(style);
+      }
+      style.textContent = css;
       style.dataset.qorgKey = key;
-    } catch (err) { console.warn('QOrg print preview typography:', err); }
+    } catch (error) {
+      console.warn("QOrg print preview typography:", error);
+    }
   }
-  function schedule() { if (timer) clearTimeout(timer); timer = setTimeout(update, 160); }
+
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(update, 150);
+  }
+
   function start() {
-    document.addEventListener('change', e => { if (isPrint() && e.target.closest('[data-fieldname="print_format"], [data-fieldname="language"]')) { serial++; schedule(); } }, true);
-    if (frappe.router && frappe.router.on) frappe.router.on('change', () => { serial++; schedule(); });
-    // Detect Frappe's replacement of preview DOM without modifying PrintView itself.
-    const pageObserver = new MutationObserver(changes => {
-      if (!isPrint()) return;
-      if (changes.some(m => Array.from(m.addedNodes).some(n => n.nodeType === 1 && (n.matches?.('.print-format, iframe') || n.querySelector?.('.print-format, iframe'))))) schedule();
+    document.addEventListener("change", event => {
+      if (context() && event.target.closest('[data-fieldname="print_format"],[data-fieldname="language"]')) {
+        revision++;
+        schedule();
+      }
+    }, true);
+    document.addEventListener("load", event => {
+      if (context() && event.target?.tagName === "IFRAME") schedule();
+    }, true);
+    frappe.router?.on?.("change", () => { revision++; schedule(); });
+    const observer = new MutationObserver(records => {
+      if (context() && records.some(record => [...record.addedNodes].some(item =>
+        item.nodeType === 1 && (item.matches?.("iframe,.print-format") ||
+          item.querySelector?.("iframe,.print-format"))))) schedule();
     });
-    document.addEventListener('load', e => { if (isPrint() && e.target?.tagName === 'IFRAME') schedule(); }, true);
-    const page = document.body;
-    pageObserver.observe(page, {childList:true, subtree:true});
+    observer.observe(document.body, {childList:true, subtree:true});
     schedule();
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once:true}); else start();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, {once:true});
+  else start();
 })();

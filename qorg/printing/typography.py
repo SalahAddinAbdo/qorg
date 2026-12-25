@@ -31,8 +31,8 @@ def resolve_fonts(doctype=None, print_format=None):
             for key, value in result.items()}
 
 
-def typography_style(doctype=None, print_format=None):
-    fonts = resolve_fonts(doctype, print_format)
+def typography_style(doctype=None, print_format=None, *, fonts=None):
+    fonts = fonts if fonts is not None else resolve_fonts(doctype, print_format)
     ar, en = fonts["ar"], fonts["en"]
     if not (ar or en):
         return ""
@@ -70,4 +70,5 @@ def get_preview_typography(doctype=None, print_format=None):
     # A user must be allowed to read this document type before retrieving its print policy.
     if not frappe.has_permission(doctype, "read"):
         frappe.throw("Not permitted", frappe.PermissionError)
-    return {"css": typography_style(doctype, print_format), "fonts": resolve_fonts(doctype, print_format)}
+    fonts = resolve_fonts(doctype, print_format)
+    return {"css": typography_style(fonts=fonts), "fonts": fonts}
