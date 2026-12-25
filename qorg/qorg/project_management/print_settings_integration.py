@@ -108,7 +108,11 @@ CUSTOM_FIELDS = {
 FIELD_CHAIN = (
     ("qorg_managed_formats_section", "print_style"),
     ("qorg_rules", "qorg_managed_formats_section"),
-    ("qorg_browser_numbering_section", "qorg_rules"),
+    ("qorg_print_fonts_section", "qorg_rules"),
+    ("qorg_print_font_ar", "qorg_print_fonts_section"),
+    ("qorg_print_font_column", "qorg_print_font_ar"),
+    ("qorg_print_font_en", "qorg_print_font_column"),
+    ("qorg_browser_numbering_section", "qorg_print_font_en"),
     ("qorg_enable_browser_page_numbers", "qorg_browser_numbering_section"),
     ("qorg_default_page_number_position", "qorg_enable_browser_page_numbers"),
     ("qorg_default_page_number_anchor", "qorg_default_page_number_position"),
