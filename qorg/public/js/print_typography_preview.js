@@ -1,19 +1,33 @@
 /* QOrg: isolated, additive Desk print preview typography. */
 (() => {
   "use strict";
-  if (window.__qorgPrintTypographyPreviewV4) return;
-  window.__qorgPrintTypographyPreviewV4 = true;
+  if (window.__qorgPrintTypographyPreviewV6) return;
+  window.__qorgPrintTypographyPreviewV6 = true;
   const MARKER = "data-qorg-preview-typography";
   let serial = 0, timer = null, observedRoot = null, rootObserver = null;
   const route = () => (window.frappe && frappe.get_route && frappe.get_route()) || [];
-  const isPrint = () => route()[0] === "print";
+  // Frappe v16 routes are module-scoped: /desk/<module>/print/<doctype>/<name>.
+  // Older installations may still use /app/print/<doctype>/<name>.
+  function printContext() {
+    const parts = window.location.pathname.split('/').filter(Boolean).map(x => {
+      try { return decodeURIComponent(x); } catch (_) { return x; }
+    });
+    const index = parts.indexOf('print');
+    if (index >= 0 && parts[index + 1] && parts[index + 2] &&
+        (parts[0] === 'desk' || parts[0] === 'app')) {
+      return {doctype: parts[index + 1], name: parts[index + 2]};
+    }
+    const r = route(), i = r.indexOf('print');
+    return i >= 0 && r[i + 1] && r[i + 2] ? {doctype:r[i + 1], name:r[i + 2]} : null;
+  }
+  const isPrint = () => Boolean(printContext());
   function currentFormat() {
     const page = frappe.pages && frappe.pages.print;
     const view = page && (page.print_view || page.printView);
     const control = view && (view.print_format || view.print_format_name || view.frm?.doc?.print_format);
     if (typeof control === "string" && control.trim()) return control.trim();
     if (control && typeof control.get_value === "function") return control.get_value() || "";
-    const field = document.querySelector('[data-fieldname="print_format"]');
+    const field = document.querySelector('.page-container [data-fieldname="print_format"]') || document.querySelector('[data-fieldname="print_format"]');
     const input = field && field.querySelector('input,select');
     return input && input.value ? input.value.trim() : "";
   }
@@ -40,13 +54,21 @@
       `.print-format ${text}${exclude}[lang="en"],.print-format [lang="en"] ${text}${exclude}{font-family:${english} !important;}`;
   }
   function printRoot() {
-    const containers = document.querySelectorAll('.page-container iframe, .page-container .print-format');
-    for (const node of containers) {
-      if (node.matches('.print-format')) return node;
-      try { const root = node.contentDocument && node.contentDocument.querySelector('.print-format'); if (root) return root; }
-      catch (_) { /* foreign iframe */ }
+    // Frappe can render the preview in a same-origin iframe outside .page-container.
+    // Search the current document and same-origin child documents only.
+    const seen = new Set();
+    function scan(doc, depth) {
+      if (!doc || seen.has(doc) || depth > 2) return null;
+      seen.add(doc);
+      const root = doc.querySelector('.print-format');
+      if (root) return root;
+      for (const frame of doc.querySelectorAll('iframe')) {
+        try { const nested = scan(frame.contentDocument, depth + 1); if (nested) return nested; }
+        catch (_) { /* cross-origin iframe, never access */ }
+      }
+      return null;
     }
-    return null;
+    return scan(document, 0);
   }
   function watchRoot(root) {
     if (observedRoot === root) return;
@@ -59,25 +81,25 @@
   }
   async function update() {
     if (!isPrint()) { serial++; if (rootObserver) rootObserver.disconnect(); observedRoot = null; return; }
-    const r = route(), root = printRoot();
-    if (!root || !r[1]) return;
+    const context = printContext(), root = printRoot();
+    if (!context || !root) return;
     // Universal has its own font rules in the template and already previews correctly.
-    if (root.querySelector('.universal-print')) { root.querySelector('style[' + MARKER + ']')?.remove(); return; }
+    if (root.querySelector('.universal-print')) { root.ownerDocument.querySelector('style[' + MARKER + ']')?.remove(); return; }
     watchRoot(root);
     const format = currentFormat(); // Empty means Frappe's default format.
     const language = previewLanguage(root);
-    const key = [r[1], r[2] || '', format, language].join('|');
-    const existing = root.querySelector('style[' + MARKER + ']');
+    const key = [context.doctype, context.name, format, language].join('|');
+    const existing = root.ownerDocument.querySelector('style[' + MARKER + ']');
     if (existing && existing.dataset.qorgKey === key) return;
     const token = ++serial;
     try {
       const response = await frappe.call({method:'qorg.printing.typography.get_preview_typography',
-        args:{doctype:r[1], print_format:format}});
+        args:{doctype:context.doctype, print_format:format}});
       if (token !== serial || !isPrint() || printRoot() !== root || currentFormat() !== format || previewLanguage(root) !== language) return;
       const html = response.message && response.message.css || '';
       const match = html.match(/^<style[^>]*>([\s\S]*)<\/style>$/);
-      let style = root.querySelector('style[' + MARKER + ']');
-      if (!style) { style = root.ownerDocument.createElement('style'); style.setAttribute(MARKER, '1'); root.appendChild(style); }
+      let style = root.ownerDocument.querySelector('style[' + MARKER + ']');
+      if (!style) { style = root.ownerDocument.createElement('style'); style.setAttribute(MARKER, '1'); (root.ownerDocument.head || root.ownerDocument.documentElement).appendChild(style); }
       style.textContent = (match ? match[1] : '') + '\n' + previewOverrides(response.message?.fonts || {}, language);
       style.dataset.qorgKey = key;
     } catch (err) { console.warn('QOrg print preview typography:', err); }
@@ -91,7 +113,8 @@
       if (!isPrint()) return;
       if (changes.some(m => Array.from(m.addedNodes).some(n => n.nodeType === 1 && (n.matches?.('.print-format, iframe') || n.querySelector?.('.print-format, iframe'))))) schedule();
     });
-    const page = document.querySelector('.page-container') || document.body;
+    document.addEventListener('load', e => { if (isPrint() && e.target?.tagName === 'IFRAME') schedule(); }, true);
+    const page = document.body;
     pageObserver.observe(page, {childList:true, subtree:true});
     schedule();
   }
