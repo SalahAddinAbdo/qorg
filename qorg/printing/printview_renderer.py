@@ -4,6 +4,7 @@ import frappe
 from frappe.website.page_renderers.template_page import TemplatePage
 
 from qorg.printing.provisioning import _with_browser_numbering
+from qorg.printing.typography import inject_typography
 
 
 class QOrgPrintViewPage(TemplatePage):
@@ -36,4 +37,4 @@ class QOrgPrintViewPage(TemplatePage):
             or frappe.form_dict.get("print_format")
             or ""
         )
-        self.context.body = _with_browser_numbering(body, doctype, print_format)
+        self.context.body = inject_typography(_with_browser_numbering(body, doctype, print_format), doctype, print_format)

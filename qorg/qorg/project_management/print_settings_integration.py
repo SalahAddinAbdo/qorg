@@ -26,9 +26,9 @@ CUSTOM_FIELDS = {
             "is_system_generated": 1,
         },
         {"fieldname":"qorg_print_fonts_section","label":"Print Font Families","fieldtype":"Section Break","insert_after":"qorg_rules","is_system_generated":1},
-        {"fieldname":"qorg_print_font_ar","label":"Default Arabic Print Font","fieldtype":"Select","options":"\nAlmarai\nNoto Sans Arabic\nArial","insert_after":"qorg_print_fonts_section","is_system_generated":1},
+        {"fieldname":"qorg_print_font_ar","label":"Default Arabic Print Font","fieldtype":"Select","options":"\nAlmarai\nNoto Sans Arabic\nInter\nArial\nCairo","insert_after":"qorg_print_fonts_section","is_system_generated":1},
         {"fieldname":"qorg_print_font_column","fieldtype":"Column Break","insert_after":"qorg_print_font_ar","is_system_generated":1},
-        {"fieldname":"qorg_print_font_en","label":"Default English Print Font","fieldtype":"Select","options":"\nInter\nArial","insert_after":"qorg_print_font_column","is_system_generated":1},
+        {"fieldname":"qorg_print_font_en","label":"Default English Print Font","fieldtype":"Select","options":"\nAlmarai\nNoto Sans Arabic\nInter\nArial\nCairo","insert_after":"qorg_print_font_column","is_system_generated":1},
         {"fieldname":"qorg_browser_numbering_section","label":"Browser Print Page Numbering","fieldtype":"Section Break","insert_after":"qorg_print_font_en","is_system_generated":1},
 
         # Column 1: number appearance and content.

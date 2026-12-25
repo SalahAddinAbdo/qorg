@@ -3,6 +3,7 @@ from __future__ import annotations
 import frappe
 
 from qorg.printing.provisioning import _with_browser_numbering
+from qorg.printing.typography import inject_typography
 
 
 def get_context(context):
@@ -18,4 +19,4 @@ def get_context(context):
         or frappe.form_dict.get("print_format")
         or ""
     )
-    context.html = _with_browser_numbering(html, doctype, print_format)
+    context.html = inject_typography(_with_browser_numbering(html, doctype, print_format), doctype, print_format)
