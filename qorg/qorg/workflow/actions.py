@@ -36,6 +36,7 @@ def apply_assigned_workflow_action(
     action: str,
     next_user: str | None = None,
     signature_notes: str | None = None,
+    signature_date: str | None = None,
     internal_comment: str | None = None,
     expected_modified: str | None = None,
 ) -> dict[str, Any]:
@@ -79,6 +80,7 @@ def apply_assigned_workflow_action(
         doc,
         transition,
         signature_notes=signature_notes,
+        signature_date=signature_date,
     )
 
     # Assignment and signature values remain on the same in-memory document.
@@ -281,7 +283,7 @@ def _prepare_assignment(doc, transition, next_user: str) -> dict[str, Any]:
         "changed": changed,
     }
 
-def _prepare_signature(doc, transition, signature_notes: str) -> dict[str, Any]:
+def _prepare_signature(doc, transition, signature_notes: str, signature_date: str | None = None) -> dict[str, Any]:
     if cint(transition.get("custom_apply_employee_signature")) != 1:
         return {"signed": False, "already_signed": False}
 
@@ -299,6 +301,7 @@ def _prepare_signature(doc, transition, signature_notes: str) -> dict[str, Any]:
         doc,
         mapping_key=mapping_key,
         signature_notes=signature_notes,
+        signature_date=signature_date,
         user=frappe.session.user,
     )
 

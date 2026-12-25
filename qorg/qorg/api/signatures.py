@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import frappe
 from frappe import _
-from frappe.utils import today
+from frappe.utils import today, cint
 from qorg.qorg.signatures.resolver import resolve_signature_configuration
 
 
@@ -18,6 +18,7 @@ def get_signature_dialog_context(doctype, document_name, mapping_key, print_form
     _config, mapping = _get_mapping(doctype, mapping_key, target=target, print_format=print_format)
     include_notes = bool(mapping.get("include_signature_notes"))
     notes_field = mapping.get("signature_notes_field") or ""
+    show_date = bool(cint(mapping.get("show_signature_date_in_dialog")))
 
     if include_notes and notes_field and not target.meta.has_field(notes_field):
         frappe.throw(
@@ -27,6 +28,7 @@ def get_signature_dialog_context(doctype, document_name, mapping_key, print_form
         )
 
     return {
+        "show_signature_date_in_dialog": show_date,
         "include_signature_notes": include_notes,
         "signature_notes": target.get(notes_field) or ""
         if include_notes and notes_field
@@ -73,6 +75,7 @@ def apply_signature_values(
     target,
     mapping_key,
     signature_notes=None,
+    signature_date=None,
     user=None,
     print_format=None,
 ):
@@ -87,6 +90,15 @@ def apply_signature_values(
 
     notes_enabled = bool(mapping.get("include_signature_notes"))
     notes_value = str(signature_notes or "").strip()
+    date_value = today()
+    if signature_date is not None and str(signature_date).strip():
+        if not cint(mapping.get("show_signature_date_in_dialog")):
+            frappe.throw(_("Manual signature date is not enabled for this signature mapping."))
+        from datetime import datetime
+        try:
+            date_value = datetime.strptime(str(signature_date).strip(), "%Y-%m-%d").date().isoformat()
+        except ValueError:
+            frappe.throw(_("Signature Date must be a valid date in YYYY-MM-DD format."))
     existing = target.get(fields["signature"])
 
     if existing and not mapping.allow_signature_replacement:
@@ -109,7 +121,7 @@ def apply_signature_values(
     target.set(fields["signature"], signature.name)
     target.set(fields["employee_name"], signature.full_name)
     target.set(fields["designation"], signature.designation)
-    target.set(fields["date"], today())
+    target.set(fields["date"], date_value)
     if notes_enabled and fields.get("notes"):
         target.set(fields["notes"], notes_value)
     target.set(fields["image"], signature.signature1)

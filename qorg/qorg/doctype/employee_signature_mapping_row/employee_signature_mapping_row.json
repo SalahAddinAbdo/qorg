@@ -194,6 +194,13 @@
    "label": "Allow Signature Date Edit After Submit"
   },
   {
+   "fieldname": "show_signature_date_in_dialog",
+   "fieldtype": "Check",
+   "label": "Show Signature Date in Workflow Dialog",
+   "default": "0",
+   "description": "When enabled, show today’s date in the workflow handoff dialog and allow the signer to change it. Otherwise the date is set automatically."
+  },
+  {
    "fieldname": "column_break_behavior",
    "fieldtype": "Column Break"
   },
@@ -243,6 +250,7 @@
   "allow_signature_replacement",
   "include_signature_notes",
   "allow_signature_date_edit_after_submit",
+  "show_signature_date_in_dialog",
   "column_break_behavior",
   "print_as_manual_signature",
   "hide_signature_from_print",

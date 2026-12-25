@@ -7,18 +7,34 @@ from frappe.model.document import Document
 
 class EmployeeSignature(Document):
     def validate(self):
-        if self.is_employee == "Yes" and not self.employee_ref:
-            frappe.throw(_("Employee Ref is required for employee signatures."))
-        if self.employee_ref:
-            employee = frappe.db.get_value("Employee", self.employee_ref,
-                ["employee_name", "designation", "cell_number", "user_id"], as_dict=True)
-            if employee:
-                self.full_name = employee.employee_name or self.full_name
-                self.designation = employee.designation or self.designation
-                self.phone_number = employee.cell_number or self.phone_number
-                self.user_id = employee.user_id or self.user_id
-        if not self.user_id:
-            frappe.throw(_("User ID is required."))
+        if self.is_employee not in ("Yes", "No"):
+            frappe.throw(_("Select whether the signer is an employee."))
+
+        if self.is_employee == "Yes":
+            if not self.employee_ref:
+                frappe.throw(_("Employee is required for employee signatures."))
+            employee = frappe.db.get_value(
+                "Employee", self.employee_ref,
+                ["employee_name", "designation", "cell_number", "user_id"], as_dict=True,
+            )
+            if not employee:
+                frappe.throw(_("Selected Employee does not exist."))
+            if not employee.user_id:
+                frappe.throw(_("The selected Employee must have a linked User ID."))
+            self.full_name = employee.employee_name
+            self.user_id = employee.user_id
+            self.designation = employee.designation
+            self.phone_number = employee.cell_number
+        else:
+            self.employee_ref = None
+            self.full_name = (self.full_name or "").strip()
+            if not self.full_name:
+                frappe.throw(_("Full Name is required for non-employee signatures."))
+            if not self.user_id:
+                frappe.throw(_("User ID is required for non-employee signatures."))
+        if not frappe.db.exists("User", self.user_id):
+            frappe.throw(_("Selected User ID does not exist."))
+
         if self.is_default:
             duplicate = frappe.db.exists(self.doctype,
                 {"user_id": self.user_id, "is_default": 1, "disabled": 0, "name": ["!=", self.name or ""]})

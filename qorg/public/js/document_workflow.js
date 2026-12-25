@@ -199,7 +199,7 @@ async function wf_open_action_dialog(frm, transition) {
     const show_user = assignment_required;
     const signature_context = apply_signature
         ? await wf_get_signature_dialog_context(frm, transition)
-        : { include_signature_notes: false, signature_notes: "" };
+        : { include_signature_notes: false, signature_notes: "", show_signature_date_in_dialog: false };
 
 
     const fields = [];
@@ -260,6 +260,16 @@ async function wf_open_action_dialog(frm, transition) {
         });
     }
 
+    if (apply_signature && signature_context.show_signature_date_in_dialog) {
+        fields.push({
+            fieldname: "signature_date",
+            label: __("Signature Date"),
+            fieldtype: "Date",
+            reqd: 1,
+            default: frappe.datetime.get_today()
+        });
+    }
+
     fields.push({
         fieldname: "workflow_comment",
         label: __("Internal Comment"),
@@ -275,6 +285,7 @@ async function wf_open_action_dialog(frm, transition) {
         primary_action: async values => {
             const selected_user = String(values?.user || "").trim();
             const signature_notes = String(values?.signature_notes || "").trim();
+            const signature_date = signature_context.show_signature_date_in_dialog ? String(values?.signature_date || "") : "";
             const comment = String(values?.workflow_comment || "").trim();
 
             if (assignment_required && !selected_user) {
@@ -291,7 +302,8 @@ async function wf_open_action_dialog(frm, transition) {
                 transition,
                 selected_user,
                 signature_notes,
-                comment
+                comment,
+                signature_date
             );
             dialog.hide();
 
@@ -325,7 +337,7 @@ async function wf_get_signature_dialog_context(frm, transition) {
         transition.custom_employee_signature_mapping_key || ""
     ).trim();
     if (!mapping_key || frm.is_new() || !frm.doc.name) {
-        return { include_signature_notes: false, signature_notes: "" };
+        return { include_signature_notes: false, signature_notes: "", show_signature_date_in_dialog: false };
     }
     try {
         const result = await frappe.xcall(
@@ -338,16 +350,17 @@ async function wf_get_signature_dialog_context(frm, transition) {
         );
         return {
             include_signature_notes: wf_checked(result?.include_signature_notes),
-            signature_notes: String(result?.signature_notes || "")
+            signature_notes: String(result?.signature_notes || ""),
+            show_signature_date_in_dialog: wf_checked(result?.show_signature_date_in_dialog)
         };
     } catch (error) {
         console.error("Unable to load signature dialog context", error);
         wf_show_error(error);
-        return { include_signature_notes: false, signature_notes: "" };
+        return { include_signature_notes: false, signature_notes: "", show_signature_date_in_dialog: false };
     }
 }
 
-async function wf_run_transition(frm, transition, selected_user = "", signature_notes = "", comment = "") {
+async function wf_run_transition(frm, transition, selected_user = "", signature_notes = "", comment = "", signature_date = "") {
     if (frm.__wf_processing) return false;
 
     if (frm.is_dirty()) {
@@ -375,6 +388,7 @@ async function wf_run_transition(frm, transition, selected_user = "", signature_
                 action: String(transition.action || "").trim(),
                 next_user: String(selected_user || "").trim(),
                 signature_notes: String(signature_notes || "").trim(),
+                signature_date: String(signature_date || "").trim(),
                 internal_comment: String(comment || "").trim(),
                 expected_modified: frm.doc.modified || ""
             }
