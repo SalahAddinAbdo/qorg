@@ -60,3 +60,14 @@ def inject_typography(html, doctype=None, print_format=None):
         return html
     style = typography_style(doctype, print_format)
     return (style + '\n' + html) if style else html
+
+
+@frappe.whitelist()
+def get_preview_typography(doctype=None, print_format=None):
+    """Return only resolved CSS, not the Print Settings document or rule rows."""
+    if not doctype or not frappe.db.exists("DocType", doctype):
+        return {"css": ""}
+    # A user must be allowed to read this document type before retrieving its print policy.
+    if not frappe.has_permission(doctype, "read"):
+        frappe.throw("Not permitted", frappe.PermissionError)
+    return {"css": typography_style(doctype, print_format)}

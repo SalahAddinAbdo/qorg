@@ -4,10 +4,13 @@ frappe.ui.form.on("Print Settings", {
             const result = await frappe.call({method: "qorg.printing.font_options.get_print_font_options"});
             const fonts = result.message || {};
             for (const [field, lang] of [["qorg_print_font_ar", "ar"], ["qorg_print_font_en", "en"]]) {
-                const options = ["", ...(fonts[lang] || [])].join("\n");
+                const options = [{label: __("Frappe Default"), value: ""}, ...(fonts[lang] || []).map(name => ({label: name, value: name}))];
                 frm.set_df_property(field, "options", options);
                 frm.fields_dict.qorg_rules?.grid?.update_docfield_property(field, "options", options);
             }
+            // Blank remains the stored inheritance value; the label is presentation only.
+            frm.set_df_property("qorg_print_font_ar", "description", __("Frappe Default: use the system font when no general font is selected."));
+            frm.set_df_property("qorg_print_font_en", "description", __("Frappe Default: use the system font when no general font is selected."));
             frm.fields_dict.qorg_rules?.grid?.refresh();
         } catch (error) {
             console.warn("QOrg print font choices unavailable", error);

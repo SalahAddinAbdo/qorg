@@ -1317,3 +1317,8 @@ if _qorg_arabic_font_css not in app_include_css:
     app_include_css.append(_qorg_arabic_font_css)
 if _qorg_arabic_font_css not in web_include_css:
     web_include_css.append(_qorg_arabic_font_css)
+
+# QOrg additive Desk print typography preview adapter.
+_qorg_print_typography_preview_asset = "/assets/qorg/js/print_typography_preview.js"
+if _qorg_print_typography_preview_asset not in app_include_js:
+    app_include_js.append(_qorg_print_typography_preview_asset)

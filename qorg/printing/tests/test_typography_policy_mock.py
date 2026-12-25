@@ -13,6 +13,7 @@ class FontTests(unittest.TestCase):
     def setUpClass(cls):
         fake = types.ModuleType("frappe")
         fake.db = types.SimpleNamespace(exists=lambda *args: True)
+        fake.whitelist = lambda *args, **kwargs: (lambda fn: fn)
         cls.settings = Row(qorg_print_font_ar="Almarai", qorg_print_font_en="Inter", qorg_rules=[])
         fake.get_single = lambda name: cls.settings
         cls.previous = sys.modules.get("frappe")
