@@ -35,4 +35,7 @@ def get_print_font_options():
                 # offer it in both lists and let the user decide.
                 families["ar"].add(family)
                 families["en"].add(family)
-    return {lang: sorted(values, key=str.casefold) for lang, values in families.items()}
+    # A family can contain both Arabic and Latin glyphs (e.g. Almarai).
+    # Both Select fields must accept the same available family names.
+    all_families = families["ar"] | families["en"]
+    return {lang: sorted(all_families, key=str.casefold) for lang in families}

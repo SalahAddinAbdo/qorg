@@ -1,6 +1,45 @@
 {% set include_signatures = true %}
 {% set qorg_print_format_name = "Official Memorandum" %}
 {% set rtl = is_rtl() %}{% set print_direction = "rtl" if rtl else "ltr" %}{% set print_lang = "ar" if rtl else "en" %}{% set qorg_format = qorg_print_format_name %}
+{# Print Settings precedence: exact format, generic DocType, global defaults. #}
+{% set qpf = namespace(ar='', en='', exact=none, generic=none) %}
+{% if frappe.db.exists('DocType', 'Print Settings') %}
+  {% set qps = frappe.get_doc('Print Settings') %}
+  {% set qpf.ar = qps.get('qorg_print_font_ar') or '' %}
+  {% set qpf.en = qps.get('qorg_print_font_en') or '' %}
+  {% for rule in qps.get('qorg_rules') or [] %}
+    {% if rule.enabled and rule.document_type == doc.doctype %}
+      {% if rule.target_print_format == qorg_print_format_name and qpf.exact is none %}
+        {% set qpf.exact = rule %}
+      {% elif not rule.target_print_format and qpf.generic is none %}
+        {% set qpf.generic = rule %}
+      {% endif %}
+    {% endif %}
+  {% endfor %}
+  {% set chosen = qpf.exact or qpf.generic %}
+  {% if chosen %}
+    {% if chosen.get('qorg_print_font_ar') %}{% set qpf.ar = chosen.get('qorg_print_font_ar') %}{% endif %}
+    {% if chosen.get('qorg_print_font_en') %}{% set qpf.en = chosen.get('qorg_print_font_en') %}{% endif %}
+  {% endif %}
+{% endif %}
+{% if qpf.ar or qpf.en %}
+<style>
+{% if qpf.ar == 'Almarai' or qpf.en == 'Almarai' %}
+{% for weight in [300,400,700,800] %}
+@font-face {font-family:'Almarai';src:url('/assets/qorg/fonts/Almarai-{{ weight }}-arabic.woff2') format('woff2');font-weight:{{ weight }};unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF;}
+@font-face {font-family:'Almarai';src:url('/assets/qorg/fonts/Almarai-{{ weight }}-latin.woff2') format('woff2');font-weight:{{ weight }};unicode-range:U+0000-024F;}
+{% endfor %}
+{% endif %}
+{% if qpf.ar and qpf.ar not in ['Almarai','Arial','DejaVu Sans'] %}
+@import url("https://fonts.googleapis.com/css2?family={{ qpf.ar | urlencode }}:wght@400;700&display=swap");
+{% endif %}
+{% if qpf.en and qpf.en != qpf.ar and qpf.en not in ['Almarai','Arial','DejaVu Sans'] %}
+@import url("https://fonts.googleapis.com/css2?family={{ qpf.en | urlencode }}:wght@400;700&display=swap");
+{% endif %}
+.official-memo {font-family: {{ (qpf.ar if print_lang == 'ar' else qpf.en) | tojson }}, {{ (qpf.en if print_lang == 'ar' else qpf.ar) | tojson }}, Arial, Tahoma, sans-serif !important;}
+.official-memo .memo-body, .official-memo .memo-body p, .official-memo .memo-body div, .official-memo .memo-body li {font-family:inherit !important;}
+</style>
+{% endif %}
 <div id="qorg-browser-print-context" data-doctype="{{ doc.doctype }}" data-docname="{{ doc.name }}" data-print-format="{{ qorg_format }}" style="display:none"></div>
 {% if not no_letterhead and letter_head %}<div class="hidden-pdf letter-head-container"><div class="letter-head">{{ letter_head }}</div></div>{% endif %}
 {% set fields=[("person_name",_("Name")),("identity_number",_("ID / Reference")),("phone_number",_("Phone")),("email",_("Email")),("bank_name",_("Bank")),("account_number",_("Account / IBAN")),("description",_("Description")),("quantity",_("Quantity")),("uom",_("UOM")),("amount",_("Amount")),("currency",_("Currency")),("date",_("Date")),("period",_("Period")),("notes",_("Notes"))] %}{% set ns=namespace(active=[]) %}{% for fn,label in fields %}{% for row in doc.data_rows %}{% if row.get(fn) not in [none,"",0] and fn not in ns.active %}{% set ns.active=ns.active+[fn] %}{% endif %}{% endfor %}{% endfor %}

@@ -282,7 +282,7 @@
       "fieldname": "qorg_print_font_ar",
       "fieldtype": "Select",
       "label": "Arabic Print Font (Override)",
-      "options": "\nAlmarai\nNoto Sans Arabic\nArial",
+      "options": "\nAlmarai\nNoto Sans Arabic\nInter\nArial\nCairo",
       "description": "Leave empty to use the default Arabic print font."
     },
     {
@@ -293,7 +293,7 @@
       "fieldname": "qorg_print_font_en",
       "fieldtype": "Select",
       "label": "English Print Font (Override)",
-      "options": "\nInter\nArial",
+      "options": "\nAlmarai\nNoto Sans Arabic\nInter\nArial\nCairo",
       "description": "Leave empty to use the default English print font."
     }
   ],
