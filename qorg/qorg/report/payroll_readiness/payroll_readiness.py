@@ -1,13 +1,15 @@
 import frappe
+from qorg.qorg.enterprise_foundation.report_security import visible_companies
 from qorg.qorg.payroll_workforce_allocation.readiness import evaluate_payroll_entry
 from qorg.qorg.payroll_workforce_allocation.reporting import assert_report_access,summary,col
 def execute(filters=None):
  assert_report_access();f=frappe._dict(filters or {});where={}
- if f.get("company"):where["company"]=f.company
+ companies=visible_companies([f.company] if f.get("company") else None)
+ where["company"]=["in",companies] if companies else ["in",["__NO_COMPANY__"]] 
  if f.get("from_date"):where["start_date"]=[">=",f.from_date]
  if f.get("to_date"):where["end_date"]=["<=",f.to_date]
  rows=[]
- for name in frappe.get_all("Payroll Entry",filters=where,pluck="name",order_by="modified desc",limit_page_length=0):
+ for name in frappe.get_list("Payroll Entry",filters=where,pluck="name",order_by="modified desc",limit_page_length=0):
   r=evaluate_payroll_entry(name)
   if f.get("status") and r["status"]!=f.status:continue
   rows.append({**r,"blocker_count":sum(x["severity"]=="Blocker" for x in r["issues"]),"warning_count":sum(x["severity"]=="Warning" for x in r["issues"])})

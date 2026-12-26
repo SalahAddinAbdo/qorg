@@ -6,14 +6,25 @@ from frappe import _
 from frappe.utils import flt, getdate
 
 from qorg.qorg.payroll_workforce_allocation.permissions import assert_report_access
+from qorg.qorg.enterprise_foundation.report_security import require_company
 
 
 def execute(filters=None):
     filters = frappe._dict(filters or {})
-    access = assert_report_access(aggregate=filters.get("view_mode") in ("Project Summary", "Funding Agreement Summary", "Donor Summary", "Donor Statement"))
+    aggregate_modes = ("Project Summary", "Funding Agreement Summary", "Donor Summary", "Donor Statement")
+    detail_modes = ("Employee with Project Details", "Employee Totals Only", "Government Payroll Register", "Audit Review", "Salary Component Analysis")
+    mode = filters.get("view_mode") or "Employee with Project Details"
+    if mode not in aggregate_modes + detail_modes:
+        frappe.throw(_("Invalid payroll report view."))
+    access = assert_report_access()
     validate_filters(filters)
-    if access.get("aggregate_only") and filters.get("view_mode") in ("Employee with Project Details", "Employee Totals Only", "Government Payroll Register", "Audit Review", "Salary Component Analysis"):
-        filters.view_mode = "Project Summary"
+    require_company(filters.company)
+    if access.get("aggregate_only"):
+        if mode not in aggregate_modes:
+            mode = "Project Summary"
+        if filters.get("employee") or filters.get("payroll_entry"):
+            frappe.throw(_("Employee and payroll-entry filters are not permitted for aggregate-only roles."), frappe.PermissionError)
+    filters.view_mode = mode
     slips = get_salary_slips(filters)
     if not slips:
         return get_columns(filters, [], access), [], _("No Salary Slips match the selected filters and document status."), None, get_summary([], filters)
@@ -39,7 +50,7 @@ def get_donor_options(txt=None):
     if not field:
         return []
     filters = {field: ["like", f"%{txt or ''}%"]} if txt else {}
-    values = frappe.get_all("Funding Agreement", filters=filters, pluck=field, distinct=True, limit_page_length=50)
+    values = frappe.get_list("Funding Agreement", filters=filters, pluck=field, distinct=True, limit_page_length=50)
     return [{"value": value, "description": value} for value in values if value]
 
 
@@ -84,7 +95,7 @@ def get_salary_slips(filters):
         values = as_list(filters.get(field))
         if values:
             where[field] = ["in", values]
-    slips = frappe.get_all("Salary Slip", filters=where, fields=[
+    slips = frappe.get_list("Salary Slip", filters=where, fields=[
         "name", "employee", "employee_name", "company", "start_date", "end_date", "posting_date",
         "payroll_entry", "gross_pay", "total_deduction", "net_pay", "currency", "exchange_rate", "docstatus"
     ], order_by="employee asc,end_date asc,name asc", limit_page_length=0)
@@ -113,7 +124,7 @@ def get_allocations(filters, slip_names):
         run_filters["status"] = status_map[status]
     elif status != "All Active":
         run_filters["status"] = status
-    run_names = frappe.get_all("Payroll Allocation Run", filters=run_filters, pluck="name", limit_page_length=0)
+    run_names = frappe.get_list("Payroll Allocation Run", filters=run_filters, pluck="name", limit_page_length=0)
     if not run_names:
         return []
     where = {"parent": ["in", run_names], "parenttype": "Payroll Allocation Run", "docstatus": 1, "salary_slip": ["in", slip_names]}
@@ -158,7 +169,7 @@ def get_donor_map(agreements):
     donor_field = next((field for field in ("donor", "primary_donor", "funding_source") if meta.has_field(field)), None)
     if not donor_field:
         return {name: None for name in agreements}
-    rows = frappe.get_all("Funding Agreement", filters={"name": ["in", list(agreements)]}, fields=["name", donor_field], limit_page_length=0)
+    rows = frappe.get_list("Funding Agreement", filters={"name": ["in", list(agreements)]}, fields=["name", donor_field], limit_page_length=0)
     return {row.name: row.get(donor_field) for row in rows}
 
 

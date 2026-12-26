@@ -1,7 +1,10 @@
+from qorg.qorg.enterprise_foundation.report_security import require_company, visible_companies, parent_condition, append_parent_scope
 import frappe
 from frappe import _
 def execute(filters=None):
  filters=frappe._dict(filters or {});conditions=["company=%(company)s"];values={"company":filters.company}
+ require_company(filters.company)
+ conditions.append(parent_condition("Cost Distribution Ledger","",values,{"company":filters.company}))
  if filters.get("source_doctype"):conditions.append("source_doctype=%(source_doctype)s");values["source_doctype"]=filters.source_doctype
  if filters.get("status"):conditions.append("status=%(status)s");values["status"]=filters.status
  rows=frappe.db.sql(f"select name,source_doctype,source_document,source_row,allocation_profile,original_amount,distributed_amount,remaining_amount,status,allocation_mode,journal_entry from `tabCost Distribution Ledger` where {' and '.join(conditions)} order by modified desc",values,as_dict=True)

@@ -1,15 +1,18 @@
 import frappe
+from qorg.qorg.enterprise_foundation.report_security import company_parent_condition, parent_condition
 from frappe import _
 def execute(filters=None):
  if not frappe.has_permission('Asset', "read"):
   frappe.throw(_("Not permitted to view this report."), frappe.PermissionError)
  filters=frappe._dict(filters or {});values={};conditions=[]
+ conditions.append(company_parent_condition("Asset","a",values,filters))
  mapping={'company': 'company', 'project': 'project', 'location': 'location', 'status': 'status'}
  for key,field in mapping.items():
   if filters.get(key):conditions.append("a."+field+" = %("+key+")s");values[key]=filters[key]
  if filters.get("from_date"):conditions.append("a."+'purchase_date'+" >= %(from_date)s");values["from_date"]=filters.from_date
  if filters.get("to_date"):conditions.append("a."+'purchase_date'+" <= %(to_date)s");values["to_date"]=filters.to_date
- base='select a.name reference,a.asset_name party,a.location,a.custodian,a.project,a.status,ar.name item,ar.repair_status classification from `tabAsset` a left join `tabAsset Repair` ar on ar.asset=a.name and ar.docstatus<2 where a.docstatus=1'
+ repair_scope=parent_condition("Asset Repair","ar",values) if frappe.has_permission("Asset Repair","read") else "1=0"
+ base='select a.name reference,a.asset_name party,a.location,a.custodian,a.project,a.status,ar.name item,ar.repair_status classification from `tabAsset` a left join `tabAsset Repair` ar on ar.asset=a.name and ar.docstatus<2 and '+repair_scope+' where a.docstatus=1'
  tail=""
  for marker in (" group by "," having "):
   if marker in base.lower():

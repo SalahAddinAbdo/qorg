@@ -7,7 +7,7 @@ def execute(filters=None):
     start, end = validate_dates(f)
     params = {"from_date": start, "to_date": end}
     conditions = [
-        company_condition("p", f, params),
+        company_condition("p",f,params,"Employee Time Permission"),
         "p.docstatus=1",
         "p.permission_date between %(from_date)s and %(to_date)s",
         "p.workflow_state in ('HR Review','Action Pending')",

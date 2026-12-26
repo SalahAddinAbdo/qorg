@@ -2,7 +2,7 @@ from __future__ import annotations
 from collections import defaultdict
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import flt, getdate
 
 
 def execute(filters=None):
@@ -11,7 +11,8 @@ def execute(filters=None):
     columns = _columns()
     chart = _chart(rows)
     summaries = _summaries(rows)
-    return columns, rows, None, chart, summaries
+    message = _("Outstanding chart is omitted when multiple currencies are present.") if len({r.currency for r in rows})>1 else None
+    return columns, rows, message, chart, summaries
 
 
 def _agreement_filters(filters):
@@ -28,23 +29,23 @@ def _agreement_filters(filters):
 
 def _rows(filters):
     rows = []
-    agreements = frappe.get_all("Funding Agreement", filters=_agreement_filters(filters), fields=["name", "project", "donor", "agreement_currency"])
+    agreements = frappe.get_list("Funding Agreement", limit_page_length=0, filters=_agreement_filters(filters), fields=["name", "project", "donor", "agreement_currency"])
     for agreement in agreements:
         child_filters = {"parent": agreement.name, "parenttype": "Funding Agreement"}
         if filters.get("from_date"):
             child_filters["due_date"] = [">=", filters.from_date]
         installments = frappe.get_all("Funding Installment", filters=child_filters, fields=["installment_title", "due_date", "amount", "received_amount", "status"], order_by="due_date asc")
         for installment in installments:
-            if filters.get("to_date") and installment.due_date and installment.due_date > filters.to_date:
+            if filters.get("to_date") and installment.due_date and getdate(installment.due_date) > getdate(filters.to_date):
                 continue
-            rows.append({
+            rows.append(frappe._dict({
                 "agreement": agreement.name,
                 "project": agreement.project,
                 "donor": agreement.donor,
                 "currency": agreement.agreement_currency,
                 "outstanding": flt(installment.amount) - flt(installment.received_amount),
                 **installment,
-            })
+            }))
     return rows
 
 
@@ -71,7 +72,7 @@ def _summaries(rows):
         bucket["received"] += flt(row.received_amount)
         bucket["outstanding"] += flt(row.outstanding)
     result = [{"value": len(rows), "label": _("Installments"), "datatype": "Int"}]
-    for currency, values in sorted(currencies.items()):
+    for currency, values in sorted(currencies.items(), key=lambda item: str(item[0] or "")):
         result.extend([
             {"value": values["planned"], "label": _("Planned ({0})").format(currency), "datatype": "Currency", "currency": currency},
             {"value": values["outstanding"], "label": _("Outstanding ({0})").format(currency), "datatype": "Currency", "currency": currency},
@@ -80,6 +81,7 @@ def _summaries(rows):
 
 
 def _chart(rows):
+    if len({row.currency for row in rows})>1:return None
     monthly = defaultdict(float)
     for row in rows:
         key = str(row.due_date)[:7] if row.due_date else _("No Date")

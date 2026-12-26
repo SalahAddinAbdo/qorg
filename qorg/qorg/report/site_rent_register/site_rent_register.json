@@ -14,7 +14,7 @@
   "name": "Site Rent Register",
   "owner": "Administrator",
   "prepared_report": 0,
-  "ref_doctype": "Service and Allowance Accrual",
+  "ref_doctype": "Service Allowance Accrual",
   "report_name": "Site Rent Register",
   "report_type": "Script Report",
   "roles": [

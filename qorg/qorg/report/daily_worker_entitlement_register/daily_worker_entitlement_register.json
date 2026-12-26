@@ -14,7 +14,7 @@
   "name": "Daily Worker Entitlement Register",
   "owner": "Administrator",
   "prepared_report": 0,
-  "ref_doctype": "Service and Allowance Accrual",
+  "ref_doctype": "Service Allowance Accrual",
   "report_name": "Daily Worker Entitlement Register",
   "report_type": "Script Report",
   "roles": [

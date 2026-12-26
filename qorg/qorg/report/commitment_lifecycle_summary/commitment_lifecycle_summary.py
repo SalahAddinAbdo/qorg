@@ -1,3 +1,4 @@
+from qorg.qorg.enterprise_foundation.report_security import require_company, visible_companies, parent_condition, append_parent_scope
 import frappe
 from frappe import _
 from frappe.utils import flt
@@ -7,6 +8,8 @@ def execute(filters=None):
     f=frappe._dict(filters or {})
     if not f.company or not f.budget_period:return [],[],_("Select Company and Budget Period")
     cond=["cl.company=%s","ce.commitment_period=%s","ce.stage in %s","cl.docstatus<2"]
+    require_company(f.company)
+    append_parent_scope(cond,vals,"Commitment Ledger","cl",{"company":f.company})
     vals=[f.company,f.budget_period,COMMITMENT_STAGES]
     if f.project:cond.append("ce.project=%s");vals.append(f.project)
     if f.budget_line:cond.append("ce.budget_line=%s");vals.append(f.budget_line)

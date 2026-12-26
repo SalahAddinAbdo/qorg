@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 from qorg.qorg.employee_mobility.report_utils import add_multi,donut,company_condition,summary,validate_dates
 def execute(filters=None):
- f=frappe._dict(filters or {});start,end=validate_dates(f);v={"from_date":start,"to_date":end};c=[company_condition("tr",f,v),"tr.docstatus=1","date(tr.qorg_departure) between %(from_date)s and %(to_date)s"]
+ f=frappe._dict(filters or {});start,end=validate_dates(f);v={"from_date":start,"to_date":end};c=[company_condition("tr",f,v,"Travel Request"),"tr.docstatus=1","date(tr.qorg_departure) between %(from_date)s and %(to_date)s"]
  add_multi(c,v,"tr.qorg_branch","branches",f.branch);add_multi(c,v,"tr.employee","employees",f.employee);add_multi(c,v,"tr.qorg_project","projects",f.project);add_multi(c,v,"tr.workflow_state","states",f.workflow_state)
  if f.returned in ("Yes","No"):c.append("tr.qorg_returned=%(returned)s");v["returned"]=1 if f.returned=="Yes" else 0
  data=frappe.db.sql(f"""select tr.name,tr.employee,tr.employee_name,tr.qorg_branch branch,tr.qorg_project project,tr.qorg_departure departure,tr.qorg_return return_date,tr.workflow_state,tr.qorg_returned returned,tr.qorg_approved_total approved_total,tr.qorg_funding_gap funding_gap from `tabTravel Request` tr where {' and '.join(c)} order by tr.qorg_departure desc""",v,as_dict=True)

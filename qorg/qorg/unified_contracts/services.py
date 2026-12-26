@@ -199,6 +199,14 @@ def _validate_category_links(doc, ctype):
     ]
     for type_field, contract_field in checks:
         _require(doc, ctype, type_field, contract_field)
+    if doc.get("qorg_award_decision"):
+        award = frappe.get_doc("Award Decision", doc.qorg_award_decision)
+        if award.docstatus != 1 or award.decision != "Approved":
+            frappe.throw(_("Contract must reference a submitted approved award."))
+        if doc.get("qorg_procurement_process") != award.procurement_process:
+            frappe.throw(_("Contract Procurement Process must match the award."))
+        if doc.party_type != "Supplier" or doc.party_name != award.awarded_supplier:
+            frappe.throw(_("Contract Supplier must match the approved award."))
     if doc.qorg_category == "Employment":
         employee = doc.qorg_employee or (doc.party_name if doc.party_type == "Employee" else None)
         if not employee:

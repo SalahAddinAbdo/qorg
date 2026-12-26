@@ -130,10 +130,10 @@ def _validate_period(doc,rule):
     if getdate(doc.period_start)<getdate(rule.effective_from) or (rule.effective_to and getdate(doc.period_end)>getdate(rule.effective_to)):frappe.throw(_("The allocation period is outside the rule validity period."))
 
 def _validate_project_statuses(doc,rule):
-    company=frappe.get_cached_doc("Company",rule.company)
+    allow_adjustment = cint(get_company_effective_setting("allow_post_closeout_adjustment", rule.company, default=0))
     for target in _active_targets(rule):
-        closed=frappe.db.exists("Project Closure",{"project":target.project,"status":"Approved"}) or frappe.db.get_value("Project",target.project,"status") in ("Completed","Cancelled")
-        if closed and not (doc.run_type=="Adjustment" and company.get("custom_allow_post_closeout_adjustment") and doc.donor_approval_reference):frappe.throw(_("Project {0} is closed. Only a donor-approved post-closeout adjustment is permitted by Company settings.").format(target.project))
+        closed=frappe.db.exists("Project Closure",{"project":target.project,"docstatus":1}) or frappe.db.get_value("Project",target.project,"status") in ("Completed","Cancelled")
+        if closed and not (doc.run_type=="Adjustment" and allow_adjustment and doc.donor_approval_reference):frappe.throw(_("Project {0} is closed. Only a donor-approved post-closeout adjustment is permitted by Company settings.").format(target.project))
 
 def _accounts(rule):
     include=[];exclude=[]

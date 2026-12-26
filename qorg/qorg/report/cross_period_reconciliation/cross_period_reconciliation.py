@@ -1,7 +1,10 @@
+from qorg.qorg.enterprise_foundation.report_security import require_company, visible_companies, parent_condition, append_parent_scope
 import frappe
 from frappe import _
 def execute(filters=None):
-    f=frappe._dict(filters or {});conditions=["cl.company=%s"];values=[f.company]
+    f=frappe._dict(filters or {});conditions=["cl.company=%s","cl.docstatus<2"];values=[f.company]
+    require_company(f.company)
+    append_parent_scope(conditions,values,"Commitment Ledger","cl",{"company":f.company})
     if f.budget_period:
         conditions.append("%s in (coalesce(ce.commitment_period,''),coalesce(ce.actual_period,''),coalesce(ce.adjustment_period,''),coalesce(ce.origin_period,''))");values.append(f.budget_period)
     conditions.append("(coalesce(ce.commitment_period,'')!=coalesce(ce.actual_period,'') or coalesce(ce.adjustment_period,'')!='' or coalesce(ce.carry_forward_key,'')!='')")

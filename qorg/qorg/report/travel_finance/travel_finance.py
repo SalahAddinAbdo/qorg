@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 from qorg.qorg.employee_mobility.report_utils import add_multi,donut,company_condition,summary,validate_dates,values
 def execute(filters=None):
- f=frappe._dict(filters or {});start,end=validate_dates(f);v={"from_date":start,"to_date":end};c=[company_condition("tr",f,v),"tr.docstatus=1","date(tr.qorg_departure) between %(from_date)s and %(to_date)s"]
+ f=frappe._dict(filters or {});start,end=validate_dates(f);v={"from_date":start,"to_date":end};c=[company_condition("tr",f,v,"Travel Request"),"tr.docstatus=1","date(tr.qorg_departure) between %(from_date)s and %(to_date)s"]
  add_multi(c,v,"tr.employee","employees",f.employee);add_multi(c,v,"tr.qorg_project","projects",f.project);add_multi(c,v,"tr.qorg_funding_agreement","funding",f.funding_agreement);add_multi(c,v,"tr.qorg_settlement_status","statuses",f.settlement_status)
  currencies=values(f.currency)
  if currencies:

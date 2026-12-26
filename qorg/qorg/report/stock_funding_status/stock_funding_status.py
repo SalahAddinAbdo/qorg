@@ -1,9 +1,15 @@
 import frappe
+from qorg.qorg.enterprise_foundation.report_security import company_parent_condition, parent_condition
 from frappe import _
 def execute(filters=None):
  if not frappe.has_permission('Stock Ledger Entry', "read"):
   frappe.throw(_("Not permitted to view this report."), frappe.PermissionError)
  filters=frappe._dict(filters or {});values={};conditions=['sle.is_cancelled=0']
+ scope_filters={"is_cancelled":0}
+ if filters.get("warehouse"):scope_filters["warehouse"]=filters.warehouse
+ if filters.get("from_date") and filters.get("to_date"):scope_filters["posting_date"]=["between",[filters.from_date,filters.to_date]]
+
+ conditions.append(company_parent_condition("Stock Ledger Entry","sle",values,filters,scope_filters))
  mapping={'company':'sle.company','project':'sle.project','warehouse':'sle.warehouse','funding_source':'w.custom_default_funding_source'}
  for key,field in mapping.items():
   if filters.get(key):conditions.append(field+' = %('+key+')s');values[key]=filters[key]

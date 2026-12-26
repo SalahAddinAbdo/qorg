@@ -14,7 +14,7 @@
   "name": "Service and Allowance Accrual Register",
   "owner": "Administrator",
   "prepared_report": 0,
-  "ref_doctype": "Service and Allowance Accrual",
+  "ref_doctype": "Service Allowance Accrual",
   "report_name": "Service and Allowance Accrual Register",
   "report_type": "Script Report",
   "roles": [

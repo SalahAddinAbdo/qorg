@@ -14,7 +14,6 @@ from qorg.qorg.attendance.services import (
     latest_logs,
     recent_attendance_logs,
     next_log_type,
-    web_attendance_enabled,
 )
 
 
@@ -49,24 +48,36 @@ def dashboard():
     }
 
 
+def _existing_checkin(employee, request_id):
+    # Request IDs are globally unique, but idempotency is only authorized
+    # for the linked employee. Do not reveal another employee's check-in.
+    existing = frappe.db.get_value("Employee Checkin", {"qorg_client_request_id": request_id}, ["name", "employee"], as_dict=True)
+    if not existing:
+        return None
+    if existing.employee != employee:
+        frappe.throw(_("This request identifier cannot be used."), frappe.PermissionError)
+    doc = frappe.get_doc("Employee Checkin", existing.name)
+    return {"ok": True, "duplicate": True, "checkin": doc.as_dict()}
+
+
 @frappe.whitelist(methods=["POST"])
 def submit(latitude=None, longitude=None, accuracy=None, client_request_id=None, client_platform=None):
     employee = employee_for_user()
     _ensure_enabled(employee.company)
-    request_id = (client_request_id or "").strip()[:140]
-    if not request_id:
+    request_id = client_request_id.strip() if isinstance(client_request_id, str) else ""
+    if not request_id or len(request_id) > 140:
         frappe.throw(_("A request identifier is required."))
 
-    existing = frappe.db.get_value("Employee Checkin", {"qorg_client_request_id": request_id}, "name")
+    existing = _existing_checkin(employee.name, request_id)
     if existing:
-        return {"ok": True, "duplicate": True, "checkin": frappe.get_doc("Employee Checkin", existing).as_dict()}
+        return existing
 
     # Serialize a user's check-in decision to prevent two concurrent requests
     # from both choosing the same IN/OUT direction.
     frappe.db.sql("select `name` from `tabEmployee` where `name`=%s for update", (employee.name,))
-    existing = frappe.db.get_value("Employee Checkin", {"qorg_client_request_id": request_id}, "name")
+    existing = _existing_checkin(employee.name, request_id)
     if existing:
-        return {"ok": True, "duplicate": True, "checkin": frappe.get_doc("Employee Checkin", existing).as_dict()}
+        return existing
 
     official_time = now_datetime()
     cooldown = cooldown_seconds(employee.company)

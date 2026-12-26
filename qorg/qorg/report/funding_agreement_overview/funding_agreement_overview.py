@@ -30,7 +30,10 @@ def _rows(filters):
         "agreement_currency", "agreement_amount", "base_amount", "start_date",
         "end_date", "refundable_balance", "closeout_completed",
     ]
-    return frappe.get_all("Funding Agreement", filters=db_filters, fields=fields, order_by="end_date asc, modified desc")
+    rows = frappe.get_list("Funding Agreement", limit_page_length=0, filters=db_filters, fields=fields, order_by="end_date asc, modified desc")
+    for row in rows:
+        row.base_currency=frappe.get_cached_value("Company",row.company,"default_currency") if row.company else None
+    return rows
 
 
 def _columns():
@@ -42,7 +45,8 @@ def _columns():
         {"label": _("Status"), "fieldname": "status", "width": 110},
         {"label": _("Currency"), "fieldname": "agreement_currency", "fieldtype": "Link", "options": "Currency", "width": 90},
         {"label": _("Agreement Amount"), "fieldname": "agreement_amount", "fieldtype": "Currency", "options": "agreement_currency", "width": 140},
-        {"label": _("Base Amount"), "fieldname": "base_amount", "fieldtype": "Currency", "width": 140},
+        {"label": _("Base Currency"), "fieldname": "base_currency", "fieldtype": "Link", "options": "Currency", "width": 90},
+        {"label": _("Base Amount"), "fieldname": "base_amount", "fieldtype": "Currency", "options":"base_currency", "width": 140},
         {"label": _("Start Date"), "fieldname": "start_date", "fieldtype": "Date", "width": 105},
         {"label": _("End Date"), "fieldname": "end_date", "fieldtype": "Date", "width": 105},
         {"label": _("Refundable Balance"), "fieldname": "refundable_balance", "fieldtype": "Currency", "options": "agreement_currency", "width": 145},
@@ -54,9 +58,13 @@ def _summaries(rows):
     by_currency = defaultdict(float)
     for row in rows:
         by_currency[row.agreement_currency] += flt(row.agreement_amount)
-    result = [{"value": len(rows), "label": _("Agreements"), "datatype": "Int"},
-              {"value": sum(flt(row.base_amount) for row in rows), "label": _("Total Base Amount"), "datatype": "Currency"}]
-    for currency, amount in sorted(by_currency.items()):
+    result = [{"value": len(rows), "label": _("Agreements"), "datatype": "Int"}]
+    base_currencies=defaultdict(float)
+    for row in rows:
+        if row.get("base_currency"):base_currencies[row.base_currency]+=flt(row.base_amount)
+    for currency,amount in sorted(base_currencies.items()):
+        result.append({"value":amount,"label":_("Total Base Amount ({0})").format(currency),"datatype":"Currency","currency":currency})
+    for currency, amount in sorted(by_currency.items(),key=lambda item:str(item[0] or "")):
         result.append({"value": amount, "label": _("Agreement Value ({0})").format(currency), "datatype": "Currency", "currency": currency})
     return result
 

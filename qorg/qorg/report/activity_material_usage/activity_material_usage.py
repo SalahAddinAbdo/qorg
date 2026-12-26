@@ -1,9 +1,11 @@
 import frappe
+from qorg.qorg.enterprise_foundation.report_security import company_parent_condition, parent_condition
 from frappe import _
 def execute(filters=None):
  if not frappe.has_permission('Stock Entry', "read"):
   frappe.throw(_("Not permitted to view this report."), frappe.PermissionError)
  filters=frappe._dict(filters or {});values={};conditions=[]
+ conditions.append(company_parent_condition("Stock Entry","se",values,filters))
  mapping={'company': 'company', 'project': 'project'}
  for key,field in mapping.items():
   if filters.get(key):conditions.append("se."+field+" = %("+key+")s");values[key]=filters[key]

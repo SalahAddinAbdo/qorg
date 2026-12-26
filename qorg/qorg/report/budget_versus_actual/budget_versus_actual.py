@@ -2,6 +2,7 @@ from __future__ import annotations
 from qorg.qorg.project_management.report_link_titles import finalize_report_result
 import re
 import frappe
+from qorg.qorg.enterprise_foundation.report_security import require_company, readable_names, append_parent_scope
 from frappe import _
 from frappe.utils import flt, nowdate
 from qorg.qorg.finance_period_control.account_policy import account_selection
@@ -124,6 +125,7 @@ def execute_legacy(filters=None):
     company=filters.get("company"); project=filters.get("project")
     from_date=filters.get("from_date") or "1900-01-01"; to_date=filters.get("to_date") or nowdate()
     if not company:return [],[],_("Select a Company."),None,[]
+    require_company(company)
     if from_date>to_date:frappe.throw(_("From Date cannot be later than To Date."))
     currency=frappe.db.get_value("Company",company,"default_currency")
     show_account_column=int(filters.get("show_account_column") or 0)
@@ -138,7 +140,9 @@ def execute_legacy(filters=None):
       {"label":_("Utilization %"),"fieldname":"utilization_percentage","fieldtype":"Percent","width":110},
       {"label":_("Performance Status"),"fieldname":"performance_status","fieldtype":"Data","width":155},
     ])
-    lines=frappe.get_all("Budget Line",fields=["name","budget_line","name1","parent_budget_line","is_group","project","line_cost","recognition_basis","lft","rgt"],order_by="lft asc",limit_page_length=0)
+    projects=readable_names("Project",{"company":company,**({"name":project} if project else {})})
+    if not projects:return columns,[],_("No Budget Lines match the selected filters."),None,[]
+    lines=frappe.get_list("Budget Line",filters={"project":["in",projects]},fields=["name","budget_line","name1","parent_budget_line","is_group","project","line_cost","recognition_basis","lft","rgt"],order_by="lft asc",limit_page_length=0)
     by_name={x.name:x for x in lines};children={}
     for x in lines:children.setdefault(x.parent_budget_line,[]).append(x.name)
     for values in children.values():values.sort(key=_sort_key)
@@ -210,11 +214,15 @@ def execute_period_commitment(filters=None):
     if not company:return [],[],_("Select a Company."),None,[]
     period_name=filters.get("budget_period")
     if not period_name: return [],[],_("Select a Budget Period for Period & Commitments view."),None,[]
+    require_company(company)
     period=frappe.get_doc("Budget Period",period_name)
+    period.check_permission("read")
     if period.company!=company: frappe.throw(_("Budget Period does not belong to Company."))
     currency=frappe.db.get_value("Company",company,"default_currency")
     conditions=["p.company=%s"];values=[company]
     project=filters.get("project")
+    append_parent_scope(conditions,values,"Project","p",{"company":company,**({"name":project} if project else {})})
+    append_parent_scope(conditions,values,"Budget Line","bl",{"project":project} if project else None)
     if project:conditions.append("bl.project=%s");values.append(project)
     lines=frappe.db.sql("select bl.name,bl.budget_line,bl.name1,bl.parent_budget_line,bl.is_group,bl.project,bl.recognition_basis,bl.lft,bl.rgt from `tabBudget Line` bl inner join `tabProject` p on p.name=bl.project where "+" and ".join(conditions)+" order by bl.lft",values,as_dict=True)
     data_scope,display_scope=_budget_line_scopes(lines,project,filters.get("budget_lines"))

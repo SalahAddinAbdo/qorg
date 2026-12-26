@@ -98,7 +98,7 @@ def _bid_rows(start, page_length):
     rows = frappe.get_all(
         "Procurement Submission",
         filters={"owner": frappe.session.user},
-        fields=["name", "procurement_process", "procurement_notice", "submission_status", "submitted_at", "submission_version", "modified"],
+        fields=["name", "procurement_process", "procurement_notice", "submission_status", "submitted_at", "submission_version", "docstatus", "modified"],
         order_by="modified desc",
         limit_start=start,
         limit_page_length=page_length + 1,
@@ -128,6 +128,8 @@ def _bid_rows(start, page_length):
             "date": row.submitted_at,
             "reference": row.name,
             "open_label": _("Open Bid"),
+            "can_submit_bid": row.docstatus == 0 and row.submission_status == "Draft",
+            "can_revise_bid": row.docstatus == 1 and row.submission_status in ("Submitted", "Opened", "Under Evaluation", "Accepted"),
             "open_url": (
                 "/api/method/qorg.qorg.procurement_contracting.portal_workflow."
                 f"open_tender_submission?submission={quote(row.name, safe='')}"

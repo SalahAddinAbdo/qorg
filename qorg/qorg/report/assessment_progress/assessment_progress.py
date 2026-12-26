@@ -11,7 +11,7 @@ def execute(filters=None):
     for key,value in filters.items():
         if value in (None,"",[]): continue
         if meta.has_field(key): db_filters[key]=["in",value] if isinstance(value,list) else value
-    data=frappe.get_all('Participation Assessment',fields=['name', 'application', 'opportunity', 'stage_name', 'attempt_number', 'status', 'score', 'result'],filters=db_filters,order_by="modified desc")
+    data=frappe.get_list('Participation Assessment',fields=['name', 'application', 'opportunity', 'stage_name', 'attempt_number', 'status', 'score', 'result'],filters=db_filters,order_by="modified desc",limit_page_length=0)
     status_field="status" if meta.has_field("status") else None
     summary=[];chart=None
     if status_field:

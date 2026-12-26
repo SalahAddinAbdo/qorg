@@ -99,7 +99,7 @@ def execute(filters=None):
     # Load all database-filtered candidates first. Several report conditions are
     # calculated below in Python, so limiting here would produce false Load More
     # results and could omit valid records from detail and summary views.
-    tasks = frappe.get_all(
+    tasks = frappe.get_list(
         "Task",
         filters=base_filters,
         fields=fields,
@@ -135,7 +135,7 @@ def execute(filters=None):
         if task_id not in task_owner_map:
             missing_owner_ids.append(task_id)
     if missing_owner_ids:
-        parent_owner_rows = frappe.get_all("Task",filters={"name":["in",missing_owner_ids]},fields=["name","owner"],limit_page_length=0)
+        parent_owner_rows = frappe.get_list("Task",filters={"name":["in",missing_owner_ids]},fields=["name","owner"],limit_page_length=0)
         for owner_row in parent_owner_rows:
             task_owner_map[owner_row.get("name")] = owner_row.get("owner") or ""
 
@@ -404,7 +404,7 @@ def execute(filters=None):
             if not hierarchy_batch_ids:
                 break
 
-            hierarchy_parent_rows = frappe.get_all(
+            hierarchy_parent_rows = frappe.get_list(
                 "Task",
                 filters={"name":["in",hierarchy_batch_ids]},
                 fields=fields,

@@ -1,5 +1,6 @@
 """Pending Material Issue: metadata-aware report for ERPNext Material Request."""
 import frappe
+from qorg.qorg.enterprise_foundation.report_security import company_parent_condition
 from frappe import _
 
 
@@ -12,6 +13,8 @@ def execute(filters=None):
     available = {field.fieldname for field in meta.fields}
     values = {}
     conditions = ["mr.docstatus < 2", "mr.material_request_type = 'Material Issue'"]
+
+    conditions.append(company_parent_condition("Material Request","mr",values,filters))
 
     if filters.get("company"):
         conditions.append("mr.company = %(company)s")

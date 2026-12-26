@@ -174,8 +174,10 @@ def test_web_attendance_setting_is_fail_closed_and_gates_endpoint_and_employee_u
     services = (ROOT / "qorg/qorg/attendance/services.py").read_text()
     api = (ROOT / "qorg/qorg/attendance/api.py").read_text()
     employee_js = (ROOT / "qorg/public/js/employee_attendance_locations.js").read_text()
-    assert '_hr_setting("qorg_enable_web_attendance", 0)' in services
-    assert "if not web_attendance_enabled():" in api
+    settings = (ROOT / "qorg/qorg/attendance/settings.py").read_text()
+    assert 'hr_setting("qorg_enable_web_attendance", 0)' in settings
+    assert 'settings["web_attendance_enabled"] and settings["mobile_attendance_mode"] != "Disabled"' in services
+    assert 'if not settings["web_attendance_enabled"] or settings["mobile_attendance_mode"] == "Disabled":' in api
     assert "qorg_enable_web_attendance" in employee_js
     assert 'frm.toggle_display("qorg_attendance_locations_section", enabled)' in employee_js
 
@@ -214,8 +216,9 @@ def test_active_shift_requirement_covers_all_employee_checkin_sources_additively
 
 def test_active_shift_requirement_accepts_any_matching_assignment_and_can_be_disabled():
     services = (ROOT / "qorg/qorg/attendance/services.py").read_text()
-    assert '_hr_setting("qorg_require_active_shift_for_checkin", 1)' in services
-    assert 'if not require_active_shift_for_checkin()' in services
+    settings = (ROOT / "qorg/qorg/attendance/settings.py").read_text()
+    assert 'hr_setting("qorg_require_active_shift_for_checkin", 1)' in settings
+    assert 'if not require_active_shift_for_checkin(employee_company(employee))' in services
     assert 'for assignment in assignments:' in services
     assert 'return assignment' in services
     assert 'return None' in services

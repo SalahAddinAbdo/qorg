@@ -29,7 +29,7 @@ ROUTING_CREATOR = "Return to Document Creator"
 ROUTING_CLEAR = "Clear Responsibility"
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def apply_assigned_workflow_action(
     doctype: str,
     document_name: str,
@@ -72,6 +72,8 @@ def apply_assigned_workflow_action(
     _validate_current_responsible_user(doc)
 
     transition = _get_allowed_transition(doc, action)
+    workflow, next_state, target_status = _validated_target(doc, transition)
+    _check_transition_permission(doc, target_status)
 
     # Server-only marker set after all access and transition checks.
     doc.flags.qorg_atomic_workflow_handoff = True
@@ -86,7 +88,7 @@ def apply_assigned_workflow_action(
     # Assignment and signature values remain on the same in-memory document.
     # The workflow state and docstatus are then applied by one synchronous save,
     # submit, or cancel operation. No intermediate document save is performed.
-    updated_doc = _apply_workflow_transition(doc, transition)
+    updated_doc = _apply_workflow_transition(doc, transition, workflow, next_state, target_status)
 
     if signature_result.get("comment"):
         updated_doc.add_comment("Info", signature_result["comment"])
@@ -109,8 +111,8 @@ def apply_assigned_workflow_action(
     }
 
 
-def _apply_workflow_transition(doc, transition):
-    """Apply the validated transition without reloading away pending field values."""
+def _validated_target(doc, transition):
+    """Resolve a workflow target against the unmodified document."""
     workflow = get_workflow(doc.doctype)
 
     if not has_approval_access(frappe.session.user, doc, transition):
@@ -128,13 +130,19 @@ def _apply_workflow_transition(doc, transition):
             WorkflowTransitionError,
         )
 
+    return workflow, next_state, DocStatus(next_state.doc_status or 0)
+
+
+def _apply_workflow_transition(doc, transition, workflow=None, next_state=None, target_status=None):
+    """Apply the validated transition without reloading pending field values."""
+    if workflow is None:
+        workflow, next_state, target_status = _validated_target(doc, transition)
+        _check_transition_permission(doc, target_status)
     doc.set(workflow.workflow_state_field, transition.next_state)
     if next_state.update_field:
         doc.set(next_state.update_field, next_state.update_value)
 
     _run_transition_tasks(doc, transition)
-
-    target_status = DocStatus(next_state.doc_status or 0)
     if doc.docstatus.is_draft() and target_status.is_draft():
         doc.save()
     elif doc.docstatus.is_draft() and target_status.is_submitted():
@@ -155,6 +163,20 @@ def _apply_workflow_transition(doc, transition):
 
     doc.add_comment("Workflow", _(next_state.state))
     return doc
+
+
+def _check_transition_permission(doc, target_status):
+    if doc.docstatus.is_draft() and target_status.is_draft():
+        doc.check_permission("write")
+    elif doc.docstatus.is_draft() and target_status.is_submitted():
+        doc.check_permission("write")
+        doc.check_permission("submit")
+    elif doc.docstatus.is_submitted() and target_status.is_submitted():
+        doc.check_permission("write")
+    elif doc.docstatus.is_submitted() and target_status.is_cancelled():
+        doc.check_permission("cancel")
+    else:
+        frappe.throw(_("Illegal document status for workflow transition."), WorkflowTransitionError)
 
 
 def _run_transition_tasks(doc, transition) -> None:
@@ -273,8 +295,11 @@ def _prepare_assignment(doc, transition, next_user: str) -> dict[str, Any]:
 
     changed = resolved != current_user
     if changed:
-        doc.set(PREVIOUS_RESPONSIBLE_FIELD, actor)
+        doc.set(PREVIOUS_RESPONSIBLE_FIELD, current_user or actor)
         doc.set(RESPONSIBLE_FIELD, resolved)
+        # Assignment-based permission hooks must see the proposed assignee.
+        if resolved and not frappe.has_permission(doc.doctype, "read", doc=doc, user=resolved):
+            frappe.throw(_("The next responsible user cannot read this document."), frappe.PermissionError)
 
     return {
         "assigned": bool(resolved),
@@ -315,10 +340,7 @@ def _validate_next_user(user: str, required_role: str) -> None:
     if user in {"Guest", "Administrator"} or user_values.user_type != "System User":
         frappe.throw(_("Selected next responsible user must be an enabled System User: {0}").format(user))
 
-    if required_role and not frappe.db.exists(
-        "Has Role",
-        {"parent": user, "parenttype": "User", "role": required_role},
-    ):
+    if required_role and required_role not in frappe.get_roles(user):
         frappe.throw(
             _("Selected user {0} does not have the required role {1}.").format(
                 frappe.bold(user),

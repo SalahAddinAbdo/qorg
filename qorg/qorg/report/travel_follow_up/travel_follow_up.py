@@ -7,7 +7,7 @@ def execute(filters=None):
     f = frappe._dict(filters or {})
     start, end = validate_dates(f)
     params = {"from_date": start, "to_date": end}
-    conditions = ["rp.docstatus=1", "rp.report_date between %(from_date)s and %(to_date)s", company_condition("rp", f, params)]
+    conditions = ["rp.docstatus=1", "rp.report_date between %(from_date)s and %(to_date)s", company_condition("rp",f,params,"Travel Report")]
     add_multi(conditions, params, "rp.project", "projects", f.project)
     add_multi(conditions, params, "rs.owner_user", "owners", f.owner_user)
     add_multi(conditions, params, "rs.status", "statuses", f.status)
