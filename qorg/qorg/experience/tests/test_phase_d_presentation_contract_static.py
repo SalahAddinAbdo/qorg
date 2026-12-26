@@ -22,7 +22,7 @@ def test_width_responsive_and_ordered_rendering():
 def test_failure_is_visible_and_retryable():
     js = (ROOT / 'public/js/experience_page_components.js').read_text()
     assert 'experience-presentation-error' in js
-    assert "() => mount(root, page, options)" in js
+    assert "() => mount(root, page, {...options, prefetched: null})" in js
     assert 'requests.get(element) !== token || !element.isConnected' in js
 
 def test_empty_data_views_have_explicit_state():

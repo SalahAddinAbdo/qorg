@@ -49,7 +49,8 @@
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "columns": 2
+   "columns": 2,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "required",
@@ -57,7 +58,8 @@
    "label": "Required",
    "default": "1",
    "in_list_view": 1,
-   "columns": 1
+   "columns": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "status",
@@ -68,7 +70,8 @@
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "columns": 2
+   "columns": 2,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "requirement_col_2",
@@ -80,7 +83,8 @@
    "label": "Responsible Role",
    "options": "Role",
    "in_list_view": 1,
-   "columns": 2
+   "columns": 2,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "responsible_user",
@@ -88,7 +92,8 @@
    "label": "Responsible User",
    "options": "User",
    "in_list_view": 1,
-   "columns": 3
+   "columns": 3,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "reference_section",
@@ -99,7 +104,8 @@
    "fieldname": "reference_doctype",
    "fieldtype": "Link",
    "label": "Reference DocType",
-   "options": "DocType"
+   "options": "DocType",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "reference_document",
@@ -107,7 +113,8 @@
    "label": "Reference Document",
    "options": "reference_doctype",
    "depends_on": "reference_doctype",
-   "mandatory_depends_on": "reference_doctype"
+   "mandatory_depends_on": "reference_doctype",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "reference_col_2",
@@ -116,7 +123,8 @@
   {
    "fieldname": "outstanding_amount",
    "fieldtype": "Currency",
-   "label": "Outstanding Amount"
+   "label": "Outstanding Amount",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "currency",
@@ -124,7 +132,8 @@
    "label": "Currency",
    "options": "Currency",
    "depends_on": "eval:doc.outstanding_amount!=0",
-   "mandatory_depends_on": "eval:doc.outstanding_amount!=0"
+   "mandatory_depends_on": "eval:doc.outstanding_amount!=0",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "evidence_section",
@@ -134,20 +143,23 @@
   {
    "fieldname": "evidence",
    "fieldtype": "Attach",
-   "label": "Evidence"
+   "label": "Evidence",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "completed_by",
    "fieldtype": "Link",
    "label": "Completed By",
    "options": "User",
-   "read_only": 1
+   "read_only": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "completed_on",
    "fieldtype": "Datetime",
    "label": "Completed On",
-   "read_only": 1
+   "read_only": 1,
+   "allow_on_submit": 1
   },
   {
    "fieldname": "remarks_section",
@@ -158,7 +170,8 @@
   {
    "fieldname": "remarks",
    "fieldtype": "Small Text",
-   "label": "Remarks"
+   "label": "Remarks",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "exception_section",
@@ -169,7 +182,8 @@
   {
    "fieldname": "exception_approved",
    "fieldtype": "Check",
-   "label": "Exception Approved"
+   "label": "Exception Approved",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "exception_approval_doctype",
@@ -177,7 +191,8 @@
    "label": "Exception Approval DocType",
    "options": "DocType",
    "depends_on": "eval:doc.exception_approved",
-   "mandatory_depends_on": "eval:doc.exception_approved"
+   "mandatory_depends_on": "eval:doc.exception_approved",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "exception_approval",
@@ -185,7 +200,8 @@
    "label": "Exception Approval",
    "options": "exception_approval_doctype",
    "depends_on": "eval:doc.exception_approved && doc.exception_approval_doctype",
-   "mandatory_depends_on": "eval:doc.exception_approved"
+   "mandatory_depends_on": "eval:doc.exception_approved",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "exception_reason_section",
@@ -197,7 +213,8 @@
    "fieldname": "exception_reason",
    "fieldtype": "Small Text",
    "label": "Exception Reason",
-   "mandatory_depends_on": "eval:doc.exception_approved"
+   "mandatory_depends_on": "eval:doc.exception_approved",
+   "allow_on_submit": 1
   },
   {
    "fieldname": "print_section",

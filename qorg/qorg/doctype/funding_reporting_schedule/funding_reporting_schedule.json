@@ -54,6 +54,7 @@
   },
   {
    "fieldname": "status",
+   "allow_on_submit": 1,
    "fieldtype": "Select",
    "label": "Status",
    "options": "Planned\nIn Preparation\nSubmitted\nAccepted\nRevision Required\nOverdue",
@@ -67,11 +68,13 @@
   },
   {
    "fieldname": "submitted_on",
+   "allow_on_submit": 1,
    "fieldtype": "Date",
    "label": "Submitted On"
   },
   {
    "fieldname": "reference",
+   "allow_on_submit": 1,
    "fieldtype": "Data",
    "label": "Submission Reference"
   },

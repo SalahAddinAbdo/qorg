@@ -1,15 +1,41 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from frappe.utils import flt
 from qorg.qorg.employee_mobility.fleet_engine import calculate_trip
+from qorg.qorg.employee_mobility.fleet_lifecycle import validate_trip_source, trip_transition, check_ready, refresh_request_vehicle
 class VehicleTrip(Document):
  def validate(self):
+  validate_trip_source(self)
   if self.planned_return<=self.planned_departure:frappe.throw(_("Planned Return must be after Planned Departure."))
   if self.closing_odometer and self.closing_odometer<self.opening_odometer:frappe.throw(_("Closing Odometer cannot be less than Opening Odometer."))
   calculate_trip(self)
   for row in self.incidents or []:
    if row.severity in ("High","Critical") and not row.action_required:row.action_required=1
+  if self.docstatus==0 and (self.actual_departure or self.actual_return or self.trip_status!="Prepared"):frappe.throw(_("Draft trips cannot contain operational state changes."))
+ def before_submit(self):
+  check_ready(self)
+  if flt(self.opening_odometer)!=flt(frappe.db.get_value("Vehicle",self.vehicle,"last_odometer")):frappe.throw(_("Opening Odometer must match the Vehicle last odometer."))
+  self.trip_status="Ready"
  def on_submit(self):
-  if self.opening_odometer<frappe.db.get_value("Vehicle",self.vehicle,"last_odometer"):frappe.throw(_("Opening Odometer is below the Vehicle last odometer."))
+  refresh_request_vehicle(self)
+ def before_update_after_submit(self):
+  previous=self.get_doc_before_save()
+  # Operational readings/links/state are written only by the controlled API.
+  controlled=("actual_departure","actual_return","trip_status","closing_odometer","closing_fuel","vehicle_log","released_by","accepted_on","pretrip_inspection","posttrip_inspection")
+  if previous and any(self.get(f)!=previous.get(f) for f in controlled):frappe.throw(_("Use the trip actions to update operational data."))
+  if previous and previous.trip_status in ("Returned","Closed"):
+   for table in ("fuel_entries","incidents"):
+    if [[r.get(f.fieldname) for f in r.meta.fields] for r in self.get(table) or []]!=[[r.get(f.fieldname) for f in r.meta.fields] for r in previous.get(table) or []]:frappe.throw(_("Returned trip fuel and incidents are frozen; use controlled correction."))
+  calculate_trip(self)
+  for row in self.incidents or []:
+   if row.severity in ("High","Critical"):row.action_required=1
+  trip_transition(self)
+ def on_update_after_submit(self):
+  refresh_request_vehicle(self)
+ def before_cancel(self):
+  if self.trip_status=="In Progress":frappe.throw(_("Return an active trip before cancellation."))
+  if self.vehicle_log and frappe.db.get_value("Vehicle Log",self.vehicle_log,"docstatus")!=2:frappe.throw(_("Cancel or remove the linked Vehicle Log first."))
+  if frappe.db.exists("Trip Feedback",{"vehicle_trip":self.name,"docstatus":["<",2]}):frappe.throw(_("Cancel or remove linked feedback first."))
  def on_cancel(self):
-  if self.vehicle_log and frappe.db.get_value("Vehicle Log",self.vehicle_log,"docstatus")==1:frappe.throw(_("Cancel the linked Vehicle Log first."))
+  refresh_request_vehicle(self)

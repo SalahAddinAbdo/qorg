@@ -38,5 +38,5 @@ def test_invalid_section():
 def test_profile_disable_all():
     result,calls=run(profile={'attention_providers':[]});assert calls==[[]]
 def test_cross_user_denied():
-    import pytest
-    with pytest.raises(PermissionError):run(requested='bob')
+    import unittest
+    with unittest.TestCase().assertRaises(PermissionError):run(requested='bob')

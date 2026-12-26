@@ -1,7 +1,7 @@
 import json
 import frappe
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def prepare_from_commencement(name):
     from qorg.qorg.employee_lifecycle.service import prepare_commencement
     doc=frappe.get_doc("Work Commencement Notice",name);doc.check_permission("write")
@@ -12,17 +12,13 @@ def prepare_from_commencement(name):
 def evaluate_readiness(employee):
     from qorg.qorg.employee_lifecycle.documents import evaluate_readiness_with_documents
     frappe.get_doc("Employee",employee).check_permission("read")
-    return evaluate_readiness_with_documents(employee,persist=True).as_dict()
+    return evaluate_readiness_with_documents(employee,persist=False).as_dict()
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def activate_services(employee,services=None,effective_dates=None):
-    from qorg.qorg.employee_lifecycle.documents import evaluate_readiness_with_documents
     from qorg.qorg.employee_lifecycle.activation import activate_ready_services
     parsed=json.loads(services) if isinstance(services,str) else services
     dates=json.loads(effective_dates) if isinstance(effective_dates,str) else effective_dates
-    result=evaluate_readiness_with_documents(employee,persist=True)
-    blocked={s:result.services[s].blockers for s in (parsed or result.services) if not result.services[s].ready}
-    if blocked:frappe.throw("Services are blocked: "+json.dumps(blocked,ensure_ascii=False))
     return activate_ready_services(employee,parsed,dates)
 
 @frappe.whitelist()

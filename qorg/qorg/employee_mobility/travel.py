@@ -33,6 +33,8 @@ class TravelRequestMixin:
         rows = list(self.itinerary or [])
         if not rows:
             frappe.throw(_("Add at least one Travel Itinerary row."))
+        if any(not row.departure_date or not row.arrival_date for row in rows):
+            frappe.throw(_("Each itinerary row requires departure and arrival."))
         rows.sort(key=lambda row: get_datetime(row.departure_date))
         previous_arrival = None
         for row in rows:
@@ -86,7 +88,8 @@ class TravelRequestMixin:
         if not any(row.travel_advance_required for row in self.itinerary or []):
             return
         requested = sum(flt(row.advance_amount) for row in self.itinerary or [] if row.travel_advance_required)
-        percent = flt(frappe.db.get_single_value("Travel Settings", "max_advance_percent") or 100)
+        configured=frappe.db.get_single_value("Travel Settings", "max_advance_percent")
+        percent = 100 if configured is None else flt(configured)
         maximum = flt(self.qorg_advance_eligible) * percent / 100
         if requested > maximum + 0.01:
             frappe.throw(_("Requested travel advance {0} exceeds funded advance eligibility {1}.").format(requested, maximum))

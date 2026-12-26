@@ -282,8 +282,7 @@ def _refresh_employee_readiness(doc):
     if doc.subject_doctype != "Employee":
         return
     try:
-        from qorg.qorg.employee_lifecycle.activation import evaluate_employee_readiness
-        evaluate_employee_readiness(doc.subject_name, persist=True)
+        evaluate_readiness_with_documents(doc.subject_name, persist=True)
     except Exception:
         frappe.log_error(frappe.get_traceback(), f"Employee document readiness refresh failed: {doc.subject_name}")
 
@@ -300,10 +299,10 @@ def apply_document_readiness(result, employee_name):
     return result
 
 
-def evaluate_readiness_with_documents(employee_name, persist=True):
+def evaluate_readiness_with_documents(employee_name, persist=True, effective_dates=None):
     from qorg.qorg.employee_lifecycle.activation import evaluate_employee_readiness, _persist_readiness
     employee = frappe.get_doc("Employee", employee_name)
-    result = apply_document_readiness(evaluate_employee_readiness(employee_name, persist=False), employee_name)
+    result = apply_document_readiness(evaluate_employee_readiness(employee_name, persist=False, effective_dates=effective_dates), employee_name)
     if persist:
         _persist_readiness(employee, result)
     return result

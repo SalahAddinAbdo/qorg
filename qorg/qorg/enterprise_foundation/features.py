@@ -1,18 +1,18 @@
 from __future__ import annotations
 
-import json
-
 import frappe
 from frappe.utils import getdate, nowdate
 
-from qorg.qorg.enterprise_foundation.constants import CONFIGURATION_VERSION, FEATURES
+from qorg.qorg.enterprise_foundation.constants import CONFIGURATION_VERSION, FEATURES, OPERATING_MODES
+from qorg.qorg.enterprise_foundation.effective_settings import get_company_settings
 
 FEATURE_MAP = {
     key: {"label": label, "minimum_mode": mode}
     for key, label, mode in FEATURES
 }
 VALID_STATES = {"Inherit", "Enabled", "Disabled"}
-VALID_MODES = {"Inherit", "Standard Only", "Extensions", "Full Portal / Extended Cycle"}
+VALID_MODES = {"Inherit", *OPERATING_MODES}
+_MODE_ORDER = {mode: rank for rank, mode in enumerate(OPERATING_MODES)}
 
 
 def _row_state(row, *, site_level: bool) -> str:
@@ -63,17 +63,6 @@ def normalize_company_feature_rows(doc) -> None:
 
 def normalize_site_feature_rows(doc) -> None:
     _normalize_rows(doc, site_level=True)
-
-
-def get_company_settings(company: str | None):
-    if not company or not frappe.db.exists("DocType", "Company Feature Settings"):
-        return None
-    name = frappe.db.get_value(
-        "Company Feature Settings",
-        {"company": company, "enabled": 1},
-        "name",
-    )
-    return frappe.get_cached_doc("Company Feature Settings", name) if name else None
 
 
 def get_site_feature_row(feature_key: str):
@@ -147,11 +136,16 @@ def resolve_feature_state(company: str | None, feature_key: str) -> dict:
         enabled = site_enabled
         company_mode = settings.operating_mode if settings else "Standard Only"
         mode = _row_mode(company_row, fallback=site_mode or company_mode) if enabled else "Standard Only"
-        if mode == "Standard Only" and enabled:
-            # Enabled with Standard Only means the extension is installed but inactive.
-            enabled = False
         source = "Site Default" if site_row else "Safe Default"
         configuration = {**_configuration(site_row), **_configuration(company_row)}
+
+    # Apply the same operating-mode gate regardless of configuration source.
+    # Keep the resolved mode visible even when the feature is inactive so the
+    # administrator can identify and correct an incompatible configuration.
+    if mode not in _MODE_ORDER:
+        mode = "Standard Only"
+    minimum_mode = FEATURE_MAP[feature_key]["minimum_mode"]
+    enabled = bool(enabled and _MODE_ORDER[mode] >= _MODE_ORDER[minimum_mode])
 
     return {
         "feature_key": feature_key,

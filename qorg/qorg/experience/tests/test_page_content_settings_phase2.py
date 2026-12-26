@@ -48,6 +48,6 @@ def test_adapter_legacy_derived_doctype_only_if_same_as_widget():
     row = {'name':'r1','idx':1,'label':'Test','doctype_name':'Task','widget_definition':'KPI-1','click_action':'Open Filtered List'}
     item = normalize_page_row(row, page='executive-brief', widget_type='Metric', widget_doctype='Task')
     assert item.source_type == 'Widget Definition'
-    import pytest
-    with pytest.raises(ContentContractError):
+    import unittest
+    with unittest.TestCase().assertRaises(ContentContractError):
         normalize_page_row(row, page='executive-brief', widget_type='Metric', widget_doctype='Project')

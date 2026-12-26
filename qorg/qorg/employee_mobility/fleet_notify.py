@@ -3,7 +3,7 @@ from qorg.qorg.employee_mobility.notify_setup import provision_notifications
 NOTICES = (
     {
         "name": "Fleet Approval", "doctype": "Vehicle Request", "event": "Value Change",
-        "value_changed": "workflow_state", "condition": "doc.workflow_state == 'Pending Approval'",
+        "value_changed": "workflow_state", "condition": "doc.workflow_state == 'Supervisor Approval'",
         "subject": "{{ _('Vehicle Request') }} {{ doc.name }}",
         "message": "<p>{{ _('A vehicle request requires review.') }}</p>",
         "recipients": ({"receiver_by_document_field": "custom_current_responsible_user"},),
@@ -17,15 +17,13 @@ NOTICES = (
         "recipients": ({"receiver_by_role": "Fleet Manager"},),
     },
     {
-        "name": "Unsafe Vehicle", "doctype": "Vehicle Inspection", "event": "Value Change",
-        "value_changed": "result", "condition": "doc.result == 'Unsafe'",
+        "name": "Unsafe Vehicle", "doctype": "Vehicle Inspection", "event": "Submit", "condition": "doc.docstatus == 1 and doc.result == 'Unsafe'",
         "subject": "{{ _('Unsafe Vehicle') }} {{ doc.vehicle }}",
         "message": "<p>{{ _('An unsafe vehicle inspection requires immediate action.') }}</p>",
         "recipients": ({"receiver_by_role": "Fleet Manager"},),
     },
     {
-        "name": "Low Rating", "doctype": "Trip Feedback", "event": "Value Change",
-        "value_changed": "follow_up_required", "condition": "doc.follow_up_required == 1",
+        "name": "Low Rating", "doctype": "Trip Feedback", "event": "Submit", "condition": "doc.docstatus == 1 and doc.follow_up_required == 1",
         "subject": "{{ _('Trip Feedback Alert') }} {{ doc.vehicle_trip }}",
         "message": "<p>{{ _('A trip feedback record requires follow-up.') }}</p>",
         "recipients": ({"receiver_by_role": "Fleet Manager"},),

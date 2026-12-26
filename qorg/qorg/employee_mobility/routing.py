@@ -13,5 +13,8 @@ def resolve_supervisor(employee):
  return employee_user(reports_to)
 
 def set_initial_responsibility(doc):
- if not doc.get("custom_current_responsible_user"):
+ if doc.is_new():
   doc.custom_current_responsible_user=resolve_supervisor(doc.employee or doc.requester)
+  if doc.meta.has_field("custom_previous_responsible_user"):
+   doc.custom_previous_responsible_user=None
+  doc.flags.qorg_allow_initial_responsible_user=True

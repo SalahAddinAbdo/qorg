@@ -16,23 +16,20 @@ def _shift_settings(doc):
 
 def _logs(doc):
     settings = _shift_settings(doc)
-    before = int(settings.begin_check_in_before_shift_start_time or 120)
-    after = int(settings.allow_check_out_after_shift_end_time or 120)
+    before = int(settings.begin_check_in_before_shift_start_time if settings.begin_check_in_before_shift_start_time is not None else 120)
+    after = int(settings.allow_check_out_after_shift_end_time if settings.allow_check_out_after_shift_end_time is not None else 120)
     start = add_to_date(doc.shift_start or doc.permitted_from, minutes=-before, as_datetime=True)
     end = add_to_date(doc.shift_end or doc.permitted_to, minutes=after, as_datetime=True)
     return frappe.get_all("Employee Checkin", filters={"employee": doc.employee, "time": ["between", [start, end]],
-        "skip_auto_attendance": 0}, fields=["name", "time", "log_type", "shift", "attendance"], order_by="time asc, creation asc")
+        "skip_auto_attendance": 0, "shift": doc.shift_type}, fields=["name", "time", "log_type", "shift", "attendance"], order_by="time asc, creation asc")
 
 
 def _normalize(logs, method):
     normalized=[]
     explicit = method == "Strictly based on Log Type in Employee Checkin"
     for index,row in enumerate(logs):
-        log_type=(row.log_type or "").upper()
-        if log_type not in ("IN","OUT"):
-            if explicit:
-                continue
-            log_type="IN" if index % 2 == 0 else "OUT"
+        log_type=(row.log_type or "").upper() if explicit else ("IN" if index % 2 == 0 else "OUT")
+        if log_type not in ("IN","OUT"):continue
         normalized.append(frappe._dict(name=row.name,time=get_datetime(row.time),log_type=log_type,shift=row.shift,attendance=row.attendance))
     return normalized, "Explicit Log Type" if explicit else "Alternating Logs"
 
@@ -66,34 +63,41 @@ def compute(doc):
     raw=_logs(doc);settings=_shift_settings(doc);logs,method=_normalize(raw,settings.determine_check_in_and_check_out)
     pairs,anomalies=_pairs(logs);values=_base(doc,logs,method,anomalies)
     policy=json.loads(doc.policy_snapshot or "{}");grace=int(policy.get("grace_minutes") or 0);rounding=int(policy.get("rounding_minutes") or 1)
-    approved=int(doc.approved_minutes or doc.requested_minutes or 0)
+    approved=int(doc.approved_minutes if doc.approved_minutes is not None else doc.requested_minutes or 0)
     if doc.timing=="Full Shift":
         values.update(reconciliation_status="Not Required",actual_start=doc.shift_start,actual_end=doc.shift_end,
             actual_minutes=int((doc.shift_end-doc.shift_start).total_seconds()//60),excess_minutes=0,chargeable_minutes=0)
         return values
     if not logs:
         values.update(reconciliation_status="Missing Checkin",actual_minutes=0,excess_minutes=0,chargeable_minutes=0,pairing_method="Manual Review");return values
+    if (method=="Explicit Log Type" and len(raw)!=len(logs)) or anomalies:
+        values.update(reconciliation_status="Ambiguous",actual_minutes=0,excess_minutes=0,chargeable_minutes=0,pairing_method="Manual Review");return values
     start=end=None
     if doc.timing=="Temporary Exit":
-        exits=[row for row in logs if row.log_type=="OUT" and row.time>=doc.permitted_from]
-        if exits:
-            start=exits[0].time
-            returns=[row for row in logs if row.log_type=="IN" and row.time>start]
-            end=returns[0].time if returns else None
+        # Match exactly one OUT -> IN gap intersecting the approved window,
+        # not the routine end-of-shift checkout or another permission.
+        gaps=[(left[1].time,right[0].time) for left,right in zip(pairs,pairs[1:])
+              if left[1].time<doc.permitted_to and right[0].time>doc.permitted_from]
+        if len(gaps)==1:
+            start,end=gaps[0]
             values.update(exit_out=start,return_in=end)
+        elif not gaps and any(left.time<=doc.permitted_from and right.time>=doc.permitted_to for left,right in pairs):
+            start=end=doc.permitted_from
+        else:
+            values.update(reconciliation_status="Ambiguous",actual_minutes=0,excess_minutes=0,chargeable_minutes=0,pairing_method="Manual Review");return values
     elif doc.timing=="Late Arrival":
         ins=[row for row in logs if row.log_type=="IN"]
-        start=doc.shift_start;end=ins[0].time if ins else None
+        start=doc.shift_start;end=max(start,ins[0].time) if ins else None
     elif doc.timing=="Early Departure":
         outs=[row for row in logs if row.log_type=="OUT"]
-        start=outs[-1].time if outs else None;end=doc.shift_end
+        end=doc.shift_end;start=min(end,outs[-1].time) if outs else None
     else:
-        values.update(reconciliation_status="Not Required",actual_minutes=approved,excess_minutes=0,chargeable_minutes=approved);return values
+        values.update(reconciliation_status="Ambiguous",actual_minutes=0,excess_minutes=0,chargeable_minutes=0,pairing_method="Manual Review");return values
     if not start or not end:
         values.update(reconciliation_status="Missing Checkin",actual_start=start,actual_end=end,actual_minutes=0,excess_minutes=0,chargeable_minutes=0,pairing_method="Manual Review");return values
     if end<start:
         values.update(reconciliation_status="Ambiguous",actual_start=start,actual_end=end,actual_minutes=0,excess_minutes=0,chargeable_minutes=0,pairing_method="Manual Review");return values
-    minutes=max(0,int((end-start).total_seconds()//60));chargeable=_round(max(0,minutes-grace),rounding);excess=_round(max(0,minutes-approved-grace),rounding)
+    minutes=max(0,int((end-start).total_seconds()//60));chargeable=_round(max(0,minutes-grace),rounding);excess=max(0,chargeable-approved)
     status="Ambiguous" if anomalies and doc.timing=="Temporary Exit" else ("Exceeded" if excess else "Matched")
     values.update(reconciliation_status=status,actual_start=start,actual_end=end,actual_minutes=minutes,chargeable_minutes=chargeable,excess_minutes=excess)
     if status=="Ambiguous": values["pairing_method"]="Manual Review"

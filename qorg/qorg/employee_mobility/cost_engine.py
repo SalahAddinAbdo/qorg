@@ -75,6 +75,10 @@ def validate_funding(cost_rows, funding_rows, require_balanced=False):
         if not cost:
             frappe.throw(_("Funding row {0} references an unknown Cost Row.").format(row.idx))
         approved = flt(cost.qorg_base_approved)
+        if flt(row.exchange_rate)<=0:
+            frappe.throw(_("Funding exchange rate must be positive."))
+        if row.settlement_method=="Employee Advance" and row.payment_responsibility!="Employee":
+            frappe.throw(_("Employee Advance funding must be employee-responsible."))
         if row.funding_method == "Percentage":
             if flt(row.funding_percentage) < 0 or flt(row.funding_percentage) > 100:
                 frappe.throw(_("Funding Percentage must be between 0 and 100 in row {0}.").format(row.idx))

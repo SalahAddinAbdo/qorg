@@ -66,6 +66,7 @@ ACTIVATION_FIELDS = [
     {"fieldname":"qorg_service_activated_on","label":"Activated On","fieldtype":"Datetime","insert_after":"qorg_service_activated_by","read_only":1},
     {"fieldname":"qorg_readiness_column","fieldtype":"Column Break","insert_after":"qorg_service_activated_on"},
     {"fieldname":"qorg_service_blockers","label":"Activation Blockers","fieldtype":"Small Text","insert_after":"qorg_readiness_column","read_only":1},
+    {"fieldname":"qorg_activated_services_json","label":"Confirmed Activated Services","fieldtype":"Long Text","insert_after":"qorg_service_activated_on","read_only":1,"hidden":1},
     {"fieldname":"qorg_service_readiness_json","label":"Readiness Snapshot","fieldtype":"Long Text","insert_after":"qorg_service_blockers","read_only":1,"hidden":1},
 ]
 

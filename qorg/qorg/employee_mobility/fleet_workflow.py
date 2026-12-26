@@ -27,7 +27,7 @@ def provision():
   for state,status,role in spec["states"]:doc.append("states",{"state":state,"doc_status":status,"allow_edit":role})
   meta=frappe.get_meta("Workflow Transition")
   for state,action,next_state,role in spec["transitions"]:
-   row={"state":state,"action":action,"next_state":next_state,"allowed":role,"allow_self_approval":0}
+   row={"state":state,"action":action,"next_state":next_state,"allowed":role,"allow_self_approval":int(state in ("Draft","Rejected") and action in ("Submit","Resubmit"))}
    if meta.has_field("custom_responsibility_routing"):
     final=next_state in ("Closed","Completed","Rejected","Cancelled");row["custom_responsibility_routing"]="Clear Responsibility" if final else "Select Next User"
     if not final and meta.has_field("custom_target_role"):row["custom_target_role"]=roles[next_state]

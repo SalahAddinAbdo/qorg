@@ -467,10 +467,11 @@ def build_page_presentation(page, company=None):
                 ('Summary Card' if row.get('widget_definition') and kind == 'Metric' else 'Standard Card'))
                 if kind == 'Metric' else None,
             'order': row.idx or 0})
-    # Native My Work metric cards are retired whenever configured rows are enabled.
+    # Retire native My Work cards only when at least one configured metric
+    # resolved successfully; keep navigation if all configured rows fail.
     # This does not retire the work providers, responsibilities, or attention lists.
     my_work_cards_managed = (page == 'my-work-center' and any(
-        row.get('enabled') for row in doc.get('my_work_page_metrics') or []))
+        item.get('content_type') == 'Metric' and not item.get('unavailable') for item in page_items))
     return {'page_card_columns': max(1, min(4, int(switches.get('page_card_columns') or 4))), 'my_work_cards_managed': my_work_cards_managed, 'page_items': page_items, 'actions': actions, 'metrics': cards + registered_cards, 'widget_metrics': widget_cards, 'content_widgets': content_widgets, 'metric_diagnostics': omitted, 'scope_notice': ('Metrics use document permissions and configured filters; the selected company is not automatically applied.' if company else None), 'mode': 'extend', 'modes': modes,
             'visual': visual, 'sections': sections, 'company': company}
 

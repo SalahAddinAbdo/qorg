@@ -2,7 +2,7 @@ from pathlib import Path
 import json
 ROOT=Path(__file__).parents[3]
 def test_existing_patches_preserved_and_mobility_once():
- text=(ROOT.parent/"patches.txt").read_text();assert "remove_procurement_contract_doctype" in text and "complete_payroll_workforce_allocation" in text
+ text=(ROOT/"patches.txt").read_text();assert "remove_procurement_contract_doctype" in text and "complete_payroll_workforce_allocation" in text
  assert text.count("qorg.qorg.patches.v2_0.employee_mobility")==1
 def test_notification_audit_supports_date_fields():
  text=(ROOT/"qorg/employee_mobility/import_audit.py").read_text();assert '"date_changed"' in text and "row.date_changed" in text

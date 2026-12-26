@@ -8,7 +8,7 @@ def _anchor(meta):
  return meta.fields[-1].fieldname if meta.fields else None
 def _rows(dt):
  m=frappe.get_meta(dt,cached=False);a=_anchor(m)
- return [
+ rows=[
  {"fieldname":"custom_qorg_clearance_tab","label":"Clearance and Closeout","fieldtype":"Tab Break","insert_after":a},
  {"fieldname":"custom_qorg_employee_context","label":"Employee and Handover","fieldtype":"Section Break","insert_after":"custom_qorg_clearance_tab"},
  {"fieldname":"custom_employee_name","label":"Employee Name","fieldtype":"Data","fetch_from":"employee.employee_name","read_only":1,"insert_after":"custom_qorg_employee_context"},
@@ -60,6 +60,10 @@ def _rows(dt):
  {"fieldname":"custom_reopen_reason","label":"Reopen Reason","fieldtype":"Small Text","depends_on":"eval:doc.custom_reopened","mandatory_depends_on":"eval:doc.custom_reopened","insert_after":"custom_reopened"},
  {"fieldname":"custom_qorg_audit","label":"Clearance Audit","fieldtype":"Section Break","collapsible":1,"insert_after":"custom_reopen_reason"},
  {"fieldname":"custom_clearance_snapshot","label":"Clearance Snapshot","fieldtype":"Code","options":"JSON","read_only":1,"insert_after":"custom_qorg_audit"},]
+ for row in rows:
+  if row.get("fieldtype") not in ("Tab Break","Section Break","Column Break"):
+   row["allow_on_submit"]=1
+ return rows
 def _notification(dt):
  name=f"{dt} Clearance Status Changed - Bilingual"; vals={"document_type":dt,"event":"Value Change","value_changed":"custom_overall_clearance_status","subject":"Clearance status changed | تغيرت حالة إخلاء الطرف","message":"<p>Clearance status: <b>{{ doc.custom_overall_clearance_status }}</b></p><p dir='rtl'>حالة إخلاء الطرف: <b>{{ doc.custom_overall_clearance_status }}</b></p>","enabled":1,"channel":"Email"}
  doc=frappe.get_doc("Notification",name) if frappe.db.exists("Notification",name) else frappe.new_doc("Notification");doc.name=name;doc.update(vals);doc.set("recipients",[]);doc.append("recipients",{"receiver_by_role":"HR Manager"});doc.save(ignore_permissions=True)

@@ -60,30 +60,79 @@ def _ensure_prompt():
  if frappe.db.exists("DocType","Workflow Prompt") and not frappe.db.exists("Workflow Prompt",SELECT_NEXT_USER_PROMPT):frappe.get_doc({"doctype":"Workflow Prompt","prompt_name":SELECT_NEXT_USER_PROMPT,"prompt_text":PROMPT_TEXT}).insert(ignore_permissions=True)
 
 def closure_snapshot(name):
+ from .travel_finance import settlement_values
  doc=frappe.get_doc("Travel Request",name);settings=frappe.get_single("Travel Settings");issues=[]
+ if doc.docstatus!=1 or not doc.qorg_returned:issues.append(_("The travel must be submitted and returned."))
+ financials=settlement_values(doc)
  reports=frappe.get_all("Travel Report",filters={"travel_request":name,"docstatus":["<",2]},fields=["name","docstatus","workflow_state","follow_up_status"])
  if settings.require_report and not any(r.docstatus==1 and r.workflow_state in ("Accepted","Closed") for r in reports):issues.append(_("An accepted Travel Report is required."))
- if settings.require_settlement and doc.qorg_settlement_status!="Settled":issues.append(_("Financial settlement must be Settled."))
+ if settings.require_settlement and financials["qorg_settlement_status"]!="Settled":issues.append(_("Financial settlement must be Settled."))
  open_claims=frappe.get_all("Expense Claim",filters={"qorg_travel_request":name,"docstatus":0},pluck="name")
  if open_claims:issues.append(_("Draft Expense Claims remain: {0}.").format(", ".join(open_claims)))
- advances=frappe.get_all("Employee Advance",filters={"qorg_travel_request":name,"docstatus":1},fields=["name","status","pending_amount"])
- unsettled=[r.name for r in advances if r.status not in ("Claimed","Returned","Partly Claimed and Returned") and (r.pending_amount or 0)>0]
- if unsettled:issues.append(_("Unsettled Employee Advances remain: {0}.").format(", ".join(unsettled)))
+ if any(r.get("employee_settlement_relevant") and r.get("settlement_method")=="Direct Payment" for r in (doc.get("qorg_funding") or [])):
+  issues.append(_("Direct payments marked employee-settlement relevant require verified native accounting settlement before closure; planned funding alone is not proof."))
+ if financials["qorg_recoverable_total"]>0.005 or financials["qorg_payable_total"]>0.005:
+  issues.append(_("Unsettled employee travel balances remain."))
  trips=frappe.get_all("Vehicle Trip",filters={"travel_request":name,"docstatus":1,"trip_status":["!=","Closed"]},pluck="name")
  if trips:issues.append(_("Open Vehicle Trips remain: {0}.").format(", ".join(trips)))
  if not settings.close_open_follow_up:
   pending=[r.name for r in reports if r.follow_up_status=="Pending"]
   if pending:issues.append(_("Travel follow-up remains pending."))
- return {"can_close":not issues,"issues":issues}
+ return {"can_close":not issues,"issues":issues,"financials":financials}
 
 def close_travel(name):
- doc=frappe.get_doc("Travel Request",name);doc.check_permission("write");snapshot=closure_snapshot(name)
+ from .travel_finance import _request
+ doc=_request(name,"write",lock=True);_require_hr_manager()
+ if doc.workflow_state not in ("Returned","Report Pending","Settlement Pending"):frappe.throw(_("Travel must be in a returned or settlement state."))
+ snapshot=closure_snapshot(name)
  if not snapshot["can_close"]:frappe.throw("<br>".join(snapshot["issues"]))
- frappe.db.set_value(doc.doctype,doc.name,{"workflow_state":"Closed","qorg_closed_on":now_datetime(),"custom_current_responsible_user":None},update_modified=True);return snapshot
+ frappe.db.set_value(doc.doctype,doc.name,{**snapshot["financials"],"workflow_state":"Closed","qorg_closed_on":now_datetime(),"custom_current_responsible_user":None},update_modified=True);return snapshot
 
 def reopen_travel(name,reason):
- doc=frappe.get_doc("Travel Request",name);doc.check_permission("write");settings=frappe.get_single("Travel Settings")
+ from .travel_finance import _request
+ doc=_request(name,"write",lock=True);_require_hr_manager();settings=frappe.get_single("Travel Settings")
  if not settings.allow_reopen:frappe.throw(_("Travel reopen is disabled in Travel Settings."))
  if doc.workflow_state!="Closed":frappe.throw(_("Only Closed travel can be reopened."))
  if not reason:frappe.throw(_("Reopen Reason is required."))
  frappe.db.set_value(doc.doctype,doc.name,{"workflow_state":"Settlement Pending","qorg_reopened_on":now_datetime(),"qorg_reopen_reason":reason,"qorg_closed_on":None},update_modified=True);return True
+
+
+def _require_hr_manager():
+ if frappe.session.user!="Administrator" and "HR Manager" not in frappe.get_roles():
+  frappe.throw(_("Only HR Manager may close or reopen travel."),frappe.PermissionError)
+
+def validate_workflow_closure(doc,method=None):
+ if not doc.meta.has_field("qorg_returned"):return
+ from .settings import travel_settings
+ if not travel_settings(doc.company)["enabled"]:return
+ old=doc.get_doc_before_save()
+ if doc.get("workflow_state")!="Closed" or (old and old.get("workflow_state")=="Closed"):
+  # Derived amounts may be refreshed, but not edited to fabricate a settlement.
+  fields=("qorg_advance_paid","qorg_claimed_total","qorg_payable_total","qorg_recoverable_total","qorg_settlement_status")
+  if old and any(doc.get(f)!=old.get(f) for f in fields):
+   from .travel_finance import settlement_values
+   for field,value in settlement_values(doc).items():doc.set(field,value)
+  return
+ _require_hr_manager()
+ snapshot=closure_snapshot(doc.name)
+ if not snapshot["can_close"]:frappe.throw("<br>".join(snapshot["issues"]))
+ for field,value in snapshot["financials"].items():doc.set(field,value)
+ doc.qorg_closed_on=now_datetime()
+
+def before_cancel_travel(doc,method=None):
+ for dt,field in (("Employee Advance","qorg_travel_request"),("Expense Claim","qorg_travel_request"),("Travel Report","travel_request"),("Vehicle Request","travel_request"),("Vehicle Trip","travel_request")):
+  if frappe.db.exists("DocType",dt) and frappe.get_meta(dt).has_field(field) and frappe.db.exists(dt,{field:doc.name,"docstatus":["<",2]}):
+   frappe.throw(_("Cancel or remove linked {0} documents before cancelling travel.").format(dt))
+
+
+def guard_closed_travel_payment(doc,method=None):
+ # Native Payment Entry changes cannot silently invalidate a closed travel.
+ references={(r.reference_doctype,r.reference_name) for r in (doc.get("references") or []) if r.reference_doctype in ("Employee Advance","Expense Claim") and r.reference_name}
+ travel_names=set()
+ for dt,name in references:
+  if frappe.get_meta(dt).has_field("qorg_travel_request"):
+   travel=frappe.db.get_value(dt,name,"qorg_travel_request")
+   if travel:travel_names.add(travel)
+ for travel in sorted(travel_names):
+  state=frappe.db.get_value("Travel Request",travel,"workflow_state",for_update=True)
+  if state=="Closed":frappe.throw(_("Reopen linked travel {0} before changing payment.").format(travel))

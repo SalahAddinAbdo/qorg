@@ -6,31 +6,74 @@ from frappe import _
 from frappe.utils import flt, getdate, nowdate
 
 
-def advance_options(travel_request):
-    request=frappe.get_doc("Travel Request",travel_request)
+def _request(name, permission="read", lock=False):
+    request=frappe.get_doc("Travel Request",name)
+    request.check_permission(permission)
+    if lock:
+        frappe.db.get_value("Travel Request",name,"name",for_update=True)
+        request=frappe.get_doc("Travel Request",name);request.check_permission(permission)
+    return request
+
+
+def _advance_limits(request):
     totals=defaultdict(float)
     for row in request.qorg_funding or []:
         if row.settlement_method=="Employee Advance" and row.payment_responsibility=="Employee":
             totals[row.currency]+=flt(row.amount)
+    # Apply the configured percentage cap in each currency to avoid mixing currencies.
+    percent=frappe.db.get_single_value("Travel Settings","max_advance_percent")
+    percent=100 if percent is None else flt(percent)
+    return {currency:flt(amount*percent/100,2) for currency,amount in totals.items()}
+
+
+def advance_options(travel_request):
+    request=_request(travel_request)
+    totals=_advance_limits(request)
     existing=frappe.get_all("Employee Advance",filters={"qorg_travel_request":request.name,"docstatus":["<",2]},fields=["currency","advance_amount"])
-    for row in existing:totals[row.currency]-=flt(row.advance_amount)
-    return [{"currency":currency,"amount":flt(amount,2)} for currency,amount in sorted(totals.items()) if amount>0.01]
+    occupied={row.currency for row in existing}
+    return [{"currency":currency,"amount":amount} for currency,amount in sorted(totals.items()) if currency not in occupied and amount>0.005]
+
+
+def employee_costs(request):
+    """Approved employee-reimbursable portion only, excluding planned direct payment."""
+    direct=defaultdict(float)
+    for funding in request.qorg_funding or []:
+        if funding.payment_responsibility=="Organization" or funding.settlement_method=="Direct Payment":
+            direct[funding.cost_row]+=flt(funding.base_amount)
+    result=[]
+    for row in request.costings or []:
+        rate=flt(row.qorg_exchange_rate)
+        if flt(row.qorg_approved_amount)<=0:continue
+        if rate<=0 or not row.qorg_currency:frappe.throw(_("Travel cost requires a valid currency and exchange rate."))
+        employee_base=max(0,flt(row.qorg_approved_amount)*rate-direct[row.name])
+        amount=flt(employee_base/rate,2)
+        if amount>0.005:result.append((row,amount))
+    return result
 
 
 def claim_options(travel_request):
-    request=frappe.get_doc("Travel Request",travel_request);totals=defaultdict(float)
-    for row in request.costings or []:
-        if flt(row.qorg_approved_amount)>0:totals[row.qorg_currency]+=flt(row.qorg_approved_amount)
-    existing=frappe.get_all("Expense Claim",filters={"qorg_travel_request":request.name,"docstatus":["<",2]},pluck="currency")
+    request=_request(travel_request);totals=defaultdict(float)
+    for row,amount in employee_costs(request):totals[row.qorg_currency]+=amount
+    existing=frappe.get_all("Expense Claim",filters={"qorg_travel_request":request.name,"docstatus":["<",2],"status":["!=","Rejected"]},pluck="currency")
     return [{"currency":currency,"approved_amount":flt(amount,2),"exists":currency in existing} for currency,amount in sorted(totals.items())]
 
 
+def _validate_report(request, report):
+    if not report:return
+    doc=frappe.get_doc("Travel Report",report);doc.check_permission("read")
+    if doc.travel_request!=request.name or doc.employee!=request.employee or doc.company!=request.company or doc.docstatus==2:
+        frappe.throw(_("Travel Report must belong to the same active travel request."))
+
+
 def make_advance(request,currency):
-    options={row["currency"]:row["amount"] for row in advance_options(request.name)}
-    amount=flt(options.get(currency))
-    if not amount:frappe.throw(_("No remaining advance-eligible amount exists in currency {0}.").format(currency))
-    existing=frappe.db.exists("Employee Advance",{"qorg_travel_request":request.name,"currency":currency,"docstatus":["<",2]})
-    if existing:return frappe.get_doc("Employee Advance",existing)
+    request=_request(request.name,lock=True)
+    if request.docstatus!=1 or request.workflow_state not in ("Approved","In Progress"):
+        frappe.throw(_("Advance requires approved travel not yet returned."))
+    existing=frappe.db.get_value("Employee Advance",{"qorg_travel_request":request.name,"currency":currency,"docstatus":["<",2]},"name",for_update=True)
+    if existing:
+        doc=frappe.get_doc("Employee Advance",existing);doc.check_permission("read");return doc
+    amount=flt(_advance_limits(request).get(currency))
+    if amount<=0:frappe.throw(_("No remaining advance-eligible amount exists in currency {0}.").format(currency))
     company_currency=frappe.get_cached_value("Company",request.company,"default_currency")
     exchange_rate=1 if currency==company_currency else _funding_exchange_rate(request,currency,"Employee Advance")
     advance=frappe.get_doc({"doctype":"Employee Advance","employee":request.employee,"company":request.company,"posting_date":nowdate(),
@@ -42,8 +85,13 @@ def make_advance(request,currency):
 
 
 def make_claim(request,currency,report=None):
-    existing=frappe.db.exists("Expense Claim",{"qorg_travel_request":request.name,"currency":currency,"docstatus":["<",2]})
-    if existing:return frappe.get_doc("Expense Claim",existing)
+    request=_request(request.name,lock=True)
+    if request.docstatus!=1 or not request.qorg_returned or request.workflow_state in ("Closed","Cancelled"):
+        frappe.throw(_("Expense Claim requires returned, open travel."))
+    _validate_report(request,report)
+    existing=frappe.db.get_value("Expense Claim",{"qorg_travel_request":request.name,"currency":currency,"docstatus":["<",2],"status":["!=","Rejected"]},"name",for_update=True)
+    if existing:
+        doc=frappe.get_doc("Expense Claim",existing);doc.check_permission("read");return doc
     company_currency=frappe.get_cached_value("Company",request.company,"default_currency")
     exchange_rate=1 if currency==company_currency else _cost_exchange_rate(request,currency)
     claim=frappe.get_doc({"doctype":"Expense Claim","employee":request.employee,"company":request.company,"posting_date":nowdate(),
@@ -51,10 +99,10 @@ def make_claim(request,currency,report=None):
         "qorg_travel_request":request.name,"qorg_travel_report":report,"qorg_cost_center":request.get("cost_center"),
         "qorg_budget_line":request.qorg_budget_line,"qorg_funding_agreement":request.qorg_funding_agreement,
         "remark":_("Travel expenses for {0}").format(request.name)})
-    for row in request.costings or []:
-        if row.qorg_currency!=currency or not flt(row.qorg_approved_amount):continue
+    for row,amount in employee_costs(request):
+        if row.qorg_currency!=currency:continue
         claim.append("expenses",{"expense_date":getdate(request.qorg_actual_return or nowdate()),"expense_type":row.expense_type,
-            "description":row.comments or row.description,"amount":row.qorg_requested_amount,"sanctioned_amount":row.qorg_approved_amount,
+            "description":row.comments or row.description,"amount":amount,"sanctioned_amount":amount,"qorg_travel_cost_row":row.name,
             "cost_center":row.qorg_cost_center or request.get("cost_center"),"project":row.qorg_project or request.qorg_project,
             "qorg_budget_line":row.qorg_budget_line or request.qorg_budget_line,"qorg_funding_agreement":row.qorg_funding_agreement or request.qorg_funding_agreement})
     if not claim.expenses:frappe.throw(_("No approved travel cost rows exist in currency {0}.").format(currency))
@@ -83,25 +131,58 @@ def _append_travel_advances(claim,travel_request,currency):
         claim.append("advances",values);remaining-=amount
 
 
-def settlement(travel_request):
-    request=frappe.get_doc("Travel Request",travel_request)
-    advances=frappe.get_all("Employee Advance",filters={"qorg_travel_request":request.name,"docstatus":["<",2]},fields=["name","advance_amount","paid_amount","claimed_amount","return_amount","currency"])
-    claims=frappe.get_all("Expense Claim",filters={"qorg_travel_request":request.name,"docstatus":["<",2]},fields=["name","docstatus","base_total_sanctioned_amount","base_total_advance_amount","base_total_amount_reimbursed","currency"])
-    paid_base=0
+def settlement_values(request):
+    advances=frappe.get_all("Employee Advance",filters={"qorg_travel_request":request.name,"docstatus":["<",2]},fields=["name","docstatus","status","advance_amount","paid_amount","claimed_amount","return_amount","currency","exchange_rate","employee","company"])
+    claim_meta=frappe.get_meta("Expense Claim")
+    fields=["name","docstatus","status","approval_status","base_total_sanctioned_amount","base_total_amount_reimbursed","currency","employee","company"]
+    payable_field="base_grand_total" if claim_meta.has_field("base_grand_total") else "grand_total"
+    fields.append(payable_field)
+    if payable_field=="grand_total":fields.append("exchange_rate")
+    claims=frappe.get_all("Expense Claim",filters={"qorg_travel_request":request.name,"docstatus":["<",2]},fields=fields)
+    paid_base=claimed_base=payable=recoverable=0.0
+    pending_advance=False
     for row in advances:
-        paid_base+=_to_base(request,row.currency,flt(row.paid_amount),"Employee Advance")
-    claimed_base=sum(flt(row.base_total_sanctioned_amount) for row in claims if row.docstatus==1)
-    allocated_base=sum(flt(row.base_total_advance_amount) for row in claims if row.docstatus==1)
-    reimbursed_base=sum(flt(row.base_total_amount_reimbursed) for row in claims if row.docstatus==1)
-    direct=0
-    for row in request.qorg_funding or []:
-        if row.employee_settlement_relevant and (row.payment_responsibility=="Organization" or row.settlement_method=="Direct Payment"):
-            direct+=flt(row.base_amount)
-    payable=max(0,claimed_base-allocated_base-direct-reimbursed_base)
-    recoverable=max(0,allocated_base+direct-claimed_base)
-    status=_status(advances,claims,payable,recoverable,paid_base)
-    values={"qorg_advance_paid":flt(paid_base,2),"qorg_claimed_total":flt(claimed_base,2),"qorg_payable_total":flt(payable,2),
+        if row.employee!=request.employee or row.company!=request.company:frappe.throw(_("Travel advance identity mismatch."))
+        if row.docstatus==0:
+            pending_advance=True;continue
+        rate=1 if row.currency==frappe.get_cached_value("Company",request.company,"default_currency") else flt(row.exchange_rate)
+        if rate<=0:frappe.throw(_("Submitted advance has no valid exchange rate."))
+        paid_base+=flt(row.paid_amount)*rate
+        recoverable+=max(0,flt(row.paid_amount)-flt(row.claimed_amount)-flt(row.return_amount))*rate
+        if row.status in ("Unpaid","Partially Paid"):pending_advance=True
+    pending_claim=False
+    successful_currencies=set()
+    for row in claims:
+        if row.employee!=request.employee or row.company!=request.company:frappe.throw(_("Travel claim identity mismatch."))
+        if row.docstatus==0:
+            pending_claim=True;continue
+        if row.status=="Rejected" or row.approval_status=="Rejected":continue
+        successful_currencies.add(row.currency)
+        claimed_base+=flt(row.base_total_sanctioned_amount)
+        # Grand Total is the native payable after advance adjustments; never deduct advances twice.
+        if row.status!="Paid":
+            if row.get(payable_field) is None:frappe.throw(_("Expense Claim grand total is missing."))
+            rate=1 if payable_field=="base_grand_total" or row.currency==frappe.get_cached_value("Company",request.company,"default_currency") else flt(row.exchange_rate)
+            if rate<=0:frappe.throw(_("Submitted Expense Claim has no valid exchange rate."))
+            outstanding=max(0,flt(row.get(payable_field))*rate-flt(row.base_total_amount_reimbursed))
+            payable+=outstanding
+            if outstanding<=0.005:pending_claim=True
+    expected={row.qorg_currency for row,amount in employee_costs(request)}
+    missing_claims=bool(expected-successful_currencies)
+    if request.qorg_returned and recoverable>0.005:status="Employee Recoverable"
+    elif payable>0.005:status="Employee Payable"
+    elif pending_advance:status="Advance Pending"
+    elif request.qorg_returned and pending_claim or request.qorg_returned and missing_claims:status="Partially Settled"
+    elif request.qorg_returned:status="Settled"
+    elif paid_base:status="Advance Paid"
+    else:status="Not Started"
+    return {"qorg_advance_paid":flt(paid_base,2),"qorg_claimed_total":flt(claimed_base,2),"qorg_payable_total":flt(payable,2),
         "qorg_recoverable_total":flt(recoverable,2),"qorg_settlement_status":status}
+
+
+def settlement(travel_request):
+    request=_request(travel_request,"write",lock=True)
+    values=settlement_values(request)
     frappe.db.set_value(request.doctype,request.name,values,update_modified=True)
     for report in frappe.get_all("Travel Report",filters={"travel_request":request.name,"docstatus":["<",2]},pluck="name"):
         frappe.get_doc("Travel Report",report).refresh_financials(save=True)
@@ -110,22 +191,20 @@ def settlement(travel_request):
 
 def payment_entry(reference_doctype,reference_name,purpose,travel_request,travel_report=None,party_amount=None):
     from hrms.overrides.employee_payment_entry import get_payment_entry_for_employee
+    request=_request(travel_request)
+    expected_purpose={"Employee Advance":"Advance Payment","Expense Claim":"Claim Reimbursement"}
+    if reference_doctype not in expected_purpose or purpose!=expected_purpose[reference_doctype]:
+        frappe.throw(_("Unsupported payment purpose. Use the native Return action for advance returns."))
     doc=frappe.get_doc(reference_doctype,reference_name);doc.check_permission("read")
+    if doc.docstatus!=1 or doc.get("qorg_travel_request")!=request.name or doc.company!=request.company or doc.employee!=request.employee:
+        frappe.throw(_("Payment source must be a submitted document for this employee and travel."))
+    _validate_report(request,travel_report)
+    if request.docstatus!=1 or request.workflow_state=="Closed":frappe.throw(_("Payment requires an open, submitted travel request."))
+    if not frappe.has_permission("Payment Entry","create"):frappe.throw(_("Payment Entry create permission is required."),frappe.PermissionError)
     payment=get_payment_entry_for_employee(reference_doctype,reference_name,party_amount=party_amount)
     payment.qorg_travel_request=travel_request;payment.qorg_travel_report=travel_report;payment.qorg_payment_purpose=purpose
     return payment
 
-
-def _status(advances,claims,payable,recoverable,paid):
-    if recoverable>0.01:return "Employee Recoverable"
-    if payable>0.01:return "Employee Payable"
-    if claims and all(row.docstatus==1 for row in claims) and (paid or not advances):return "Settled"
-    if claims:return "Partially Settled"
-    if paid:return "Advance Paid"
-    if advances:return "Advance Pending"
-    return "Not Started"
-
-def _to_base(request,currency,amount,method):return flt(amount)*flt(_funding_exchange_rate(request,currency,method))
 def _funding_exchange_rate(request,currency,method):
     rates=[flt(row.exchange_rate) for row in request.qorg_funding or [] if row.currency==currency and row.settlement_method==method and flt(row.exchange_rate)>0]
     if not rates:frappe.throw(_("No exchange rate is configured for {0} funding in currency {1}.").format(method,currency))
@@ -133,6 +212,6 @@ def _funding_exchange_rate(request,currency,method):
     return rates[0]
 def _cost_exchange_rate(request,currency):
     rates=[flt(row.qorg_exchange_rate) for row in request.costings or [] if row.qorg_currency==currency and flt(row.qorg_exchange_rate)>0]
-    if not rates:return 1
+    if not rates:frappe.throw(_("No exchange rate is configured for this claim currency."))
     if max(rates)-min(rates)>0.000001:frappe.throw(_("Cost rows in currency {0} use different exchange rates; align them before creating one Expense Claim.").format(currency))
     return rates[0]

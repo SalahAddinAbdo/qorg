@@ -8,7 +8,7 @@ def test_travel_workflows_and_routing():
 def test_vehicle_request_snapshot_and_closure_gates():
  api=(ROOT/"qorg/employee_mobility/travel_api.py").read_text();workflow=(ROOT/"qorg/employee_mobility/travel_workflow.py").read_text()
  for token in ('request.append("route"','request.append("passengers"','qorg_vehicle_request') : assert token in api
- for token in ("accepted Travel Report","Financial settlement must be Settled","Unsettled Employee Advances","Open Vehicle Trips","Travel follow-up remains pending"):assert token in workflow
+ for token in ("accepted Travel Report","Financial settlement must be Settled","Unsettled employee travel balances","Open Vehicle Trips","Travel follow-up remains pending"):assert token in workflow
 def test_short_notification_names():
  text=(ROOT/"qorg/employee_mobility/notifications.py").read_text()
  for name in ("Travel Approval","Travel Ready","Report Due","Settlement Due"):assert f'"name": "{name}"' in text

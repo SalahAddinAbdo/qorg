@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import get_datetime, time_diff_in_seconds
+from frappe.utils import get_datetime, getdate, time_diff_in_seconds
 from qorg.qorg.employee_mobility.services import apply_policy, reverse_usage, set_shift_snapshot
 from qorg.qorg.employee_mobility.routing import set_initial_responsibility
 
@@ -11,20 +11,40 @@ class EmployeeTimePermission(Document):
         self.permitted_from, self.permitted_to = get_datetime(self.permitted_from), get_datetime(self.permitted_to)
         if self.permitted_to <= self.permitted_from:
             frappe.throw(_("Permitted To must be after Permitted From."))
-        if self.permission_date != self.permitted_from.date():
+        if getdate(self.permission_date) != self.permitted_from.date():
             frappe.throw(_("Permission Date must match Permitted From."))
         self.requested_minutes = int(time_diff_in_seconds(self.permitted_to, self.permitted_from) // 60)
+        if self.requested_minutes<1:frappe.throw(_("Permission must be at least one minute."))
+        if not frappe.db.exists("Employee",{"name":self.employee,"company":self.company,"status":"Active"}):frappe.throw(_("Active employee must belong to the permission company."))
         self._validate_type_rules()
         if self.is_new(): set_initial_responsibility(self)
+        frappe.db.get_value("Employee",self.employee,"name",for_update=True)
         self._validate_overlap()
         set_shift_snapshot(self)
         apply_policy(self)
         self._validate_shift_window()
+        if self.docstatus==0:self._reset_processing()
+
+    def before_submit(self):
+        self._reset_processing()
+
+    def _reset_processing(self):
+        self.reconciliation_status="Pending";self.processing_status="Pending"
+        for field in ("ledger_entry","attendance_request","leave_application","payroll_reference","payroll_doctype","reconciled_on","reconciled_by","processed_on","processed_by","actual_start","actual_end","first_in","final_out","exit_out","return_in","checkin_summary","pairing_method","processing_notes"):
+            self.set(field,None)
+        for field in ("actual_minutes","chargeable_minutes","excess_minutes"):self.set(field,0)
 
     def on_submit(self):
         # Usage is intentionally posted only after attendance reconciliation.
         if self.workflow_state in (None, "", "Approved"):
             self.db_set("workflow_state", "Reconciliation Pending", update_modified=False)
+
+    def before_cancel(self):
+        targets=(("Attendance Request",self.attendance_request),("Leave Application",self.leave_application),
+                 (self.payroll_doctype,self.payroll_reference))
+        for doctype,name in targets:
+            if doctype and name and frappe.db.exists(doctype,{"name":name,"docstatus":["<",2]}):
+                frappe.throw(_("Cancel or remove linked {0} {1} before cancelling this permission.").format(doctype,name))
 
     def on_cancel(self):
         reverse_usage(self)
@@ -46,14 +66,16 @@ class EmployeeTimePermission(Document):
             frappe.throw(_("Timing {0} is not allowed for this Permission Type.").format(self.timing))
 
     def _validate_shift_window(self):
-        if self.timing == "Full Shift":
-            return
+        if self.timing == "Full Shift" and (self.permitted_from != self.shift_start or self.permitted_to != self.shift_end):
+            frappe.throw(_("Full Shift permission must match the entire applicable shift."))
+        if self.timing=="Late Arrival" and self.permitted_from!=self.shift_start:frappe.throw(_("Late Arrival must begin at shift start."))
+        if self.timing=="Early Departure" and self.permitted_to!=self.shift_end:frappe.throw(_("Early Departure must end at shift end."))
         if self.permitted_from < self.shift_start or self.permitted_to > self.shift_end:
             frappe.throw(_("Permission time must remain inside the applicable shift window."))
 
     def _validate_overlap(self):
         rows = frappe.db.sql("""select name from `tabEmployee Time Permission`
-            where name!=%s and employee=%s and docstatus<2 and permitted_from<%s and permitted_to>%s limit 1""",
+            where name!=%s and employee=%s and docstatus<2 and coalesce(workflow_state,'')!='Rejected' and permitted_from<%s and permitted_to>%s limit 1""",
             (self.name or "", self.employee, self.permitted_to, self.permitted_from), pluck=True)
         if rows:
             frappe.throw(_("Permission overlaps {0}.").format(frappe.bold(rows[0])))

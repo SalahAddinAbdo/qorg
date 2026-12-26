@@ -24,7 +24,7 @@ def _resolve_source(definition: dict, company: str | None) -> dict:
         resolved = resolve_feature_state(company, source["key"])
         return {
             "enabled": bool(resolved.get("enabled")),
-            "mode": resolved.get("mode"),
+            "mode": resolved.get("operating_mode"),
             "source": resolved.get("source"),
             "configuration": resolved.get("configuration") or {},
         }

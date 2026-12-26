@@ -31,4 +31,5 @@ def test_feedback_template_copies_before_save():
 
 def test_inspection_must_be_submitted():
  api=(ROOT/"qorg/employee_mobility/fleet_api.py").read_text()
- assert "inspection.docstatus!=1" in api and "post.docstatus!=1" in api
+ lifecycle=(ROOT/"qorg/employee_mobility/fleet_lifecycle.py").read_text()
+ assert "linked_inspection" in api and "row.docstatus!=1" in lifecycle and "row.vehicle_trip!=trip.name" in lifecycle

@@ -1,9 +1,12 @@
 import frappe
 from frappe.model.document import Document
-from qorg.qorg.procurement_contracting.process_engine import validate_process_setup,freeze_setup,assert_not_frozen,copy_template
+from qorg.qorg.procurement_contracting.process_engine import validate_process_setup,freeze_setup,assert_not_frozen,copy_template,freeze_approved_setup
 class ProcurementProcess(Document):
- def validate(self): assert_not_frozen(self); validate_process_setup(self)
- def before_submit(self): freeze_setup(self)
+ def validate(self):
+  from qorg.qorg.procurement_contracting.stage_controls import validate_process_progress
+  assert_not_frozen(self); validate_process_setup(self); validate_process_progress(self); freeze_approved_setup(self)
+ def before_submit(self):
+  if not self.setup_frozen: freeze_setup(self)
  @frappe.whitelist()
  def load_technical_template(self): copy_template(self,self.technical_template,"Technical"); self.save(); return True
  @frappe.whitelist()

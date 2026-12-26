@@ -150,7 +150,8 @@
       "fieldname": "actual_departure",
       "label": "Actual Departure",
       "fieldtype": "Datetime",
-      "allow_on_submit": 1
+      "allow_on_submit": 1,
+      "read_only": 1
     },
     {
       "fieldname": "column_a",
@@ -161,7 +162,8 @@
       "fieldname": "actual_return",
       "label": "Actual Return",
       "fieldtype": "Datetime",
-      "allow_on_submit": 1
+      "allow_on_submit": 1,
+      "read_only": 1
     },
     {
       "fieldname": "trip_status",
@@ -232,13 +234,15 @@
       "fieldname": "closing_odometer",
       "label": "Closing Odometer",
       "fieldtype": "Int",
-      "allow_on_submit": 1
+      "allow_on_submit": 1,
+      "read_only": 1
     },
     {
       "fieldname": "closing_fuel",
       "label": "Closing Fuel",
       "fieldtype": "Float",
-      "allow_on_submit": 1
+      "allow_on_submit": 1,
+      "read_only": 1
     },
     {
       "fieldname": "fuel_added",
@@ -299,7 +303,8 @@
       "fieldname": "fuel_entries",
       "label": "Trip Fuel",
       "fieldtype": "Table",
-      "options": "Trip Fuel"
+      "options": "Trip Fuel",
+      "allow_on_submit": 1
     },
     {
       "fieldname": "incidents_section",
@@ -310,7 +315,8 @@
       "fieldname": "incidents",
       "label": "Trip Incidents",
       "fieldtype": "Table",
-      "options": "Trip Incident"
+      "options": "Trip Incident",
+      "allow_on_submit": 1
     },
     {
       "fieldname": "posttrip_inspection",

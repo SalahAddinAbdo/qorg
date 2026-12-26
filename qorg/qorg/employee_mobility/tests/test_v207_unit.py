@@ -3,7 +3,7 @@ from pathlib import Path
 ROOT=Path(__file__).parents[3]
 
 def test_patch_registered_once():
-    patches=(ROOT.parent/"patches.txt").read_text().splitlines();name="qorg.qorg.patches.v2_0.employee_mobility"
+    patches=(ROOT/"patches.txt").read_text().splitlines();name="qorg.qorg.patches.v2_0.employee_mobility"
     assert patches.count(name)==1
 
 def test_migration_is_non_destructive():

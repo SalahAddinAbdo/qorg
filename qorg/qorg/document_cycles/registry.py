@@ -107,12 +107,13 @@ CYCLE_REGISTRY["Workforce and Effort"] = {
     "child_seeds": (
         ("Workforce Funding Plan", "Workforce Funding Destination", "project"),
         ("Timesheet", "Timesheet Detail", "project"),
+        ("Monthly Effort Certification", "Monthly Effort Certification Detail", "project"),
         ("Project", "Project Core Team Assignment", "parent"),
     ),
     "nodes": (
         {"doctype": "Workforce Funding Plan", "stage": "funding_plan", "date_fields": ("effective_from", "creation")},
         {"doctype": "Timesheet", "stage": "timesheet", "date_fields": ("start_date", "creation")},
-        {"doctype": "Effort Certification", "stage": "certification", "project_fields": ("project",), "date_fields": ("period_start", "creation")},
+        {"doctype": "Monthly Effort Certification", "stage": "certification", "date_fields": ("start_date", "creation")},
         {"doctype": "Payroll Entry", "stage": "payroll", "date_fields": ("posting_date", "creation")},
         {"doctype": "Cost Distribution Ledger", "stage": "distribution", "date_fields": ("posting_date", "creation")},
     ),

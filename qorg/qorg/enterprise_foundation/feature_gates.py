@@ -27,15 +27,9 @@ def company_gate_enabled(doc_or_company, fieldname: str, *, default: bool = Fals
     company = doc_or_company if isinstance(doc_or_company, str) else document_company(doc_or_company)
     if not company:
         return default
-    name = frappe.db.get_value("Company Feature Settings", {"company": company}, "name")
-    if not name:
-        return default
-    value = frappe.db.get_value("Company Feature Settings", name, fieldname)
-    if value in (None, ""):
-        return default
-    if isinstance(value, str):
-        return value == "Enabled"
-    return bool(value)
+    # Use the canonical resolver: disabled company settings are ignored,
+    # and both Check (0/1) and Select (Enabled/Disabled) values are supported.
+    return is_company_setting_enabled(fieldname, company, default=default)
 
 
 def procurement_gate_enabled(doc, child_field: str | None = None) -> bool:

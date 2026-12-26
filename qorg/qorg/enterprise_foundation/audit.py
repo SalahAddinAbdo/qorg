@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from frappe.utils import now_datetime
 
-from qorg.qorg.enterprise_foundation.constants import CRITICAL_DOCTYPES
-from qorg.qorg.enterprise_foundation.features import resolve_feature_state
+from qorg.qorg.enterprise_foundation.constants import CRITICAL_DOCTYPES, OPERATING_MODES
+from qorg.qorg.enterprise_foundation.features import FEATURE_MAP, resolve_feature_state
 
 
 def audit_control_center(doc) -> list[dict]:
@@ -51,8 +51,17 @@ def audit_company_settings(doc) -> list[str]:
 
     for row in doc.features or []:
         resolved = resolve_feature_state(doc.company, row.feature_key)
-        if row.feature_state == "Enabled" and resolved["operating_mode"] == "Standard Only":
-            issues.append(f"{row.feature_label} is enabled but resolves to Standard Only, so the extension remains inactive.")
+        minimum_mode = FEATURE_MAP.get(row.feature_key, {}).get("minimum_mode")
+        if (
+            row.feature_state == "Enabled"
+            and minimum_mode in OPERATING_MODES
+            and resolved["operating_mode"] in OPERATING_MODES
+            and OPERATING_MODES.index(resolved["operating_mode"]) < OPERATING_MODES.index(minimum_mode)
+        ):
+            issues.append(
+                f"{row.feature_label} requires {minimum_mode}, but resolves to "
+                f"{resolved['operating_mode']}, so the extension remains inactive."
+            )
         if row.effective_from and row.effective_to and row.effective_from > row.effective_to:
             issues.append(f"{row.feature_label} has an Effective From date later than Effective To.")
     return issues

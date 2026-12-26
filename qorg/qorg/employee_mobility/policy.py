@@ -31,6 +31,7 @@ def policy_period(policy, permission_date):
 
 def resolve_policy(doc):
     context = employee_context(doc.employee)
+    if not context or context.company!=doc.company:frappe.throw(_("Employee must belong to the permission company."))
     day = getdate(doc.permission_date)
     rows = frappe.get_all(
         "Time Permission Policy",
@@ -71,9 +72,9 @@ def permission_usage(doc, policy):
     submitted = frappe.db.sql(
         """select coalesce(sum(requested_minutes), 0), count(name)
         from `tabEmployee Time Permission`
-        where employee=%s and permission_type=%s and docstatus=1
+        where employee=%s and permission_type=%s and company=%s and docstatus=1
           and permission_date between %s and %s and name!=%s""",
-        (doc.employee, doc.permission_type, period_start, period_end, doc.name or ""),
+        (doc.employee, doc.permission_type, doc.company, period_start, period_end, doc.name or ""),
     )[0]
     pending_minutes = 0
     pending_count = 0
@@ -81,9 +82,9 @@ def permission_usage(doc, policy):
         pending = frappe.db.sql(
             """select coalesce(sum(requested_minutes), 0), count(name)
             from `tabEmployee Time Permission`
-            where employee=%s and permission_type=%s and docstatus=0
+            where employee=%s and permission_type=%s and company=%s and docstatus=0 and coalesce(workflow_state,'')!='Rejected'
               and permission_date between %s and %s and name!=%s""",
-            (doc.employee, doc.permission_type, period_start, period_end, doc.name or ""),
+            (doc.employee, doc.permission_type, doc.company, period_start, period_end, doc.name or ""),
         )[0]
         pending_minutes, pending_count = int(pending[0] or 0), int(pending[1] or 0)
     return frappe._dict(
@@ -108,11 +109,11 @@ def day_week_month_usage(doc, include_pending=True):
     marks = ",".join(["%s"] * len(statuses))
     totals = {}
     for key, (period_start, period_end) in ranges.items():
-        params = (doc.employee, doc.permission_type, *statuses, period_start, period_end, doc.name or "")
+        params = (doc.employee, doc.permission_type, doc.company, *statuses, period_start, period_end, doc.name or "")
         totals[key] = int(frappe.db.sql(
             f"""select coalesce(sum(requested_minutes), 0)
             from `tabEmployee Time Permission`
-            where employee=%s and permission_type=%s and docstatus in ({marks})
+            where employee=%s and permission_type=%s and company=%s and docstatus in ({marks}) and coalesce(workflow_state,'')!='Rejected'
               and permission_date between %s and %s and name!=%s""",
             params,
         )[0][0] or 0)

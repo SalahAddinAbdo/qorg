@@ -2406,6 +2406,38 @@
       "label": "Font Family"
     },
     {
+      "fieldname": "qorg_google_font_section",
+      "fieldtype": "Section Break",
+      "label": "Add Google Font"
+    },
+    {
+      "fieldname": "qorg_google_font_family",
+      "fieldtype": "Data",
+      "label": "Google Font Family Name",
+      "description": "Enter the Google Fonts family name, for example Cairo or Roboto."
+    },
+    {
+      "fieldname": "qorg_google_font_column",
+      "fieldtype": "Column Break"
+    },
+    {
+      "fieldname": "qorg_google_font_language",
+      "fieldtype": "Select",
+      "label": "Font Language",
+      "options": "Arabic\nEnglish",
+      "default": "Arabic"
+    },
+    {
+      "fieldname": "qorg_google_font_actions",
+      "fieldtype": "HTML",
+      "label": "Google Font Actions"
+    },
+    {
+      "fieldname": "qorg_font_picker_section",
+      "fieldtype": "Section Break",
+      "label": ""
+    },
+    {
       "fieldname": "qorg_font_picker",
       "fieldtype": "HTML",
       "label": "Easy Font Selection",
@@ -2677,38 +2709,6 @@
       "read_only": 1,
       "description": "Legacy value retained for migration to Desk and Web theme tokens.",
       "permlevel": 1
-    },
-    {
-      "fieldname": "qorg_google_font_section",
-      "fieldtype": "Section Break",
-      "label": "Add Google Font"
-    },
-    {
-      "fieldname": "qorg_google_font_family",
-      "fieldtype": "Data",
-      "label": "Google Font Family Name",
-      "description": "Enter the Google Fonts family name, for example Cairo or Roboto."
-    },
-    {
-      "fieldname": "qorg_google_font_column",
-      "fieldtype": "Column Break"
-    },
-    {
-      "fieldname": "qorg_google_font_language",
-      "fieldtype": "Select",
-      "label": "Font Language",
-      "options": "Arabic\nEnglish",
-      "default": "Arabic"
-    },
-    {
-      "fieldname": "qorg_font_picker_section",
-      "fieldtype": "Section Break",
-      "label": ""
-    },
-    {
-      "fieldname": "qorg_google_font_actions",
-      "fieldtype": "HTML",
-      "label": "Google Font Actions"
     }
   ],
   "permissions": [

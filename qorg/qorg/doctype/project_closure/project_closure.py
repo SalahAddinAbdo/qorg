@@ -2,7 +2,9 @@ from __future__ import annotations
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import flt, nowdate
+from frappe.utils import nowdate
+from qorg.qorg.finance_budget_grants.closeout import validate_project_closeout
+from qorg.qorg.shared_cost_allocation.closeout import validate_allocation_closeout
 from qorg.qorg.project_management.settings import get_project_cycle_settings
 from qorg.qorg.project_management.services.readiness import assess as assess_closure
 from qorg.qorg.project_management.services.common import average_ratings, validate_dates, validate_team_employee, unique_child_rows
@@ -18,12 +20,30 @@ class ProjectClosure(Document):
         self.overall_evaluation_score=average_ratings(self,("relevance_rating","effectiveness_rating","efficiency_rating","impact_rating","sustainability_rating","compliance_rating"))
         self._readiness()
     def before_submit(self):
+        # Serialize competing closures for the same Project in this transaction.
+        frappe.db.get_value("Project", self.project, "name", for_update=True)
         self._readiness()
         if self.overall_closure_status not in ("Ready for Closure","Ready","Completed"): frappe.throw(_("Project Closure is not ready for submission."))
         if not self.lessons_learned or not self.sustainability_plan: frappe.throw(_("Lessons Learned and Sustainability Plan are required."))
+        validate_project_closeout(self, final=True)
+        validate_allocation_closeout(self, final=True)
+        if frappe.db.exists("Project Closure", {"project": self.project, "docstatus": 1, "name": ["!=", self.name]}):
+            frappe.throw(_("This project already has a submitted Project Closure."))
+        # Set persisted fields before the database write, not in on_submit.
+        self.project_closed = 1
+        self.status = "Approved"
+        self.actual_closure_date = self.actual_closure_date or nowdate()
+
     def on_submit(self):
-        self.project_closed=1; self.actual_closure_date=self.actual_closure_date or nowdate()
-        frappe.db.set_value("Project",self.project,{"status":"Completed","percent_complete":100},update_modified=False)
+        reconcile_project(self.project)
+
+    def on_cancel(self):
+        self.db_set({"project_closed": 0, "status": "Cancelled"}, update_modified=False)
+        # Reopen only the project affected by this cancellation, never unrelated
+        # manually completed ERPNext projects.
+        if not frappe.db.exists("Project Closure", {"project": self.project, "docstatus": 1}):
+            if frappe.db.get_value("Project", self.project, "status") == "Completed":
+                frappe.db.set_value("Project", self.project, "status", "Open", update_modified=False)
     def _readiness(self):
         assessment = assess_closure(self.project)
         checklist=self.get("checklist_items") or []; incomplete=[r for r in checklist if not r.get("completed")]
@@ -49,7 +69,8 @@ _qorg_original_on_update = getattr(ProjectClosure, "on_update", None)
 def _qorg_wrapped_on_update(self):
     if _qorg_original_on_update:
         _qorg_original_on_update(self)
-    reconcile_document_projects(self)
+    if int(self.docstatus or 0) != 1:
+        reconcile_document_projects(self)
 ProjectClosure.on_update = _qorg_wrapped_on_update
 
 _qorg_original_after_delete = getattr(ProjectClosure, "after_delete", None)

@@ -20,15 +20,19 @@ def _center():
     return frappe.get_single("Feature Control Center")
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def synchronize_models():
     doc = _center()
     existing = {row.document_type: row for row in (doc.models or [])}
     doc.set("models", [])
 
+    from qorg.qorg.enterprise_foundation.model_policy_engine import active_action_policies
+    applied_actions = active_action_policies()
     for data in scan_models():
         old = existing.get(data["document_type"])
         if old:
+            if old.current_policy == "Hidden from Navigation" and data["current_policy"] == "Enabled":
+                data["current_policy"] = "Hidden from Navigation"
             data.update(
                 {
                     "requested_policy": old.requested_policy or data["current_policy"],
@@ -37,12 +41,15 @@ def synchronize_models():
                     "change_reason": old.change_reason,
                 }
             )
+            if _action_config_changed(old, applied_actions):
+                for field in ("allow_print", "allow_email", "allow_comments", "allow_attachments"):
+                    data[field] = int(old.get(field) or 0)
         doc.append("models", data)
 
     doc.last_synchronized_on = now_datetime()
     doc.last_synchronized_by = frappe.session.user
     doc.configuration_version = CONFIGURATION_VERSION
-    doc.pending_change_count = sum(1 for row in doc.models if _row_changed(row))
+    doc.pending_change_count = sum(1 for row in doc.models if _row_changed(row, applied_actions))
     doc.flags.ignore_permissions = True
     doc.save()
     return {"models": len(doc.models), "pending": doc.pending_change_count}
@@ -83,18 +90,20 @@ def _row_changed(row, applied_actions: dict | None = None) -> bool:
 
 
 def _build_model_changes(doc):
-    from qorg.qorg.enterprise_foundation.model_policy_engine import active_action_policies
+    from qorg.qorg.enterprise_foundation.model_policy_engine import active_action_policies, active_native_policies
 
     applied_actions = active_action_policies()
+    access_policies = active_native_policies()
     changes = []
     for row in doc.models or []:
-        if not _row_changed(row, applied_actions):
+        current_access = access_policies.get(row.document_type, "Hidden from Navigation" if row.current_policy == "Hidden from Navigation" else "Enabled")
+        if current_access == row.requested_policy and not _action_config_changed(row, applied_actions):
             continue
         allowed = row.document_type not in CRITICAL_DOCTYPES and row.risk_level != "Blocked"
         changes.append(
             {
                 "document_type": row.document_type,
-                "access_from": row.current_policy,
+                "access_from": current_access,
                 "access_to": row.requested_policy,
                 "action_from": _current_action_config(row, applied_actions),
                 "action_to": {
@@ -112,7 +121,7 @@ def _build_model_changes(doc):
     return changes
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def preview_model_changes():
     doc = _center()
     changes = _build_model_changes(doc)
@@ -139,9 +148,10 @@ def apply_model_changes():
     )
 
     applied_actions = active_action_policies()
+    native = active_native_policies()
     applied = []
     for row in doc.models or []:
-        access_changed = row.current_policy != row.requested_policy
+        access_changed = native.get(row.document_type, "Hidden from Navigation" if row.current_policy == "Hidden from Navigation" else "Enabled") != row.requested_policy
         action_changed = _action_config_changed(row, applied_actions)
         if not access_changed and not action_changed:
             continue

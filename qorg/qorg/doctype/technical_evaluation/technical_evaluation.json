@@ -140,10 +140,11 @@
       "fieldname": "raw_technical_score",
       "label": "Raw Technical Score",
       "fieldtype": "Float",
-      "reqd": 1,
+      "reqd": 0,
       "in_list_view": 0,
       "in_standard_filter": 0,
-      "in_preview": 0
+      "in_preview": 0,
+      "read_only": 1
     },
     {
       "fieldname": "score_column",
@@ -153,10 +154,11 @@
       "fieldname": "technical_threshold",
       "label": "Technical Threshold",
       "fieldtype": "Percent",
-      "reqd": 1,
+      "reqd": 0,
       "in_list_view": 0,
       "in_standard_filter": 0,
-      "in_preview": 0
+      "in_preview": 0,
+      "read_only": 1
     },
     {
       "fieldname": "analysis_section",

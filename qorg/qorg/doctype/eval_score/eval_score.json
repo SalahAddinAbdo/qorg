@@ -15,6 +15,7 @@
     "score",
     "qorg_row_overview_column",
     "member_weight",
+    "is_consensus",
     "submitted",
     "excluded",
     "page_break",
@@ -67,6 +68,12 @@
       "label": "Member Weight",
       "fieldtype": "Percent",
       "in_list_view": 0
+    },
+    {
+      "fieldname": "is_consensus",
+      "label": "Consensus Assessment",
+      "fieldtype": "Check",
+      "default": "0"
     },
     {
       "fieldname": "submitted",

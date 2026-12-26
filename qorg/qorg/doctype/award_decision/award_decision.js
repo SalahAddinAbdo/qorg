@@ -1,7 +1,7 @@
 frappe.ui.form.on('Award Decision', {
   refresh(frm) {
     if (frm.is_new()) return;
-    if (frm.doc.decision === 'Approved') {
+    if (frm.doc.docstatus === 1 && frm.doc.decision === 'Approved') {
       frm.add_custom_button(__('Contract'), () => {
         frappe.call({
           method: 'qorg.qorg.procurement_contracting.actions.create_or_open_contract',

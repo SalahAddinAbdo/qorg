@@ -7,10 +7,10 @@ def test_complete_report_set_and_short_names():
  for folder in ("time_actions","travel_follow_up"):
   assert (ROOT/"qorg/report"/folder/f"{folder}.json").exists()
 def test_permission_dates_charts_and_reset():
- utils=(ROOT/"qorg/employee_mobility/report_utils.py").read_text();assert "MAX_RANGE_DAYS=366" in utils and "User Permission" in utils
+ utils=(ROOT/"qorg/employee_mobility/report_utils.py").read_text();assert "MAX_RANGE_DAYS=366" in utils and "visible_companies" in utils and "parent_condition" in utils
  assert "Reset Filters" in (ROOT/"public/js/mobility_reports.js").read_text()
  for folder in ("time_actions","travel_follow_up"):
-  text=(ROOT/"qorg/report"/folder/f"{folder}.py").read_text();assert '"type":"donut"' in text
+  text=(ROOT/"qorg/report"/folder/f"{folder}.py").read_text();assert 'donut(' in text
 def test_templates_print_and_indexes():
  templates=(ROOT/"qorg/employee_mobility/message_templates.py").read_text();assert "Time Notice" in templates and "Travel Notice" in templates and "Fleet Notice" in templates and 'dir=\\"rtl\\"' in templates
  assert "Q Universal" in (ROOT/"qorg/employee_mobility/print_setup.py").read_text()
