@@ -99,7 +99,8 @@
     "remarks_section",
     "remarks",
     "custom_current_responsible_user",
-    "custom_previous_responsible_user"
+    "custom_previous_responsible_user",
+    "amended_from"
   ],
   "fields": [
     {
@@ -689,6 +690,16 @@
       "fieldtype": "Link",
       "options": "User",
       "read_only": 1
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Stock Handover",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1,
+      "search_index": 1
     }
   ],
   "autoname": "naming_series:",
@@ -723,6 +734,13 @@
       "cancel": 1,
       "amend": 1,
       "report": 1
+    },
+    {
+      "role": "Asset Manager",
+      "read": 1,
+      "report": 1,
+      "print": 1,
+      "export": 1
     }
   ],
   "is_submittable": 1

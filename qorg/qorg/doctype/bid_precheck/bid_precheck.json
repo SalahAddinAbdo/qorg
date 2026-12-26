@@ -20,7 +20,8 @@
     "reasons",
     "section_3_section",
     "qorg_criteria_section",
-    "criteria"
+    "criteria",
+    "amended_from"
   ],
   "fields": [
     {
@@ -118,6 +119,16 @@
       "in_standard_filter": 0,
       "in_preview": 0,
       "description": "Use the full-width grid for key values. Open a row for complete details."
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Bid Precheck",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1,
+      "search_index": 1
     }
   ],
   "permissions": [

@@ -6,24 +6,7 @@
   "actions": [],
   "links": [],
   "states": [],
-  "permissions": [
-    {
-      "role": "Accounts Manager",
-      "read": 1,
-      "write": 1,
-      "create": 1,
-      "delete": 1,
-      "report": 1,
-      "export": 1,
-      "share": 1
-    },
-    {
-      "role": "Accounts User",
-      "read": 1,
-      "report": 1,
-      "export": 1
-    }
-  ],
+  "permissions": [],
   "name": "Budget Period Allocation",
   "istable": 1,
   "editable_grid": 1,

@@ -104,7 +104,8 @@
       "fieldtype": "Currency",
       "label": "Component Amount",
       "read_only": 1,
-      "no_copy": 1
+      "no_copy": 1,
+      "options": "currency"
     },
     {
       "fieldname": "amounts_section",
@@ -139,7 +140,8 @@
       "read_only": 1,
       "no_copy": 1,
       "in_list_view": 1,
-      "columns": 2
+      "columns": 2,
+      "options": "currency"
     },
     {
       "fieldname": "amounts_column",
@@ -165,14 +167,16 @@
       "fieldtype": "Currency",
       "label": "Company Currency Amount",
       "read_only": 1,
-      "no_copy": 1
+      "no_copy": 1,
+      "options": "currency"
     },
     {
       "fieldname": "ineligible_amount",
       "fieldtype": "Currency",
       "label": "Ineligible Amount",
       "read_only": 1,
-      "no_copy": 1
+      "no_copy": 1,
+      "options": "currency"
     },
     {
       "fieldname": "destination_dimensions_section",

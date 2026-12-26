@@ -160,10 +160,9 @@ GENERIC_JOURNEY_REGISTRY = {
         ),
     },
     "service_allowance_accrual": {
-        "label": "Service and Allowance Accrual",
+        "label": "Service Allowance Accrual",
         "stages": (
-            _stage("source", "Source Document", "Service Allowance Accrual"),
-            _stage("accrual", "Accrual", "Service and Allowance Accrual"),
+            _stage("accrual", "Accrual", "Service Allowance Accrual"),
             _stage("journal", "Accounting Entry", "Journal Entry"),
             _stage("payment", "Payment", "Payment Entry"),
         ),

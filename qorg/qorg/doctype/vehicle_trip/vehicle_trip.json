@@ -15,6 +15,7 @@
     "project",
     "route_snapshot",
     "route",
+    "qorg_passengers_section",
     "passengers",
     "schedule",
     "planned_departure",
@@ -122,6 +123,11 @@
       "label": "Vehicle Route",
       "fieldtype": "Table",
       "options": "Vehicle Route"
+    },
+    {
+      "fieldname": "qorg_passengers_section",
+      "fieldtype": "Section Break",
+      "label": "Vehicle Passengers"
     },
     {
       "fieldname": "passengers",

@@ -31,7 +31,6 @@ SUMMARY_DEFINITIONS = {
     "Training Follow-up": (("status", "Status"), ("employee", "Employee"), ("due_date", "Due Date"), ("application_level", "Application"), ("performance_improvement", "Improvement")),
     "Evaluation Assignment": (("status", "Status"), ("employee", "Employee"), ("evaluation_type", "Evaluation Type"), ("from_date", "From"), ("to_date", "To")),
     "Service Allowance Accrual": (("operational_status", "Status"), ("payment_status", "Payment"), ("accrual_type", "Accrual Type"), ("total_net_payable", "Net Payable"), ("journal_entry", "Journal Entry")),
-    "Service and Allowance Accrual": (("operational_status", "Status"), ("payment_status", "Payment"), ("accrual_type", "Accrual Type"), ("total_net_payable", "Net Payable"), ("journal_entry", "Journal Entry")),
 }
 
 CURRENCY_TYPES = {"Currency"}

@@ -18,7 +18,6 @@ RULES = {
     "Evaluation Assignment": {"status": "status", "dates": ("from_date", "to_date"), "flags": (), "links": ("evaluation_type", "employee", "appraisal")},
     "Participation Evaluation": {"status": "status", "dates": ("evaluation_date",), "flags": ("passed",), "links": ("employee", "training_event")},
     "Service Allowance Accrual": {"status": "operational_status", "dates": ("posting_date",), "flags": (), "links": ("journal_entry",), "amounts": ("total_gross_amount", "total_deductions", "total_net_payable")},
-    "Service and Allowance Accrual": {"status": "operational_status", "dates": ("posting_date",), "flags": (), "links": ("journal_entry",), "amounts": ("total_gross_amount", "total_deductions", "total_net_payable")},
 }
 
 COMPLETED = {"completed", "closed", "returned", "approved", "paid", "settled", "posted"}

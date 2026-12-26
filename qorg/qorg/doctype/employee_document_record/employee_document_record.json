@@ -68,7 +68,8 @@
     "qorg_access_verification_notes_section",
     "access_verification_notes",
     "qorg_notes_section",
-    "notes"
+    "notes",
+    "amended_from"
   ],
   "fields": [
     {
@@ -479,6 +480,16 @@
       "fieldname": "notes",
       "label": "Notes",
       "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Employee Document Record",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1,
+      "search_index": 1
     }
   ],
   "permissions": [

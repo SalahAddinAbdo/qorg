@@ -22,7 +22,8 @@
     "section_3_section",
     "summary",
     "section_4_section",
-    "documents"
+    "documents",
+    "amended_from"
   ],
   "fields": [
     {
@@ -134,6 +135,16 @@
       "in_list_view": 0,
       "in_standard_filter": 0,
       "in_preview": 0
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Procurement Notice",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1,
+      "search_index": 1
     }
   ],
   "permissions": [

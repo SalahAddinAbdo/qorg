@@ -514,9 +514,7 @@ fixtures = [{'dt': 'Custom Field',
                 'Company-custom_print_accent_color',
                 'Company-custom_print_light_color',
                 'Company-custom_column_break_twxkf',
-                'Company-custom_print_border_color']]]},
- 'qorg.qorg.governance_accountability.cleanup.remove_legacy_procurement_complaint_artifacts',
- 'qorg.qorg.experience.journey_provisioning.provision_builtin_document_journeys']
+                'Company-custom_print_border_color']]]}]
 
 # ==============================================================================
 # SHARED COST ALLOCATION

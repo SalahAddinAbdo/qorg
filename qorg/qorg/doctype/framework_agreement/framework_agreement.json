@@ -32,7 +32,8 @@
     "section_3",
     "call_off_rules",
     "qorg_layout_section",
-    "agreement_document"
+    "agreement_document",
+    "amended_from"
   ],
   "fields": [
     {
@@ -194,6 +195,16 @@
       "label": "Agreement Document",
       "fieldtype": "Attach",
       "reqd": 1
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Framework Agreement",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1,
+      "search_index": 1
     }
   ],
   "permissions": [

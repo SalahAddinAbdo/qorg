@@ -30,7 +30,8 @@
     "approved_on",
     "signed_amendment",
     "supersedes_amendment",
-    "applied_on"
+    "applied_on",
+    "amended_from"
   ],
   "fields": [
     {
@@ -175,6 +176,16 @@
       "label": "Applied On",
       "fieldtype": "Datetime",
       "read_only": 1
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Contract Amendment",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1,
+      "search_index": 1
     }
   ],
   "permissions": [

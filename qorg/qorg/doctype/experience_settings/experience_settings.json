@@ -45,9 +45,11 @@
     "executive_show_analytics",
     "executive_page_actions_section",
     "executive_page_actions_mode",
+    "qorg_executive_page_actions_section",
     "executive_page_actions",
     "executive_page_metrics_section",
     "executive_page_metrics_mode",
+    "qorg_executive_page_metrics_section",
     "executive_page_metrics",
     "executive_page_sections_section",
     "executive_page_sections",
@@ -63,13 +65,16 @@
     "my_work_show_actions",
     "my_work_page_actions_section",
     "my_work_page_actions_mode",
+    "qorg_my_work_page_actions_section",
     "my_work_page_actions",
     "my_work_page_metrics_section",
     "my_work_page_metrics_mode",
     "my_work_page_cards_managed",
+    "qorg_my_work_page_metrics_section",
     "my_work_page_metrics",
     "my_work_page_sections_section",
     "my_work_page_sections",
+    "qorg_my_work_content_section",
     "my_work_content",
     "preview_page_tab",
     "preview_show_profiles",
@@ -79,9 +84,11 @@
     "preview_allow_draft",
     "preview_page_actions_section",
     "preview_page_actions_mode",
+    "qorg_preview_page_actions_section",
     "preview_page_actions",
     "preview_page_metrics_section",
     "preview_page_metrics_mode",
+    "qorg_preview_page_metrics_section",
     "preview_page_metrics",
     "preview_page_sections_section",
     "preview_page_sections"
@@ -346,6 +353,11 @@
       "description": "Extend preserves built-in items; Configured Only replaces the visible group without deleting its definitions."
     },
     {
+      "fieldname": "qorg_executive_page_actions_section",
+      "fieldtype": "Section Break",
+      "label": "Executive Brief Quick Actions"
+    },
+    {
       "fieldname": "executive_page_actions",
       "fieldtype": "Table",
       "label": "Executive Brief Quick Actions",
@@ -366,6 +378,11 @@
       "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
       "default": "Configured Only",
       "description": "Configured Only shows the selected rows without native cards. Legacy modes are retained for existing saved configurations."
+    },
+    {
+      "fieldname": "qorg_executive_page_metrics_section",
+      "fieldtype": "Section Break",
+      "label": "Executive Brief Metric Cards"
     },
     {
       "fieldname": "executive_page_metrics",
@@ -473,6 +490,11 @@
       "description": "Extend preserves built-in items; Configured Only replaces the visible group without deleting its definitions."
     },
     {
+      "fieldname": "qorg_my_work_page_actions_section",
+      "fieldtype": "Section Break",
+      "label": "My Work Center Quick Actions"
+    },
+    {
       "fieldname": "my_work_page_actions",
       "fieldtype": "Table",
       "label": "My Work Center Quick Actions",
@@ -503,6 +525,11 @@
       "hidden": 1
     },
     {
+      "fieldname": "qorg_my_work_page_metrics_section",
+      "fieldtype": "Section Break",
+      "label": "My Work Center Metric Cards"
+    },
+    {
       "fieldname": "my_work_page_metrics",
       "fieldtype": "Table",
       "label": "My Work Center Metric Cards",
@@ -524,6 +551,11 @@
       "options": "Experience Page Section",
       "description": "Legacy configuration retained for migration compatibility; fixed page layouts are used.",
       "hidden": 1
+    },
+    {
+      "fieldname": "qorg_my_work_content_section",
+      "fieldtype": "Section Break",
+      "label": "My Work Content"
     },
     {
       "fieldname": "my_work_content",
@@ -589,6 +621,11 @@
       "description": "Extend preserves built-in items; Configured Only replaces the visible group without deleting its definitions."
     },
     {
+      "fieldname": "qorg_preview_page_actions_section",
+      "fieldtype": "Section Break",
+      "label": "Experience Preview Quick Actions"
+    },
+    {
       "fieldname": "preview_page_actions",
       "fieldtype": "Table",
       "label": "Experience Preview Quick Actions",
@@ -609,6 +646,11 @@
       "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
       "default": "Configured Only",
       "description": "Configured Only shows the selected rows without native cards. Legacy modes are retained for existing saved configurations."
+    },
+    {
+      "fieldname": "qorg_preview_page_metrics_section",
+      "fieldtype": "Section Break",
+      "label": "Experience Preview Metric Cards"
     },
     {
       "fieldname": "preview_page_metrics",

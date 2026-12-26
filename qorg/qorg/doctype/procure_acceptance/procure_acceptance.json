@@ -31,7 +31,8 @@
     "advance_recovery_amount",
     "qorg_layout_column",
     "retention_amount",
-    "net_payable_amount"
+    "net_payable_amount",
+    "amended_from"
   ],
   "fields": [
     {
@@ -199,6 +200,16 @@
       "fieldtype": "Currency",
       "label": "Net Payable Amount",
       "read_only": 1
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Procure Acceptance",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1,
+      "search_index": 1
     }
   ],
   "permissions": [

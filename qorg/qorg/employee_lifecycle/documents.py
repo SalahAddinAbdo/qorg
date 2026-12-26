@@ -249,7 +249,27 @@ def _is_record_compliant(record, requirement, on_date=None):
 
 
 def _subject_context(subject_doctype, subject):
-    context = {"company": subject.get("company"), "branch": subject.get("branch"), "department": subject.get("department"), "designation": subject.get("designation"), "employee_grade": subject.get("grade") or subject.get("employee_grade"), "employment_type": subject.get("employment_type"), "project": subject.get("qorg_project") or subject.get("project")}
+    person_types = set()
+    if subject_doctype == "Employee":
+        person_types.add("Employee")
+    elif subject_doctype == "Participation Engagement":
+        person_types.add("Participant")
+        if subject.get("participation_type"):
+            person_types.add(subject.get("participation_type"))
+    elif subject_doctype == "External Person":
+        for row in subject.get("external_roles") or []:
+            if row.get("role_type") and (row.get("active", 1) if "active" in row else True):
+                person_types.add(row.get("role_type"))
+    context = {
+        "company": subject.get("company"),
+        "branch": subject.get("branch"),
+        "department": subject.get("department"),
+        "designation": subject.get("designation"),
+        "employee_grade": subject.get("grade") or subject.get("employee_grade"),
+        "employment_type": subject.get("employment_type"),
+        "project": subject.get("qorg_project") or subject.get("project"),
+        "person_types": person_types,
+    }
     if subject_doctype == "Employee":
         contract = frappe.db.get_value("Contract", {"qorg_employee": subject.name, "docstatus": ["<", 2]}, ["qorg_contract_type"], as_dict=True)
         context["contract_type"] = contract.qorg_contract_type if contract else None
@@ -257,6 +277,9 @@ def _subject_context(subject_doctype, subject):
 
 
 def _requirement_matches(row, context):
+    if row.get("applicable_person_type"):
+        if row.get("applicable_person_type") not in (context.get("person_types") or set()):
+            return False
     for fieldname in ("company", "branch", "department", "designation", "employee_grade", "employment_type", "contract_type", "project"):
         if row.get(fieldname) and row.get(fieldname) != context.get(fieldname):
             return False
@@ -264,7 +287,7 @@ def _requirement_matches(row, context):
 
 
 def _specificity(row):
-    weights = {"designation": 70, "employment_type": 60, "employee_grade": 50, "department": 40, "branch": 30, "company": 20, "contract_type": 65, "project": 55}
+    weights = {"designation": 70, "employment_type": 60, "employee_grade": 50, "department": 40, "branch": 30, "company": 20, "contract_type": 65, "project": 55, "applicable_person_type": 45}
     return sum(weight for fieldname, weight in weights.items() if row.get(fieldname))
 
 

@@ -2,7 +2,7 @@
   "doctype": "Report",
   "name": "Guarantee Expiry",
   "report_name": "Guarantee Expiry",
-  "ref_doctype": "Guarantee Row",
+  "ref_doctype": "Contract",
   "report_type": "Script Report",
   "is_standard": "Yes",
   "module": "QOrg",

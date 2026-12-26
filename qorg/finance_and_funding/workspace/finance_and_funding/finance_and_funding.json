@@ -106,12 +106,6 @@
     },
     {
       "type": "Link",
-      "label": "Service and Allowance Accrual",
-      "link_type": "DocType",
-      "link_to": "Service and Allowance Accrual"
-    },
-    {
-      "type": "Link",
       "label": "Service and Allowance Type",
       "link_type": "DocType",
       "link_to": "Service and Allowance Type"

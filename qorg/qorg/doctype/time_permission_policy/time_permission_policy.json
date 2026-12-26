@@ -45,7 +45,8 @@
     "column_e",
     "salary_component",
     "hourly_rate",
-    "notes"
+    "notes",
+    "amended_from"
   ],
   "fields": [
     {
@@ -303,12 +304,23 @@
       "fieldname": "hourly_rate",
       "label": "Hourly Deduction Rate",
       "fieldtype": "Currency",
-      "depends_on": "eval:doc.excess_treatment==\"Payroll Deduction\""
+      "depends_on": "eval:doc.excess_treatment==\"Payroll Deduction\"",
+      "options": "Company:company:default_currency"
     },
     {
       "fieldname": "notes",
       "label": "Notes",
       "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Time Permission Policy",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1,
+      "search_index": 1
     }
   ],
   "index_web_pages_for_search": 1,

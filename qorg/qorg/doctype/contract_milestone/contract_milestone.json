@@ -96,12 +96,5 @@
       "in_list_view": 0
     }
   ],
-  "permissions": [
-    {
-      "role": "System Manager",
-      "permlevel": 0,
-      "read": 1,
-      "report": 1
-    }
-  ]
+  "permissions": []
 }

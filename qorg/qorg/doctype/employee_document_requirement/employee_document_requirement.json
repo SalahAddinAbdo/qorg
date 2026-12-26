@@ -18,7 +18,7 @@
     "employment_type",
     "contract_type",
     "qorg_scope_section_more_1",
-    "participation_type",
+    "applicable_person_type",
     "project",
     "qorg_scope_section_column_3",
     "effective_from",
@@ -128,10 +128,12 @@
       "fieldtype": "Section Break"
     },
     {
-      "fieldname": "participation_type",
-      "label": "Participation Type",
-      "fieldtype": "Link",
-      "options": "Participation Type"
+      "fieldname": "applicable_person_type",
+      "label": "Person / Engagement Type",
+      "fieldtype": "Select",
+      "options": "\nEmployee\nApplicant\nVolunteer\nIntern\nParticipant\nIndividual Service Provider\nDaily Worker\nSite Lessor\nPayee\nProgramme Beneficiary\nConsultant\nTrainer\nEnumerator\nCommunity Worker\nOther",
+      "in_standard_filter": 1,
+      "description": "Optional scope limiting this requirement to Employees or a specific External Person / engagement role type. Leave blank to apply to all types."
     },
     {
       "fieldname": "project",

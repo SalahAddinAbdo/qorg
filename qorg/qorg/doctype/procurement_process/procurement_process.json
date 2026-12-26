@@ -46,7 +46,8 @@
     "submission_deadline",
     "setup_frozen",
     "timeline_column",
-    "frozen_hash"
+    "frozen_hash",
+    "amended_from"
   ],
   "fields": [
     {
@@ -350,6 +351,16 @@
       "read_only": 1,
       "print_hide": 1,
       "hidden": 1
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Procurement Process",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1,
+      "search_index": 1
     }
   ],
   "permissions": [

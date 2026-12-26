@@ -31,7 +31,8 @@
     "default_technical_weight",
     "defaults_column",
     "default_financial_weight",
-    "default_technical_threshold"
+    "default_technical_threshold",
+    "amended_from"
   ],
   "fields": [
     {
@@ -207,6 +208,16 @@
       "in_list_view": 0,
       "in_standard_filter": 0,
       "in_preview": 0
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Procurement Method",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1,
+      "search_index": 1
     }
   ],
   "permissions": [

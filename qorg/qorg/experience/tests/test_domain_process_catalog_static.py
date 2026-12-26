@@ -6,7 +6,7 @@ def test_catalog_covers_shipped_operating_domains_and_correct_names():
   assert f'"{key}"' in s
  assert '"Procure Acceptance"' in s and '"Purchase Acceptance"' not in s
  assert '"Asset Custody"' in s and '"Asset Custody Transfer"' not in s
- for doctype in ('Vehicle Request','Vehicle Inspection','Vehicle Trip','Training Need Request','Training Assessment','Training Follow-up','Evaluation Assignment','Travel Fund','Travel Report','Service and Allowance Accrual'):
+ for doctype in ('Vehicle Request','Vehicle Inspection','Vehicle Trip','Training Need Request','Training Assessment','Training Follow-up','Evaluation Assignment','Travel Fund','Travel Report','Service Allowance Accrual'):
   assert f'"{doctype}"' in s
 def test_catalog_runtime_audit_is_read_only_and_restricted():
  s=(ROOT/'qorg/experience/domain_process_catalog.py').read_text()

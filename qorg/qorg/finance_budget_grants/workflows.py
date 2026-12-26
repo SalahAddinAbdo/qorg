@@ -10,7 +10,7 @@ TRANSITIONS=(
  ("Reopen","Rejected","Draft","Projects Manager"),
  ("Suspend","Active","Suspended","Accounts Manager"),
  ("Resume","Suspended","Active","Accounts Manager"),
- ("Start Closeout","Active","Closing","Projects Manager"),
+ ("Start Closeout","Active","Closing","Accounts Manager"),
  ("Return to Active","Closing","Active","Accounts Manager"),
  ("Close","Closing","Closed","Accounts Manager"),
  ("Cancel","Active","Cancelled","Accounts Manager"),

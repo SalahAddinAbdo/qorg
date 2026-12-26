@@ -131,25 +131,7 @@
   "module": "QOrg",
   "name": "Workforce Funding Destination",
   "owner": "Administrator",
-  "permissions": [
-    {
-      "create": 1,
-      "read": 1,
-      "write": 1,
-      "delete": 1,
-      "role": "System Manager"
-    },
-    {
-      "create": 1,
-      "read": 1,
-      "write": 1,
-      "role": "Payroll Manager"
-    },
-    {
-      "read": 1,
-      "role": "Accounts Manager"
-    }
-  ],
+  "permissions": [],
   "sort_field": "modified",
   "sort_order": "DESC",
   "states": [],

@@ -25,7 +25,8 @@
     "status",
     "section_2",
     "selection_justification",
-    "validation_summary"
+    "validation_summary",
+    "amended_from"
   ],
   "fields": [
     {
@@ -144,6 +145,16 @@
       "label": "Validation Summary",
       "fieldtype": "Long Text",
       "read_only": 1
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Framework Call Off",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1,
+      "search_index": 1
     }
   ],
   "permissions": [

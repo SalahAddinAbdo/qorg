@@ -28,7 +28,8 @@
     "history_section",
     "history_column",
     "notes_section",
-    "notes"
+    "notes",
+    "amended_from"
   ],
   "fields": [
     {
@@ -187,6 +188,16 @@
       "fieldtype": "Small Text",
       "label": "Notes",
       "columns": 0
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Workforce Funding Plan",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1,
+      "search_index": 1
     }
   ],
   "index_web_pages_for_search": 1,

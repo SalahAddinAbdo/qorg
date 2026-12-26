@@ -1,16 +1,25 @@
 {
- "doctype": "Report",
- "name": "Compliance Assurance",
- "report_name": "Compliance Assurance",
- "ref_doctype": "Project Compliance Deliverable",
- "report_type": "Script Report",
- "is_standard": "Yes",
- "module": "QOrg",
- "disabled": 0,
- "prepared_report": 0,
- "roles": [
-  {
-   "role": "System Manager"
-  }
- ]
+  "doctype": "Report",
+  "name": "Compliance Assurance",
+  "report_name": "Compliance Assurance",
+  "ref_doctype": "Project Compliance Deliverable",
+  "report_type": "Script Report",
+  "is_standard": "Yes",
+  "module": "QOrg",
+  "disabled": 0,
+  "prepared_report": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Projects Manager"
+    },
+    {
+      "role": "Projects User"
+    },
+    {
+      "role": "Compliance Manager"
+    }
+  ]
 }

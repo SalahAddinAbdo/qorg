@@ -28,7 +28,8 @@
     "finance_verified_by",
     "finance_verified_on",
     "source_fingerprint",
-    "notes"
+    "notes",
+    "amended_from"
   ],
   "fields": [
     {
@@ -202,6 +203,16 @@
       "fieldtype": "Small Text",
       "label": "Notes",
       "columns": 0
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Monthly Effort Certification",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1,
+      "search_index": 1
     }
   ],
   "index_web_pages_for_search": 1,
@@ -216,13 +227,15 @@
       "write": 1,
       "submit": 1,
       "cancel": 1,
-      "role": "Payroll Manager"
+      "role": "Payroll Manager",
+      "amend": 1
     },
     {
       "read": 1,
       "write": 1,
       "submit": 1,
-      "role": "HR Manager"
+      "role": "HR Manager",
+      "amend": 1
     },
     {
       "read": 1,

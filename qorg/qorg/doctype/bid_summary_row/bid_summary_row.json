@@ -146,12 +146,5 @@
       "description": "Starts a new printed page after this row in managed print formats."
     }
   ],
-  "permissions": [
-    {
-      "role": "System Manager",
-      "permlevel": 0,
-      "read": 1,
-      "report": 1
-    }
-  ]
+  "permissions": []
 }

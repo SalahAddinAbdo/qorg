@@ -19,10 +19,7 @@
   "report_type": "Script Report",
   "roles": [
     {
-      "role": "Recruitment User"
-    },
-    {
-      "role": "Recruitment Manager"
+      "role": "HR User"
     },
     {
       "role": "HR Manager"

@@ -39,7 +39,8 @@
     "last_reference_name",
     "qorg_entries_section",
     "entries",
-    "section_3"
+    "section_3",
+    "amended_from"
   ],
   "fields": [
     {
@@ -258,6 +259,16 @@
       "fieldname": "section_3",
       "label": "Entries",
       "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Commitment Ledger",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1,
+      "search_index": 1
     }
   ],
   "permissions": [
@@ -288,6 +299,24 @@
       "write": 1,
       "create": 1,
       "report": 1
+    },
+    {
+      "role": "Accounts Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "report": 1,
+      "export": 1,
+      "print": 1,
+      "email": 1,
+      "share": 1
+    },
+    {
+      "role": "Accounts User",
+      "read": 1,
+      "report": 1,
+      "print": 1,
+      "export": 1
     }
   ]
 }

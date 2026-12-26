@@ -52,9 +52,9 @@ def _role_map():
             for row in settings.get("project_workflow_role_mappings") or []:
                 if row.enabled and row.process_doctype:
                     result[row.process_doctype]={
-                        "owner":row.draft_owner_role or "System Manager",
-                        "reviewer":row.reviewer_role or "System Manager",
-                        "approver":row.approver_role or "System Manager",
+                        "owner":row.draft_owner_role or "Projects User",
+                        "reviewer":row.reviewer_role or "Projects Manager",
+                        "approver":row.approver_role or "Projects Manager",
                     }
     return result
 
@@ -68,10 +68,10 @@ def _transitions(states, roles):
         {"state":"Submitted","action":"Return to Draft","next_state":"Draft","allowed":roles["reviewer"]},
         {"state":"Rejected","action":"Return to Draft","next_state":"Draft","allowed":roles["owner"]},
     ]
-    if "Implemented" in states: rows.append({"state":"Approved","action":"Mark Implemented","next_state":"Implemented","allowed":roles["owner"]})
-    if "Completed" in states: rows.append({"state":"Approved","action":"Mark Completed","next_state":"Completed","allowed":roles["owner"]})
-    if "Finalized" in states: rows.append({"state":"Approved","action":"Finalize","next_state":"Finalized","allowed":roles["owner"]})
-    if "Closed" in states: rows.append({"state":"Approved","action":"Close","next_state":"Closed","allowed":roles["owner"]})
+    if "Implemented" in states: rows.append({"state":"Approved","action":"Mark Implemented","next_state":"Implemented","allowed":roles["approver"]})
+    if "Completed" in states: rows.append({"state":"Approved","action":"Mark Completed","next_state":"Completed","allowed":roles["approver"]})
+    if "Finalized" in states: rows.append({"state":"Approved","action":"Finalize","next_state":"Finalized","allowed":roles["approver"]})
+    if "Closed" in states: rows.append({"state":"Approved","action":"Close","next_state":"Closed","allowed":roles["approver"]})
     if "Cancelled" in states: rows.append({"state":"Closed","action":"Cancel","next_state":"Cancelled","allowed":roles["approver"]})
     return rows
 

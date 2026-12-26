@@ -71,7 +71,8 @@
     "qorg_layout_column_3",
     "swift_code",
     "bank_currency",
-    "bank_confirmation"
+    "bank_confirmation",
+    "amended_from"
   ],
   "fields": [
     {
@@ -453,6 +454,16 @@
       "fieldname": "bank_confirmation",
       "fieldtype": "Attach",
       "label": "Bank Confirmation"
+    },
+    {
+      "fieldname": "amended_from",
+      "label": "Amended From",
+      "fieldtype": "Link",
+      "options": "Supplier Registration",
+      "read_only": 1,
+      "no_copy": 1,
+      "print_hide": 1,
+      "search_index": 1
     }
   ],
   "permissions": [

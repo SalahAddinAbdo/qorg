@@ -20,6 +20,24 @@
       "reason": "This DocType has no direct Company field. Per the QOrg field policy, no Currency option is added solely for display; Frappe uses its normal default."
     },
     {
+      "doctype": "Budget Alert Log",
+      "fieldname": "actual_amount",
+      "resolution": "framework_default_no_company_context",
+      "reason": "This DocType has no direct Currency or Company field. Frappe uses its normal default currency."
+    },
+    {
+      "doctype": "Budget Alert Log",
+      "fieldname": "available_amount",
+      "resolution": "framework_default_no_company_context",
+      "reason": "This DocType has no direct Currency or Company field. Frappe uses its normal default currency."
+    },
+    {
+      "doctype": "Budget Alert Log",
+      "fieldname": "commitment_amount",
+      "resolution": "framework_default_no_company_context",
+      "reason": "This DocType has no direct Currency or Company field. Frappe uses its normal default currency."
+    },
+    {
       "doctype": "Cost Distribution Target",
       "fieldname": "fixed_amount",
       "resolution": "framework_default_no_company_context",
@@ -36,6 +54,24 @@
       "fieldname": "period_cap",
       "resolution": "framework_default_no_company_context",
       "reason": "This DocType has no direct Company field. Per the QOrg field policy, no Currency option is added solely for display; Frappe uses its normal default."
+    },
+    {
+      "doctype": "Payroll Allocation Exception",
+      "fieldname": "amount",
+      "resolution": "framework_default_no_company_context",
+      "reason": "This DocType has no direct Currency or Company field. Frappe uses its normal default currency."
+    },
+    {
+      "doctype": "Payroll Allocation Exception",
+      "fieldname": "approved_amount",
+      "resolution": "framework_default_no_company_context",
+      "reason": "This DocType has no direct Currency or Company field. Frappe uses its normal default currency."
+    },
+    {
+      "doctype": "Payroll Component Rule",
+      "fieldname": "maximum_eligible_amount",
+      "resolution": "framework_default_no_company_context",
+      "reason": "This DocType has no direct Currency or Company field. Frappe uses its normal default currency."
     },
     {
       "doctype": "Procure Acceptance",

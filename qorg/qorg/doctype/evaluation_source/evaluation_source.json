@@ -128,8 +128,9 @@
       "fieldtype": "Select",
       "options": "Manual\nDirect Supervisor\nDepartment Head\nNamed HR Reviewers\nDirect Reports\nNamed Technical Assessors",
       "default": "Manual",
-      "reqd": 1,
-      "depends_on": "eval:doc.assignment_required"
+      "reqd": 0,
+      "depends_on": "eval:doc.assignment_required",
+      "mandatory_depends_on": "eval:doc.assignment_required"
     },
     {
       "fieldname": "anonymous",
