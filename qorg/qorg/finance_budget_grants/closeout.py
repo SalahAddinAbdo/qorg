@@ -1,7 +1,7 @@
 from __future__ import annotations
 import frappe
 from frappe import _
-from frappe.utils import flt
+from frappe.utils import cint, flt
 from .commitments import get_open_commitments
 from .reconciliation import audit_financial_integrity
 
@@ -55,7 +55,7 @@ def _reporting_checks(project,add):
             doc=frappe.get_doc("Funding Agreement",name)
             overdue += sum(1 for row in doc.reporting_schedule if row.status not in ("Submitted","Accepted") and row.due_date and str(row.due_date) <= frappe.utils.nowdate())
             pending_receipts += sum(1 for row in doc.installments if row.status not in ("Received","Cancelled") and flt(row.amount)>flt(row.received_amount))
-            refundable += flt(doc.refundable_balance)
+            refundable += abs(flt(doc.refundable_balance))
     add("OVERDUE_DONOR_REPORTS","Blocked" if overdue else "Passed","Overdue donor reports.",count=overdue)
     add("OUTSTANDING_FUNDING_INSTALLMENTS","Warning" if pending_receipts else "Passed","Funding installments not fully received.",count=pending_receipts)
     add("REFUNDABLE_BALANCE","Blocked" if refundable else "Passed","Refundable donor balance must be cleared before closeout.",amount=refundable)
@@ -68,15 +68,40 @@ def refresh_project_closeout(doc,method=None):
     if doc.meta.has_field("financial_closeout_status"): doc.financial_closeout_status=gate["status"]
     return gate
 
-def validate_project_closeout(doc,method=None):
-    gate=refresh_project_closeout(doc)
-    if not gate:return
-    if doc.get("financial_closeout_completed") and gate["status"]=="Blocked":
-        frappe.throw(_("Financial closeout is blocked by: {0}.").format(", ".join(x["code"] for x in gate["checks"] if x["status"]=="Blocked")))
-    if doc.get("grant_closeout_completed") and not doc.get("financial_closeout_completed"): frappe.throw(_("Grant closeout requires Financial Closeout Completed."))
+def validate_project_closeout(doc, method=None, *, final=False):
+    """Draft assessments may remain incomplete; submission always checks live data."""
+    gate = refresh_project_closeout(doc)
+    if not gate:
+        return
+    financial = cint(doc.get("financial_closeout_completed"))
+    grant = cint(doc.get("grant_closeout_completed"))
+    blockers = [x["code"] for x in gate["checks"] if x["status"] == "Blocked"]
+    financial_blockers = [code for code in blockers if code != "GRANT_CLOSEOUT"]
+    if grant and not financial:
+        frappe.throw(_("Grant closeout requires Financial Closeout Completed."))
+    effective_blockers = blockers if final or grant else financial_blockers if financial else []
+    if effective_blockers:
+        frappe.throw(_("Project closeout is blocked by: {0}.").format(", ".join(effective_blockers)))
+    if final:
+        if not financial:
+            frappe.throw(_("Confirm Financial Closeout Completed before submitting Project Closure."))
+        if _count("Funding Agreement", {"project": doc.project, "docstatus": 1}) and not grant:
+            frappe.throw(_("Confirm Grant Closeout Completed before submitting a funded Project Closure."))
+    return gate
+
 
 def _unsettled_advances(project):
-    if not _exists("Employee Advance"):return 0
-    meta=frappe.get_meta("Employee Advance")
-    if not all(meta.has_field(x) for x in ("project","advance_amount","paid_amount")):return 0
-    return flt(frappe.db.sql("select coalesce(sum(greatest(advance_amount-paid_amount,0)),0) from `tabEmployee Advance` where docstatus=1 and project=%s",project)[0][0])
+    if not _exists("Employee Advance"):
+        return 0
+    meta = frappe.get_meta("Employee Advance")
+    if not meta.has_field("project"):
+        return 0
+    fields = ("advance_amount", "paid_amount", "claimed_amount", "return_amount")
+    if not all(meta.has_field(field) for field in fields):
+        frappe.throw(_("Employee Advance settlement fields are missing. Verify HRMS integration before project closeout."))
+    # Preserve unpaid approved commitments AND include paid funds not claimed/returned.
+    # Amounts are per advance currency; the total is only a blocking indicator.
+    rows = frappe.get_all("Employee Advance", filters={"docstatus": 1, "project": project}, fields=list(fields))
+    return sum(max(flt(r.advance_amount) - flt(r.paid_amount), 0)
+               + max(flt(r.paid_amount) - flt(r.claimed_amount) - flt(r.return_amount), 0)
+               for r in rows)

@@ -66,7 +66,11 @@ def validate_budget_line(doc, method=None):
     total=0;seen=set()
     for row in doc.get("period_allocations") or []:
         if row.budget_period in seen: frappe.throw(f"Duplicate Budget Period allocation: {row.budget_period}")
-        seen.add(row.budget_period);total+=flt(row.allocated_amount)
+        seen.add(row.budget_period)
+        if flt(row.allocated_amount)<0:frappe.throw("Budget Period allocation cannot be negative")
+        if row.get("currency") and doc.get("currency") and row.get("currency")!=doc.get("currency"):
+            frappe.throw("Budget Period allocation currency must match the Budget Line currency")
+        total+=flt(row.allocated_amount)
         period=frappe.get_cached_doc("Budget Period",row.budget_period)
         project_company=doc.project and frappe.db.get_value("Project",doc.project,"company")
         if project_company and period.company!=project_company: frappe.throw("Allocation period must belong to the Project Company")
@@ -84,10 +88,22 @@ def validate_commitment_ledger(doc, method=None):
     if not doc.company:return
     if get_control_policy(doc.company, doc.project)=="Disabled":
         doc.budget_period=None;doc.budget_period_source="Disabled";return
-    dates=[r.posting_date for r in (doc.get("entries") or []) if r.posting_date]
-    posting_date=max(dates or [today()])
-    period,source=resolve_budget_period(doc.company,posting_date,doc.project,doc.budget_period or None,True,"Commitment Ledger","Commitment")
-    doc.budget_period=period.name;doc.budget_period_source=source
+    # The event period is authoritative. The header is a convenient projection
+    # pointer, not a constraint that forces all historical entries into one period.
+    events=[row for row in doc.get("entries") or [] if row.get("commitment_period")]
+    if events:
+        latest=max(events,key=lambda row:getdate(row.posting_date))
+        period=frappe.get_doc("Budget Period",latest.commitment_period)
+        if period.company!=doc.company:frappe.throw("Commitment event period must belong to ledger Company")
+        doc.budget_period=period.name
+        doc.budget_period_source="Event"
+        return
+    # Information-only or legacy ledger; no fabricated historical period.
+    if doc.budget_period:
+        existing=frappe.get_doc("Budget Period",doc.budget_period)
+        if existing.company!=doc.company:frappe.throw("Ledger Budget Period must belong to ledger Company")
+        doc.budget_period_source="Legacy Header"
+    else:doc.budget_period_source="Unassigned"
 
 @frappe.whitelist()
 def preview_resolution(company, posting_date, project=None, reference_doctype=None, transaction_type=None, explicit=None):

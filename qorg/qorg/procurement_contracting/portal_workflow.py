@@ -37,7 +37,8 @@ def _resolve_notice(notice: str | None = None, route: str | None = None):
     )
     if not name:
         frappe.throw(_("The selected procurement opportunity is not available."))
-    return frappe.get_doc("Procurement Notice", name)
+    from .submission_service import open_notice
+    return open_notice(name)
 
 
 def _create_web_form_request(values: dict, reference_docname: str | None = None):
@@ -80,21 +81,24 @@ def start_tender_submission(notice: str | None = None, route: str | None = None)
     profile = frappe.db.get_value(
         "Supplier Registration",
         {"owner": frappe.session.user},
-        ["name", "supplier", "profile_locked"],
+        ["name", "supplier", "profile_locked", "registration_status", "docstatus"],
         as_dict=True,
     )
     if not profile:
         _redirect("/supplier-registration/new")
         return
 
+    if profile.docstatus != 1 or profile.registration_status != "Approved" or not profile.supplier:
+        frappe.throw(_("Complete the supplier profile approval before starting a bid."))
     existing = frappe.db.get_value(
         "Procurement Submission",
         {
             "owner": frappe.session.user,
             "procurement_notice": notice_doc.name,
+            "docstatus": ["<",2],
             "submission_status": ["!=", "Withdrawn"],
         },
-        "name",
+        "name", order_by="submission_version desc, modified desc",
     )
     if existing:
         request = _create_web_form_request({}, existing)

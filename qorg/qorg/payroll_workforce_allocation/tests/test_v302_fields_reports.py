@@ -43,5 +43,5 @@ class TestV302(unittest.TestCase):
     f"Missing prepared_report in {json_path}",
    )
  def test_setting_effects(self):
-  self.assertIn("custom_require_full_payroll_allocation",(ROOT/"lifecycle.py").read_text());self.assertIn("custom_enforce_liability_dimensions_on_payment",(ROOT/"liabilities.py").read_text());self.assertIn("custom_payroll_allocation_rounding_account",(ROOT/"posting.py").read_text())
+  self.assertIn("require_full_payroll_allocation",(ROOT/"lifecycle.py").read_text());self.assertIn("enforce_liability_dimensions_on_payment",(ROOT/"liabilities.py").read_text());self.assertIn("custom_payroll_allocation_rounding_account",(ROOT/"posting.py").read_text())
 if __name__=="__main__":unittest.main()

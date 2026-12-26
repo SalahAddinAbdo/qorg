@@ -9,12 +9,17 @@ def _digest(rows): return hashlib.sha256(json.dumps(rows,sort_keys=True,separato
 def collect_project_budget(project,fiscal_year):
     company=frappe.db.get_value("Project",project,"company")
     if not company: frappe.throw("Project must have a Company")
-    rows=frappe.db.sql("""select bl.name budget_line,bl.erpnext_account account,sum(pa.allocated_amount) amount from `tabBudget Line` bl inner join `tabBudget Period Allocation` pa on pa.parent=bl.name inner join `tabBudget Period` bp on bp.name=pa.budget_period where bl.project=%s and bp.company=%s and bp.fiscal_year=%s and bl.is_group=0 group by bl.name,bl.erpnext_account order by bl.name""",(project,company,fiscal_year),as_dict=True)
+    rows=frappe.db.sql("""select bl.name budget_line,bl.erpnext_account account,pa.currency allocation_currency,sum(pa.allocated_amount) amount from `tabBudget Line` bl inner join `tabBudget Period Allocation` pa on pa.parent=bl.name inner join `tabBudget Period` bp on bp.name=pa.budget_period where bl.project=%s and bp.company=%s and bp.fiscal_year=%s and bl.is_group=0 group by bl.name,bl.erpnext_account,pa.currency order by bl.name""",(project,company,fiscal_year),as_dict=True)
     missing=[r.budget_line for r in rows if not r.account and flt(r.amount)]
     if missing: frappe.throw("ERPNext Account is required for Budget Lines: "+", ".join(missing))
+    from qorg.qorg.finance_period_control.currency_basis import amount_in_base
+    company_currency=frappe.get_cached_value("Company",company,"default_currency")
     totals={}
     for r in rows:
-        if r.account: totals[r.account]=totals.get(r.account,0)+flt(r.amount)
+        if r.account:
+            if frappe.db.get_value("Account",r.account,"company")!=company:frappe.throw("Budget Account does not belong to Project Company")
+            line=frappe.get_doc("Budget Line",r.budget_line)
+            totals[r.account]=totals.get(r.account,0)+amount_in_base(line,r.amount,r.allocation_currency,company_currency)
     normalized=[{"account":a,"budget_amount":totals[a]} for a in sorted(totals)]
     return company,normalized,rows
 
@@ -43,11 +48,11 @@ def sync_project_budget(project,fiscal_year,dry_run=False):
 
 @frappe.whitelist()
 def preview_project_budget(project,fiscal_year):
-    frappe.has_permission("Budget","read",throw=True);return sync_project_budget(project,fiscal_year,True)
+    frappe.has_permission("Budget","read",throw=True);frappe.has_permission("Project","read",doc=project,throw=True);return sync_project_budget(project,fiscal_year,True)
 
 @frappe.whitelist()
 def sync(project,fiscal_year):
-    frappe.has_permission("Budget","write",throw=True);return sync_project_budget(project,fiscal_year,False)
+    frappe.has_permission("Budget","write",throw=True);frappe.has_permission("Project","read",doc=project,throw=True);return sync_project_budget(project,fiscal_year,False)
 
 def mark_unsynced(doc,method=None):
     if doc.is_group:return

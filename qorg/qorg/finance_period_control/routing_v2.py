@@ -1,76 +1,126 @@
-"""Row-level routing for linked, direct, and distributed procurement rows."""
+"""Row-level commitment routing, independent of optional procurement workflows."""
 import frappe
+from frappe.utils import flt
 from qorg.qorg.finance_period_control import source_reconciliation as sr
-from qorg.qorg.finance_period_control.distribution_bridge import append_distributed, _rows
-from qorg.qorg.finance_period_control.returns_amendments import amendment_submit, purchase_invoice_return_submit, purchase_receipt_return_submit
+from qorg.qorg.finance_period_control.distribution_bridge import append_distributed, _rows, split_snapshot
 
 
-def _po_linked(row): return bool(row.get("material_request") or row.get("material_request_item"))
-def _pi_linked(row): return bool(row.get("purchase_order") or row.get("po_detail"))
+def _po_linked(row):
+    return bool(row.get("material_request") or row.get("material_request_item"))
 
-def material_request_submit(doc,method=None):
-    if doc.material_request_type!="Purchase":return
-    process=doc.get("custom_procurement_process") or sr._process_for_mr(doc.name)
-    if not process:return
-    for row in doc.items:
-        if _rows(doc,row.name):append_distributed("Requested",doc,row,"Increase","Increase Open Commitment","Distributed Material Request submitted")
-        else:
-            bl=sr.row_budget_line(row)
-            if not bl:continue
-            ledger=sr._ledger(process,doc.company,row.get("project") or doc.get("project"),doc.get("currency") or frappe.get_cached_value("Company",doc.company,"default_currency"),bl,doc.name)
-            snap=sr.row_amount_snapshot(doc,row);sr._append(ledger,"Requested",doc,row,snap["base_amount"],"Increase","Increase Open Commitment",remarks="Material Request row submitted",snapshot=snap);ledger.save(ignore_permissions=True)
 
-def _release_upstream(source_doctype,source_row,stage,doc,row,amount):
-    if not source_row:return
-    names=frappe.get_all("Commitment Ledger",filters={"entries.reference_doctype":source_doctype,"entries.source_row":source_row,"entries.stage":stage,"entries.direction":"Increase"},pluck="name",distinct=True)
-    remaining=amount
+def _pi_linked(row):
+    return bool(row.get("purchase_order") or row.get("po_detail"))
+
+
+def tracked(doc, row):
+    """Standard, non-budgeted rows must not create a QOrg commitment."""
+    return bool(sr.row_budget_line(row) or _rows(doc,row.name))
+
+
+def upstream(doc, row):
+    if doc.doctype == "Purchase Order":
+        return "Material Request", row.get("material_request_item"), "Requested"
+    if doc.doctype == "Purchase Invoice":
+        return "Purchase Order", row.get("po_detail"), "Ordered"
+    return None, None, None
+
+
+def upstream_candidates(doc, row):
+    source_doctype, source_row, stage = upstream(doc,row)
+    if not source_row:
+        return
+    names = frappe.get_all("Commitment Ledger", filters={"company":doc.company,"docstatus":["<",2],
+        "entries.reference_doctype":source_doctype,"entries.source_row":source_row,
+        "entries.stage":stage,"entries.direction":"Increase"}, pluck="name", distinct=True, order_by="name")
     for name in names:
         ledger=frappe.get_doc("Commitment Ledger",name)
-        originals=[e for e in ledger.entries if e.reference_doctype==source_doctype and e.source_row==source_row and e.stage==stage and e.direction=="Increase"]
-        for original in originals:
-            reversed_amount=sum(frappe.utils.flt(x.base_amount or x.amount) for x in ledger.entries if x.reverses_event_key==original.event_key)
-            available=max(frappe.utils.flt(original.base_amount or original.amount)-reversed_amount,0)
-            take=min(available,remaining)
-            if take>sr.EPSILON:
-                proxy=frappe._dict(row.as_dict());proxy.budget_line=original.budget_line;proxy.project=original.project
-                event=sr._append(ledger,stage,doc,proxy,take,"Decrease","Decrease Open Commitment",source_doctype,source_row,f"Converted by {doc.doctype} {doc.name}")
-                if event:event.reverses_event_key=original.event_key;event.original_event_key=original.event_key
-                remaining-=take
-            if remaining<=sr.EPSILON:break
+        for original in ledger.entries:
+            if original.reference_doctype==source_doctype and original.source_row==source_row and original.stage==stage and original.direction=="Increase":
+                for event in sr.carry_lineage(ledger,original):
+                    yield ledger,event
+
+
+def conversion_plan(doc, row, amount, reserved=None, dimension=None):
+    """Release no more than the surviving upstream amount; never another company."""
+    if amount <= sr.EPSILON:
+        return []
+    reserved = {} if reserved is None else reserved
+    result=[]
+    remaining=amount
+    for ledger,original in upstream_candidates(doc,row):
+        if dimension and (original.project,original.budget_line)!=dimension:continue
+        key=(ledger.name,original.event_key)
+        # Replayed source hooks must not consume a further part of the upstream row.
+        if any(e.reference_doctype==doc.doctype and e.reference_name==doc.name
+               and e.source_row==row.name and e.get("reverses_event_key")==original.event_key
+               and e.direction=="Decrease" for e in ledger.entries):
+            return []
+        take=min(max(sr.reverse_capacity(ledger,original)-reserved.get(key,0),0),remaining)
+        if take>sr.EPSILON:
+            result.append((ledger,original,take))
+            reserved[key]=reserved.get(key,0)+take
+            remaining-=take
+        if remaining<=sr.EPSILON:
+            break
+    return result
+
+
+def _release_upstream(doc,row,amount,dimension=None):
+    grouped={}
+    for ledger,original,take in conversion_plan(doc,row,amount,dimension=dimension):
+        ledger=grouped.setdefault(ledger.name,ledger)
+        proxy=frappe._dict(row.as_dict())
+        proxy.budget_line=original.budget_line
+        proxy.project=original.project
+        source_doctype,source_row,stage=upstream(doc,row)
+        sr._append(ledger,stage,doc,proxy,take,"Decrease","Decrease Open Commitment",
+                   source_doctype,source_row,f"Converted by {doc.doctype} {doc.name}",original=original)
+    for ledger in grouped.values():
         ledger.save(ignore_permissions=True)
-        if remaining<=sr.EPSILON:break
-    if remaining>sr.EPSILON:frappe.throw(f"Upstream {stage} balance is insufficient for source row {source_row}")
+
+
+def _track_rows(doc,stage,effect):
+    for row in doc.get("items") or []:
+        if not tracked(doc,row):
+            continue
+        source_doctype,source_row,_=upstream(doc,row)
+        # Deterministic source keys also cover standard standalone or mixed rows
+        # without requiring an extended Procurement Process.
+        append_distributed(stage,doc,row,"Increase",effect,
+                           f"{doc.doctype} source row",source_doctype,source_row)
+        if stage in ("Ordered","Invoiced"):
+            amounts={}
+            for part in split_snapshot(doc,row):
+                target=part["target"]
+                line=target.budget_line if target else sr.row_budget_line(row)
+                project=target.project if target else row.get("project") or doc.get("project") or frappe.db.get_value("Budget Line",line,"project")
+                dim=(project,line)
+                amounts[dim]=amounts.get(dim,0)+part["snapshot"]["base_amount"]
+            for dim,amount in amounts.items():_release_upstream(doc,row,amount,dim)
+
+
+def material_request_submit(doc,method=None):
+    if doc.material_request_type=="Purchase":
+        _track_rows(doc,"Requested","Increase Open Commitment")
+
 
 def purchase_order_submit(doc,method=None):
-    linked=[r for r in doc.items if _po_linked(r)];direct=[r for r in doc.items if not _po_linked(r)];_require_direct(doc,direct)
-    for row in linked+direct:
-        snap=sr.row_amount_snapshot(doc,row)
-        if _rows(doc,row.name) or row in direct:append_distributed("Ordered",doc,row,"Increase","Increase Open Commitment","Direct/distributed Purchase Order submitted", "Material Request Item" if row.get("material_request_item") else None,row.get("material_request_item"))
-        else:
-            process=sr._process_for_mr(row.get("material_request"));bl=sr.row_budget_line(row)
-            if not(process and bl):frappe.throw(f"Procurement Process and Budget Line are required for linked PO row {row.idx}")
-            ledger=sr._ledger(process,doc.company,row.get("project") or doc.get("project"),doc.currency,bl,row.get("material_request"));sr._append(ledger,"Ordered",doc,row,snap["base_amount"],"Increase","Increase Open Commitment","Material Request Item",row.get("material_request_item"),"Purchase Order row submitted",snap);ledger.save(ignore_permissions=True)
-        if row.get("material_request_item"):_release_upstream("Material Request",row.material_request_item,"Requested",doc,row,snap["base_amount"])
+    _track_rows(doc,"Ordered","Increase Open Commitment")
+
 
 def purchase_invoice_submit(doc,method=None):
-    from qorg.qorg.finance_period_control.gl_matching_v2 import reconcile
     if doc.get("is_return"):
         from qorg.qorg.finance_period_control.returns_v2 import invoice_return
-        invoice_return(doc,method)
+        return invoice_return(doc,method)
+    _track_rows(doc,"Invoiced","Increase Open Commitment")
+    from qorg.qorg.finance_period_control.gl_matching_v2 import reconcile
+    if any(tracked(doc,row) for row in doc.get("items") or []):
         return reconcile(doc)
-    linked=[r for r in doc.items if _pi_linked(r)];direct=[r for r in doc.items if not _pi_linked(r)];_require_direct(doc,direct)
-    for row in linked+direct:
-        snap=sr.row_amount_snapshot(doc,row)
-        if _rows(doc,row.name) or row in direct:append_distributed("Invoiced",doc,row,"Increase","Increase Open Commitment","Direct/distributed invoice pending GL","Purchase Order Item" if row.get("po_detail") else None,row.get("po_detail"))
-        else:
-            process=sr._process_for_po(row.get("purchase_order"));bl=sr.row_budget_line(row)
-            if not(process and bl):frappe.throw(f"Procurement Process and Budget Line are required for linked PI row {row.idx}")
-            ledger=sr._ledger(process,doc.company,row.get("project") or doc.get("project"),doc.currency,bl);sr._append(ledger,"Invoiced",doc,row,snap["base_amount"],"Increase","Increase Open Commitment","Purchase Order Item",row.get("po_detail"),"Invoice pending GL",snap);ledger.save(ignore_permissions=True)
-        if row.get("po_detail"):_release_upstream("Purchase Order",row.po_detail,"Ordered",doc,row,snap["base_amount"])
-    return reconcile(doc)
+
 
 def purchase_receipt_submit(doc,method=None):
-    if doc.get("is_return"):return purchase_receipt_return_submit(doc,method)
-    for row in doc.items:
-        if _rows(doc,row.name):append_distributed("Received",doc,row,"Increase","Information Only","Distributed receipt information","Purchase Order Item",row.get("purchase_order_item"))
-        else:sr.purchase_receipt_submit(frappe._dict(doc.as_dict()|{"items":[row]}))
+    if doc.get("is_return"):
+        from qorg.qorg.finance_period_control.returns_v2 import receipt_return
+        return receipt_return(doc,method)
+    _track_rows(doc,"Received","Information Only")

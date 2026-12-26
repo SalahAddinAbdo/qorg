@@ -274,7 +274,7 @@ def expected_project_values(project, scopes=None, rebuild_activity_entries=True)
             values["percent_complete"] = round(activity_progress, 2)
         current_status = frappe.db.get_value("Project", project, "status") if meta.has_field("status") else None
         if current_status == "Completed" and not submitted_closure:
-            values["status"] = "Open"
+            values.pop("percent_complete", None)  # preserve standard ERPNext completion
     if "health" in selected or selected.intersection({"activities", "indicators", "risks_issues", "changes", "compliance"}):
         health = _health(project, activity_progress, indicator_achievement)
         _set_if(meta, values, "custom_calculated_project_health", health)

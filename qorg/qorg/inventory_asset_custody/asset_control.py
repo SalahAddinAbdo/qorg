@@ -28,6 +28,8 @@ def validate_movement(doc,method=None):
   if asset.status in BLOCKED:frappe.throw(_('Asset {0} cannot be moved.').format(r.asset))
   if frappe.db.exists('Asset Repair',{'asset':r.asset,'docstatus':['<',2],'repair_status':['not in',['Completed','Cancelled']]}):frappe.throw(_('Asset {0} is under repair.').format(r.asset))
 def prevent_separation(doc,method=None):
+ # Offboarding creates follow-up tasks; QOrg clearance validates assets at explicit closeout.
+ if doc.doctype in ("Employee Separation", "Employee Offboarding") and company_gate_enabled(doc,"enable_extended_employee_lifecycle"):return
  if not company_gate_enabled(doc, "enable_asset_custody_controls"):
   return
  if not getattr(doc,'employee',None):return

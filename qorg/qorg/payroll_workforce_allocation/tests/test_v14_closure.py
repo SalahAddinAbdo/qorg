@@ -9,7 +9,7 @@ class TestV14Closure(unittest.TestCase):
   source=(PKG/'allocator.py').read_text()
   for token in ('company_currency_amount','exchange_rate','from .currency import'):self.assertIn(token,source)
  def test_budget_locking(self):
-  source=(PKG/'reservations.py').read_text();self.assertIn('for update',source);self.assertIn('Budget Line',source)
+  source=(PKG/'reservations.py').read_text();self.assertIn('for_update=True',source);self.assertIn('Budget Line',source)
  def test_snapshot_and_version(self):
   source=(PKG/'lifecycle.py').read_text();self.assertIn('build_snapshot',source);self.assertIn('audit_snapshot_hash',source)
  def test_print_requires_permission(self): self.assertIn('has_permission("read")',(PKG/'printing.py').read_text())

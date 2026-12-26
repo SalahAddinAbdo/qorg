@@ -9,7 +9,7 @@ class TestV23FundingPosting(unittest.TestCase):
   for token in ("PROJECT_CLOSURE_LOCK","AGREEMENT_EXPIRED","BUDGET_LINE_GROUP","available_budget","payroll_reserved"):self.assertIn(token,s)
  def test_commitment_adapter(self):
   s=(ROOT/"reservations.py").read_text();
-  for token in ("Commitment Entry","Commitment Ledger","for update","idempotency_key","mark_posted","release_run"):self.assertIn(token,s)
+  for token in ('append("entries"',"Commitment Ledger","for_update=True","event_key","source_key","reverse_capacity","mark_posted","release_run"):self.assertIn(token,s)
  def test_posting_idempotency_and_reversal(self):
   s=(ROOT/"posting.py").read_text();
   for token in ("custom_payroll_allocation_run","component_account","_assert_balanced","create_reversal_entry","docstatus!=1"):self.assertIn(token,s)

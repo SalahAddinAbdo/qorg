@@ -1,4 +1,5 @@
 import frappe
+from qorg.qorg.enterprise_foundation.report_security import visible_companies
 from frappe.utils import flt
 from .permissions import assert_report_access
 
@@ -11,16 +12,21 @@ def col(field,label,fieldtype="Data",options=None,width=150,freeze=False):
     if freeze:out["freeze"]=1
     return out
 def run_names(filters):
+    assert_report_access()
     f=frappe._dict(filters or {});where={"docstatus":1}
+    companies=visible_companies([f.company] if f.get("company") else None)
+    if not companies:return []
+    where["company"]=["in",companies]
     for k in ("company","status","reconciliation_status"):
         if f.get(k):where[k]=f.get(k)
     if f.get("from_date"):where["posting_date"]=[">=",f.from_date]
     if f.get("to_date"):
         if "posting_date" in where and isinstance(where["posting_date"],list):where["posting_date"]=["between",[f.from_date,f.to_date]]
         else:where["posting_date"]=["<=",f.to_date]
-    return frappe.get_all("Payroll Allocation Run",filters=where,pluck="name",limit_page_length=0)
+    return frappe.get_list("Payroll Allocation Run",filters=where,pluck="name",limit_page_length=0)
 def allocation_rows(filters=None):
-    f,access=safe_filters(filters);runs=set(run_names(f));where={"parenttype":"Payroll Allocation Run","docstatus":1}
+    f,access=safe_filters(filters);runs=set(run_names(f));where={"parenttype":"Payroll Allocation Run","docstatus":1,"parent":["in",list(runs)]}
+    if not runs:return []
     for k in ("project","funding_agreement","budget_line"):
         if f.get(k):where[k]=f.get(k)
     rows=frappe.get_all("Payroll Allocation Result",filters=where,fields=["parent as allocation_run","employee","salary_component","project","cost_center","funding_agreement","budget_line","funding_type","work_share","allocated_amount","company_currency_amount","currency"],limit_page_length=0)
@@ -32,10 +38,12 @@ def allocation_rows(filters=None):
         return list(grouped.values())
     return rows
 def reconciliation_rows(filters=None):
-    f,access=safe_filters(filters);where={"name":["in",run_names(f)]}
+    f,access=safe_filters(filters);names=run_names(f)
+    if not names:return []
+    where={"name":["in",names]}
     fields=["name","company","payroll_entry","posting_date","company_currency","total_employment_cost","total_allocated_cost","allocation_difference","journal_entry","reversal_journal_entry","reconciliation_status","liability_reconciliation_status","payment_reconciliation_status","commitment_status","status"]
     out=[]
-    for run in frappe.get_all("Payroll Allocation Run",filters=where,fields=fields,order_by="posting_date desc,name desc",limit_page_length=0):
+    for run in frappe.get_list("Payroll Allocation Run",filters=where,fields=fields,order_by="posting_date desc,name desc",limit_page_length=0):
         gl=frappe.db.get_value("Journal Entry",run.journal_entry,["total_debit","total_credit"],as_dict=True) if run.journal_entry else {};debit=flt((gl or {}).get("total_debit"));credit=flt((gl or {}).get("total_credit"));run.update(journal_debit=debit,journal_credit=credit,journal_difference=flt(debit-credit),result_vs_gl_difference=flt(run.total_allocated_cost-debit));out.append(run)
     return out
 def liability_rows(filters=None):

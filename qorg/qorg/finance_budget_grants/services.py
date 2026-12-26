@@ -102,23 +102,42 @@ def validate_budget_line(doc,method=None):
   if agreement.status in ("Closed","Cancelled"): frappe.throw(_("Closed or cancelled Funding Agreements cannot be used."))
 
 def validate_accounting_document(doc,method=None):
- cfg=settings()
- rows=[doc]+[r for f in doc.meta.fields if f.fieldtype=="Table" for r in (doc.get(f.fieldname) or [])]
- for row in rows:
-  line=row.get("budget_line") if hasattr(row,"get") else None
-  project=(row.get("project") if hasattr(row,"get") else None) or doc.get("project")
-  company=(row.get("company") if hasattr(row,"get") else None) or doc.get("company")
-  validate_controlled_budget_line(line,company,project,"Accounting")
-  if not line: continue
-  data=frappe.db.get_value("Budget Line",line,["project","status","funding_agreement","eligibility_start_date","eligibility_end_date"],as_dict=True)
-  if not data: frappe.throw(_("Budget Line {0} does not exist.").format(line))
-  if project and data.project!=project: frappe.throw(_("Budget Line {0} belongs to another project.").format(line))
-  if data.status=="Inactive": frappe.throw(_("Inactive Budget Line {0} cannot be used.").format(line))
-  if cfg["require_agreement"] and not data.funding_agreement: frappe.throw(_("Budget Line {0} requires a Funding Agreement.").format(line))
-  date=doc.get("posting_date") or doc.get("transaction_date") or doc.get("schedule_date")
-  if cfg["eligibility"] and date:
-   if data.eligibility_start_date and getdate(date)<getdate(data.eligibility_start_date): frappe.throw(_("Transaction date is before the Budget Line eligibility period."))
-   if data.eligibility_end_date and getdate(date)>getdate(data.eligibility_end_date): frappe.throw(_("Transaction date is after the Budget Line eligibility period."))
+    from qorg.qorg.project_management.grant_settings import grant_settings, validate_funding_agreement
+    cfg=settings()
+    company=doc.get("company")
+    grant_cfg=grant_settings(company)
+    date=doc.get("posting_date") or doc.get("transaction_date") or doc.get("schedule_date")
+    # Validate allocation-bearing rows only. Header Project does not mean every
+    # tax, reference or other unrelated child row must carry a Budget Line.
+    distributed=doc.get("custom_cost_distributions") or []
+    distributed_sources={row.source_row for row in distributed}
+    detail=[]
+    for field in doc.meta.fields:
+        if field.fieldtype!="Table" or field.fieldname=="custom_cost_distributions":continue
+        for row in doc.get(field.fieldname) or []:
+            if row.meta.has_field("budget_line") or row.meta.has_field("custom_budget_line"):
+                if row.name not in distributed_sources:detail.append(row)
+    rows=detail+list(distributed)
+    if not rows or doc.get("budget_line") or doc.get("custom_budget_line"):rows.append(doc)
+    for row in rows:
+        line=row.get("budget_line") or row.get("custom_budget_line")
+        project=row.get("project") or doc.get("project")
+        row_company=row.get("company") or company
+        validate_controlled_budget_line(line,row_company,project,"Accounting")
+        if not line:continue
+        data=frappe.db.get_value("Budget Line",line,["project","status","funding_agreement","eligibility_start_date","eligibility_end_date"],as_dict=True)
+        if not data:frappe.throw(_("Budget Line {0} does not exist.").format(line))
+        if project and data.project!=project:frappe.throw(_("Budget Line {0} belongs to another project.").format(line))
+        if data.status=="Inactive":frappe.throw(_("Inactive Budget Line {0} cannot be used.").format(line))
+        if grant_cfg.enabled and grant_cfg.require_funding_agreement and not data.funding_agreement:
+            frappe.throw(_("Budget Line {0} requires a Funding Agreement.").format(line))
+        if grant_cfg.enabled and data.funding_agreement and not doc.get("is_return") and doc.doctype!="Payment Entry":
+            agreement=validate_funding_agreement(data.funding_agreement,row_company,project or data.project,None)
+            if agreement.status in ("Closed","Cancelled"):
+                frappe.throw(_("Funding Agreement {0} is not available for new transactions.").format(agreement.name))
+        if cfg["eligibility"] and date and not doc.get("is_return") and doc.doctype!="Payment Entry":
+            if data.eligibility_start_date and getdate(date)<getdate(data.eligibility_start_date):frappe.throw(_("Transaction date is before the Budget Line eligibility period."))
+            if data.eligibility_end_date and getdate(date)>getdate(data.eligibility_end_date):frappe.throw(_("Transaction date is after the Budget Line eligibility period."))
 
 def apply_funding_agreement_to_source_row(row, agreement):
     """Copy authoritative agreement values to a Project Funding Source row."""

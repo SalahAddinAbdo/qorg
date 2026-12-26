@@ -51,6 +51,21 @@ def append_event(doc,stage,reference_doctype,reference_name,amount,direction="In
 @frappe.whitelist()
 def release_commitment(ledger,amount,reference_doctype,reference_name,posting_date=None,remarks=None,reverses_event_key=None):
     doc=frappe.get_doc("Commitment Ledger",ledger);doc.check_permission("write")
-    if flt(amount)>flt(doc.open_commitment): frappe.throw("Release amount exceeds the open commitment")
-    append_event(doc,"Released",reference_doctype,reference_name,amount,"Increase",posting_date,remarks,reverses_event_key=reverses_event_key)
+    from qorg.qorg.finance_period_control.source_reconciliation import COMMITMENT_STAGES, EPSILON, reverse_capacity, bounded_key
+    amount=flt(amount)
+    if amount<=EPSILON:frappe.throw("Release amount must be positive")
+    modern=any(row.get("commitment_period") for row in doc.get("entries") or [])
+    if modern:
+        original=next((row for row in doc.entries if row.event_key==reverses_event_key and row.direction=="Increase" and row.stage in COMMITMENT_STAGES),None)
+        if not original or not original.get("commitment_period"):
+            frappe.throw("Select a period-stamped open commitment event to release")
+        key=bounded_key(f"RELEASE|{reference_doctype}|{reference_name}|{original.event_key}")
+        if any(row.event_key==key for row in doc.entries):
+            return {"ledger":doc.name,"open_commitment":doc.open_commitment,"status":doc.lifecycle_status}
+        if amount>flt(doc.open_commitment)+EPSILON:frappe.throw("Release amount exceeds the open commitment")
+        if amount>reverse_capacity(doc,original)+EPSILON:frappe.throw("Release amount exceeds the selected event balance")
+        doc.append("entries",{"stage":original.stage,"posting_date":posting_date or today(),"reference_doctype":reference_doctype,"reference_name":reference_name,"source_row":original.source_row,"event_key":key,"amount":amount,"base_amount":amount,"company_currency":original.company_currency,"direction":"Decrease","project":original.project,"budget_line":original.budget_line,"funding_agreement":original.funding_agreement,"donor":original.donor,"cost_distribution_row":original.cost_distribution_row,"commitment_period":original.commitment_period,"origin_period":original.origin_period or original.commitment_period,"control_policy":original.control_policy,"reverses_event_key":original.event_key,"original_event_key":original.event_key,"commitment_effect":"Decrease Open Commitment","remarks":remarks or "Manual release against exact event"})
+    else:
+        if amount>flt(doc.open_commitment):frappe.throw("Release amount exceeds the open commitment")
+        append_event(doc,"Released",reference_doctype,reference_name,amount,"Increase",posting_date,remarks,reverses_event_key=reverses_event_key)
     doc.save();return {"ledger":doc.name,"open_commitment":doc.open_commitment,"status":doc.lifecycle_status}

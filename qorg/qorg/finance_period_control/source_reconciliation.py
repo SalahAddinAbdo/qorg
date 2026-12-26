@@ -1,4 +1,5 @@
 import frappe
+import hashlib
 from frappe.utils import flt, getdate
 
 COMMITMENT_STAGES={"Requested","Reserved","Ordered","Contracted","Invoiced"}
@@ -16,7 +17,11 @@ def row_base_amount(row,doc=None):
 def row_budget_line(row):
     return row.get("budget_line") or row.get("custom_budget_line")
 
-def event_key(doctype,name,row_name,stage,direction): return "|".join((doctype,name,row_name or "",stage,direction))
+def bounded_key(value):
+    return value if len(value)<=140 else "SHA256|"+hashlib.sha256(value.encode()).hexdigest()
+
+
+def event_key(doctype,name,row_name,stage,direction): return bounded_key("|".join((doctype,name,row_name or "",stage,direction)))
 
 def _process_for_mr(mr): return mr and frappe.db.get_value("Procurement Process",{"material_request":mr},"name")
 def _process_for_po(po):
@@ -34,13 +39,25 @@ def _ledger(process,company,project,currency,budget_line,material_request=None):
     return doc
 
 def _existing(doc,key):return next((r for r in doc.get("entries") or [] if r.event_key==key),None)
-def _append(doc,stage,source_doc,row,amount,direction,effect,upstream_doctype=None,upstream_row=None,remarks=None,snapshot=None):
+def _append(doc,stage,source_doc,row,amount,direction,effect,upstream_doctype=None,upstream_row=None,remarks=None,snapshot=None, *, original=None):
     if amount<=EPSILON:return None
     snapshot=snapshot or {}
     key=event_key(source_doc.doctype,source_doc.name,row.name,stage,direction)
+    if original:
+        key = bounded_key(key + "|FROM|" + original.event_key)
     if _existing(doc,key):return None
     event=doc.append("entries",{"stage":stage,"posting_date":source_doc.get("posting_date") or source_doc.get("transaction_date") or source_doc.get("schedule_date") or frappe.utils.today(),"reference_doctype":source_doc.doctype,"reference_name":source_doc.name,"source_row":row.name,"event_key":key,"amount":amount,"base_amount":amount,"company_currency":snapshot.get("company_currency") or frappe.get_cached_value("Company",source_doc.company,"default_currency"),"transaction_currency":snapshot.get("transaction_currency"),"transaction_amount":snapshot.get("transaction_amount"),"conversion_rate":snapshot.get("conversion_rate") or 1,"net_base_amount":snapshot.get("net_base_amount"),"tax_base_amount":snapshot.get("tax_base_amount"),"charge_base_amount":snapshot.get("charge_base_amount"),"discount_base_amount":snapshot.get("discount_base_amount"),"amount_policy":snapshot.get("amount_policy"),"direction":direction,"budget_line":row_budget_line(row),"project":row.get("project") or source_doc.get("project"),"source_parent_doctype":upstream_doctype,"source_parent_name":row.get("purchase_order") or row.get("material_request") or source_doc.get("return_against") or source_doc.get("amended_from"),"source_parent_row":upstream_row,"commitment_effect":effect,"matching_status":"Pending GL" if stage=="Invoiced" and direction=="Increase" else "Not Applicable","remarks":remarks})
     from qorg.qorg.finance_period_control.cross_period import stamp_commitment_event
+    if original:
+        event.reverses_event_key=original.event_key
+        event.original_event_key=original.event_key
+        event.commitment_period=original.commitment_period
+        event.origin_period=original.origin_period or original.commitment_period
+        event.control_policy=original.control_policy
+        for field in ("funding_agreement","donor","cost_distribution_row","cost_distribution_ledger"):
+            event.set(field,original.get(field))
+        return event
+    if stage not in COMMITMENT_STAGES:return event
     return stamp_commitment_event(event,source_doc,row.get("project") or source_doc.get("project"))
 
 def _remaining_for_row(ledger,stage,source_row):
@@ -116,11 +133,42 @@ def cancel_source(doc,method=None):
             ledger.append("entries",{"stage":r.stage,"posting_date":frappe.utils.today(),"reference_doctype":doc.doctype,"reference_name":doc.name,"source_row":r.source_row,"event_key":key,"amount":r.amount,"base_amount":r.base_amount,"company_currency":r.company_currency,"direction":"Decrease" if r.direction=="Increase" else "Increase","budget_line":r.budget_line,"project":r.project,"source_parent_doctype":r.source_parent_doctype,"source_parent_row":r.source_parent_row,"reverses_event_key":r.event_key,"commitment_effect":"Decrease Open Commitment" if r.direction=="Increase" and r.stage in COMMITMENT_STAGES else "Increase Open Commitment" if r.direction=="Decrease" and r.stage in COMMITMENT_STAGES else "Information Only","remarks":"Automatic exact reversal on cancellation"})
         ledger.save(ignore_permissions=True)
 
+def event_amount(row):
+    value = getattr(row,"base_amount",None)
+    return flt(getattr(row,"amount",0) if value in (None, "") or (not value and not getattr(row,"company_currency",None)) else value)
+
+
+def reverse_capacity(ledger, event, visited=None):
+    """Net still-active amount, including cancellation of a prior reversal."""
+    visited = set() if visited is None else visited
+    if event.event_key in visited:
+        frappe.throw("Circular commitment reversal reference")
+    current = visited | {event.event_key}
+    used = sum(reverse_capacity(ledger, child, current) for child in ledger.entries
+               if child.get("reverses_event_key") == event.event_key)
+    return max(event_amount(event) - used, 0)
+
+
+def carry_lineage(ledger, original):
+    """Yield the original and any carry-forward IN events derived from it."""
+    queue=[original];seen=set()
+    while queue:
+        event=queue.pop(0)
+        if event.event_key in seen:continue
+        seen.add(event.event_key)
+        yield event
+        keys={row.get("carry_forward_key") for row in ledger.entries
+              if row.get("reverses_event_key")==event.event_key and row.direction=="Decrease"
+              and row.get("carry_forward_key")}
+        queue.extend(row for row in ledger.entries if row.direction=="Increase"
+                     and row.get("carry_forward_key") in keys and row.get("carry_forward_from"))
+
+
 def rebuild_open_commitment(doc):
     balances={s:0.0 for s in COMMITMENT_STAGES}
     for r in doc.get("entries") or []:
         if r.stage not in COMMITMENT_STAGES:continue
-        balances[r.stage]+=flt(r.base_amount or r.amount)*(1 if r.direction=="Increase" else -1)
+        balances[r.stage]+=event_amount(r)*(1 if r.direction=="Increase" else -1)
     for stage,value in balances.items():
         if value < -EPSILON:frappe.throw(f"Negative open commitment at stage {stage}")
     return sum(max(v,0) for v in balances.values())

@@ -20,8 +20,11 @@ def calculate_budget_line_projection(budget_line, posting_date=None, budget_peri
     if not company: frappe.throw("Budget Line Project must have a Company")
     if get_control_policy(company, line.project) == "Disabled":
         return {"status":"Skipped","reason":"Period Budget Control is disabled","company":company,"project":line.project,"budget_line":line.name}
+    if budget_period and not posting_date:
+        posting_date=frappe.db.get_value("Budget Period",budget_period,"from_date")
     period,source=resolve_budget_period(company,posting_date or frappe.utils.today(),line.project,budget_period,False,"Budget Line","Allocation")
-    budget=_period_allocation(line,period.name);actual=_actual(line,period);commitment=_commitment(line,period.name)
+    from qorg.qorg.finance_period_control.currency_basis import period_allocation_base
+    budget=period_allocation_base(line,period.name,frappe.get_cached_value("Company",company,"default_currency"));actual=_actual(line,period);commitment=_commitment(line,period.name)
     from qorg.qorg.finance_period_control.budget_alerts import classify
     available=budget-actual-commitment;utilization,status=classify(budget,actual,commitment)
     result={"budget_line":line.name,"budget_period":period.name,"period_source":source,"budget":budget,"actual":actual,"commitment":commitment,"available":available,"utilization":utilization,"status":status,"as_of":now_datetime()}
@@ -43,5 +46,16 @@ def refresh_projection(budget_line,posting_date=None,budget_period=None):
     return calculate_budget_line_projection(budget_line,posting_date,budget_period,True)
 
 def refresh_for_ledger(doc,method=None):
-    if doc.budget_line and doc.budget_period and not frappe.flags.in_migrate:
-        calculate_budget_line_projection(doc.budget_line,budget_period=doc.budget_period,persist=True)
+    if frappe.flags.in_migrate or not doc.budget_line:return
+    periods={row.get("commitment_period") for row in doc.get("entries") or [] if row.get("commitment_period")}
+    if doc.budget_period:periods.add(doc.budget_period)
+    # A single stored projection is current-period only; historical periods
+    # remain queryable without overwriting the current screen value.
+    if periods:
+        date=frappe.utils.today()
+        company=doc.company
+        current=get_control_policy(company,doc.project)
+        if current!="Disabled":
+            covering=frappe.get_all("Budget Period",filters={"company":company,"from_date":["<=",date],"to_date":[">=",date]},pluck="name")
+            if len(covering)==1 and covering[0] in periods:
+                calculate_budget_line_projection(doc.budget_line,budget_period=covering[0],persist=True)

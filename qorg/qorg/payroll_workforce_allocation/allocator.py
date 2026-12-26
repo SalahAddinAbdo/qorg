@@ -11,6 +11,7 @@ from .allocation_basis import resolve_basis
 from .calculation import split_amount
 from .utils import stable_hash, payroll_source_fingerprint
 from .currency import company_currency, convert
+from .posting import component_account
 
 COST_TREATMENTS = {"Allocable Earning", "Employer Contribution"}
 
@@ -58,11 +59,17 @@ def _basis_rows(run, slip, detail, rule, effort, distributions, taxable, net):
         _exception(run, employee=slip.employee, salary_slip=slip.name, salary_component=detail.salary_component, exception_type="Allocation Gap", severity="Blocker", description=_("No allocation evidence was resolved for basis {0}.").format(rule.allocation_basis), amount=detail.amount)
     return rows
 
+def _base(slip,run,amount):
+    currency=slip.currency or company_currency(run.company)
+    rate=1 if currency==company_currency(run.company) else flt(slip.get("exchange_rate"))
+    if rate<=0:frappe.throw(_("Submitted Salary Slip has no valid exchange rate."))
+    return flt(flt(amount)*rate,2),rate
+
 def _append_result(run, slip, detail, rule, destination, amount, ineligible, policy, source):
     dimensions=resolve_dimensions(destination,run.company,employee=slip.employee)
     for message in validate_dimensions(dimensions,run.company):
         _exception(run,employee=slip.employee,salary_slip=slip.name,salary_component=detail.salary_component,exception_type="Missing Dimension",severity="Blocker",description=message,amount=float(amount))
-    run.append("result_rows",{"employee":slip.employee,"salary_slip":slip.name,"salary_component":detail.salary_component,"component_category":rule.cost_treatment,"component_classification":rule.cost_treatment,"target_account":rule.allocation_account,"party_type":rule.default_party_type,"party":rule.default_party,"component_amount":detail.amount,"allocation_basis":rule.allocation_basis,"work_share":float(destination.share),"eligible_percentage":rule.eligible_percentage or 100,"allocated_amount":float(amount),"ineligible_amount":float(ineligible),"currency":slip.currency or company_currency(run.company),"exchange_rate":convert(1, slip.currency or company_currency(run.company), company_currency(run.company), run.posting_date or run.end_date)[1],"company_currency_amount":convert(amount, slip.currency or company_currency(run.company), company_currency(run.company), run.posting_date or run.end_date)[0],"project":destination.get("project"),"cost_center":destination.get("cost_center"),"funding_agreement":destination.get("funding_agreement"),"budget_line":destination.get("budget_line"),"funding_type":destination.get("funding_type"),"evidence_type":destination.get("evidence_type"),"evidence_reference":destination.get("evidence_reference"),"policy_reference":policy.name,"approval_reference_type":next((x.approval_reference_type for x in run.exceptions if x.salary_slip==slip.name and x.salary_component==detail.salary_component and x.resolved and x.approval_reference),None),"approval_reference":next((x.approval_reference for x in run.exceptions if x.salary_slip==slip.name and x.salary_component==detail.salary_component and x.resolved and x.approval_reference),None),"evidence_payload":destination.get("evidence_payload"),"dimension_snapshot":snapshot(dimensions),"source_fingerprint":stable_hash(source)})
+    run.append("result_rows",{"employee":slip.employee,"salary_slip":slip.name,"salary_component":detail.salary_component,"component_category":rule.cost_treatment,"included_in_gl":int(rule.cost_treatment in COST_TREATMENTS),"component_classification":rule.cost_treatment,"target_account":rule.allocation_account,"source_account":component_account(detail.salary_component,run.company),"party_type":rule.default_party_type,"party":rule.default_party,"component_amount":detail.amount,"allocation_basis":rule.allocation_basis,"work_share":float(destination.share),"eligible_percentage":rule.eligible_percentage if rule.eligible_percentage is not None else 100,"allocated_amount":float(amount),"ineligible_amount":float(ineligible),"currency":slip.currency or company_currency(run.company),"exchange_rate":_base(slip,run,1)[1],"company_currency_amount":_base(slip,run,amount)[0],"project":destination.get("project"),"cost_center":destination.get("cost_center"),"funding_agreement":destination.get("funding_agreement"),"budget_line":destination.get("budget_line"),"funding_type":destination.get("funding_type"),"evidence_type":destination.get("evidence_type"),"evidence_reference":destination.get("evidence_reference"),"policy_reference":policy.name,"approval_reference_type":next((x.approval_reference_type for x in run.exceptions if x.salary_slip==slip.name and x.salary_component==detail.salary_component and x.resolved and x.approval_reference),None),"approval_reference":next((x.approval_reference for x in run.exceptions if x.salary_slip==slip.name and x.salary_component==detail.salary_component and x.resolved and x.approval_reference),None),"evidence_payload":destination.get("evidence_payload"),"dimension_snapshot":snapshot(dimensions),"source_fingerprint":stable_hash(source)})
 
 def _allocate_component(run,slip,detail,policy,rule,basis_rows,source,total):
     precision=_precision(slip); allocated_map=[]
@@ -73,26 +80,28 @@ def _allocate_component(run,slip,detail,policy,rule,basis_rows,source,total):
         funded=eligible_amount(gross,rule,precision); unfunded=flt(gross-funded,precision)
         if funded:
             _append_result(run,slip,detail,rule,destination,funded,0,policy,source);allocated_map.append((funded,destination))
-            if rule.cost_treatment in COST_TREATMENTS: total["allocated"]+=funded
+            if rule.cost_treatment in COST_TREATMENTS: total["allocated"]+=_base(slip,run,funded)[0]
         if unfunded:
             if not rule.fallback_project:
                 _exception(run,employee=slip.employee,salary_slip=slip.name,salary_component=detail.salary_component,exception_type="Ineligible Cost",severity="Blocker",description=_("Ineligible payroll cost has no approved fallback destination."),amount=unfunded);continue
             fallback=frappe._dict(project=rule.fallback_project,cost_center=None,funding_agreement=rule.fallback_funding_agreement,budget_line=rule.fallback_budget_line,funding_type="Organization Funded",share=destination.share,evidence_type="Policy Fallback",evidence_reference=policy.name)
+            for message in validate_destination(fallback,run.end_date,run.company,unfunded):
+                _exception(run,employee=slip.employee,salary_slip=slip.name,salary_component=detail.salary_component,exception_type="Ineligible Cost",severity="Blocker",description=message,amount=unfunded)
             _append_result(run,slip,detail,rule,fallback,unfunded,unfunded,policy,source);allocated_map.append((unfunded,fallback))
-            if rule.cost_treatment in COST_TREATMENTS: total["allocated"]+=unfunded
+            if rule.cost_treatment in COST_TREATMENTS: total["allocated"]+=_base(slip,run,unfunded)[0]
     return [dict(row,share=float(amount)) for amount,row in allocated_map]
 
 def calculate_document(run):
     current_fingerprint=payroll_source_fingerprint(frappe,run.payroll_entry)
     approved={x.exception_key:x.as_dict() for x in (run.exceptions or []) if x.exception_type=="Missing Approval" and x.resolved and x.approval_reference and x.source_fingerprint==current_fingerprint}
     run.set("result_rows",[]);run.set("exceptions",[]);run.source_fingerprint=current_fingerprint
-    payroll=frappe.get_doc("Payroll Entry",run.payroll_entry);run.company=payroll.company;run.start_date=payroll.start_date;run.end_date=payroll.end_date
+    payroll=frappe.get_doc("Payroll Entry",run.payroll_entry);run.company=payroll.company;run.company_currency=company_currency(run.company);run.start_date=payroll.start_date;run.end_date=payroll.end_date
     slips=frappe.get_all("Salary Slip",filters={"payroll_entry":payroll.name,"docstatus":1},pluck="name")
     if not slips: frappe.throw(_("No submitted Salary Slips were found for this Payroll Entry."))
     total={"gross":0,"deductions":0,"net":0,"employer":0,"employment":0,"allocated":0}
     for name in slips:
         slip=frappe.get_doc("Salary Slip",name);source=(name,slip.modified,slip.gross_pay,slip.total_deduction,slip.net_pay)
-        total["gross"]+=flt(slip.gross_pay);total["deductions"]+=flt(slip.total_deduction);total["net"]+=flt(slip.net_pay)
+        total["gross"]+=_base(slip,run,slip.gross_pay)[0];total["deductions"]+=_base(slip,run,slip.total_deduction)[0];total["net"]+=_base(slip,run,slip.net_pay)[0]
         plan=get_effective_plan(slip.employee,run.end_date)
         if not plan: _exception(run,employee=slip.employee,salary_slip=slip.name,exception_type="Missing Plan",severity="Blocker",description=_("No active Workforce Funding Plan."));continue
         effort=resolve_effort(plan,slip.employee,run.start_date,run.end_date,run.payroll_entry)
@@ -114,8 +123,8 @@ def calculate_document(run):
                 else:
                     _exception(run,**values);continue
             if rule.cost_treatment in COST_TREATMENTS:
-                total["employment"]+=flt(detail.amount)
-                if rule.cost_treatment=="Employer Contribution":total["employer"]+=flt(detail.amount)
+                total["employment"]+=_base(slip,run,detail.amount)[0]
+                if rule.cost_treatment=="Employer Contribution":total["employer"]+=_base(slip,run,detail.amount)[0]
             basis=_basis_rows(run,slip,detail,rule,effort,distributions,taxable,net)
             if not basis: continue
             allocated=_allocate_component(run,slip,detail,policy,rule,basis,source,total)

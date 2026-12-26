@@ -60,18 +60,79 @@ def validate_bid_opening(doc):
     if not doc.minutes: frappe.throw(_("Bid Opening Minutes are required."))
 
 
+def validate_evaluation_source(doc):
+    if not doc.get("submission") or not doc.get("procurement_process"):
+        return  # Native mandatory validation reports missing values.
+    submission = frappe.get_doc("Procurement Submission", doc.submission)
+    process = frappe.get_doc("Procurement Process", doc.procurement_process)
+    from .permissions import _assigned
+    field = {"Bid Precheck":"opening_committee","Technical Evaluation":"technical_committee","Financial Evaluation":"financial_committee"}.get(doc.doctype)
+    if not frappe.has_permission("Procurement Submission", "read", doc=submission) and not (field and _assigned(process.name, field, frappe.session.user)):
+        frappe.throw(_("Not permitted to evaluate this bid."), frappe.PermissionError)
+    from .actions import PROCESS_STAGES
+    if process.status not in PROCESS_STAGES[doc.doctype]["states"]:
+        frappe.throw(_("The procurement process is not at the correct evaluation stage."))
+    if submission.procurement_process != doc.procurement_process or submission.docstatus != 1:
+        frappe.throw(_("Evaluation must reference a submitted bid from the same procurement process."))
+    from .bid_versions import load_effective
+    if submission.name not in {row["name"] for row in load_effective(process.name)}:
+        frappe.throw(_("Only an effective submitted bid can be evaluated."))
+    if doc.doctype in ("Technical Evaluation", "Financial Evaluation"):
+        if not frappe.db.exists("Bid Precheck", {"procurement_process":process.name,
+                                "submission":submission.name,"docstatus":1,"result":"Responsive"}):
+            frappe.throw(_("A submitted responsive bid precheck is required."))
+        if doc.doctype == "Financial Evaluation":
+            method=frappe.get_doc("Procurement Method", process.procurement_method)
+            if method.requires_technical_evaluation and not frappe.db.exists("Technical Evaluation",
+                    {"procurement_process":process.name,"submission":submission.name,"docstatus":1,"result":"Passed"}):
+                frappe.throw(_("A passed submitted technical evaluation is required before financial evaluation."))
+    if doc.meta.has_field("supplier") and doc.get("supplier") != submission.supplier:
+        frappe.throw(_("Evaluation Supplier must match the selected bid."))
+    if doc.is_new():
+        # The form can be opened in two sessions. Serialize inserts on the
+        # process and check for a live evaluation of this type and submission.
+        frappe.db.get_value("Procurement Process", doc.procurement_process, "name", for_update=True)
+        duplicate = frappe.db.get_value(doc.doctype, {"procurement_process": doc.procurement_process,
+                    "submission": doc.submission, "docstatus": ["<", 2]}, "name", for_update=True)
+        if duplicate:
+            frappe.throw(_("An active evaluation of this type already exists for this submission."))
+
+
+
 def validate_preliminary(doc):
+    validate_evaluation_source(doc)
+    if doc.docstatus == 1 and doc.result not in ("Responsive", "Non-Responsive", "Disqualified"):
+        frappe.throw(_("Resolve all preliminary clarifications before submission."))
     if doc.result in ("Non-Responsive","Disqualified") and not doc.reasons: frappe.throw(_("Reasons are required for exclusion or disqualification."))
 
 
 def validate_award_recommendation(doc):
     summary=frappe.get_doc("Evaluation Summary",doc.evaluation_summary)
-    if doc.recommended_supplier and summary.recommended_supplier and doc.recommended_supplier!=summary.recommended_supplier:
-        frappe.throw(_("Recommended Supplier must match the approved evaluation summary."))
+    if summary.procurement_process!=doc.procurement_process or (doc.docstatus==1 and summary.docstatus!=1):
+        frappe.throw(_("Award recommendation must reference the submitted evaluation summary of the same procurement process."))
+    if doc.docstatus == 1 and frappe.db.get_value("Procurement Process",doc.procurement_process,"status") != "Combined Evaluation Completed":
+        frappe.throw(_("Complete the combined evaluation before submitting an award recommendation."))
+    if doc.docstatus == 1 and doc.recommendation == "Recommend Award":
+        if not summary.recommended_supplier or doc.recommended_supplier != summary.recommended_supplier or flt(doc.recommended_amount) <= 0:
+            frappe.throw(_("Award recommendation requires the ranked supplier and a positive recommended amount."))
 
 
 def validate_award_decision(doc):
-    if doc.decision=="Approved" and not doc.awarded_supplier: frappe.throw(_("Awarded Supplier is required for an approved award decision."))
+    if doc.get("award_recommendation"):
+        recommendation=frappe.get_doc("Award Recommendation",doc.award_recommendation)
+        if recommendation.procurement_process!=doc.procurement_process or (doc.docstatus==1 and recommendation.docstatus!=1):
+            frappe.throw(_("Award decision must reference the submitted recommendation of the same procurement process."))
+    if doc.decision=="Approved":
+        if not doc.awarded_supplier or flt(doc.awarded_amount) <= 0:
+            frappe.throw(_("Awarded Supplier and positive Awarded Amount are required."))
+        if not doc.get("award_recommendation") or recommendation.recommendation!="Recommend Award" or recommendation.recommended_supplier!=doc.awarded_supplier or flt(recommendation.recommended_amount)!=flt(doc.awarded_amount):
+            frappe.throw(_("Approved award must match the supplier and amount of the award recommendation."))
+        if doc.docstatus==1:
+            if frappe.db.get_value("Procurement Process",doc.procurement_process,"status") != "Combined Evaluation Completed":
+                frappe.throw(_("The process must complete combined evaluation before submitting the award."))
+            frappe.db.get_value("Procurement Process",doc.procurement_process,"name",for_update=True)
+            existing=frappe.db.get_value("Award Decision",{"procurement_process":doc.procurement_process,"decision":"Approved","docstatus":1,"name":["!=",doc.name or ""]},"name",for_update=True)
+            if existing:frappe.throw(_("A submitted approved award already exists for this process."))
 
 
 def validate_amendment(doc):

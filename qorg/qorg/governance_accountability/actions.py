@@ -40,7 +40,10 @@ def triage_case(name):
     if not doc.triage_outcome:
         frappe.throw(_("Triage Outcome is required."))
     if doc.triage_outcome == "In Scope":
+        from qorg.qorg.workflow.permissions import validate_responsible_user
+        validate_responsible_user(doc)
         rule = apply_routing(doc, require_match=True)
+        doc.flags.qorg_atomic_workflow_handoff = True
         doc.status = "Assigned" if doc.custom_current_responsible_user else "Triaged"
         if rule and not doc.receiving_role:
             frappe.throw(_("The routing rule must define a Receiving Role."))
@@ -60,6 +63,8 @@ def assign_case(name, responsible_user, referral_reason, due_date=None):
     doc = _get_case(name)
     if doc.status in ("Closed", "Withdrawn", "Duplicate", "Out of Scope"):
         frappe.throw(_("A closed or inactive case cannot be assigned."))
+    from qorg.qorg.workflow.permissions import validate_responsible_user
+    validate_responsible_user(doc)
     _validate_responsible(responsible_user, doc.receiving_role)
     previous = doc.custom_current_responsible_user
     doc.custom_previous_responsible_user = previous

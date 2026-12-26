@@ -43,7 +43,7 @@ def get_notice(route):
     return _get_published_notice(route=route)
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def submit_bid(
     notice,
     supplier,
@@ -54,9 +54,8 @@ def submit_bid(
     if frappe.session.user == "Guest":
         frappe.throw(_("Please sign in to submit a bid."), frappe.PermissionError)
 
-    published_notice = _get_published_notice(name=notice)
-    if not published_notice.deadline or now_datetime() > published_notice.deadline:
-        frappe.throw(_("Submission deadline has passed."))
+    from .submission_service import open_notice
+    published_notice = open_notice(notice)
     if not frappe.utils.cint(declaration):
         frappe.throw(_("Declaration is required."))
 
@@ -91,9 +90,28 @@ def submit_bid(
             "submitted_at": now_datetime(),
         }
     )
-    submission.insert()
+    submission.insert(ignore_permissions=True)
+    submission.flags.ignore_permissions = True
     submission.submit()
     return submission.name
+
+
+@frappe.whitelist(methods=["POST"])
+def submit_saved_bid(submission):
+    """Explicit portal submission of an owned, saved draft, not a silent Web Form save."""
+    doc = frappe.get_doc("Procurement Submission", submission)
+    if frappe.session.user == "Guest" or doc.owner != frappe.session.user or doc.docstatus != 0:
+        frappe.throw(_("Only the owner can submit a draft bid."), frappe.PermissionError)
+    from .submission_service import open_notice
+    open_notice(doc.procurement_notice, doc.procurement_process)
+    frappe.db.get_value("Procurement Process", doc.procurement_process, "name", for_update=True)
+    doc.reload()
+    if doc.owner != frappe.session.user or doc.docstatus != 0:
+        frappe.throw(_("The draft has already changed. Reload your bids."))
+    # Portal ownership was verified twice; all controller validators still run.
+    doc.flags.ignore_permissions = True
+    doc.submit()
+    return doc.name
 
 
 @frappe.whitelist()
@@ -107,31 +125,29 @@ def request_supplier_profile_update(registration, reason):
     doc.add_comment("Comment", _("Supplier requested a profile update: {0}").format(reason))
     return True
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_bid_version(submission):
     old = frappe.get_doc("Procurement Submission", submission)
-    if old.owner != frappe.session.user:
+    if frappe.session.user == "Guest" or old.owner != frappe.session.user:
         frappe.throw(_("Not permitted"), frappe.PermissionError)
-    notice = frappe.get_doc("Procurement Notice", old.procurement_notice)
-    if now_datetime() > notice.deadline:
-        frappe.throw(_("Submission deadline has passed."))
+    from .submission_service import open_notice
+    from .bid_versions import ACTIVE
+    open_notice(old.procurement_notice, old.procurement_process)
+    if old.docstatus != 1 or old.submission_status not in ACTIVE or not get_setting("allow_submission_update_before_deadline", 1):
+        frappe.throw(_("Only an eligible submitted bid can be revised."))
     new = frappe.copy_doc(old)
     new.docstatus = 0
     new.submission_status = "Draft"
     new.submitted_at = None
     new.submission_version = (old.submission_version or 1) + 1
     new.supersedes_submission = old.name
-    new.insert()
+    new.insert(ignore_permissions=True)
     return new.name
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def withdraw_bid(submission, reason=None):
     from qorg.qorg.procurement_contracting.submission_service import withdraw_submission
-    result = withdraw_submission(submission)
-    if reason:
-        frappe.db.set_value("Procurement Submission", submission, "withdrawal_reason", reason)
-    frappe.db.set_value("Procurement Submission", submission, "withdrawn_on", now_datetime())
-    return result
+    return withdraw_submission(submission, reason)
 
 @frappe.whitelist()
 def respond_to_clarification(name, response):

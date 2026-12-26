@@ -33,7 +33,9 @@ def evaluate(company,project,budget_line,posting_date,pending_amount,reference_d
     if mode=="Disabled":return {"policy":mode,"allowed":True}
     period,source=resolve_budget_period(company,posting_date,project,require_open=True,reference_doctype=reference_doctype,transaction_type="Commitment")
     check_period_flags(period,"Commitment")
-    budget=flt(frappe.db.sql("select coalesce(sum(allocated_amount),0) from `tabBudget Period Allocation` where parent=%s and budget_period=%s",(budget_line,period.name))[0][0])
+    from qorg.qorg.finance_period_control.currency_basis import period_allocation_base
+    line=frappe.get_doc("Budget Line",budget_line)
+    budget=period_allocation_base(line,period.name,frappe.get_cached_value("Company",company,"default_currency"))
     actual=actual_for_line(company,budget_line,period.from_date,period.to_date)
     committed=open_commitment_for_period(budget_line,period.name,company)
     available=budget-actual-committed;after=available-flt(pending_amount)
@@ -45,14 +47,52 @@ def evaluate(company,project,budget_line,posting_date,pending_amount,reference_d
     return result
 
 def validate_document(doc,method=None):
-    if doc.docstatus>0 or doc.get("is_return"):return
-    grouped={}
-    from qorg.qorg.finance_period_control.amount_policy import calculate_row_amount
+    # Frappe validates docstatus=1 during submission. Never skip that path.
+    if doc.docstatus==2 or doc.get("is_return"):return
+    if doc.doctype=="Material Request" and doc.get("material_request_type")!="Purchase":return
+    from qorg.qorg.finance_period_control.distribution_bridge import split_snapshot, _rows
+    from qorg.qorg.finance_period_control.routing_v2 import conversion_plan
     from qorg.qorg.finance_period_control.source_reconciliation import row_budget_line
+    grouped={}
+    date=doc.get("posting_date") or doc.get("transaction_date") or frappe.utils.today()
+    work=[]
     for row in doc.get("items") or []:
         bl=row_budget_line(row);project=row.get("project") or doc.get("project")
-        if not bl or not project:continue
-        amount=calculate_row_amount(doc,row,bl)["base_amount"]
-        grouped[(project,bl)]=grouped.get((project,bl),0)+amount
-    date=doc.get("posting_date") or doc.get("transaction_date") or frappe.utils.today()
-    for (project,bl),amount in grouped.items():evaluate(doc.company,project,bl,date,amount,doc.doctype)
+        if not bl and not _rows(doc,row.name):
+            if project and policy(doc.company,project)!="Disabled":
+                frappe.throw(_("A Budget Line is required for period-controlled Project {0}.").format(project))
+            continue
+        parts=split_snapshot(doc,row)
+        for part in parts:
+            target=part["target"]
+            line=target.budget_line if target else bl
+            scope=target.project if target else project or frappe.db.get_value("Budget Line",line,"project")
+            if not scope or frappe.db.get_value("Budget Line",line,"project")!=scope or frappe.db.get_value("Project",scope,"company")!=doc.company:
+                frappe.throw(_("Budget Line and Project Company must match the transaction."))
+            if policy(doc.company,scope)=="Disabled":continue
+            work.append((row,scope,line,part["snapshot"]["base_amount"]))
+    if doc.docstatus==1:
+        # Serialise competing controlled documents per budget line before reading balances.
+        for line in sorted({item[2] for item in work}):
+            frappe.db.get_value("Budget Line",line,"name",for_update=True)
+    reserved={}
+    by_row={}
+    for row,scope,line,amount in work:
+        period=resolve_budget_period(doc.company,date,scope,require_open=True,reference_doctype=doc.doctype,transaction_type="Commitment")[0]
+        key=(scope,line,period.name)
+        grouped[key]=grouped.get(key,0)+amount
+        row_key=(row.name,scope,line)
+        by_row.setdefault(row_key,(row,0))
+        by_row[row_key]=(row,by_row[row_key][1]+amount)
+        if doc.doctype=="Purchase Invoice":
+            actual_period=resolve_budget_period(doc.company,date,scope,require_open=True,reference_doctype=doc.doctype,transaction_type="Actual")[0]
+            check_period_flags(actual_period,"Actual")
+            if actual_period.name!=period.name:
+                frappe.throw(_("Invoice actual and commitment rules resolve to different periods. Review the Budget Period Resolution Rules."))
+    for (_,scope,line),(row,amount) in by_row.items():
+        # Same-period conversion is a decrease, not fresh budget consumption.
+        for ledger,original,take in conversion_plan(doc,row,amount,reserved,dimension=(scope,line)):
+            key=(original.project,original.budget_line,original.commitment_period)
+            if key in grouped:grouped[key]-=take
+    for (project,bl,period),amount in grouped.items():
+        evaluate(doc.company,project,bl,date,amount,doc.doctype)

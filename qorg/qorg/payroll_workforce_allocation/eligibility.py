@@ -55,21 +55,35 @@ def validate_destination_details(destination,on_date,company=None,amount=None):
     issues=_project_issues(project,on_date,company)+_agreement_issues(agreement,project,on_date)+_budget_issues(line,project,agreement)
     return issues
 def validate_destination(destination,on_date,company=None,amount=None):return [x["message"] for x in validate_destination_details(destination,on_date,company,amount)]
-def available_budget(budget_line,exclude_run=None):
-    if not budget_line:return None
-    doc=frappe.get_doc("Budget Line",budget_line)
-    # If QOrg exposes available_amount, it is already net of actuals and commitments.
-    if doc.meta.has_field("available_amount") and doc.get("available_amount") not in (None,""):
-        available=flt(doc.get("available_amount"))
-        payroll=flt(frappe.db.sql("""select coalesce(sum(r.company_currency_amount),0) from `tabPayroll Allocation Result` r inner join `tabPayroll Allocation Run` p on p.name=r.parent where r.budget_line=%s and p.docstatus=1 and p.status='Approved' and (%s='' or p.name!=%s)""",(budget_line,exclude_run or '',exclude_run or ''))[0][0])
-        return {"source":"Budget Line.available_amount","approved":None,"actual":None,"other_commitments":None,"payroll_reserved":payroll,"available":available-payroll}
-    approved=flt(_value(doc,("current_approved_amount","approved_amount","line_cost","base_amount")))
-    if not approved:frappe.throw(_("Budget Line {0} has no supported approved-budget field.").format(budget_line))
-    actual=0
-    if frappe.get_meta("GL Entry").has_field("budget_line"):
-        actual=flt(frappe.db.sql("select coalesce(sum(debit-credit),0) from `tabGL Entry` where budget_line=%s and is_cancelled=0",budget_line)[0][0])
-    other=flt(_value(doc,("committed_amount","commitment_amount","reserved_adjustment")))
-    payroll=flt(frappe.db.sql("""select coalesce(sum(r.company_currency_amount),0) from `tabPayroll Allocation Result` r inner join `tabPayroll Allocation Run` p on p.name=r.parent where r.budget_line=%s and p.docstatus=1 and p.status in ('Approved','Posted','Reconciled','Closed') and (%s='' or p.name!=%s)""",(budget_line,exclude_run or '',exclude_run or ''))[0][0])
-    return {"source":"composed","approved":approved,"actual":actual,"other_commitments":other,"payroll_reserved":payroll,"available":approved-actual-other-payroll}
+def available_budget(budget_line, exclude_run=None, posting_date=None):
+    if not budget_line:
+        return None
+    from qorg.qorg.finance_period_control.service import get_control_policy, resolve_budget_period
+    from qorg.qorg.finance_period_control.policy_v2 import check_period_flags
+    from qorg.qorg.finance_period_control.currency_basis import line_rate, period_allocation_base
+    from qorg.qorg.finance_period_control.actuals import actual_for_line
+    from qorg.qorg.finance_period_control.period_balances import open_commitment_for_period
+    from qorg.qorg.finance_budget_grants.commitments import get_open_commitments
+    doc = frappe.get_doc("Budget Line", budget_line)
+    company = frappe.db.get_value("Project", doc.project, "company")
+    currency = frappe.get_cached_value("Company", company, "default_currency")
+    date = posting_date or frappe.utils.today()
+    policy = get_control_policy(company, doc.project)
+    if policy != "Disabled":
+        period = resolve_budget_period(company,date,doc.project,require_open=True,reference_doctype="Payroll Allocation Run",transaction_type="Commitment")[0]
+        check_period_flags(period,"Commitment")
+        approved=period_allocation_base(doc,period.name,currency)
+        actual=actual_for_line(company,budget_line,period.from_date,period.to_date)
+        committed=open_commitment_for_period(budget_line,period.name,company)
+        period_name=period.name
+    else:
+        approved=flt(doc.line_cost)*line_rate(doc,currency)
+        actual=actual_for_line(company,budget_line,"1900-01-01","9999-12-31")
+        committed=get_open_commitments(project=doc.project,budget_line=budget_line,company=company,currency=currency)["open_commitment"]
+        period_name=None
+    # Both figures are company currency; payroll commitments are already included.
+    return {"source":"QOrg Commitment Ledger","approved":approved,"actual":actual,"other_commitments":committed,
+            "payroll_reserved":None,"available":approved-actual-committed,"period":period_name,"policy":policy}
+
 def eligible_amount(amount,rule,precision):
-    eligible,_=eligible_split(amount,rule.eligible_percentage or 100,rule.maximum_eligible_amount,precision);return float(eligible)
+    eligible,_=eligible_split(amount,rule.eligible_percentage if rule.eligible_percentage is not None else 100,rule.maximum_eligible_amount,precision);return float(eligible)

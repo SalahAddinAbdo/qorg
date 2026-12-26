@@ -3,7 +3,8 @@ from frappe import _
 
 def assert_not_payroll_allocated(source_doctype, source_name):
     if source_doctype == "Salary Slip":
-        linked = frappe.db.exists("Payroll Allocation Result", {"salary_slip": source_name, "parenttype": "Payroll Allocation Run", "docstatus": 1})
+        from .events import _active_runs
+        linked = _active_runs(salary_slip=source_name)
         if linked:
             frappe.throw(_("Salary Slip {0} is already included in a submitted Payroll Allocation Run.").format(source_name))
     if source_doctype == "Payroll Entry":

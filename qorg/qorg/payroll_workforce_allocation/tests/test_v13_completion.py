@@ -10,7 +10,7 @@ class TestV13Completion(unittest.TestCase):
   source=(PKG/'allocation_basis.py').read_text()
   for name in ['Work Allocation','Basic Salary Allocation','Taxable Earnings Allocation','Net Pay Allocation','Source Component Allocation','Explicit Origin','Do Not Allocate']:self.assertIn(name,source)
  def test_budget_and_relationship_guards(self):
-  source=(PKG/'eligibility.py').read_text();self.assertIn('available_amount',source);self.assertIn('Funding Agreement is not linked',source)
+  source=(PKG/'eligibility.py').read_text();self.assertIn('actual_for_line',source);self.assertIn('open_commitment_for_period',source);self.assertIn('Funding Agreement is not linked',source)
  def test_approval_reference_fields(self):
   data=json.loads((ROOT/'doctype/payroll_allocation_exception/payroll_allocation_exception.json').read_text());names={x['fieldname'] for x in data['fields']};self.assertTrue({'approval_reference_type','approval_reference','approved_by','approved_on'}<=names)
  def test_disclosure_levels(self):

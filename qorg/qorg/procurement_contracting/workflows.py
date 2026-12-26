@@ -166,68 +166,19 @@ def _build_workflow(doctype, spec):
     if not _assert_state_field(doctype, spec["state_field"], spec["states"]):
         return
 
-    name = _workflow_name(doctype)
-    if frappe.db.exists("Workflow", name):
-        doc = frappe.get_doc("Workflow", name)
-    else:
-        doc = frappe.new_doc("Workflow")
-        doc.workflow_name = name
-
-    doc.document_type = doctype
-    doc.workflow_state_field = spec["state_field"]
-    doc.send_email_alert = 0
-    doc.is_active = 0
-    doc.set("states", [])
-    doc.set("transitions", [])
+    from qorg.qorg.enterprise_foundation.workflow_manager import ensure_managed_workflow
 
     allow_edit = spec.get("allow_edit", "System Manager")
-    for state, doc_status in spec["states"].items():
-        doc.append(
-            "states",
-            {
-                "state": state,
-                "doc_status": doc_status,
-                "allow_edit": allow_edit,
-            },
-        )
-
-    for source, target, action, role in spec["transitions"]:
-        doc.append(
-            "transitions",
-            {
-                "state": source,
-                "action": action,
-                "next_state": target,
-                "allowed": role,
-                "allow_self_approval": 0,
-            },
-        )
-
-    if doc.is_new():
-        doc.insert(ignore_permissions=True)
-    else:
-        doc.save(ignore_permissions=True)
-
-    # Do not silently replace a workflow owned by an administrator or another app.
-    active = frappe.db.get_value(
-        "Workflow",
-        {
-            "document_type": doctype,
-            "is_active": 1,
-            "name": ["!=", name],
-        },
-        "name",
-    )
-    if active:
-        frappe.throw(
-            _("Cannot activate {0}: {1} already has active workflow {2}.").format(
-                name, doctype, active
-            )
-        )
-
-    doc.reload()
-    doc.is_active = 1
-    doc.save(ignore_permissions=True)
+    definition = {
+        "workflow_name": _workflow_name(doctype), "document_type": doctype,
+        "workflow_state_field": spec["state_field"], "send_email_alert": 0, "is_active": 1,
+        "states": [{"state": state, "doc_status": doc_status, "allow_edit": allow_edit}
+                   for state, doc_status in spec["states"].items()],
+        "transitions": [{"state": source, "action": action, "next_state": target,
+                         "allowed": role, "allow_self_approval": 0}
+                        for source, target, action, role in spec["transitions"]],
+    }
+    return ensure_managed_workflow(definition, "1.0.0")
 
 
 def _remove_retired_contract_workflows():

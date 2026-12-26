@@ -42,7 +42,14 @@ def calculate_row_amount(doc,row,budget_line=None):
     budget_line=budget_line or row.get("budget_line") or row.get("custom_budget_line")
     policy=frappe.db.get_value("Budget Line",budget_line,["commitment_amount_basis","charge_allocation_basis","allow_recoverable_tax"],as_dict=True) if budget_line else frappe._dict()
     basis=policy.get("commitment_amount_basis") or "Net Amount";allocation=policy.get("charge_allocation_basis") or "By Net Amount";rate=flt(doc.get("conversion_rate") or 1)
-    net=abs(flt(row.get("base_net_amount") or row.get("base_amount") or row.get("amount")));txn_net=abs(flt(row.get("net_amount") or row.get("amount") or 0))
+    first = lambda *values: next((value for value in values if value not in (None,"")),0)
+    if doc.doctype=="Material Request":
+        # MR has estimated rather than invoice amounts.
+        txn_net=abs(flt(row.get("custom_estimated_amount") or flt(row.get("custom_estimated_unit_cost") or row.get("rate"))*flt(row.get("qty"))))
+        net=txn_net*rate
+    else:
+        txn_net=abs(flt(first(row.get("net_amount"),row.get("amount"))))
+        net=abs(flt(first(row.get("base_net_amount"),row.get("base_amount"),txn_net*rate)))
     eligible_tax=0;all_tax=0;seen=set()
     for key in filter(None,(row.get("item_code"),row.get("name"))):
         for item in _item_tax_map(doc).get(str(key),[]):

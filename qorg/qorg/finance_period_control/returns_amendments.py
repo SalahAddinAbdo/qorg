@@ -1,6 +1,6 @@
 import frappe
 from frappe.utils import flt
-from qorg.qorg.finance_period_control.source_reconciliation import EPSILON, COMMITMENT_STAGES, _ledger, _process_for_po, row_budget_line, row_amount_snapshot, event_key
+from qorg.qorg.finance_period_control.source_reconciliation import EPSILON, COMMITMENT_STAGES, _ledger, _process_for_po, row_budget_line, row_amount_snapshot, event_key, reverse_capacity, bounded_key
 from qorg.qorg.finance_period_control.service import resolve_budget_period, get_control_policy
 
 
@@ -10,13 +10,12 @@ def _period(company,date,project=None):
     except Exception:return None
 
 def _reverse_capacity(ledger,event):
-    reversed_amount=sum(flt(x.base_amount or x.amount) for x in ledger.entries if x.reverses_event_key==event.event_key)
-    return max(flt(event.base_amount or event.amount)-reversed_amount,0)
+    return reverse_capacity(ledger,event)
 
 def _adjustment(ledger,source_doc,row,original,amount,kind,remarks):
     amount=min(abs(flt(amount)),_reverse_capacity(ledger,original))
     if amount<=EPSILON:return None
-    key=f"ADJUST|{kind}|{source_doc.doctype}|{source_doc.name}|{row.name}|{original.event_key}|{amount:.6f}"
+    key=bounded_key(f"ADJUST|{kind}|{source_doc.doctype}|{source_doc.name}|{row.name}|{original.event_key}|{amount:.6f}")
     if any(x.event_key==key for x in ledger.entries):return None
     direction="Decrease" if original.direction=="Increase" else "Increase"
     period=_period(source_doc.company,source_doc.get("posting_date") or frappe.utils.today(),row.get("project") or source_doc.get("project"))

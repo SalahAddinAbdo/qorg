@@ -15,17 +15,30 @@ def _company_value(company,field):
 def component_account(component,company):return frappe.db.get_value("Salary Component Account",{"parent":component,"company":company},"account") if frappe.db.exists("DocType","Salary Component Account") else None
 def payroll_accrual_journal(run):
     pe=frappe.get_doc("Payroll Entry",run.payroll_entry)
+    candidates=set()
     for field in ("journal_entry","accrual_jv","salary_slip_journal_entry"):
-        if pe.meta.has_field(field) and pe.get(field):return pe.get(field)
-    if frappe.get_meta("Journal Entry").has_field("payroll_entry"):
-        rows=frappe.get_all("Journal Entry",filters={"payroll_entry":run.payroll_entry,"docstatus":1},pluck="name",order_by="posting_date desc,modified desc",limit=2)
-        if len(rows)==1:return rows[0]
+        if pe.meta.has_field(field) and pe.get(field):candidates.add(pe.get(field))
+    if frappe.get_meta("Salary Slip").has_field("journal_entry"):
+        candidates.update(x for x in frappe.get_all("Salary Slip",filters={"payroll_entry":pe.name,"docstatus":1},pluck="journal_entry") if x)
+    if not candidates and frappe.get_meta("Journal Entry").has_field("payroll_entry"):
+        # Bank/Cash entries are settlement, not salary accrual.
+        candidates.update(frappe.get_all("Journal Entry",filters={"payroll_entry":pe.name,"docstatus":1,"voucher_type":"Journal Entry"},pluck="name"))
+    if len(candidates)!=1:return None
+    name=next(iter(candidates))
+    journal=frappe.get_doc("Journal Entry",name)
+    if journal.docstatus!=1 or journal.company!=run.company or journal.voucher_type!="Journal Entry":
+        return None
+    return name
+
 def _dimensions(row):
     out={"project":row.project,"cost_center":row.cost_center,"funding_agreement":row.funding_agreement,"budget_line":row.budget_line}
     try:out.update(json.loads(row.dimension_snapshot or "{}"))
     except Exception:pass
     return {k:v for k,v in out.items() if v}
 def _append(je,account,debit,credit,dimensions,ref=None,party_type=None,party=None,remarks=None):
+    account_currency=frappe.db.get_value("Account",account,"account_currency")
+    if account_currency!=frappe.get_cached_value("Company",je.company,"default_currency"):
+        frappe.throw(_("Payroll reclassification requires company-currency GL accounts. Review account {0}.").format(account))
     values={"account":account,"debit_in_account_currency":flt(debit),"credit_in_account_currency":flt(credit)}
     if party_type: values["party_type"]=party_type
     if party: values["party"]=party
@@ -66,26 +79,29 @@ def _accrual_gl(accrual):
     # Reads submitted rows from tabGL Entry through the Frappe ORM.
     fields=["account","debit","credit","project","cost_center","account_currency","party_type","party"]
     meta=frappe.get_meta("GL Entry")
-    for f in ("funding_agreement","budget_line"):
-        if meta.has_field(f):fields.append(f)
+    from .dimensions import active_dimensions
+    for f in ("funding_agreement","budget_line",*(d.fieldname for d in active_dimensions())):
+        if f not in fields and meta.has_field(f):fields.append(f)
     return frappe.get_all("GL Entry",filters={"voucher_type":"Journal Entry","voucher_no":accrual,"is_cancelled":0},fields=fields,limit_page_length=0)
 def _source_rows(gl,account,debit=True):return [x for x in gl if x.account==account and (flt(x.debit)>0 if debit else flt(x.credit)>0)]
-def _source_dims(row):return {k:row.get(k) for k in ("project","cost_center","funding_agreement","budget_line") if row.get(k)}
+def _source_dims(row):
+    from .dimensions import active_dimensions
+    return {k:row.get(k) for k in ("project","cost_center","funding_agreement","budget_line",*(d.fieldname for d in active_dimensions())) if row.get(k)}
 def _assert_clearing_funded(run,clearing_account,required_amount):
     accrual=payroll_accrual_journal(run)
     if not accrual:frappe.throw(_("No submitted Payroll accrual Journal Entry is linked to Payroll Entry {0}.").format(run.payroll_entry))
-    funded=sum(abs(flt(x.debit-x.credit)) for x in _accrual_gl(accrual) if x.account==clearing_account)
+    funded=sum(flt(x.debit-x.credit) for x in _accrual_gl(accrual) if x.account==clearing_account)
     if funded+0.005<flt(required_amount):frappe.throw(_("Payroll accrual does not fund the clearing account sufficiently."))
     return accrual
 def _posting_mode(run,gl,clearing,total):
-    funded=sum(abs(flt(x.debit-x.credit)) for x in gl if x.account==clearing)
+    funded=sum(flt(x.debit-x.credit) for x in gl if x.account==clearing)
     return "Clearing Funded" if clearing and funded+0.005>=total else "Source Account Reclassification"
 def _expense_rows(je,run,gl,mode,clearing,detail_level):
     by_source={};total=0;trace=[]
     def resolve_account(result):
         account=component_account(result.salary_component,run.company)
         if not account:frappe.throw(_("No component account is configured for Salary Component {0}.").format(result.salary_component))
-        if hasattr(result,"source_account"):result.source_account=account
+        if result.source_account!=account:frappe.throw(_("Payroll component account changed after calculation. Recalculate or amend the run."))
         return account
     groups=group_allocation_rows(run.result_rows,resolve_account,detail_level)
     for group in groups:
@@ -99,7 +115,7 @@ def _expense_rows(je,run,gl,mode,clearing,detail_level):
     if mode=="Clearing Funded":
         _append(je,clearing,0,total,{"cost_center":_company_value(run.company,"cost_center")},run.payroll_entry,remarks=_("Payroll reclassification source"));return trace
     for source_account,amount in by_source.items():
-        source=_source_rows(gl,source_account,True);available=sum(flt(x.debit) for x in source)
+        source=_source_rows(gl,source_account,True);available=sum(flt(x.debit-x.credit) for x in gl if x.account==source_account)
         if available+0.005<amount:frappe.throw(_("Payroll accrual source account {0} does not contain enough debit to reclassify {1}.").format(source_account,amount))
         remaining=amount
         for row in source:
@@ -108,8 +124,13 @@ def _expense_rows(je,run,gl,mode,clearing,detail_level):
             if remaining<=0.005:break
     return trace
 def _liability_rows(je,run,gl):
+    seen=set()
     for rule in resolve_liability_rules(run):
-        account=rule.liability_account;source=_source_rows(gl,account,False);total=sum(flt(x.credit-x.debit) for x in source)
+        account=rule.liability_account
+        if account in seen:frappe.throw(_("Multiple liability rules reference the same source account. Resolve the policy before posting."))
+        seen.add(account)
+        if any(r.account==account and flt(r.debit)>0 for r in gl):frappe.throw(_("Mixed debit and credit liability source requires manual review."))
+        source=_source_rows(gl,account,False);total=sum(flt(x.credit-x.debit) for x in source)
         if total<=0:continue
         basis=resolve_liability_basis(run,rule)
         if not basis:frappe.throw(_("No allocation basis was resolved for liability account {0}.").format(account))
@@ -120,12 +141,13 @@ def _liability_rows(je,run,gl):
             amount=total-assigned if idx==len(basis)-1 else flt(total*share,2);assigned+=amount
             _append(je,account,0,amount,build_liability_dimensions(result,rule),run.payroll_entry,rule.party_type,rule.party,_("Liability | {0}").format(rule.salary_component))
 def create_reclassification_entry(run):
-    if run.journal_entry and frappe.db.exists("Journal Entry",run.journal_entry):return run.journal_entry
+    if run.journal_entry:
+        frappe.throw(_("A linked journal already exists. Review its status before posting."))
     existing=frappe.db.exists("Journal Entry",{"custom_payroll_allocation_run":run.name,"docstatus":["<",2]}) if frappe.get_meta("Journal Entry").has_field("custom_payroll_allocation_run") else None
-    if existing:return existing
+    if existing:frappe.throw(_("An existing journal is linked to this allocation. Review it before posting."))
     accrual=payroll_accrual_journal(run)
     if not accrual:frappe.throw(_("No submitted Payroll accrual Journal Entry is linked to Payroll Entry {0}.").format(run.payroll_entry))
-    gl=_accrual_gl(accrual);clearing=_company_value(run.company,"custom_payroll_allocation_clearing_account");total=sum(flt(x.company_currency_amount or x.allocated_amount) for x in run.result_rows);mode=_posting_mode(run,gl,clearing,total)
+    gl=_accrual_gl(accrual);clearing=_company_value(run.company,"custom_payroll_allocation_clearing_account");total=sum(flt(x.company_currency_amount) for x in run.result_rows if x.get("included_in_gl",1));mode=_posting_mode(run,gl,clearing,total)
     je=frappe.new_doc("Journal Entry");je.company=run.company;je.posting_date=run.posting_date or run.end_date;je.voucher_type="Journal Entry";je.user_remark=_("Payroll workforce-cost reclassification for {0} ({1})").format(run.name,mode)
     if je.meta.has_field("custom_payroll_allocation_run"):je.custom_payroll_allocation_run=run.name
     if je.meta.has_field("payroll_entry"):je.payroll_entry=run.payroll_entry
@@ -133,7 +155,7 @@ def create_reclassification_entry(run):
     trace=_expense_rows(je,run,gl,mode,clearing,detail_level);_liability_rows(je,run,gl);_assert_balanced(je)
     if len(je.accounts)>row_limit:
         frappe.throw(_("The Journal Entry would contain {0} rows, exceeding the policy limit of {1}. Choose a less detailed Journal Entry Detail Level or increase the controlled limit.").format(len(je.accounts),row_limit))
-    je.insert(ignore_permissions=True);_persist_trace(je,trace);je.submit();return je.name
+    je.insert();je.submit();_persist_trace(je,trace);return je.name
 def create_reversal_entry(run):
     if run.reversal_journal_entry and frappe.db.exists("Journal Entry",run.reversal_journal_entry):return run.reversal_journal_entry
     if not run.journal_entry:frappe.throw(_("No posted Journal Entry exists to reverse."))
@@ -145,4 +167,4 @@ def create_reversal_entry(run):
         values=source.as_dict(no_nulls=True)
         for key in ("name","parent","parentfield","parenttype","idx"):values.pop(key,None)
         values["debit_in_account_currency"],values["credit_in_account_currency"]=flt(source.credit_in_account_currency),flt(source.debit_in_account_currency);reversal.append("accounts",values)
-    _assert_balanced(reversal);reversal.insert(ignore_permissions=True);reversal.submit();return reversal.name
+    _assert_balanced(reversal);reversal.insert();reversal.submit();return reversal.name

@@ -34,6 +34,9 @@ def validate_work_commencement(doc, method=None):
 
 
 def prevent_incomplete_employee_exit(doc, method=None):
+    # Offboarding creates follow-up tasks; QOrg clearance validates assets at explicit closeout.
+    from qorg.qorg.enterprise_foundation.feature_gates import company_gate_enabled
+    if doc.doctype in ("Employee Separation", "Employee Offboarding") and company_gate_enabled(doc,"enable_extended_employee_lifecycle"):return
     employee = doc.get("employee")
     if not employee:
         return

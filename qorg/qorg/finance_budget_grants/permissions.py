@@ -1,45 +1,107 @@
 from __future__ import annotations
 import frappe
-PRIVILEGED_ROLES={"System Manager","Accounts Manager","Financial Manager"}
-READ_ROLES=PRIVILEGED_ROLES|{"Accounts User","Projects Manager","Projects User","Budget User",}
-def _roles(user): return set(frappe.get_roles(user or frappe.session.user))
-def _values(user,doctype): return frappe.get_all("User Permission",filters={"user":user,"allow":doctype},pluck="for_value")
-def _scope(alias,user):
-    conditions=[]; companies=_values(user,"Company"); projects=_values(user,"Project")
-    if companies and alias=="Funding Agreement": conditions.append(f"`tab{alias}`.`company` in ({','.join(frappe.db.escape(x) for x in companies)})")
-    if projects: conditions.append(f"`tab{alias}`.`project` in ({','.join(frappe.db.escape(x) for x in projects)})")
-    return " and ".join(conditions)
-def funding_agreement_query(user=None):
-    user=user or frappe.session.user
-    if "System Manager" in _roles(user): return ""
-    if not (_roles(user)&READ_ROLES): return "1=0"
-    scope=_scope("Funding Agreement",user)
-    return scope or ("" if _roles(user)&PRIVILEGED_ROLES else "1=0")
-def funding_agreement_permission(doc,user=None,permission_type=None):
-    user=user or frappe.session.user; roles=_roles(user)
-    if permission_type in ("write","create","submit","cancel","amend"): return bool(roles&PRIVILEGED_ROLES)
-    return bool(roles&READ_ROLES)
-def budget_transfer_audit_query(user=None):
-    user=user or frappe.session.user
-    if "System Manager" in _roles(user): return ""
-    if not (_roles(user)&READ_ROLES): return "1=0"
-    scope=_scope("Budget Transfer Audit",user)
-    return scope or ("" if _roles(user)&PRIVILEGED_ROLES else "1=0")
-def budget_transfer_audit_permission(doc,user=None,permission_type=None):
-    if permission_type not in (None,"read","print","email","report","export"): return False
-    return bool(_roles(user)&READ_ROLES)
 
-def finance_document_query(doctype,user=None):
-    user=user or frappe.session.user;roles=_roles(user)
-    if "System Manager" in roles:return ""
-    if not roles&READ_ROLES:return "1=0"
-    scope=_scope(doctype,user)
-    return scope or ("" if roles&PRIVILEGED_ROLES else "1=0")
-def finance_document_permission(doc,user=None,permission_type=None):
-    user=user or frappe.session.user;roles=_roles(user)
-    if permission_type in ("write","create","submit","cancel","amend","delete"):return bool(roles&PRIVILEGED_ROLES)
-    return bool(roles&READ_ROLES)
-def budget_line_query(user=None):return finance_document_query("Budget Line",user)
-def commitment_ledger_query(user=None):return finance_document_query("Commitment Ledger",user)
-def commitment_entry_query(user=None):return finance_document_query("Commitment Entry",user)
-def project_closure_query(user=None):return finance_document_query("Project Closure",user)
+PRIVILEGED_ROLES = {"System Manager", "Accounts Manager", "Financial Manager"}
+READ_ROLES = PRIVILEGED_ROLES | {"Accounts User", "Projects Manager", "Projects User", "Budget User"}
+# These are the actual native permissions of the Commitment Ledger.
+LEDGER_ROLES = {"Procurement Manager", "Procurement Officer"}
+WRITE_TYPES = {"write", "create", "submit", "cancel", "amend", "delete", "share", "import"}
+
+
+def _roles(user):
+    return set(frappe.get_roles(user))
+
+
+def _values(user, doctype, target):
+    rows = frappe.get_all("User Permission", filters={"user": user, "allow": doctype},
+                          fields=["for_value", "apply_to_all_doctypes", "applicable_for"])
+    return {row.for_value for row in rows if row.apply_to_all_doctypes or not row.applicable_for or row.applicable_for == target}
+
+
+def _context(doctype, user):
+    roles = _roles(user)
+    privileged = PRIVILEGED_ROLES | (LEDGER_ROLES if doctype == "Commitment Ledger" else set())
+    return roles, privileged, _values(user, "Company", doctype), _values(user, "Project", doctype)
+
+
+def finance_document_query(doctype, user=None):
+    user = user or frappe.session.user
+    if user == "Administrator" or "System Manager" in _roles(user):
+        return ""
+    roles, privileged, companies, projects = _context(doctype, user)
+    if not roles & (READ_ROLES | privileged):
+        return "1=0"
+    meta = frappe.get_meta(doctype)
+    table = f"`tab{doctype}`"
+    conditions = []
+    if companies:
+        values = ",".join(frappe.db.escape(x) for x in sorted(companies))
+        if meta.has_field("company"):
+            conditions.append(f"{table}.`company` in ({values})")
+        elif meta.has_field("project"):
+            conditions.append(f"{table}.`project` in (select name from `tabProject` where company in ({values}))")
+        else:
+            return "1=0"
+    if projects:
+        if not meta.has_field("project"):
+            return "1=0"
+        values = ",".join(frappe.db.escape(x) for x in sorted(projects))
+        conditions.append(f"{table}.`project` in ({values})")
+    return " and ".join(conditions) or ("" if roles & privileged else "1=0")
+
+
+def finance_document_permission(doc, user=None, permission_type=None):
+    user = user or frappe.session.user
+    if user == "Administrator" or "System Manager" in _roles(user):
+        return True
+    roles, privileged, companies, projects = _context(doc.doctype, user)
+    if permission_type in WRITE_TYPES and not roles & privileged:
+        return False
+    if not roles & (READ_ROLES | privileged):
+        return False
+    if not companies and not projects:
+        return bool(roles & privileged)
+    project = doc.get("project")
+    if projects and project not in projects:
+        return False
+    company = doc.get("company") if doc.meta.has_field("company") else (
+        frappe.db.get_value("Project", project, "company") if project else None)
+    if companies and company not in companies:
+        return False
+    return True
+
+
+def funding_agreement_query(user=None):
+    return finance_document_query("Funding Agreement", user)
+
+
+def funding_agreement_permission(doc, user=None, permission_type=None):
+    return finance_document_permission(doc, user, permission_type)
+
+
+def budget_transfer_audit_query(user=None):
+    return finance_document_query("Budget Transfer Audit", user)
+
+
+def budget_transfer_audit_permission(doc, user=None, permission_type=None):
+    if permission_type not in (None, "read", "select", "print", "email", "report", "export"):
+        return False
+    return finance_document_permission(doc, user, permission_type)
+
+
+def budget_line_query(user=None):
+    return finance_document_query("Budget Line", user)
+
+
+def commitment_ledger_query(user=None):
+    return finance_document_query("Commitment Ledger", user)
+
+
+def commitment_entry_query(user=None):
+    # Compatibility only; child-row access is governed by the parent ledger.
+    return finance_document_query("Commitment Entry", user)
+
+
+def project_closure_query(user=None):
+    from qorg.qorg.project_management.permissions import project_closure_query as project_query
+    return project_query(user)

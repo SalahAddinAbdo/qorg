@@ -1,5 +1,6 @@
 import frappe
 from .liabilities import validate_payment_dimensions
+from .events import update_source_status
 
 
 def _reference_journals(doc):
@@ -30,4 +31,7 @@ def payment_entry_on_cancel(doc, method=None):
 
 def _touch_runs(doc, status):
     for run in _related_runs(doc):
-        frappe.db.set_value("Payroll Allocation Run", run, {"payment_reconciliation_status": status, "reconciliation_status": "Pending"}, update_modified=False)
+        state=frappe.db.get_value("Payroll Allocation Run",run,"status",for_update=True)
+        if state not in ("Posted","Reconciled","Closed"):continue
+        frappe.db.set_value("Payroll Allocation Run", run, {"status":"Posted","closed_by":None,"closed_on":None,"payment_reconciliation_status": status, "reconciliation_status": "Pending"}, update_modified=False)
+        update_source_status(frappe.get_doc("Payroll Allocation Run",run),"Posted")

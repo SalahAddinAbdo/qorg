@@ -9,6 +9,9 @@ def _material_requests(doc):
   for fieldname in ("material_request","material_request_no"):
    value=getattr(row,fieldname,None)
    if value:names.add(value)
+  if not row.get("material_request") and row.get("material_request_item"):
+   name=frappe.db.get_value("Material Request Item",row.get("material_request_item"),"parent")
+   if name:names.add(name)
  return names
 
 def validate_rfq(doc,method=None):
@@ -20,7 +23,7 @@ def validate_rfq(doc,method=None):
 def validate_purchase_order(doc,method=None):
  if not procurement_gate_enabled(doc, "enforce_procurement_policy"):
   return
- for name in _material_requests(doc):validate_standard_buying_action(name,"Create Purchase Order")
+ for name in _material_requests(doc):validate_standard_buying_action(name,"Create Purchase Order",purchase_order=doc)
 
 def validate_contract_links(doc,method=None):
  if not procurement_gate_enabled(doc, "require_contract_linkage"):

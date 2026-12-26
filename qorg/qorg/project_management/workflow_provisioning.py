@@ -21,7 +21,7 @@ WORKFLOWS = {
         "final": "Finalized",
     },
     "Project Closure": {
-        "states": ["Draft", "Submitted", "Under Review", "Approved", "Rejected", "Closed"],
+        "states": ["Draft", "Submitted", "Under Review", "Approved", "Rejected", "Closed", "Cancelled"],
         "final": "Closed",
     },
 }
@@ -29,9 +29,9 @@ WORKFLOWS = {
 STATE_STYLES = {
     "Draft": "Primary", "Submitted": "Warning", "Under Review": "Warning",
     "Approved": "Success", "Rejected": "Danger", "Implemented": "Success",
-    "Completed": "Success", "Finalized": "Success", "Closed": "Success",
+    "Completed": "Success", "Finalized": "Success", "Closed": "Success", "Cancelled": "Danger",
 }
-ACTIONS = ["Submit for Review", "Start Review", "Approve", "Reject", "Return to Draft", "Mark Implemented", "Mark Completed", "Finalize", "Close"]
+ACTIONS = ["Submit for Review", "Start Review", "Approve", "Reject", "Return to Draft", "Mark Implemented", "Mark Completed", "Finalize", "Close", "Cancel"]
 
 
 def _ensure_state(name):
@@ -72,6 +72,7 @@ def _transitions(states, roles):
     if "Completed" in states: rows.append({"state":"Approved","action":"Mark Completed","next_state":"Completed","allowed":roles["owner"]})
     if "Finalized" in states: rows.append({"state":"Approved","action":"Finalize","next_state":"Finalized","allowed":roles["owner"]})
     if "Closed" in states: rows.append({"state":"Approved","action":"Close","next_state":"Closed","allowed":roles["owner"]})
+    if "Cancelled" in states: rows.append({"state":"Closed","action":"Cancel","next_state":"Cancelled","allowed":roles["approver"]})
     return rows
 
 

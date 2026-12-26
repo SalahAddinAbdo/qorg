@@ -16,9 +16,24 @@ def validate_payroll_entry(doc,method=None):
     if doc.meta.has_field("custom_payroll_allocation_status") and not doc.custom_payroll_allocation_status: doc.custom_payroll_allocation_status="Pending"
 def salary_slip_on_submit(doc,method=None):
     _set("Salary Slip",doc.name,{"custom_payroll_allocation_status":"Pending" if _enabled(doc.company) else "Not Required"})
+def _active_runs(payroll_entry=None,salary_slip=None):
+    if not frappe.db.exists("DocType","Payroll Allocation Run"):return []
+    filters={"docstatus":1,"status":["not in",["Reversed","Cancelled"]]}
+    if payroll_entry:filters["payroll_entry"]=payroll_entry
+    if salary_slip:
+        names=frappe.get_all("Payroll Allocation Result",filters={"salary_slip":salary_slip,"parenttype":"Payroll Allocation Run"},pluck="parent")
+        if not names:return []
+        filters["name"]=["in",names]
+    return frappe.get_all("Payroll Allocation Run",filters=filters,pluck="name")
+
 def salary_slip_on_cancel(doc,method=None):
-    linked=frappe.db.exists("Payroll Allocation Result",{"salary_slip":doc.name,"parenttype":"Payroll Allocation Run","docstatus":1}) if frappe.db.exists("DocType","Payroll Allocation Result") else None
-    if linked: frappe.throw(_("Cancel or reverse the linked Payroll Allocation Run before cancelling this Salary Slip."))
+    if _active_runs(salary_slip=doc.name):
+        frappe.throw(_("Cancel or reverse the linked Payroll Allocation Run before cancelling this Salary Slip."))
+
+def payroll_entry_before_cancel(doc,method=None):
+    if _active_runs(payroll_entry=doc.name):
+        frappe.throw(_("Cancel or reverse the linked Payroll Allocation Run before cancelling Payroll Entry."))
+
 def update_source_status(run,status):
     _set("Payroll Entry",run.payroll_entry,{"custom_payroll_allocation_status":status,"custom_payroll_allocation_run":run.name})
     for slip in frappe.get_all("Salary Slip",filters={"payroll_entry":run.payroll_entry,"docstatus":1},pluck="name"):

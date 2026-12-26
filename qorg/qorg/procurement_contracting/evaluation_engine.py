@@ -74,6 +74,8 @@ def financial_score(lowest_evaluated_price, bidder_evaluated_price):
     bid = decimal(bidder_evaluated_price, "bidder_evaluated_price")
     if low <= 0 or bid <= 0:
         raise EvaluationError("Evaluated prices must be greater than zero")
+    if low > bid:
+        raise EvaluationError("Lowest evaluated price cannot exceed the bidder price")
     return score((low / bid) * HUNDRED)
 
 
