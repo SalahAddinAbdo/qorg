@@ -1,3 +1,27 @@
 {% extends "templates/web.html" %}
 {% block title %}{{ _("My Bids") }}{% endblock %}
 {% block page_content %}{% set supplier_nav_active = "bids" %}{% include "qorg/templates/includes/portal_record_list.html" %}{% endblock %}
+
+{% block script %}
+{{ super() }}
+<script>
+frappe.ready(() => {
+  document.querySelectorAll(".qorg-bid-action").forEach(button => {
+    button.addEventListener("click", async () => {
+      const action = button.dataset.action;
+      let reason;
+      if (action === "withdraw_bid") {
+        reason = window.prompt({{ _("Enter the withdrawal reason")|tojson }});
+        if (!reason || !reason.trim()) return;
+      } else if (!window.confirm(action === "submit_saved_bid" ? {{ _("Submit this final bid?")|tojson }} : {{ _("Create a draft revision?")|tojson }})) return;
+      button.disabled = true;
+      try {
+        await frappe.call({method: "qorg.qorg.procurement_contracting.portal." + action,
+          args: action === "withdraw_bid" ? {submission: button.dataset.bid, reason: reason} : {submission: button.dataset.bid}, type: "POST"});
+        window.location.reload();
+      } finally { button.disabled = false; }
+    });
+  });
+});
+</script>
+{% endblock %}

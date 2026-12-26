@@ -197,7 +197,7 @@ doctype_js = {'Website Settings': 'public/js/website_settings_opportunity_portal
 # ==============================================================================
 
 doc_events = {
- "*": {"on_update": "qorg.qorg.experience.journey_events.enqueue_refresh"},'Web Form': {'before_validate': 'qorg.qorg.people_and_opportunities.web_form_policy.validate_web_form_policy'},
+ 'Web Form': {'before_validate': 'qorg.qorg.people_and_opportunities.web_form_policy.validate_web_form_policy'},
  'Designation': {'validate': ['qorg.qorg.recruitment_extensions.events.designation_validate',
                               'qorg.qorg.recruitment_extensions.validation.validate_designation']},
  'External Person': {'on_update': 'qorg.qorg.people_and_opportunities.portal_settings.sync_external_person_portal_access',
@@ -250,11 +250,13 @@ doc_events = {
                'on_update': 'qorg.qorg.recruitment_extensions.events.offer_on_update'},
  'Appointment Letter': {'validate': 'qorg.qorg.recruitment_extensions.events.appointment_validate',
                         'on_update': 'qorg.qorg.recruitment_extensions.events.appointment_on_update'},
- 'Employee': {'validate': 'qorg.qorg.recruitment_extensions.events.employee_validate',
+ 'Employee': {'validate': ['qorg.qorg.recruitment_extensions.events.employee_validate',
+                          'qorg.qorg.employee_lifecycle.activation.protect_activation_confirmation'],
               'after_insert': 'qorg.qorg.recruitment_extensions.events.employee_after_insert'},
  'Employee Onboarding': {'before_validate': 'qorg.qorg.recruitment_extensions.defaults.apply_onboarding_defaults',
                          'validate': ['qorg.qorg.recruitment_extensions.events.onboarding_validate',
-                                      'qorg.qorg.recruitment_extensions.onboarding.validate_onboarding']},
+                                      'qorg.qorg.recruitment_extensions.onboarding.validate_onboarding'],
+                         'before_update_after_submit': 'qorg.qorg.recruitment_extensions.onboarding.validate_onboarding'},
  'Website Settings': {'validate': 'qorg.qorg.people_and_opportunities.portal_settings.validate_website_settings'},
  'HR Settings': {'validate': 'qorg.qorg.recruitment_extensions.settings.validate_hr_settings'},
  'Print Settings': {'validate': 'qorg.qorg.project_management.print_settings_integration.validate_print_settings'},
@@ -265,12 +267,13 @@ doc_events = {
           'after_delete': 'qorg.qorg.task_management.events.after_delete'},
  'Workflow': {'validate': 'qorg.qorg.workflow.provisioning.validate_workflow_configuration',
               'on_update': 'qorg.qorg.workflow.provisioning.ensure_current_responsible_user'},
- '*': {'before_insert': 'qorg.qorg.enterprise_foundation.policy_enforcement.enforce_model_policy',
+ '*': {'on_update': 'qorg.qorg.experience.journey_events.enqueue_refresh',
+       'before_insert': 'qorg.qorg.enterprise_foundation.policy_enforcement.enforce_model_policy',
        'before_save': 'qorg.qorg.enterprise_foundation.policy_enforcement.enforce_model_policy',
        'before_submit': 'qorg.qorg.enterprise_foundation.policy_enforcement.enforce_model_policy',
-       'before_cancel': 'qorg.qorg.enterprise_foundation.policy_enforcement.enforce_model_policy',
-       'before_update_after_submit': 'qorg.qorg.enterprise_foundation.policy_enforcement.enforce_model_policy',
-       'on_trash': 'qorg.qorg.enterprise_foundation.policy_enforcement.enforce_model_policy',
+       'before_cancel': ['qorg.qorg.enterprise_foundation.policy_enforcement.enforce_model_policy', 'qorg.qorg.workflow.permissions.validate_responsible_user'],
+       'before_update_after_submit': ['qorg.qorg.enterprise_foundation.policy_enforcement.enforce_model_policy', 'qorg.qorg.workflow.permissions.validate_responsible_user'],
+       'on_trash': ['qorg.qorg.enterprise_foundation.policy_enforcement.enforce_model_policy', 'qorg.qorg.workflow.permissions.validate_responsible_user'],
        'validate': 'qorg.qorg.workflow.permissions.validate_responsible_user'},
  'Purchase Invoice': {'validate': ['qorg.qorg.procurement_contracting.acceptance.validate_purchase_invoice',
                                    'qorg.qorg.procurement_contracting.standard_guards.validate_contract_links',
@@ -284,7 +287,6 @@ doc_events = {
                       'validate': ['qorg.qorg.inventory_asset_custody.issue_control.validate_material_request_activity',
                                    'qorg.qorg.finance_budget_grants.services.validate_accounting_document']},
  'Framework Call Off': {'validate': ['qorg.qorg.procurement_contracting.contract_engine.validate_framework_call_off']},
- 'Procurement Submission': {'validate': ['qorg.qorg.procurement_contracting.submission_service.validate_submission']},
  'Purchase Order': {'on_submit': ['qorg.qorg.finance_period_control.routing_v2.purchase_order_submit'],
                     'on_cancel': ['qorg.qorg.finance_period_control.settlement_v2.cancel_source'],
                     'validate': ['qorg.qorg.procurement_contracting.standard_guards.validate_purchase_order',
@@ -319,10 +321,12 @@ doc_events = {
  'Asset Movement': {'validate': ['qorg.qorg.inventory_asset_custody.asset_control.validate_movement']},
  'Employee Separation': {'validate': ['qorg.qorg.inventory_asset_custody.asset_control.prevent_separation',
                                       'qorg.qorg.recruitment_extensions.employee_cycle_integrity.prevent_incomplete_employee_exit',
-                                      'qorg.qorg.employee_lifecycle.separation_clearance.services.validate_employee_clearance']},
+                                      'qorg.qorg.employee_lifecycle.separation_clearance.services.validate_employee_clearance'],
+                         'before_update_after_submit': 'qorg.qorg.employee_lifecycle.separation_clearance.services.validate_employee_clearance'},
  'Employee Offboarding': {'validate': ['qorg.qorg.inventory_asset_custody.asset_control.prevent_separation',
                                        'qorg.qorg.recruitment_extensions.employee_cycle_integrity.prevent_incomplete_employee_exit',
-                                       'qorg.qorg.employee_lifecycle.separation_clearance.services.validate_employee_clearance']},
+                                       'qorg.qorg.employee_lifecycle.separation_clearance.services.validate_employee_clearance'],
+                         'before_update_after_submit': 'qorg.qorg.employee_lifecycle.separation_clearance.services.validate_employee_clearance'},
  'Project Result': {'validate': 'qorg.qorg.project_management.cycle_integrity.validate_project_cycle_links'},
  'Project Indicator': {'validate': 'qorg.qorg.project_management.cycle_integrity.validate_project_cycle_links'},
  'Indicator Target Plan': {'validate': 'qorg.qorg.project_management.cycle_integrity.validate_project_cycle_links'},
@@ -538,11 +542,8 @@ _qorg_shared_cost_add_event("Project Closure", "validate", "qorg.qorg.shared_cos
 _qorg_shared_cost_add_event("Project Closure", "on_update", "qorg.qorg.shared_cost_allocation.closeout.lock_rules_after_closure")
 permission_query_conditions["Budget Line"] = "qorg.qorg.finance_budget_grants.permissions.budget_line_query"
 permission_query_conditions["Commitment Ledger"] = "qorg.qorg.finance_budget_grants.permissions.commitment_ledger_query"
-permission_query_conditions["Commitment Entry"] = "qorg.qorg.finance_budget_grants.permissions.commitment_entry_query"
-permission_query_conditions["Project Closure"] = "qorg.qorg.finance_budget_grants.permissions.project_closure_query"
 has_permission["Budget Line"] = "qorg.qorg.finance_budget_grants.permissions.finance_document_permission"
 has_permission["Commitment Ledger"] = "qorg.qorg.finance_budget_grants.permissions.finance_document_permission"
-has_permission["Commitment Entry"] = "qorg.qorg.finance_budget_grants.permissions.finance_document_permission"
 
 
 # Service and allowance accrual foundation
@@ -624,7 +625,7 @@ if _payroll_allocation_migrate not in after_migrate:
     after_migrate.append(_payroll_allocation_migrate)
 
 for _doctype, _events in {
-    "Payroll Entry": {"validate": "qorg.qorg.payroll_workforce_allocation.events.validate_payroll_entry"},
+    "Payroll Entry": {"validate": "qorg.qorg.payroll_workforce_allocation.events.validate_payroll_entry", "before_cancel": "qorg.qorg.payroll_workforce_allocation.events.payroll_entry_before_cancel"},
     "Salary Slip": {
         "on_submit": "qorg.qorg.payroll_workforce_allocation.events.salary_slip_on_submit",
         "on_cancel": "qorg.qorg.payroll_workforce_allocation.events.salary_slip_on_cancel",
@@ -952,6 +953,9 @@ if isinstance(_file_validate, str):
 _sensitive_file_validator = "qorg.qorg.people_and_opportunities.private_files.validate_sensitive_file"
 if _sensitive_file_validator not in _file_validate:
     _file_validate.append(_sensitive_file_validator)
+_bid_file_validator = "qorg.qorg.procurement_contracting.private_files.validate_bid_attachment"
+if _bid_file_validator not in _file_validate:
+    _file_validate.append(_bid_file_validator)
 _request_events = doc_events.setdefault("Web Form Request", {})
 _request_validate = _request_events.setdefault("validate", [])
 if isinstance(_request_validate, str):
@@ -1322,3 +1326,26 @@ if _qorg_arabic_font_css not in web_include_css:
 _qorg_print_typography_preview_asset = "/assets/qorg/js/print_typography_preview.js"
 if _qorg_print_typography_preview_asset not in app_include_js:
     app_include_js.append(_qorg_print_typography_preview_asset)
+
+# Batch 07: native workflow and direct API closure share the same accounting guard.
+_qorg_add_doc_event("Travel Request", "before_update_after_submit", "qorg.qorg.employee_mobility.travel_workflow.validate_workflow_closure")
+_qorg_add_doc_event("Travel Request", "before_cancel", "qorg.qorg.employee_mobility.travel_workflow.before_cancel_travel")
+
+_qorg_add_doc_event("Payment Entry", "before_submit", "qorg.qorg.employee_mobility.travel_workflow.guard_closed_travel_payment")
+_qorg_add_doc_event("Payment Entry", "before_cancel", "qorg.qorg.employee_mobility.travel_workflow.guard_closed_travel_payment")
+
+# Batch 08: prevent an independently-created or cancelled native log from invalidating a trip.
+_qorg_add_doc_event("Vehicle Log", "validate", "qorg.qorg.employee_mobility.fleet_lifecycle.guard_log")
+_qorg_add_doc_event("Vehicle Log", "before_cancel", "qorg.qorg.employee_mobility.fleet_lifecycle.guard_log_cancel")
+_qorg_add_doc_event("Employee Time Permission", "before_update_after_submit", "qorg.qorg.employee_mobility.time_lifecycle.guard_permission_update")
+for _dt in ("Leave Application", "Additional Salary", "Attendance Request"):
+    _qorg_add_doc_event(_dt, "validate", "qorg.qorg.employee_mobility.time_lifecycle.validate_native")
+    _qorg_add_doc_event(_dt, "on_submit", "qorg.qorg.employee_mobility.time_lifecycle.submitted_native")
+    _qorg_add_doc_event(_dt, "before_cancel", "qorg.qorg.employee_mobility.time_lifecycle.guard_native_cancel")
+    _qorg_add_doc_event(_dt, "on_cancel", "qorg.qorg.employee_mobility.time_lifecycle.reset_native")
+    _qorg_add_doc_event(_dt, "on_trash", "qorg.qorg.employee_mobility.time_lifecycle.reset_native")
+
+for _event in ("on_update", "on_submit", "on_cancel", "on_update_after_submit"):
+    _qorg_add_doc_event("Asset Maintenance Log", _event, "qorg.qorg.employee_mobility.asset_events.refresh_from_asset")
+
+_qorg_add_doc_event("Vehicle Log", "on_trash", "qorg.qorg.employee_mobility.fleet_lifecycle.guard_log_cancel")

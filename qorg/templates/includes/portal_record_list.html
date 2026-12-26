@@ -37,6 +37,8 @@
       </dl>
       <div class="qorg-card-actions">
         <a class="btn btn-primary" href="{{ record.open_url }}">{{ record.open_label }}</a>
+        {% if record.can_submit_bid %}<button type="button" class="btn btn-default qorg-bid-action" data-action="submit_saved_bid" data-bid="{{ record.name|e }}">{{ _("Submit Bid") }}</button>{% endif %}
+        {% if record.can_revise_bid %}<button type="button" class="btn btn-default qorg-bid-action" data-action="create_bid_version" data-bid="{{ record.name|e }}">{{ _("Create Revision") }}</button><button type="button" class="btn btn-default qorg-bid-action" data-action="withdraw_bid" data-bid="{{ record.name|e }}">{{ _("Withdraw Bid") }}</button>{% endif %}
         {% if record.source_url %}<a class="btn btn-default" href="{{ record.source_url }}">{{ record.source_label }}</a>{% endif %}
       </div>
     </article>

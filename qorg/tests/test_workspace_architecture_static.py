@@ -47,12 +47,13 @@ def test_workspace_links_resolve_to_shipped_doctypes_or_reports():
         for p in ROOT.glob("**/report/*/*.json")
         if json.loads(p.read_text()).get("doctype") == "Report"
     }
+    pages = {json.loads(p.read_text()).get("name") for p in ROOT.glob("**/page/*/*.json") if json.loads(p.read_text()).get("doctype") == "Page"}
     for doc in workspace_docs():
         for row in doc["links"]:
             if row["type"] != "Link":
                 continue
             standard_doctypes = {"Material Request", "Stock Entry", "Asset", "Vehicle", "Vehicle Log", "Project", "Task", "Employee", "Journal Entry"}
-            target = (doctypes | standard_doctypes) if row["link_type"] == "DocType" else reports
+            target = (doctypes | standard_doctypes) if row["link_type"] == "DocType" else pages if row["link_type"] == "Page" else reports
             assert row["link_to"] in target, (doc["name"], row["link_to"])
 
 

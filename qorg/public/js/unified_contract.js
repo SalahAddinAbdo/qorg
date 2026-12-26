@@ -16,7 +16,7 @@ frappe.ui.form.on('Contract', {
     if (!frm.is_new()) {
       frm.add_custom_button(__('Contract Amendment'), () => frappe.new_doc('Contract Amendment', { contract: frm.doc.name }), __('Create'));
       if (is_procurement(frm.doc.qorg_category)) {
-        ['Commitment Ledger','Procure Acceptance'].forEach(dt => frm.add_custom_button(__(dt), () => frappe.call({ method:'qorg.qorg.procurement_contracting.actions.create_or_open_contract_record', args:{ contract_name:frm.doc.name, target_doctype:dt }, freeze:true }).then(r => frappe.set_route('Form',dt,r.message)), __('Create / Open')));
+        ['Commitment Ledger','Procure Acceptance'].forEach(dt => frm.add_custom_button(__(dt), () => frappe.call({ method:'qorg.qorg.procurement_contracting.actions.create_or_open_contract_record', args:{ contract_name:frm.doc.name, target_doctype:dt }, freeze:true }).then(({message}) => message.filters ? frappe.set_route('List',dt,message.filters) : frappe.new_doc(dt,message.defaults || {})), __('Create / Open')));
       }
     }
   },

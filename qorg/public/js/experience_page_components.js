@@ -428,7 +428,7 @@
             $('<span></span>').text(__("Page content could not be loaded. Please retry.")).appendTo(notice);
             $('<button type="button" class="btn btn-default btn-xs"></button>')
                 .text(__("Retry"))
-                .on('click', () => mount(root, page, options))
+                .on('click', () => mount(root, page, {...options, prefetched: null}))
                 .appendTo(notice);
             root.prepend(notice);
             if (root.hasClass('experience-executive-brief'))
