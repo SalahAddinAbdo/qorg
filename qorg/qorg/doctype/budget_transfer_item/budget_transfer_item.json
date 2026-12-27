@@ -13,6 +13,7 @@
   "source_target_cb",
   "target_budget_line",
   "amount_cb",
+  "budget_period",
   "transfer_amount",
   "control_details_section",
   "currency",
@@ -60,6 +61,14 @@
   {
    "fieldname": "amount_cb",
    "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "budget_period",
+   "label": "Budget Period",
+   "fieldtype": "Link",
+   "options": "Budget Period",
+   "read_only": 0,
+   "description": "Select a period allocated to both budget lines."
   },
   {
    "fieldname": "transfer_amount",

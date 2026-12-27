@@ -62,6 +62,8 @@ class BudgetLine(NestedSet):
         self._validate_single_root()
         self._normalize_and_validate_code()
         self._validate_status_and_amount()
+        if self.meta.has_field("current_approved_amount"):
+            self.current_approved_amount = flt(self.line_cost)
         self._protect_locked_values()
         self._set_lock_state()
 

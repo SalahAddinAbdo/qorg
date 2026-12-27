@@ -28,6 +28,9 @@ class ProjectChangeRequest(Document):
             frappe.throw(_("Reopen the rejected request before submitting it."))
         if (self.donor_approval_required or (settings.require_donor_approval_for_budget_changes and self.budget_change_amount)) and self.donor_approval_status not in ("Approved", "Approved with Conditions"):
             frappe.throw(_("Donor approval is required before submitting this Change Request."))
+        from qorg.qorg.finance_budget_grants.budget_transfers import is_budget_transfer, require_donor_authorization
+        if is_budget_transfer(self):
+            require_donor_authorization(self)
         self.status = "Approved"
         self.approval_date = self.approval_date or nowdate()
         self.change_applied = 0
@@ -42,7 +45,8 @@ class ProjectChangeRequest(Document):
     def on_submit(self):
         settings = get_project_cycle_settings()
         rows = self.get("affected_items") or []
-        if settings.enable_automatic_change_application and rows and all(row.get("field_name") for row in rows):
+        from qorg.qorg.finance_budget_grants.budget_transfers import is_budget_transfer
+        if not is_budget_transfer(self) and settings.enable_automatic_change_application and rows and all(row.get("field_name") for row in rows):
             apply_change_request(self)
         reconcile_document_projects(self)
 
@@ -53,6 +57,16 @@ class ProjectChangeRequest(Document):
         fields = ("status", "change_applied", "implementation_status", "actual_implementation_date")
         if any(self.has_value_changed(field) for field in fields):
             frappe.throw(_("Use the implementation confirmation action to record execution."))
+        # Financial intent remains immutable after approval, even when a site
+        # has customized allow-on-submit properties.
+        transfer_fields = ("budget_transfer_required", "funding_agreement", "budget_transfer_amount", "donor_approval_required")
+        if any(previous.get(field) != self.get(field) for field in transfer_fields):
+            frappe.throw(_("Approved budget transfer details cannot be changed after submission."))
+        row_fields = ("source_budget_line", "target_budget_line", "budget_period", "transfer_amount")
+        old_transfers = [tuple(row.get(field) for field in row_fields) for row in previous.get("budget_transfer_rows") or []]
+        new_transfers = [tuple(row.get(field) for field in row_fields) for row in self.get("budget_transfer_rows") or []]
+        if old_transfers != new_transfers:
+            frappe.throw(_("Approved budget transfer rows cannot be changed after submission."))
         immutable = ("reference_doctype", "reference_document", "field_name", "current_approved_value", "proposed_value", "implementation_status")
         old_rows = {row.name: row for row in previous.get("affected_items") or []}
         rows = self.get("affected_items") or []

@@ -8,15 +8,40 @@ from .reconciliation import audit_financial_integrity
 def _exists(doctype): return frappe.db.exists("DocType",doctype)
 def _count(doctype,filters): return frappe.db.count(doctype,filters) if _exists(doctype) else 0
 def _has(doctype,field): return bool(_exists(doctype) and frappe.get_meta(doctype).has_field(field))
-def _project_count(doctype,project,extra=None):
-    if not _has(doctype,"project"): return None
-    filters={"project":project}; filters.update(extra or {})
-    return _count(doctype,filters)
+def _project_count(doctype, project, extra=None):
+    """Count distinct parents using both header and actual child project links."""
+    if not _exists(doctype):
+        return None
+    meta = frappe.get_meta(doctype)
+    project_fields = ("project", "qorg_project", "custom_project")
+    parent_names = set()
+    applicable = False
+    for field in project_fields:
+        if not meta.has_field(field):
+            continue
+        applicable = True
+        parent_names.update(frappe.get_all(doctype, filters={**(extra or {}), field: project}, pluck="name"))
+    for df in meta.fields:
+        if df.fieldtype != "Table" or not df.options or not _exists(df.options):
+            continue
+        child = frappe.get_meta(df.options)
+        for field in project_fields:
+            if not child.has_field(field):
+                continue
+            applicable = True
+            names = frappe.get_all(df.options, filters={"parenttype": doctype, "parentfield": df.fieldname, field: project}, pluck="parent", distinct=True)
+            if names:
+                parent_names.update(frappe.get_all(doctype, filters={**(extra or {}), "name": ["in", names]}, pluck="name"))
+    return len(parent_names) if applicable else None
 
 def closeout_gate(project):
     checks=[]
     def add(code,status,message,amount=0,count=0): checks.append({"code":code,"status":status,"message":message,"amount":flt(amount),"count":count})
-    commitments=get_open_commitments(project=project).get("open_commitment",0)
+    company = frappe.db.get_value("Project", project, "company")
+    if not company:
+        frappe.throw(_("Project must have a Company for financial closeout."))
+    currency = frappe.get_cached_value("Company", company, "default_currency")
+    commitments=get_open_commitments(project=project, company=company, currency=currency).get("open_commitment",0)
     add("OPEN_COMMITMENTS","Blocked" if commitments>0 else "Passed","Open procurement and contractual commitments.",commitments)
     advances=_unsettled_advances(project); add("UNSETTLED_ADVANCES","Blocked" if advances>0 else "Passed","Unsettled employee advances.",advances)
     changes=_project_count("Project Change Request",project,{"docstatus":["<",2],"status":["not in",["Implemented","Closed","Rejected","Cancelled"]]}) or 0
@@ -33,8 +58,8 @@ def closeout_gate(project):
 def _document_checks(project,add):
     specs=(
       ("Purchase Order",{"docstatus":1,"status":["in",["To Receive and Bill","To Bill","To Receive"]]},"OPEN_PURCHASE_ORDERS"),
-      ("Purchase Invoice",{"docstatus":1,"outstanding_amount":[">",0]},"UNPAID_PURCHASE_INVOICES"),
-      ("Sales Invoice",{"docstatus":1,"outstanding_amount":[">",0]},"UNPAID_SALES_INVOICES"),
+      ("Purchase Invoice",{"docstatus":1,"outstanding_amount":["!=",0]},"UNPAID_PURCHASE_INVOICES"),
+      ("Sales Invoice",{"docstatus":1,"outstanding_amount":["!=",0]},"UNPAID_SALES_INVOICES"),
       ("Journal Entry",{"docstatus":0},"DRAFT_JOURNAL_ENTRIES"),
       ("Payment Entry",{"docstatus":0},"DRAFT_PAYMENT_ENTRIES"),
       ("Stock Entry",{"docstatus":0},"DRAFT_STOCK_ENTRIES"),

@@ -151,6 +151,9 @@ def confirm_manual_implementation(name, evidence):
         return doc.name
     if not str(evidence or "").strip():
         frappe.throw(_("Record implementation evidence or a verifiable reference."))
+    from qorg.qorg.finance_budget_grants.budget_transfers import is_budget_transfer, apply_approved_budget_transfer
+    if is_budget_transfer(doc):
+        apply_approved_budget_transfer(doc)
     settings = get_project_cycle_settings()
     for row in doc.get("affected_items") or []:
         if row.get("field_name"):

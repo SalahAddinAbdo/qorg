@@ -9,14 +9,16 @@ function qorg_set_queries(frm){frm.set_query("requested_by",()=>qorg_team_query(
 frappe.ui.form.on("Project Change Request", {
     refresh(frm) {
         if (frm.doc.docstatus === 1 && frm.doc.status === "Approved" && !frm.doc.change_applied) {
-            frm.add_custom_button(__("Confirm Manual Implementation"), () => {
+            const transfer = Boolean(frm.doc.budget_transfer_required || (frm.doc.budget_transfer_rows || []).length);
+            const action = transfer ? __("Apply Budget Transfer") : __("Confirm Manual Implementation");
+            frm.add_custom_button(action, () => {
                 frappe.prompt([{fieldname:"evidence", fieldtype:"Small Text", label:__("Implementation Evidence / Reference"), reqd:1}],
                     values => frappe.call({
                         method:"qorg.qorg.project_management.services.change_control.confirm_manual_implementation",
                         args:{name:frm.doc.name, evidence:values.evidence},
                         freeze:true,
                         callback:()=>frm.reload_doc()
-                    }), __("Confirm Manual Implementation"), __("Confirm"));
+                    }), action, __("Confirm"));
             });
         }
     }

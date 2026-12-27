@@ -50,10 +50,11 @@
     setup(frm) {
       const query = (doc, cdt, cdn) => {
         const row = locals[cdt][cdn];
-        const filters = { project: frm.doc.project, is_group: 0 };
+        const filters = { project: frm.doc.project, is_group: 0, status: "Approved", allow_budget_transfer: 1 };
         if (frm.doc.funding_agreement) filters.funding_agreement = frm.doc.funding_agreement;
         return { filters };
       };
+      frm.set_query("budget_period", "budget_transfer_rows", () => ({filters: {status: "Open"}}));
       frm.set_query("source_budget_line", "budget_transfer_rows", query);
       frm.set_query("target_budget_line", "budget_transfer_rows", (doc, cdt, cdn) => {
         const q = query(doc, cdt, cdn); const row = locals[cdt][cdn];

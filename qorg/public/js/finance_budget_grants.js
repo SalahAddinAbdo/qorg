@@ -42,7 +42,7 @@ frappe.ui.form.on("Budget Line", {
 });
 
 function qorg_mark_finance_override(frm) {
-  if (!frm.__qorg_applying_finance_defaults && !frm.is_new()) {
+  if (!frm.__qorg_applying_finance_defaults) {
     frm.set_value("finance_values_overridden", 1);
   }
 }
@@ -86,7 +86,7 @@ async function qorg_apply_finance_defaults(frm, options = {}) {
 
   frappe.ui.form.on("Project Change Request", {
     refresh(frm) {
-      const transfer = Boolean(frm.doc.budget_transfer_required);
+      const transfer = Boolean(frm.doc.budget_transfer_required || (frm.doc.budget_transfer_rows || []).length);
       ["funding_agreement", "budget_transfer_rows"].forEach((f) => toggle(frm, f, transfer));
       ["budget_transfer_amount", "donor_approval_required", "donor_approval_reference"]
         .forEach((f) => toggle(frm, f, transfer));

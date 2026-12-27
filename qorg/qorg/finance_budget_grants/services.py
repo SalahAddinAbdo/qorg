@@ -10,7 +10,7 @@ def settings():
  d={"flexibility":10,"block":1,"require_agreement":1,"eligibility":1}
  if not frappe.db.exists("DocType","Projects Settings"): return d
  s=frappe.get_cached_doc("Projects Settings")
- d.update(flexibility=flt(s.get("custom_default_budget_flexibility_percent") or 10),block=int(s.get("custom_block_budget_overrun") or 0),require_agreement=int(s.get("custom_require_funding_agreement") or 0),eligibility=int(s.get("custom_enforce_eligibility_period") or 0))
+ d.update(flexibility=flt(s.get("custom_default_budget_flexibility_percent") if s.get("custom_default_budget_flexibility_percent") is not None else 10),block=int(s.get("custom_block_budget_overrun") or 0),require_agreement=int(s.get("custom_require_funding_agreement") or 0),eligibility=int(s.get("custom_enforce_eligibility_period") or 0))
  return d
 
 def _project_funding_rows(project):
@@ -75,7 +75,8 @@ def apply_budget_line_defaults(doc,method=None):
  values=get_budget_line_finance_defaults(doc.project,doc.get("funding_agreement"))
  if not values:return
  for field,value in values.items():
-  if not doc.get(field): doc.set(field,value)
+  # Once a source is selected, its control values are authoritative unless explicitly overridden.
+  doc.set(field,value)
 
 def _legacy_validate_project_funding_source(parent,method=None):
  rows=parent.get("custom_funding_sources") or []

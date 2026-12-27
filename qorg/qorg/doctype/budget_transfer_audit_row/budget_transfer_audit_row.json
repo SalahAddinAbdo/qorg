@@ -13,6 +13,7 @@
   "audit_target_cb",
   "target_budget_line",
   "audit_amount_cb",
+  "budget_period",
   "transfer_amount",
   "currency",
   "budget_impact_section",
@@ -59,6 +60,14 @@
   {
    "fieldname": "audit_amount_cb",
    "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "budget_period",
+   "label": "Budget Period",
+   "fieldtype": "Link",
+   "options": "Budget Period",
+   "read_only": 1,
+   "description": "Select a period allocated to both budget lines."
   },
   {
    "fieldname": "transfer_amount",
