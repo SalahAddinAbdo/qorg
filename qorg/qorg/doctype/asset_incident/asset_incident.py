@@ -9,3 +9,4 @@ class AssetIncident(Document):
   if self.decision=="Pending": frappe.throw(_("A decision is required."))
   if self.decision!="No Action" and not self.corrective_action: frappe.throw(_("Corrective Action is required."))
  def on_submit(self): self.db_set("incident_status","Resolved")
+ def on_cancel(self): self.db_set("incident_status","Cancelled")

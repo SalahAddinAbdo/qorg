@@ -24,6 +24,7 @@
     "value_column",
     "currency",
     "old_contract_value",
+    "change_contract_value",
     "new_contract_value",
     "approval_section",
     "approved_by",
@@ -137,10 +138,17 @@
       "read_only": 1
     },
     {
+      "fieldname": "change_contract_value",
+      "label": "Change Contract Value",
+      "fieldtype": "Check",
+      "default": "0"
+    },
+    {
       "fieldname": "new_contract_value",
       "label": "New Contract Value",
       "fieldtype": "Currency",
-      "options": "currency"
+      "options": "currency",
+      "depends_on": "eval:doc.change_contract_value"
     },
     {
       "fieldname": "approval_section",

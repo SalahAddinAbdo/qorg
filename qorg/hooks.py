@@ -1370,3 +1370,9 @@ _qorg_add_doc_event("Asset Movement", "before_cancel", "qorg.qorg.inventory_asse
 _qorg_add_doc_event("Asset Movement", "on_cancel", "qorg.qorg.inventory_asset_custody.custody_lifecycle.cancel_return")
 
 _qorg_add_doc_event("Journal Entry", "on_trash", "qorg.qorg.service_allowance.events.on_trash_generated_journal")
+
+# Protect expense sources consumed by a submitted allocation, even if the feature
+# is later disabled. Native returns must unwind the allocation first.
+_qorg_add_doc_event("*", "before_cancel", "qorg.qorg.shared_cost_allocation.engine.guard_allocated_source")
+for _allocation_return in ("Purchase Invoice", "Purchase Receipt", "Sales Invoice", "Delivery Note"):
+    _qorg_add_doc_event(_allocation_return, "before_submit", "qorg.qorg.shared_cost_allocation.engine.guard_allocated_source")

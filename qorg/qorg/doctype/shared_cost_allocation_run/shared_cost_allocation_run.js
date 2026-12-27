@@ -1,6 +1,7 @@
 frappe.ui.form.on("Shared Cost Allocation Run",{
  setup(frm){set_run_queries(frm);},refresh(frm){set_run_queries(frm);if(frm.doc.docstatus===0)frm.add_custom_button(__("Refresh Preview"),()=>frm.save());  if(frm.doc.journal_entry)frm.add_custom_button(__("Open Journal Entry"),()=>frappe.set_route("Form","Journal Entry",frm.doc.journal_entry),__("Accounting"));
   if(frm.doc.reversal_journal_entry)frm.add_custom_button(__("Open Reversal Journal Entry"),()=>frappe.set_route("Form","Journal Entry",frm.doc.reversal_journal_entry),__("Accounting"));
+  if(frm.doc.docstatus===1&&frm.doc.run_status==="Approved"&&!frm.doc.journal_entry&&frappe.model.can_create("Journal Entry"))frm.add_custom_button(__("Recreate Draft Journal Entry"),()=>frappe.call({method:"qorg.qorg.shared_cost_allocation.engine.recreate_allocation_journal",args:{run_name:frm.doc.name},freeze:true,callback:r=>{frm.reload_doc();if(r.message)frappe.set_route("Form","Journal Entry",r.message);}}),__("Accounting"));
   if(frm.doc.journal_entry&&frm.doc.run_status==="Journal Draft Created")frm.add_custom_button(__("Delete Draft Journal Entry"),()=>delete_draft_journal(frm,"Original"),__("Accounting"));
   if(frm.doc.reversal_journal_entry&&frm.doc.run_status==="Reversal Draft Created")frm.add_custom_button(__("Delete Draft Reversal Entry"),()=>delete_draft_journal(frm,"Reversal"),__("Accounting"));
   if(frm.doc.docstatus===1&&frm.doc.run_status==="Posted")frm.add_custom_button(__("Rollback Allocation"),()=>open_rollback_dialog(frm),__("Accounting"));},

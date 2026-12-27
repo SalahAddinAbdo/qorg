@@ -298,32 +298,58 @@ def procurement_type_name(value):
 
 
 def validate_contract_amendment(doc, for_submit=False):
-    contract = frappe.get_doc("Contract", doc.contract)
-    if contract.docstatus == 2 or contract.qorg_lifecycle_status in {"Cancelled","Superseded"}:
-        frappe.throw(_("A cancelled or superseded Contract cannot be amended."))
+    contract = frappe.get_doc("Contract", doc.contract, for_update=for_submit)
+    contract.check_permission("write" if for_submit else "read")
+    if contract.docstatus == 2 or contract.qorg_lifecycle_status in {"Cancelled", "Superseded", "Terminated", "Completed"}:
+        frappe.throw(_("A closed or cancelled Contract cannot be amended."))
+    if for_submit and contract.meta.is_submittable and contract.docstatus != 1:
+        frappe.throw(_("Submit the Contract before applying an amendment."))
     if doc.is_new() or doc.has_value_changed("contract"):
         doc.old_start_date = contract.start_date
         doc.old_end_date = contract.end_date
         doc.currency = contract.qorg_currency
         doc.old_contract_value = contract.qorg_contract_value
-    if doc.new_start_date and doc.new_end_date and getdate(doc.new_end_date) < getdate(doc.new_start_date):
-        frappe.throw(_("New End Date cannot be before New Start Date."))
-    if for_submit and not any([doc.new_start_date, doc.new_end_date, doc.new_contract_value is not None, doc.signed_amendment]):
-        frappe.throw(_("Provide a structured change or attach the signed amendment before submission."))
+    start = doc.new_start_date or contract.start_date
+    end = doc.new_end_date or contract.end_date
+    if start and end and getdate(end) < getdate(start):
+        frappe.throw(_("The resulting Contract End Date cannot be before its Start Date."))
+    if not doc.get("change_contract_value") and flt(doc.new_contract_value):
+        frappe.throw(_("Select Change Contract Value to apply the new amount."))
+    if doc.get("change_contract_value") and flt(doc.new_contract_value) < 0:
+        frappe.throw(_("Contract value cannot be negative."))
+    if for_submit:
+        if getdate(doc.effective_date) > getdate(today()):
+            frappe.throw(_("Keep future amendments in draft until their effective date."))
+        if (str(doc.old_start_date or "") != str(contract.start_date or "") or
+            str(doc.old_end_date or "") != str(contract.end_date or "") or
+            flt(doc.old_contract_value) != flt(contract.qorg_contract_value) or
+            doc.currency != contract.qorg_currency):
+            frappe.throw(_("The Contract changed after this amendment was drafted. Create a fresh amendment."))
+        if not any([doc.new_start_date, doc.new_end_date, doc.get("change_contract_value"), doc.signed_amendment]):
+            frappe.throw(_("Provide a structured change or attach the signed amendment before submission."))
 
 
 def apply_contract_amendment(doc):
-    contract = frappe.get_doc("Contract", doc.contract)
+    contract = frappe.get_doc("Contract", doc.contract, for_update=True)
+    contract.check_permission("write")
     values = {}
     if doc.new_start_date: values["start_date"] = doc.new_start_date
     if doc.new_end_date: values["end_date"] = doc.new_end_date
-    if doc.new_contract_value is not None: values["qorg_contract_value"] = doc.new_contract_value
+    if doc.get("change_contract_value"): values["qorg_contract_value"] = flt(doc.new_contract_value)
     if values:
         for key, value in values.items(): contract.set(key, value)
         contract.qorg_version_number = (contract.qorg_version_number or 1) + 1
+        validate_contract(contract)
+        from qorg.qorg.procurement_contracting.contract_engine import validate_contract as validate_procurement_contract
+        validate_procurement_contract(contract)
         contract.flags.ignore_validate_update_after_submit = True
-        contract.save(ignore_permissions=True)
+        contract.save()
     frappe.db.set_value("Contract Amendment", doc.name, {"status":"Applied","approved_by":frappe.session.user,"approved_on":now_datetime(),"applied_on":now_datetime()}, update_modified=False)
+
+
+def guard_cancel_amendment(doc):
+    if doc.applied_on or doc.status == "Applied":
+        frappe.throw(_("Applied amendments must be corrected through a new amendment, not cancelled in isolation."))
 
 
 def update_expiring_contracts():

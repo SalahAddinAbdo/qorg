@@ -411,6 +411,7 @@ def validate_linked_journal(doc,method=None):
         if doc.get("custom_qorg_source_doctype")=="Shared Cost Allocation Run":
             frappe.throw(_("Only the linked allocation Journal Entry can be submitted."))
         return
+    frappe.db.get_value("Company",doc.company,"name",for_update=True)
     run=frappe.get_doc("Shared Cost Allocation Run",original_run or reversal_run,for_update=True)
     if run.docstatus!=1 or run.company!=doc.company:
         frappe.throw(_("The allocation run must be submitted in the same Company."))
@@ -433,6 +434,10 @@ def validate_linked_journal(doc,method=None):
     rule._allocation_date=run.posting_date
     _validate_project_statuses(run,rule)
     _check_budget(run,rule,lock=True)
+    _validate_run_sources(run)
+
+
+def _validate_run_sources(run):
     submitted=frappe.get_all("Shared Cost Allocation Run",filters={"company":run.company,"docstatus":1,
         "run_status":["not in",["Reversed","Failed"]],"name":["!=",run.name]},pluck="name")
     amounts={}
@@ -454,6 +459,7 @@ def before_cancel_linked_journal(doc,method=None):
         source=frappe.get_doc("Shared Cost Allocation Run",reversed_run,for_update=True)
         if source.docstatus!=1:
             frappe.throw(_("Cannot cancel a reversal after its allocation run was cancelled."))
+        frappe.throw(_("A posted allocation reversal is final. Create a new allocation run if the expense must be allocated again."))
 
 
 def reverse_run(doc):
@@ -626,12 +632,13 @@ def _validate_frequency_period(frequency, start, end):
     if maximum_days and date_diff(end, start) + 1 > maximum_days:
         frappe.throw(_("A {0} Regular Run cannot exceed {1} days.").format(frequency, maximum_days))
 
-@frappe.whitelist()
-def create_changed_rule(source_rule,change_type="Prospective Change",change_effective_date=None):
+@frappe.whitelist(methods=["POST"])
+def create_changed_rule(source_rule,change_type="Prospective Change",change_effective_date=None,change_reason=None,donor_approval_reference=None):
     source=frappe.get_doc("Shared Cost Allocation Rule",source_rule);source.check_permission("read")
-    if source.docstatus!=1:frappe.throw(_("Only a submitted rule can be superseded."))
+    if source.docstatus!=1 or source.status!="Active":frappe.throw(_("Only a submitted active rule can be superseded."))
+    if not change_effective_date or not (change_reason or "").strip():frappe.throw(_("Change Effective Date and Change Reason are required."))
     if not frappe.has_permission("Shared Cost Allocation Rule","create"):frappe.throw(_("Not permitted to create an allocation rule."),frappe.PermissionError)
-    doc=frappe.copy_doc(source);doc.name=None;doc.docstatus=0;doc.status="Draft";doc.supersedes_rule=source.name;doc.change_type=change_type;doc.change_effective_date=change_effective_date;doc.effective_from=change_effective_date or source.effective_from;doc.effective_to=None;doc.rule_version=_next_version(source.rule_version);doc.amended_from=None;doc.insert();return doc.name
+    doc=frappe.copy_doc(source);doc.name=None;doc.docstatus=0;doc.status="Draft";doc.supersedes_rule=source.name;doc.change_type=change_type;doc.change_effective_date=change_effective_date;doc.change_reason=change_reason;doc.donor_approval_reference=donor_approval_reference;doc.supersession_snapshot=None;doc.effective_from=change_effective_date or source.effective_from;doc.effective_to=None;doc.rule_version=_next_version(source.rule_version);doc.amended_from=None;doc.insert();return doc.name
 
 def _next_version(value):
     try:major,minor=(str(value or "1.0").split(".")+["0"])[:2];return f"{int(major)}.{int(minor)+1}"
@@ -668,7 +675,7 @@ def _controlled_cancellation_eligibility(run,policy=None,throw=True):
 
 @frappe.whitelist(methods=["POST"])
 def controlled_cancel_allocation_run(run_name,reason):
-    run=frappe.get_doc("Shared Cost Allocation Run",run_name);run.check_permission("cancel")
+    run=frappe.get_doc("Shared Cost Allocation Run",run_name,for_update=True);run.check_permission("cancel")
     journal=frappe.get_doc("Journal Entry",run.journal_entry) if run.journal_entry else None
     if not journal or not journal.has_permission("cancel"):frappe.throw(_("Not permitted to cancel the linked Journal Entry."),frappe.PermissionError)
     policy=get_company_effective_setting("posted_allocation_rollback_policy", run.company) or "Reversal Entry Only"
@@ -693,7 +700,9 @@ def controlled_cancel_allocation_run(run_name,reason):
 
 @frappe.whitelist(methods=["POST"])
 def delete_draft_allocation_journal(run_name, journal_kind="Original"):
-    run=frappe.get_doc("Shared Cost Allocation Run",run_name)
+    if journal_kind not in ("Original", "Reversal"):
+        frappe.throw(_("Invalid allocation journal kind."))
+    run=frappe.get_doc("Shared Cost Allocation Run",run_name,for_update=True)
     run.check_permission("write")
     if run.docstatus != 1:
         frappe.throw(_("The allocation run must be submitted before managing its generated draft Journal Entry."))
@@ -725,3 +734,52 @@ def delete_draft_allocation_journal(run_name, journal_kind="Original"):
         values={"run_status":"Approved","reconciliation_status":"Pending"}
     frappe.db.set_value("Shared Cost Allocation Run",run.name,values,update_modified=False)
     return {"run":run.name,"deleted_journal_entry":journal_name,"journal_kind":journal_kind}
+
+
+@frappe.whitelist(methods=["POST"])
+def recreate_allocation_journal(run_name):
+    """Recreate only the journal, never recalculate an approved run."""
+    company = frappe.db.get_value("Shared Cost Allocation Run", run_name, "company")
+    frappe.db.get_value("Company", company, "name", for_update=True)
+    run = frappe.get_doc("Shared Cost Allocation Run", run_name, for_update=True)
+    run.check_permission("write")
+    if run.docstatus != 1 or run.run_status != "Approved" or run.journal_entry:
+        frappe.throw(_("Only an approved allocation without an original journal can be recreated."))
+    if not frappe.has_permission("Journal Entry", "create"):
+        frappe.throw(_("Not permitted to create a Journal Entry."), frappe.PermissionError)
+    rule = frappe.get_doc("Shared Cost Allocation Rule", run.allocation_rule)
+    if rule.docstatus != 1:
+        frappe.throw(_("The allocation rule is no longer submitted."))
+    _validate_period(run, rule)
+    validate_rule(rule)
+    rule._allocation_date = run.posting_date
+    _validate_project_statuses(run, rule)
+    _validate_run_sources(run)
+    _check_budget(run, rule, lock=True)
+    post_run(run)
+    return run.journal_entry
+
+
+def guard_allocated_source(doc, method=None):
+    """Protect source GL vouchers from cancellation or native return while allocated."""
+    voucher = doc.get("return_against") if method == "before_submit" and doc.get("is_return") else (
+        doc.name if method != "before_submit" else None)
+    if not voucher or not doc.get("company"):
+        return
+    if not frappe.db.exists("DocType", "Shared Cost Allocation Entry"):
+        return
+    if not frappe.db.exists("GL Entry", {"voucher_type": doc.doctype, "voucher_no": voucher}):
+        return
+    frappe.db.get_value("Company", doc.company, "name", for_update=True)
+    linked = frappe.db.sql("""
+        SELECT r.name FROM `tabShared Cost Allocation Entry` e
+        JOIN `tabShared Cost Allocation Run` r ON r.name = e.parent
+        WHERE e.parenttype = 'Shared Cost Allocation Run'
+          AND e.source_voucher_type = %s AND e.source_voucher = %s
+          AND e.source_gl_entry IS NOT NULL AND e.source_gl_entry != ''
+          AND e.allocated_amount != 0 AND r.docstatus = 1
+          AND r.run_status NOT IN ('Reversed', 'Failed', 'Cancelled')
+        LIMIT 1 FOR UPDATE
+    """, (doc.doctype, voucher))
+    if linked:
+        frappe.throw(_("Reverse or cancel allocation {0} before cancelling or returning its source voucher.").format(linked[0][0]))
