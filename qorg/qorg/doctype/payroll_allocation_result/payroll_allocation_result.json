@@ -32,6 +32,8 @@
     "evidence_type",
     "audit_evidence_section",
     "evidence_reference",
+    "evidence_document_type",
+    "evidence_document",
     "evidence_payload",
     "policy_reference",
     "audit_evidence_column",
@@ -242,11 +244,30 @@
     },
     {
       "fieldname": "evidence_reference",
-      "fieldtype": "Dynamic Link",
+      "fieldtype": "Data",
       "label": "Evidence Reference",
-      "options": "evidence_type",
       "read_only": 1,
-      "no_copy": 1
+      "no_copy": 1,
+      "description": "Original evidence reference or composite reference text retained for the audit trail."
+    },
+    {
+      "fieldname": "evidence_document_type",
+      "fieldtype": "Link",
+      "label": "Evidence Document Type",
+      "options": "DocType",
+      "read_only": 1,
+      "no_copy": 1,
+      "hidden": 1
+    },
+    {
+      "fieldname": "evidence_document",
+      "fieldtype": "Dynamic Link",
+      "label": "Evidence Document",
+      "options": "evidence_document_type",
+      "read_only": 1,
+      "no_copy": 1,
+      "depends_on": "eval:!!doc.evidence_document_type",
+      "description": "Opens a single existing source document when the evidence is not composite."
     },
     {
       "fieldname": "evidence_payload",

@@ -79,7 +79,8 @@
   {
    "fieldname": "source_voucher_type",
    "label": "Source Voucher Type",
-   "fieldtype": "Data",
+   "fieldtype": "Link",
+   "options": "DocType",
    "read_only": 1,
    "in_list_view": 0
   },

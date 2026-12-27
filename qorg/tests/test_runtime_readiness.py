@@ -55,6 +55,18 @@ class TestRuntimeReadiness(IntegrationTestCase):
         with self.assertRaises(frappe.ValidationError):
             doc.save()
 
+    def test_native_dynamic_link_metadata(self):
+        for doctype, pointer, reference in (
+            ("Shared Cost Allocation Entry", "source_voucher_type", "source_voucher"),
+            ("Payroll Allocation Result", "evidence_document_type", "evidence_document"),
+        ):
+            meta = frappe.get_meta(doctype)
+            self.assertEqual(meta.get_field(pointer).fieldtype, "Link")
+            self.assertEqual(meta.get_field(pointer).options, "DocType")
+            self.assertEqual(meta.get_field(reference).fieldtype, "Dynamic Link")
+            self.assertEqual(meta.get_field(reference).options, pointer)
+        self.assertEqual(frappe.get_meta("Payroll Allocation Result").get_field("evidence_reference").fieldtype, "Data")
+
     def test_notification_value_change_fields_exist(self):
         from qorg.qorg.project_management.notifications import DEFAULTS
         expected = [("Supervisor Remark on Employee Task", "Task", "custom_supervisor_remarks")]
