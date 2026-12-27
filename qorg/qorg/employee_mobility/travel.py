@@ -15,7 +15,16 @@ class TravelRequestMixin:
     def validate(self):
         require_travel_enabled(self.company)
         validate_employee(self.employee,self.company,self.qorg_branch)
-        if self.is_new(): set_initial_responsibility(self)
+        if self.is_new():
+            from qorg.qorg.workflow.provisioning import has_active_workflow
+            if has_active_workflow(self.doctype):
+                set_initial_responsibility(self)
+        previous = self.get_doc_before_save()
+        if self.docstatus == 0 or (previous and previous.docstatus == 0):
+            for field in ("qorg_departed","qorg_returned"):
+                self.set(field,0)
+            for field in ("qorg_actual_departure","qorg_actual_return","qorg_closed_on","qorg_reopened_on","qorg_reopen_reason","qorg_travel_report","qorg_vehicle_request"):
+                self.set(field,None)
         validate_project(self.qorg_project,self.company)
         validate_task(self.qorg_task,self.qorg_project,self.qorg_departure)
         validate_budget_line(self.qorg_budget_line,self.qorg_project)

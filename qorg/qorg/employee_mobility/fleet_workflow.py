@@ -21,9 +21,9 @@ def provision():
  result=[]
  for name,spec in WORKFLOWS.items():
   existing=frappe.db.exists("Workflow",name);doc=frappe.get_doc("Workflow",existing) if existing else frappe.new_doc("Workflow")
-  if existing and (doc.document_type!=spec["doctype"] or doc.workflow_state_field!="workflow_state"):result.append({"name":name,"status":"preserved"});continue
+  if existing:result.append({"name":name,"status":"preserved"});continue
   if not existing:doc.workflow_name=name;doc.document_type=spec["doctype"];doc.workflow_state_field="workflow_state"
-  doc.is_active=1;doc.states=[];doc.transitions=[];roles={state:role for state,_status,role in spec["states"]}
+  doc.is_active=0;doc.states=[];doc.transitions=[];roles={state:role for state,_status,role in spec["states"]}
   for state,status,role in spec["states"]:doc.append("states",{"state":state,"doc_status":status,"allow_edit":role})
   meta=frappe.get_meta("Workflow Transition")
   for state,action,next_state,role in spec["transitions"]:

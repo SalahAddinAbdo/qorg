@@ -17,6 +17,7 @@
     "route",
     "qorg_passengers_section",
     "passengers",
+    "passengers_confirmed",
     "schedule",
     "planned_departure",
     "planned_return",
@@ -134,6 +135,16 @@
       "label": "Vehicle Passengers",
       "fieldtype": "Table",
       "options": "Vehicle Passenger"
+    },
+    {
+      "fieldname": "passengers_confirmed",
+      "label": "Actual Passengers Confirmed",
+      "fieldtype": "Check",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "default": "0",
+      "no_copy": 1,
+      "description": "Confirm the actual riders after the vehicle returns using the trip action."
     },
     {
       "fieldname": "schedule",

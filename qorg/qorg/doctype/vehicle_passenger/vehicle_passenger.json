@@ -14,6 +14,7 @@
     "full_name",
     "organization",
     "travel_role",
+    "attended_trip",
     "qorg_section_2",
     "pickup_point",
     "dropoff_point",
@@ -73,6 +74,14 @@
       "label": "Travel Role",
       "fieldtype": "Data",
       "in_list_view": 1
+    },
+    {
+      "fieldname": "attended_trip",
+      "label": "Actually Travelled (Trip Only)",
+      "fieldtype": "Check",
+      "read_only": 1,
+      "default": "0",
+      "no_copy": 1
     },
     {
       "fieldname": "qorg_section_2",

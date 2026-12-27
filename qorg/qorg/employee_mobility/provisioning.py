@@ -63,6 +63,7 @@ def provision():
 
     # Templates precede notifications so supported Notification records can link
     # to an existing managed template without clearing an existing fallback body.
+    result["feedback_template"] = _ensure_default_feedback_template()
     result["templates"] = message_templates.provision(frappe)
     result["time_notifications"] = notifications.provision()
     result["fleet_notifications"] = fleet_notify.provision()
@@ -93,3 +94,23 @@ def _ensure_default_types():
 
 def after_migrate():
     return provision()
+
+
+def _ensure_default_feedback_template():
+    """Initial generic questionnaire only; never overwrite user templates."""
+    if frappe.get_all("Feedback Template", pluck="name", limit_page_length=1):
+        return "preserved"
+    template = frappe.new_doc("Feedback Template")
+    template.template_name = "Standard Trip Feedback"
+    template.active = 1
+    for category, criterion, weight in (
+        ("Driver", "Safe and responsible driving", 25),
+        ("Driver", "Compliance with planned route and instructions", 15),
+        ("Driver", "Professional conduct and courtesy", 20),
+        ("Driver", "Punctuality and communication", 10),
+        ("Vehicle", "Cleanliness and condition", 15),
+        ("Service", "Overall trip organization", 15),
+    ):
+        template.append("items", {"category": category, "criterion": criterion, "weight": weight})
+    template.insert(ignore_permissions=True)
+    return template.name

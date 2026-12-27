@@ -35,6 +35,13 @@ NOTICES = (
         "recipients": ({"receiver_by_document_field": "requester_user"}, {"receiver_by_document_field": "custom_current_responsible_user"}, {"receiver_by_role": "Fleet User"}),
     },
     {
+        "name": "Feedback Overdue", "doctype": "Trip Feedback", "event": "Days After",
+        "date_changed": "feedback_due_date", "days_in_advance": 1,
+        "condition": "doc.docstatus == 0 and doc.reviewer_user", "subject": "{{ _('Trip Feedback Overdue') }} {{ doc.vehicle_trip }}",
+        "message": "<p>{{ _('Please complete your passenger feedback.') }}</p>",
+        "recipients": ({"receiver_by_document_field": "reviewer_user"},),
+    },
+    {
         "name": "Feedback Request", "doctype": "Trip Feedback", "event": "New",
         "condition": "doc.docstatus == 0", "subject": "{{ _('Trip Feedback Requested') }} {{ doc.vehicle_trip }}",
         "message": "<p>{{ _('Please complete the trip feedback.') }}</p>",

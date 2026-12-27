@@ -26,7 +26,9 @@ def test_all_javascript_passes_node_check():
 
 def test_feedback_template_copies_before_save():
  js=(ROOT/"public/js/trip_feedback.js").read_text();api=(ROOT/"qorg/employee_mobility/fleet_api.py").read_text()
- assert "frm.add_child" in js and "frm.dirty()" in js and "get_feedback_template" in api
+ assert "cannot_add_rows" in js and "cannot_delete_rows" in js and "feedback_request" in api
+ controller=(ROOT/"qorg/doctype/trip_feedback/trip_feedback.py").read_text()
+ assert "initialize_feedback" in controller and "assert_snapshot" in controller
  assert "load_feedback_template" not in api
 
 def test_inspection_must_be_submitted():

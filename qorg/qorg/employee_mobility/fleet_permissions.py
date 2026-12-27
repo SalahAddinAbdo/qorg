@@ -19,9 +19,9 @@ def feedback_query(user=None):
  user=user or frappe.session.user
  if _feedback_manager(user):return ""
  employee=frappe.db.get_value("Employee",{"user_id":user,"status":"Active"},"name")
- own=f"`tabTrip Feedback`.reviewer={frappe.db.escape(employee)}" if employee else "1=0"
+ own=f"(`tabTrip Feedback`.reviewer={frappe.db.escape(employee)} and `tabTrip Feedback`.reviewer_user={frappe.db.escape(user)})" if employee else "1=0"
  if _privileged(user):
-  return f"({own} or coalesce(`tabTrip Feedback`.confidential,1)=0)"
+  return f"({own} or (coalesce(`tabTrip Feedback`.confidential,1)=0 and `tabTrip Feedback`.docstatus=1))"
  return own
 def has_request(doc,user=None,permission_type=None):
  user=user or frappe.session.user
@@ -33,18 +33,31 @@ def has_trip(doc,user=None,permission_type=None):
  if _privileged(user):return True
  employee=frappe.db.get_value("Employee",{"user_id":user,"status":"Active"},"name")
  return bool(employee and employee==doc.driver)
-def has_feedback(doc,user=None,permission_type=None):
- user=user or frappe.session.user
- if _feedback_manager(user):return True
- employee=frappe.db.get_value("Employee",{"user_id":user,"status":"Active"},"name")
- existing_reviewer=frappe.db.get_value("Trip Feedback",doc.name,"reviewer") if doc.name and not doc.is_new() else doc.reviewer
- if employee and employee==existing_reviewer and employee==doc.reviewer:
-  return permission_type in (None,"read","print","email","select") or doc.docstatus==0
- if not _privileged(user):return False
- # Fleet operators may provision requests for passengers, but cannot read
- # another passenger's confidential response. The controller validates passengers.
- if permission_type=="create" and doc.is_new():
-  return bool(doc.vehicle_trip and frappe.has_permission("Vehicle Trip","read",doc=doc.vehicle_trip,user=user))
- # Use persisted confidentiality too; a crafted write cannot unset it.
- stored=frappe.db.get_value("Trip Feedback",doc.name,"confidential") if doc.name else None
- return stored is not None and not stored and not doc.get("confidential") and existing_reviewer==doc.reviewer
+def has_feedback(doc, user=None, ptype=None, permission_type=None):
+    # Frappe v16 supplies ptype (not permission_type).
+    user = user or frappe.session.user
+    permission = ptype or permission_type or "read"
+    if user == "Guest":
+        return False
+    employee = frappe.db.get_value("Employee", {"user_id": user, "status": "Active"}, "name")
+    if doc.is_new():
+        # Direct creation is for the passenger only. Manager requests use the
+        # narrowly scoped server method, not the unrestricted create permission.
+        if permission == "create":
+            return bool(employee and (not doc.reviewer or employee == doc.reviewer))
+        return bool(employee and employee == doc.reviewer)
+    stored = frappe.db.get_value("Trip Feedback", doc.name,
+                                 ["reviewer", "reviewer_user", "docstatus", "confidential"], as_dict=True)
+    if not stored or stored.reviewer != doc.reviewer:
+        return False
+    own = bool(employee and employee == stored.reviewer and stored.reviewer_user == user)
+    manager = _feedback_manager(user)
+    if permission in ("read", "select", "print", "email"):
+        return own or manager or (_privileged(user) and stored.docstatus == 1 and not stored.confidential and not doc.get("confidential"))
+    if permission in ("write", "submit"):
+        return (own and stored.docstatus == 0) or (manager and permission == "write" and stored.docstatus == 1)
+    if permission == "cancel":
+        return manager and stored.docstatus == 1
+    if permission == "delete":
+        return manager and stored.docstatus == 0
+    return False

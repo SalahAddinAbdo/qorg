@@ -139,38 +139,50 @@ class FeedbackPrivacyTests(Base):
         super().setUp()
         self.m = load("qorg.qorg.employee_mobility.fleet_permissions", "employee_mobility/fleet_permissions.py")
         self.f.get_roles.return_value = ["Fleet User"]
-        self.f.db.get_value.side_effect = lambda dt, *a, **kw: "EMP-1" if dt == "Employee" else self.doc.reviewer if a[-1]=="reviewer" else 1
-        self.f.db.escape = lambda s: repr(s)
         self.doc = Doc(name="FB-1", reviewer="EMP-2", confidential=1, docstatus=0, vehicle_trip="TR-1")
+        self.stored = Record(reviewer="EMP-2", reviewer_user="bob", docstatus=0, confidential=1)
+        self.f.db.get_value.side_effect = lambda dt, *a, **kw: "EMP-1" if dt == "Employee" else self.stored
+        self.f.db.escape = lambda s: repr(s)
 
     def test_operator_list_excludes_other_confidential_feedback(self):
         sql = self.m.feedback_query()
         self.assertIn("confidential,1)=0", sql)
         self.assertIn("EMP-1", sql)
+        self.assertIn("reviewer_user", sql)
 
     def test_operator_cannot_open_confidential_feedback(self):
-        self.assertFalse(self.m.has_feedback(self.doc, permission_type="read"))
+        self.assertFalse(self.m.has_feedback(self.doc, ptype="read"))
 
     def test_operator_cannot_unset_confidential_flag(self):
         self.doc.confidential=0
-        self.assertFalse(self.m.has_feedback(self.doc, permission_type="write"))
+        self.assertFalse(self.m.has_feedback(self.doc, ptype="write"))
 
-    def test_reviewer_can_read_own_feedback(self):
+    def test_reviewer_can_read_and_submit_own_feedback(self):
         self.doc.reviewer="EMP-1"
-        self.assertTrue(self.m.has_feedback(self.doc, permission_type="read"))
+        self.stored.reviewer="EMP-1"
+        self.stored.reviewer_user="alice"
+        self.assertTrue(self.m.has_feedback(self.doc, ptype="read"))
+        self.assertTrue(self.m.has_feedback(self.doc, ptype="submit"))
 
     def test_forged_reviewer_cannot_access_other_feedback(self):
         self.doc.reviewer="EMP-1"
-        self.f.db.get_value.side_effect=lambda dt,*a,**kw: "EMP-1" if dt=="Employee" else "EMP-2" if a[-1]=="reviewer" else 1
-        self.assertFalse(self.m.has_feedback(self.doc,permission_type="write"))
+        self.assertFalse(self.m.has_feedback(self.doc, ptype="write"))
 
-    def test_manager_can_read_confidential_feedback(self):
+    def test_manager_can_read_confidential_feedback_but_not_write_or_submit_draft(self):
         self.f.get_roles.return_value=["Fleet Manager"]
-        self.assertTrue(self.m.has_feedback(self.doc, permission_type="read"))
+        self.assertTrue(self.m.has_feedback(self.doc, ptype="read"))
+        self.assertFalse(self.m.has_feedback(self.doc, ptype="write"))
+        self.assertFalse(self.m.has_feedback(self.doc, ptype="submit"))
 
-    def test_operator_can_provision_for_readable_trip_only(self):
+    def test_operator_cannot_create_on_behalf_of_passenger_directly(self):
         self.doc.is_new.return_value=True
-        self.f.has_permission.return_value=True
-        self.assertTrue(self.m.has_feedback(self.doc, permission_type="create"))
-        self.f.has_permission.return_value=False
-        self.assertFalse(self.m.has_feedback(self.doc, permission_type="create"))
+        self.assertFalse(self.m.has_feedback(self.doc, ptype="create"))
+        self.doc.reviewer="EMP-1"
+        self.assertTrue(self.m.has_feedback(self.doc, ptype="create"))
+
+    def test_manager_can_cancel_and_review_submitted_but_not_submit(self):
+        self.f.get_roles.return_value=["Fleet Manager"]
+        self.stored.docstatus=1
+        self.assertTrue(self.m.has_feedback(self.doc, ptype="cancel"))
+        self.assertTrue(self.m.has_feedback(self.doc, ptype="write"))
+        self.assertFalse(self.m.has_feedback(self.doc, ptype="submit"))

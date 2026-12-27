@@ -108,7 +108,7 @@ Feature Control Center,Single Settings,0,30,Configuration Audit Result; Feature 
 Feedback Item,Child Table,0,9,,,,,Not exercised on a Frappe site
 Feedback Template,Document,0,5,Feedback Item,,,validate,Not exercised on a Frappe site
 Financial Evaluation,Document,1,26,Eval Score; Financial Evaluation; Procure Committee; Procurement Process; Procurement Submission,Currency; Supplier,,validate,Not exercised on a Frappe site
-Fleet Settings,Single Settings,0,26,,Asset Maintenance Team; UOM,,,Not exercised on a Frappe site
+Fleet Settings,Single Settings,0,26,,Asset Maintenance Team; UOM,,validate,Not exercised on a Frappe site
 Framework Agreement,Document,1,27,Framework Agreement; Framework Item; Framework Supplier; Procurement Process,Company; Currency; Project,,validate; before_submit; before_update_after_submit; before_cancel,Not exercised on a Frappe site
 Framework Call Off,Document,1,20,Framework Agreement; Framework Call Off,Company; Currency; Material Request; Project; Purchase Order; Supplier,,validate; before_submit; on_submit; before_cancel; on_cancel,Not exercised on a Frappe site
 Framework Item,Child Table,0,10,,Item; UOM,,,Not exercised on a Frappe site
@@ -260,14 +260,14 @@ Travel Report,Document,1,42,Travel Report; Travel Result; Vehicle Trip,Company; 
 Travel Result,Child Table,0,20,,Task; User,,,Not exercised on a Frappe site
 Travel Settings,Single Settings,0,20,,Mode of Payment,,,Not exercised on a Frappe site
 Travel Task,Child Table,0,22,Budget Line,Currency; Project; Task; User,,,Not exercised on a Frappe site
-Trip Feedback,Document,1,20,Feedback Item; Feedback Template; Trip Feedback; Vehicle Trip,Employee; User; Vehicle; Workflow State,,validate; before_submit,Not exercised on a Frappe site
+Trip Feedback,Document,1,26,Feedback Item; Feedback Template; Trip Feedback; Vehicle Trip,Employee; User; Vehicle; Workflow State,,before_insert; validate; before_submit; before_update_after_submit; before_cancel; on_trash,Not exercised on a Frappe site
 Trip Fuel,Child Table,0,21,,Currency; Payment Entry; Purchase Invoice; Supplier; UOM,,,Not exercised on a Frappe site
 Trip Incident,Child Table,0,17,,Asset Repair; Task,,,Not exercised on a Frappe site
 Vehicle Inspection,Document,1,18,Inspection Item; Inspection Template; Vehicle Inspection; Vehicle Trip,Employee; User; Vehicle; Workflow State,,validate; before_submit; on_submit; before_cancel; on_cancel,Not exercised on a Frappe site
-Vehicle Passenger,Child Table,0,16,External Person,Employee,,,Not exercised on a Frappe site
+Vehicle Passenger,Child Table,0,17,External Person,Employee,,,Not exercised on a Frappe site
 Vehicle Request,Document,1,45,Vehicle Passenger; Vehicle Request; Vehicle Route,Branch; Company; Department; Employee; Project; Task; Travel Request; User; Vehicle; Workflow State,,validate; before_submit; before_update_after_submit; on_submit; on_update_after_submit; before_cancel; on_cancel,Not exercised on a Frappe site
 Vehicle Route,Child Table,0,14,,,,,Not exercised on a Frappe site
-Vehicle Trip,Document,1,47,Trip Fuel; Trip Incident; Vehicle Inspection; Vehicle Passenger; Vehicle Request; Vehicle Route; Vehicle Trip,Company; Employee; Project; Travel Request; User; Vehicle; Vehicle Log; Workflow State,,validate; before_submit; on_submit; before_update_after_submit; on_update_after_submit; before_cancel; on_cancel,Not exercised on a Frappe site
+Vehicle Trip,Document,1,48,Trip Fuel; Trip Incident; Vehicle Inspection; Vehicle Passenger; Vehicle Request; Vehicle Route; Vehicle Trip,Company; Employee; Project; Travel Request; User; Vehicle; Vehicle Log; Workflow State,,validate; before_submit; on_submit; before_update_after_submit; on_update_after_submit; before_cancel; on_cancel,Not exercised on a Frappe site
 Verification Item,Child Table,0,28,Asset Incident,Asset; Asset Movement; Employee; Item; Location; Stock Reconciliation; Warehouse,,,Not exercised on a Frappe site
 Volunteer Category,Document,0,10,Volunteer Category,,,,Not exercised on a Frappe site
 Widget Definition,Document,0,72,QOrg Report Filter; QOrg Widget Filter; QOrg Widget Source; Widget List Column,DocType; Report,,validate,Not exercised on a Frappe site

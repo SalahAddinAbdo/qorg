@@ -166,26 +166,71 @@ def make_maintenance(inspection):
  maintenance.insert();frappe.db.set_value("Vehicle",doc.vehicle,"qorg_operational_status","Maintenance");return maintenance.name
 
 @frappe.whitelist(methods=["POST"])
+def confirm_passengers(name, passenger_rows):
+    from . import feedback
+    trip = _submitted(name)
+    if not feedback.can_request():
+        frappe.throw(_("Fleet management role required."), frappe.PermissionError)
+    if trip.trip_status not in ("Returned", "Closed") or not trip.actual_return:
+        frappe.throw(_("Record the return before confirming actual passengers."))
+    selected = frappe.parse_json(passenger_rows) if isinstance(passenger_rows, str) else passenger_rows
+    if not isinstance(selected, list) or any(not isinstance(value, str) for value in selected):
+        frappe.throw(_("Select passenger rows from this trip."))
+    selected = set(selected)
+    rows = {row.name: row for row in trip.passengers or []}
+    if not selected.issubset(rows):
+        frappe.throw(_("Passenger rows must belong to this Vehicle Trip."))
+    if trip.passengers_confirmed and selected == {row.name for row in rows.values() if row.attended_trip}:
+        return trip.name
+    if frappe.db.get_value("Trip Feedback", {"vehicle_trip": name, "docstatus": ["<", 2]}, "name", for_update=True):
+        frappe.throw(_("Cancel or remove existing feedback before changing the confirmed passenger list."))
+    for row in rows.values():
+        frappe.db.set_value("Vehicle Passenger", row.name, "attended_trip", int(row.name in selected), update_modified=False)
+    frappe.db.set_value("Vehicle Trip", name, "passengers_confirmed", 1)
+    trip.add_comment("Info", _("Actual passenger list confirmed: {0} of {1} listed passengers.").format(len(selected), len(rows)))
+    return trip.name
+
+
+@frappe.whitelist(methods=["POST"])
 def request_feedback(name):
- trip=_submitted(name)
- if trip.trip_status!="Closed":frappe.throw(_("Close the Vehicle Trip before requesting feedback."))
- if not frappe.db.get_single_value("Fleet Settings","request_feedback"):frappe.throw(_("Feedback requests are disabled."))
- vehicle_type=frappe.db.get_value("Vehicle",trip.vehicle,"qorg_vehicle_type")
- templates=frappe.get_all("Feedback Template",filters={"active":1,"vehicle_type":vehicle_type},pluck="name")
- if not templates:templates=frappe.get_all("Feedback Template",filters={"active":1,"vehicle_type":["is","not set"]},pluck="name")
- if len(templates)!=1:frappe.throw(_("Configure exactly one active matching Feedback Template."))
- template=frappe.get_doc("Feedback Template",templates[0]);template.check_permission("read")
- created=[]
- for row in trip.passengers or []:
-  if not row.employee:continue
-  existing=frappe.db.exists("Trip Feedback",{"vehicle_trip":trip.name,"reviewer":row.employee,"docstatus":["<",2]})
-  if existing:continue
-  reviewer_user=frappe.db.get_value("Employee",row.employee,"user_id")
-  if not reviewer_user or not frappe.db.get_value("User",reviewer_user,"enabled"):continue
-  feedback=frappe.get_doc({"doctype":"Trip Feedback","vehicle_trip":trip.name,"reviewer":row.employee,"vehicle":trip.vehicle,"driver":trip.driver,"feedback_date":nowdate(),"confidential":1,"feedback_template":template.name})
-  for item in template.items:feedback.append("items",{"category":item.category,"criterion":item.criterion,"weight":item.weight})
-  feedback.insert();created.append(feedback.name)
- return created
+    from . import feedback
+    trip = _submitted(name)
+    if not feedback.can_request():
+        frappe.throw(_("Fleet management role required."), frappe.PermissionError)
+    if trip.trip_status != "Closed" or not trip.passengers_confirmed:
+        frappe.throw(_("Close the trip and confirm actual passengers before requesting feedback."))
+    if not frappe.db.get_single_value("Fleet Settings", "request_feedback"):
+        frappe.throw(_("Feedback requests are disabled."))
+    feedback.matching_template(trip)  # fail before creating any requests if configuration is invalid
+    result = {"created": 0, "existing": 0, "without_user": 0, "ambiguous_user": 0, "external_passengers": 0}
+    result["external_passengers"] = sum(1 for row in trip.passengers or []
+        if row.attended_trip and row.passenger_type == "External Person")
+    employees = sorted(feedback.eligible_employees(trip))
+    accounts = {employee: feedback.account_for(employee) for employee in employees}
+    for employee in employees:
+        existing = frappe.db.get_value("Trip Feedback", {"vehicle_trip": trip.name, "reviewer": employee,
+                  "docstatus": ["<", 2]}, "name", for_update=True)
+        if existing:
+            result["existing"] += 1
+            continue
+        user = accounts[employee]
+        if not user:
+            result["without_user"] += 1
+            continue
+        if list(accounts.values()).count(user) != 1:
+            result["ambiguous_user"] += 1
+            continue
+        if frappe.db.get_value("Trip Feedback", {"vehicle_trip": trip.name, "reviewer_user": user, "docstatus": ["<", 2]}, "name", for_update=True):
+            result["existing"] += 1
+            continue
+        doc = frappe.get_doc({"doctype": "Trip Feedback", "vehicle_trip": trip.name,
+                             "reviewer": employee})
+        # Special server-only blank request. A manager cannot write ratings
+        # on behalf of the passenger, even if the client sends different fields.
+        with feedback.feedback_request(trip.name, employee):
+            doc.insert(ignore_permissions=True)
+        result["created"] += 1
+    return result
 
 @frappe.whitelist(methods=["POST"])
 def make_incident_actions(name):
@@ -201,7 +246,11 @@ def reopen_trip(name,reason):
  d=_submitted(name)
  if frappe.session.user!="Administrator" and "Fleet Manager" not in frappe.get_roles():frappe.throw(_("Fleet Manager role required."),frappe.PermissionError)
  if not reason or not str(reason).strip() or d.trip_status!="Closed":frappe.throw(_("A closed trip and correction reason are required."))
- if d.travel_request and frappe.db.get_value("Travel Request",d.travel_request,"workflow_state")=="Closed":frappe.throw(_("Reopen the associated travel request first."))
+ if frappe.db.get_value("Trip Feedback",{"vehicle_trip":d.name,"docstatus":["<",2]},"name",for_update=True):frappe.throw(_("Cancel or remove active feedback before reopening the trip."))
+ if d.travel_request:
+  from .travel_state import is_closed
+  travel=frappe.db.get_value("Travel Request",d.travel_request,["workflow_state","qorg_closed_on","qorg_reopened_on"],as_dict=True,for_update=True)
+  if travel and is_closed(travel):frappe.throw(_("Reopen the associated travel request first."))
  lock_resources(d.vehicle,d.driver)
  if frappe.db.exists("Vehicle Trip",{"vehicle":d.vehicle,"name":["!=",d.name],"docstatus":1,"actual_departure":[">",d.actual_departure]}):frappe.throw(_("Later vehicle trips exist; review odometer history before reopening."))
  req=_locked("Vehicle Request",d.vehicle_request)
@@ -228,3 +277,19 @@ def close_trip(name):
     d.add_comment("Info", _("Trip closed after verifying return, inspection and vehicle log."))
     refresh_vehicle_status(d.vehicle)
     return d.name
+
+
+@frappe.whitelist(methods=["POST"])
+def resolve_feedback(name, resolution):
+    from . import feedback
+    if not feedback.can_manage():
+        frappe.throw(_("Only a feedback manager may resolve follow-up."), frappe.PermissionError)
+    doc = _locked("Trip Feedback", name)
+    if doc.docstatus != 1 or not doc.follow_up_required or doc.follow_up_status != "Open":
+        frappe.throw(_("Select a submitted evaluation with open follow-up."))
+    if not (resolution or "").strip():
+        frappe.throw(_("Document the follow-up resolution."))
+    frappe.db.set_value(doc.doctype, doc.name, {"follow_up_status": "Resolved",
+        "follow_up_resolution": resolution.strip(), "follow_up_resolved_by": frappe.session.user,
+        "follow_up_resolved_on": now_datetime()})
+    return doc.name

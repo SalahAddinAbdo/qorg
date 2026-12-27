@@ -4,6 +4,7 @@ from collections import defaultdict
 import frappe
 from frappe import _
 from frappe.utils import flt, getdate, nowdate
+from . import travel_state
 
 
 def _request(name, permission="read", lock=False):
@@ -67,7 +68,7 @@ def _validate_report(request, report):
 
 def make_advance(request,currency):
     request=_request(request.name,lock=True)
-    if request.docstatus!=1 or request.workflow_state not in ("Approved","In Progress"):
+    if not travel_state.can_depart(request):
         frappe.throw(_("Advance requires approved travel not yet returned."))
     existing=frappe.db.get_value("Employee Advance",{"qorg_travel_request":request.name,"currency":currency,"docstatus":["<",2]},"name",for_update=True)
     if existing:
@@ -86,7 +87,7 @@ def make_advance(request,currency):
 
 def make_claim(request,currency,report=None):
     request=_request(request.name,lock=True)
-    if request.docstatus!=1 or not request.qorg_returned or request.workflow_state in ("Closed","Cancelled"):
+    if not travel_state.can_claim(request):
         frappe.throw(_("Expense Claim requires returned, open travel."))
     _validate_report(request,report)
     existing=frappe.db.get_value("Expense Claim",{"qorg_travel_request":request.name,"currency":currency,"docstatus":["<",2],"status":["!=","Rejected"]},"name",for_update=True)
@@ -199,7 +200,7 @@ def payment_entry(reference_doctype,reference_name,purpose,travel_request,travel
     if doc.docstatus!=1 or doc.get("qorg_travel_request")!=request.name or doc.company!=request.company or doc.employee!=request.employee:
         frappe.throw(_("Payment source must be a submitted document for this employee and travel."))
     _validate_report(request,travel_report)
-    if request.docstatus!=1 or request.workflow_state=="Closed":frappe.throw(_("Payment requires an open, submitted travel request."))
+    if not travel_state.is_open_submitted(request):frappe.throw(_("Payment requires an open, submitted travel request."))
     if not frappe.has_permission("Payment Entry","create"):frappe.throw(_("Payment Entry create permission is required."),frappe.PermissionError)
     payment=get_payment_entry_for_employee(reference_doctype,reference_name,party_amount=party_amount)
     payment.qorg_travel_request=travel_request;payment.qorg_travel_report=travel_report;payment.qorg_payment_purpose=purpose

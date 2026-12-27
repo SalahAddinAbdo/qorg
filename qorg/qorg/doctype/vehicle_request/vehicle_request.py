@@ -2,13 +2,13 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from qorg.qorg.employee_mobility.fleet_engine import validate_allocation
-from qorg.qorg.employee_mobility.fleet_lifecycle import request_transition, ensure_request, refresh_request_vehicle
+from qorg.qorg.employee_mobility.fleet_lifecycle import request_transition, ensure_request, refresh_request_vehicle, has_active_workflow
 from frappe.utils import get_datetime
 from qorg.qorg.employee_mobility.routing import set_initial_responsibility
 class VehicleRequest(Document):
  def validate(self):
   if not frappe.db.exists("Employee",{"name":self.requester,"company":self.company,"status":"Active"}):frappe.throw(_("Requester must be an active employee of the company."))
-  if self.is_new():set_initial_responsibility(self)
+  if self.is_new() and has_active_workflow(self.doctype):set_initial_responsibility(self)
   self.requester_user=frappe.db.get_value("Employee",self.requester,"user_id")
   if get_datetime(self.required_until)<=get_datetime(self.required_from):frappe.throw(_("Required Until must be after Required From."))
   if self.capacity_required<1:frappe.throw(_("Capacity Required must be at least one."))

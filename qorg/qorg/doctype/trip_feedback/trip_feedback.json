@@ -14,7 +14,9 @@
     "vehicle",
     "driver",
     "feedback_date",
+    "feedback_due_date",
     "overall_rating",
+    "driver_rating",
     "safety_incident",
     "confidential",
     "feedback_template",
@@ -22,6 +24,10 @@
     "items",
     "general_comments",
     "follow_up_required",
+    "follow_up_status",
+    "follow_up_resolution",
+    "follow_up_resolved_by",
+    "follow_up_resolved_on",
     "workflow_state",
     "custom_current_responsible_user",
     "custom_previous_responsible_user",
@@ -52,7 +58,8 @@
       "options": "Employee",
       "reqd": 1,
       "in_list_view": 1,
-      "in_standard_filter": 1
+      "in_standard_filter": 1,
+      "read_only": 1
     },
     {
       "fieldname": "reviewer_user",
@@ -87,11 +94,25 @@
       "label": "Feedback Date",
       "fieldtype": "Date",
       "reqd": 1,
-      "in_list_view": 1
+      "in_list_view": 1,
+      "read_only": 1
+    },
+    {
+      "fieldname": "feedback_due_date",
+      "label": "Feedback Due Date",
+      "fieldtype": "Date",
+      "read_only": 1
     },
     {
       "fieldname": "overall_rating",
-      "label": "Overall Rating",
+      "label": "Overall Trip Rating (out of 5)",
+      "fieldtype": "Float",
+      "read_only": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "driver_rating",
+      "label": "Driver Rating (out of 5)",
       "fieldtype": "Float",
       "read_only": 1,
       "in_list_view": 1
@@ -114,7 +135,8 @@
       "label": "Feedback Template",
       "fieldtype": "Link",
       "options": "Feedback Template",
-      "in_standard_filter": 1
+      "in_standard_filter": 1,
+      "read_only": 1
     },
     {
       "fieldname": "items_section",
@@ -137,6 +159,38 @@
       "label": "Follow-up Required",
       "fieldtype": "Check",
       "read_only": 1
+    },
+    {
+      "fieldname": "follow_up_status",
+      "label": "Feedback Follow-up Status",
+      "fieldtype": "Select",
+      "options": "Not Required\nOpen\nResolved",
+      "default": "Not Required",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "follow_up_resolution",
+      "label": "Follow-up Resolution",
+      "fieldtype": "Small Text",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "follow_up_resolved_by",
+      "label": "Resolved By",
+      "fieldtype": "Link",
+      "options": "User",
+      "read_only": 1,
+      "allow_on_submit": 1
+    },
+    {
+      "fieldname": "follow_up_resolved_on",
+      "label": "Resolved On",
+      "fieldtype": "Datetime",
+      "read_only": 1,
+      "allow_on_submit": 1
     },
     {
       "fieldname": "workflow_state",
@@ -176,7 +230,7 @@
       "print_hide": 1
     }
   ],
-  "index_web_pages_for_search": 1,
+  "index_web_pages_for_search": 0,
   "istable": 0,
   "links": [],
   "modified": "2026-12-01 00:00:00.000000",
@@ -216,7 +270,6 @@
       "amend": 1,
       "report": 1,
       "export": 1,
-      "import": 1,
       "print": 1
     },
     {
@@ -230,7 +283,6 @@
       "amend": 1,
       "report": 1,
       "export": 1,
-      "import": 1,
       "print": 1
     },
     {
@@ -244,8 +296,7 @@
       "report": 1,
       "export": 1,
       "print": 1,
-      "email": 1,
-      "share": 1
+      "email": 1
     },
     {
       "role": "Fleet Manager",
@@ -258,10 +309,8 @@
       "amend": 1,
       "report": 1,
       "export": 1,
-      "import": 1,
       "print": 1,
-      "email": 1,
-      "share": 1
+      "email": 1
     }
   ],
   "sort_field": "modified",

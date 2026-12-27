@@ -1331,6 +1331,10 @@ _qorg_add_doc_event("Travel Request", "before_cancel", "qorg.qorg.employee_mobil
 
 _qorg_add_doc_event("Payment Entry", "before_submit", "qorg.qorg.employee_mobility.travel_workflow.guard_closed_travel_payment")
 _qorg_add_doc_event("Payment Entry", "before_cancel", "qorg.qorg.employee_mobility.travel_workflow.guard_closed_travel_payment")
+for _travel_source in ("Employee Advance", "Expense Claim", "Travel Report"):
+    for _travel_event in ("before_insert", "before_submit", "before_cancel"):
+        _qorg_add_doc_event(_travel_source, _travel_event, "qorg.qorg.employee_mobility.travel_workflow.guard_closed_travel_source")
+
 
 # Batch 08: prevent an independently-created or cancelled native log from invalidating a trip.
 _qorg_add_doc_event("Vehicle Log", "validate", "qorg.qorg.employee_mobility.fleet_lifecycle.guard_log")

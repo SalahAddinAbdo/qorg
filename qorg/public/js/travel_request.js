@@ -11,23 +11,26 @@ frappe.ui.form.on("Travel Request", {
         frm.set_value("qorg_funding_agreement", null);
     },
     refresh(frm) {
-        if (frm.doc.docstatus === 1 && frm.doc.workflow_state === "Approved" && !frm.doc.qorg_departed) {
+        const active = frappe.workflow.get_workflow_name(frm.doctype);
+        const closed = !!frm.doc.qorg_closed_on || (frm.doc.workflow_state === "Closed" && !frm.doc.qorg_reopened_on);
+        const open = frm.doc.docstatus === 1 && !closed;
+        if (open && !frm.doc.qorg_returned && !frm.doc.qorg_departed) {
             frm.add_custom_button(__("Mark Departed"), () => call(frm, "mark_departed"), __("Actions"));
             if (frm.doc.qorg_vehicle_required && !frm.doc.qorg_vehicle_request) frm.add_custom_button(__("Vehicle Request"), () => call(frm, "make_vehicle_request", true, "Vehicle Request"), __("Create"));
         }
-        if (frm.doc.docstatus === 1 && frm.doc.qorg_departed && !frm.doc.qorg_returned) {
+        if (open && frm.doc.qorg_departed && !frm.doc.qorg_returned) {
             frm.add_custom_button(__("Mark Returned"), () => call(frm, "mark_returned"), __("Actions"));
         }
-        if (frm.doc.docstatus === 1 && frm.doc.qorg_returned) {
+        if (open && frm.doc.qorg_returned) {
             frm.add_custom_button(__("Travel Report"), () => call(frm, "make_report", true), __("Create"));
             frm.add_custom_button(__("Expense Claim"), () => choose_currency(frm, "get_claim_options", "make_claim", "Expense Claim"), __("Create"));
         }
         if (frm.doc.docstatus === 1) {
-            frm.add_custom_button(__("Employee Advance"), () => choose_currency(frm, "get_advance_options", "make_advance", "Employee Advance"), __("Create"));
+            if(open&&!frm.doc.qorg_returned) frm.add_custom_button(__("Employee Advance"), () => choose_currency(frm, "get_advance_options", "make_advance", "Employee Advance"), __("Create"));
             frm.add_custom_button(__("Refresh Settlement"), () => call(frm, "refresh_settlement"), __("Actions"));
             frm.add_custom_button(__("Check Closure"), () => call(frm, "closure_check"), __("Actions"));
-            if (["Report Pending", "Settlement Pending", "Returned"].includes(frm.doc.workflow_state)) frm.add_custom_button(__("Close Travel"), () => call(frm, "close_travel"), __("Actions"));
-            if (frm.doc.workflow_state === "Closed") frm.add_custom_button(__("Reopen Travel"), () => reopen_travel(frm), __("Actions"));
+            if (!active && open && frm.doc.qorg_returned && frappe.user.has_role("HR Manager")) frm.add_custom_button(__("Close Travel"), () => call(frm, "close_travel"), __("Actions"));
+            if (!active && closed && frappe.user.has_role("HR Manager")) frm.add_custom_button(__("Reopen Travel"), () => reopen_travel(frm), __("Actions"));
         }
     }
 });

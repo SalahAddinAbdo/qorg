@@ -1,28 +1,43 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
+
+from qorg.qorg.employee_mobility import feedback
+
+
 class TripFeedback(Document):
- def validate(self):
-  trip=frappe.get_doc("Vehicle Trip",self.vehicle_trip)
-  if trip.docstatus!=1 or trip.trip_status!="Closed" or self.reviewer not in {r.employee for r in trip.passengers or []}:frappe.throw(_("Feedback is limited to employee passengers of a closed trip."))
-  self.vehicle,self.driver=trip.vehicle,trip.driver
-  self.reviewer_user=frappe.db.get_value("Employee",self.reviewer,"user_id")
-  if not self.items:frappe.throw(_("Add at least one Feedback Item."))
-  total=sum(row.weight or 0 for row in self.items)
-  if abs(total-100)>0.001:frappe.throw(_("Feedback weights must equal 100%. Current total: {0}; difference: {1}.").format(total,100-total))
-  score=0
-  for row in self.items:
-   if row.weight is None or row.weight<0:frappe.throw(_("Feedback weights cannot be negative."))
-   if not row.rating and self.docstatus==0:continue
-   if row.rating<1 or row.rating>5:frappe.throw(_("Rating must be between 1 and 5 in row {0}.").format(row.idx))
-   row.weighted_score=(row.rating*row.weight)/100;score+=row.weighted_score
-  if any(not row.rating for row in self.items):
-   self.overall_rating=0;self.follow_up_required=0;return
-  self.overall_rating=score
-  threshold=frappe.db.get_single_value("Fleet Settings","rating_threshold") or 3
-  self.follow_up_required=1 if self.safety_incident or score<threshold else 0
- def before_submit(self):
-  if any(not row.rating for row in self.items):frappe.throw(_("Complete every feedback rating before submission."))
- def before_insert(self):
-  frappe.db.get_value("Vehicle Trip",self.vehicle_trip,"name",for_update=True)
-  if frappe.db.exists("Trip Feedback",{"vehicle_trip":self.vehicle_trip,"reviewer":self.reviewer,"docstatus":["<",2]}):frappe.throw(_("Feedback already exists for this reviewer and trip."))
+    def before_insert(self):
+        feedback.initialize_feedback(self)
+
+    def validate(self):
+        trip = feedback.lock_trip(self.vehicle_trip)
+        previous = self.get_doc_before_save()
+        self.reviewer_user = feedback.assert_reviewer(self, trip, allow_request=self.is_new() and self.docstatus == 0)
+        if previous:
+            if not previous.feedback_due_date:
+                frappe.throw(_("This is a legacy feedback draft. Ask Fleet to remove it and request a fresh evaluation."))
+            feedback.assert_snapshot(self, previous)
+        # The only exception for another actor is a blank server-issued request.
+        if self.reviewer_user != frappe.session.user:
+            if any(row.rating or row.comments for row in self.items) or self.general_comments or self.safety_incident:
+                frappe.throw(_("A feedback request must not contain an evaluation."), frappe.PermissionError)
+        feedback.calculate_scores(self)
+
+    def before_submit(self):
+        trip = feedback.lock_trip(self.vehicle_trip)
+        feedback.assert_reviewer(self, trip)
+        feedback.calculate_scores(self)
+
+    def before_update_after_submit(self):
+        feedback.assert_submitted_unchanged(self)
+
+    def before_cancel(self):
+        if not feedback.can_manage():
+            frappe.throw(_("Only a feedback manager may cancel an evaluation."), frappe.PermissionError)
+        frappe.db.get_value("Vehicle Trip", self.vehicle_trip, "name", for_update=True)
+        feedback.assert_submitted_unchanged(self)
+
+    def on_trash(self):
+        if self.docstatus != 0 or not feedback.can_manage():
+            frappe.throw(_("Only a feedback manager may remove draft feedback."), frappe.PermissionError)
+        frappe.db.get_value("Vehicle Trip", self.vehicle_trip, "name", for_update=True)
