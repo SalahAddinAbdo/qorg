@@ -5,6 +5,11 @@ from frappe.utils import get_datetime
 from .fleet_engine import lock_resources, validate_allocation, has_open_maintenance, _unsafe_vehicle
 
 
+def has_active_workflow(doctype):
+    from qorg.qorg.workflow.provisioning import has_active_workflow as active
+    return active(doctype)
+
+
 def linked_inspection(trip, kind, required=True):
     field="pretrip_inspection" if kind=="Pre-trip" else "posttrip_inspection"
     name=trip.get(field)
@@ -24,7 +29,7 @@ def ensure_request(doc):
 
 
 def request_transition(doc):
-    state=doc.workflow_state
+    state=doc.workflow_state if has_active_workflow(doc.doctype) else None
     if state in ("Assigned","Trip Created","Completed"):
         if not doc.vehicle or not doc.driver:frappe.throw(_("Allocate a vehicle and driver first."))
         if state=="Assigned":ensure_request(doc)
@@ -39,7 +44,7 @@ def request_transition(doc):
 def validate_trip_source(trip):
     request=frappe.get_doc("Vehicle Request",trip.vehicle_request)
     lock_resources(trip.vehicle,trip.driver)
-    if request.docstatus!=1 or request.workflow_state not in ("Assigned","Trip Created"):
+    if request.docstatus!=1 or (has_active_workflow(request.doctype) and request.workflow_state not in ("Assigned","Trip Created")):
         frappe.throw(_("Trip requires an active assigned Vehicle Request."))
     for field in ("vehicle","driver","company","project","travel_request"):
         if (trip.get(field) or "")!=(request.get(field) or ""):frappe.throw(_("Trip {0} must match the allocated request.").format(field))
@@ -72,6 +77,8 @@ def check_closed(trip):
 
 
 def trip_transition(doc):
+    if not has_active_workflow(doc.doctype):
+        return
     state=doc.workflow_state
     old=doc.get_doc_before_save()
     if old and old.workflow_state==state:

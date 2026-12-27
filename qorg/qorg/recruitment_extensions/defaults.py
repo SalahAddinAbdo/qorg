@@ -34,13 +34,29 @@ def apply_job_offer_defaults(doc, method=None):
     s=get_settings()
     if doc.meta.has_field("qorg_valid_until") and not doc.get("qorg_valid_until"):
         base=doc.get("offer_date") or today();doc.qorg_valid_until=add_days(base,cint(s.default_offer_validity_days))
-    if not cint(s.allow_multiple_active_offers) and doc.get("qorg_job_applicant"):
-        applicant=frappe.get_doc("Job Applicant",doc.qorg_job_applicant)
-        opening=applicant.get("job_title") or applicant.get("job_opening")
+    native_applicant = doc.get("job_applicant")
+    custom_applicant = doc.get("qorg_job_applicant")
+    if native_applicant and custom_applicant and native_applicant != custom_applicant:
+        frappe.throw(_("The standard and QOrg Job Applicant links must match."))
+    if native_applicant and doc.meta.has_field("qorg_job_applicant"):
+        doc.qorg_job_applicant = native_applicant
+    if custom_applicant and doc.meta.has_field("job_applicant") and not native_applicant:
+        doc.job_applicant = custom_applicant
+    if doc.meta.has_field("qorg_response_status") and not doc.get("qorg_response_status"):
+        doc.qorg_response_status = "Draft"
+    applicant_name = native_applicant or custom_applicant
+    if not cint(s.allow_multiple_active_offers) and applicant_name:
+        applicant = frappe.get_doc("Job Applicant", applicant_name)
+        opening = applicant.get("job_title") or applicant.get("job_opening")
         if opening:
-            applicants=frappe.get_all("Job Applicant",filters={"job_title":opening},pluck="name")
-            existing=frappe.db.get_value("Job Offer",{"qorg_job_applicant":["in",applicants],"qorg_response_status":["not in",["Rejected","Expired","Withdrawn"]],"name":["!=",doc.name or ""]},"name")
-            if existing: frappe.throw(_("An active offer already exists for this Job Opening: {0}").format(existing))
+            frappe.db.get_value("Job Opening", opening, "name", for_update=True)
+            applicants = frappe.get_all("Job Applicant", filters={"job_title": opening}, pluck="name")
+            existing = frappe.db.get_value("Job Offer", {"qorg_job_applicant": ["in", applicants],
+                "qorg_response_status": ["not in", ["Rejected", "Expired", "Withdrawn", "Accepted"]],
+                "docstatus": ["<", 2], "name": ["!=", doc.name or ""]}, "name", for_update=True)
+            if existing:
+                frappe.throw(_("An active offer already exists for this Job Opening: {0}").format(existing))
+
 
 def validate_job_applicant_policy(doc, method=None):
     s=get_settings();decision=doc.get("qorg_final_decision")

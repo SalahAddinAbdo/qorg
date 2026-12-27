@@ -70,7 +70,7 @@ class FleetTests(MobilityBase):
         self.f.db.sql.return_value=[]
         self.assertFalse(self.engine._vehicle_conflict("V1","S","E","R1"))
         query,params=self.f.db.sql.call_args.args
-        self.assertIn("coalesce(vehicle_request,'')!=%s",query);self.assertIn("Completed",query);self.assertEqual(params[5],"R1")
+        self.assertIn("coalesce(vehicle_request,'')!=%s",query);self.assertIn("t.trip_status='Closed'",query);self.assertEqual(params[5],"R1")
     def test_missing_required_training_excludes_driver(self):
         self.f.get_all.return_value=[Record(name="P1",employee="E1",branch=None,license_expiry="2027-01-01",training_expiry=None,fitness_expiry="2027-01-01")]
         req=Record(company="C1",required_from="2026-12-01 08:00",required_until="2026-12-01 12:00",name="R1")

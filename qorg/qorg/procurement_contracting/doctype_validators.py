@@ -165,6 +165,13 @@ def validate_complaint(doc):
 
 
 def validate_framework(doc):
+    if flt(doc.total_ceiling) <= 0:
+        frappe.throw(_("Framework ceiling must be positive."))
+    active = [r.supplier for r in doc.suppliers if r.active]
+    if any(flt(r.ceiling_amount) < 0 or flt(r.ceiling_amount) > flt(doc.total_ceiling) for r in doc.suppliers):
+        frappe.throw(_("Supplier ceiling must be between zero and the agreement ceiling."))
+    if not active or len(active) != len(set(active)):
+        frappe.throw(_("Configure at least one active supplier without duplicate active suppliers."))
     if getdate(doc.valid_to)<getdate(doc.valid_from): frappe.throw(_("Framework validity end cannot precede its start."))
     if flt(doc.consumed_amount)>flt(doc.total_ceiling): frappe.throw(_("Consumed amount cannot exceed the total ceiling."))
     if doc.selection_method=="Direct Allocation" and len([r for r in doc.suppliers if r.active])!=1: frappe.throw(_("Direct Allocation requires exactly one active supplier."))

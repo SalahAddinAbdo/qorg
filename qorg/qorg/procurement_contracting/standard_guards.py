@@ -32,6 +32,7 @@ def validate_contract_links(doc,method=None):
  if not contract:return
  c=frappe.get_doc("Contract",contract)
  if c.qorg_lifecycle_status not in ("Active","Completed"):frappe.throw(_("The linked Contract must be active."))
+ if c.party_type == "Supplier" and doc.get("supplier") and doc.supplier != c.party_name:frappe.throw(_("Supplier must match the Contract."))
  if getattr(doc,"company",None)!=c.qorg_company:frappe.throw(_("Company must match the Contract."))
  if getattr(doc,"currency",None) and doc.currency!=c.qorg_currency:frappe.throw(_("Currency must match the Contract."))
 

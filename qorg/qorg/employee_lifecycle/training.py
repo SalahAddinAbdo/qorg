@@ -11,8 +11,17 @@ FOLLOW_EDITABLE = {"Open", "In Progress", "Overdue"}
 
 def validate_assessment(doc):
     previous = doc.get_doc_before_save()
+    if not previous and doc.status != "Draft":
+        frappe.throw(_("A new assessment must be Draft."))
+    if int(doc.attempt_no or 0) < 1:
+        frappe.throw(_("Attempt number must be at least one."))
+    if not 0 <= flt(doc.passing_percentage) <= 100:
+        frappe.throw(_("Passing percentage must be between 0 and 100."))
+    frappe.db.get_value("Training Event", doc.training_event, "name", for_update=True)
     _validate_event_employee(doc.training_event, doc.employee)
     event = frappe.get_doc("Training Event", doc.training_event)
+    if event.docstatus != 1:
+        frappe.throw(_("Assessment requires a submitted Training Event."))
     _validate_assessment_window(doc, event)
     _validate_assessment_attempt(doc)
     maximum = flt(doc.maximum_score)
@@ -27,7 +36,7 @@ def validate_assessment(doc):
         if previous.status != doc.status and not doc.flags.get("training_status_transition"):
             frappe.throw(_("Use the assessment actions to change Status."))
         if previous.status in {"Submitted", "Cancelled"}:
-            changed = [field for field in ("training_event", "employee", "assessment_type", "attempt_no", "maximum_score", "score", "passing_percentage", "evidence") if doc.get(field) != previous.get(field)]
+            changed = [field for field in ("training_event", "employee", "assessment_type", "attempt_no", "maximum_score", "score", "passing_percentage", "evidence", "assessor", "assessment_date", "submitted_by", "submitted_on") if doc.get(field) != previous.get(field)]
             if changed:
                 frappe.throw(_("Submitted or cancelled assessment values cannot be changed."))
 
@@ -65,13 +74,28 @@ def validate_follow_up(doc):
             frappe.throw(_("Recommended Development Action must belong to the employee and use Training Follow-up as source."))
 
 
-def submit_assessment(name):
+def _lock_assessment(name):
     doc = frappe.get_doc("Training Assessment", name)
     doc.check_permission("write")
+    frappe.db.get_value("Training Event", doc.training_event, "name", for_update=True)
+    frappe.db.get_value("Training Assessment", name, "name", for_update=True)
+    doc = frappe.get_doc("Training Assessment", name)
+    doc.check_permission("write")
+    return doc
+
+
+def _require_unfinalized_result(event):
+    if frappe.db.get_value("Training Result", {"training_event": event, "docstatus": 1}, "name", for_update=True):
+        frappe.throw(_("Cancel or amend the submitted Training Result before changing assessment evidence."))
+
+
+def submit_assessment(name):
+    doc = _lock_assessment(name)
     if doc.status == "Submitted":
         return {"name": doc.name, "status": doc.status, "already_submitted": True}
     if doc.status != "Draft":
         frappe.throw(_("Only a Draft assessment can be submitted."))
+    _require_unfinalized_result(doc.training_event)
     doc.status = "Submitted"
     doc.submitted_by = frappe.session.user
     doc.submitted_on = now_datetime()
@@ -82,12 +106,12 @@ def submit_assessment(name):
 
 
 def cancel_assessment(name, reason):
-    doc = frappe.get_doc("Training Assessment", name)
-    doc.check_permission("write")
+    doc = _lock_assessment(name)
     if doc.status != "Submitted":
         frappe.throw(_("Only a Submitted assessment can be cancelled."))
     if not (reason or "").strip():
         frappe.throw(_("Cancellation reason is required."))
+    _require_unfinalized_result(doc.training_event)
     doc.status = "Cancelled"
     doc.cancelled_by = frappe.session.user
     doc.cancelled_on = now_datetime()
@@ -98,43 +122,17 @@ def cancel_assessment(name, reason):
     return {"name": doc.name, "status": doc.status}
 
 
-def _legacy_sync_training_result(training_event):
-    result_name = frappe.db.get_value("Training Result", {"training_event": training_event, "docstatus": ["<", 2]}, "name")
-    if not result_name:
-        return None
-    result = frappe.get_doc("Training Result", result_name)
-    event = frappe.get_doc("Training Event", training_event)
-    attendance = {row.employee: row for row in event.employees}
-    for row in result.employees:
-        event_row = attendance.get(row.employee)
-        pre = _latest_assessment(training_event, row.employee, "Pre-Assessment")
-        post = _latest_assessment(training_event, row.employee, "Post-Assessment")
-        values = {
-            "qorg_attendance_percentage": _attendance_percentage(event_row),
-            "qorg_pre_score": pre.percentage if pre else None,
-            "qorg_post_score": post.percentage if post else None,
-            "qorg_raw_improvement": (post.percentage - pre.percentage) if pre and post else None,
-            "qorg_improvement_percentage": _improvement_percentage(pre, post),
-            "qorg_final_score": post.percentage if post else (pre.percentage if pre else None),
-            "qorg_result": _assessment_result(pre, post, event_row),
-            "qorg_certificate_eligible": _certificate_eligible(event, event_row, post),
-        }
-        for fieldname, value in values.items():
-            if row.meta.has_field(fieldname):
-                row.set(fieldname, value)
-    result.flags.ignore_validate_update_after_submit = True
-    result.save(ignore_permissions=True)
-    return result.name
-
-
 def generate_follow_ups(training_event):
     event = frappe.get_doc("Training Event", training_event)
     if not event.meta.has_field("qorg_follow_up_required") or not event.qorg_follow_up_required:
         return {"created": [], "existing": []}
+    frappe.db.get_value("Training Event", event.name, "name", for_update=True)
     due_days = event.qorg_follow_up_days or 30
     responsible = event.qorg_follow_up_user or frappe.session.user
     created, existing = [], []
-    result_name = frappe.db.get_value("Training Result", {"training_event": event.name, "docstatus": ["<", 2]}, "name")
+    result_name = frappe.db.get_value("Training Result", {"training_event": event.name, "docstatus": 1}, "name", for_update=True)
+    if not result_name:
+        frappe.throw(_("Submit the Training Result before generating follow-ups."))
     for row in event.employees:
         if not _participant_completed(row):
             continue
@@ -143,7 +141,7 @@ def generate_follow_ups(training_event):
             existing.append(exists)
             continue
         doc = frappe.get_doc({"doctype": "Training Follow-up", "training_event": event.name, "training_result": result_name, "employee": row.employee, "due_date": add_days(event.end_time, due_days), "responsible_user": responsible, "created_from_event": 1})
-        doc.insert(ignore_permissions=True)
+        doc.insert()
         created.append(doc.name)
     return {"created": created, "existing": existing}
 
@@ -172,7 +170,7 @@ def _validate_assessment_window(doc, event):
 
 
 def _validate_assessment_attempt(doc):
-    duplicate = frappe.db.get_value("Training Assessment", {"training_event": doc.training_event, "employee": doc.employee, "assessment_type": doc.assessment_type, "attempt_no": doc.attempt_no, "status": ["!=", "Cancelled"], "name": ["!=", doc.name or ""]}, "name")
+    duplicate = frappe.db.get_value("Training Assessment", {"training_event": doc.training_event, "employee": doc.employee, "assessment_type": doc.assessment_type, "attempt_no": doc.attempt_no, "status": ["!=", "Cancelled"], "name": ["!=", doc.name or ""]}, "name", for_update=True)
     if duplicate:
         frappe.throw(_("Assessment attempt already exists: {0}.").format(duplicate))
 
@@ -185,9 +183,9 @@ def _latest_assessment(event, employee, assessment_type):
 def _attendance_percentage(row):
     if not row:
         return 0
-    if row.meta.has_field("qorg_attendance_percentage") and row.qorg_attendance_percentage is not None:
+    if row.meta.has_field("qorg_attendance_percentage") and row.get("qorg_attendance_status") not in ("Not Recorded", None, "") and row.qorg_attendance_percentage is not None:
         return flt(row.qorg_attendance_percentage)
-    return 100 if row.attendance == "Present" or row.status in {"Attended", "Completed"} else 0
+    return 100 if row.get("attendance") == "Present" or row.get("status") in {"Attended", "Completed"} else 0
 
 
 def _eligible_for_post(event, row):
@@ -238,10 +236,15 @@ def validate_training_policy(doc, method=None):
     rules = list(doc.get("qorg_result_rules") or [])
     if doc.doctype == "Training Event" and not rules and doc.training_program:
         program = frappe.get_doc("Training Program", doc.training_program)
-        doc.qorg_training_pass_score = program.get("qorg_training_pass_score") or 60
+        doc.qorg_training_pass_score = _default(program, "qorg_training_pass_score", 60)
         for rule in program.get("qorg_result_rules") or []:
             doc.append("qorg_result_rules", {key: rule.get(key) for key in ("component", "weight", "required", "must_pass", "attempt_policy", "pass_score")})
         rules = list(doc.get("qorg_result_rules") or [])
+    for field in ("qorg_min_attendance", "qorg_training_pass_score"):
+        if doc.get(field) is not None and not 0 <= flt(doc.get(field)) <= 100:
+            frappe.throw(_("Training policy percentages must be between 0 and 100."))
+    if doc.get("qorg_follow_up_required") and int(doc.get("qorg_follow_up_days") or 0) < 1:
+        frappe.throw(_("Follow-up days must be positive."))
     if not rules:
         return
     seen = set()
@@ -250,6 +253,8 @@ def validate_training_policy(doc, method=None):
         if rule.component in seen:
             frappe.throw(_("Duplicate training result component: {0}.").format(rule.component))
         seen.add(rule.component)
+        if not 0 <= flt(rule.pass_score) <= 100:
+            frappe.throw(_("Component passing score must be between 0 and 100."))
         if flt(rule.weight) < 0:
             frappe.throw(_("Training result component weights cannot be negative."))
         total += flt(rule.weight)
@@ -257,15 +262,37 @@ def validate_training_policy(doc, method=None):
             frappe.throw(_("Attempt Policy is required for {0}.").format(rule.component))
     if abs(total - 100) > 0.001:
         frappe.throw(_("Training result component weights must total 100%; current total is {0}.").format(total))
-    if not 0 <= flt(doc.get("qorg_training_pass_score") or 60) <= 100:
+    if not 0 <= flt(_default(doc, "qorg_training_pass_score", 60)) <= 100:
         frappe.throw(_("Final Passing Score must be between 0 and 100."))
 
 
-def sync_training_result(training_event):
-    result_name = frappe.db.get_value("Training Result", {"training_event": training_event, "docstatus": ["<", 2]}, "name")
+def _default(doc, field, default):
+    value = doc.get(field)
+    return default if value is None or value == "" else value
+
+
+def sync_training_result(training_event, *, require_permission=False):
+    frappe.db.get_value("Training Event", training_event, "name", for_update=True)
+    _require_unfinalized_result(training_event)
+    result_name = frappe.db.get_value("Training Result", {"training_event": training_event, "docstatus": 0}, "name", for_update=True)
     if not result_name:
         return None
-    result, event = frappe.get_doc("Training Result", result_name), frappe.get_doc("Training Event", training_event)
+    result = frappe.get_doc("Training Result", result_name)
+    if require_permission:
+        result.check_permission("write")
+    apply_training_result(result)
+    result.save(ignore_permissions=not require_permission)
+    return result.name
+
+
+def apply_training_result(result, method=None):
+    if not result.get("training_event"):
+        return
+    training_event = result.training_event
+    frappe.db.get_value("Training Event", training_event, "name", for_update=True)
+    event = frappe.get_doc("Training Event", training_event)
+    if not event.meta.has_field("qorg_training_pass_score"):
+        return
     attendance = {row.employee: row for row in event.employees}
     rules = _event_rules(event)
     for row in result.employees:
@@ -275,7 +302,11 @@ def sync_training_result(training_event):
         for rule in rules:
             if rule["component"] != "Attendance":
                 selected[rule["component"]] = _selected_assessment(training_event, row.employee, COMPONENT_ASSESSMENT[rule["component"]], rule["attempt_policy"], rule["pass_score"])
-        calculation = calculate_training_result(_attendance_percentage(event_row), rules, selected, flt(event.get("qorg_training_pass_score") or 60), _feedback_complete(training_event, row.employee), bool(event.get("qorg_feedback_required")))
+        calculation = calculate_training_result(_attendance_percentage(event_row), rules, selected, flt(_default(event, "qorg_training_pass_score", 60)), _feedback_complete(training_event, row.employee), bool(event.get("qorg_feedback_required")))
+        if event.get("qorg_pre_assessment_required") and not pre:
+            calculation["result"] = "Incomplete"
+            calculation["passed"] = False
+            calculation["notes"] = "; ".join(filter(None, (calculation["notes"], _("Required pre-assessment is missing."))))
         post = selected.get("Post-Assessment")
         values = {
             "qorg_attendance_percentage": _attendance_percentage(event_row),
@@ -295,9 +326,6 @@ def sync_training_result(training_event):
         for fieldname, value in values.items():
             if row.meta.has_field(fieldname):
                 row.set(fieldname, value)
-    result.flags.ignore_validate_update_after_submit = True
-    result.save(ignore_permissions=True)
-    return result.name
 
 
 def _event_rules(event):
@@ -305,12 +333,13 @@ def _event_rules(event):
     if not rows:
         if event.get("qorg_post_assessment_required"):
             return [{"component": "Post-Assessment", "weight": 100, "required": 1, "must_pass": 1, "attempt_policy": "Latest Attempt", "pass_score": 60}]
-        return [{"component": "Attendance", "weight": 100, "required": 1, "must_pass": 1, "attempt_policy": "Latest Attempt", "pass_score": flt(event.get("qorg_min_attendance") or 75)}]
+        return [{"component": "Attendance", "weight": 100, "required": 1, "must_pass": 1, "attempt_policy": "Latest Attempt", "pass_score": flt(_default(event, "qorg_min_attendance", 75))}]
     return [{key: row.get(key) for key in ("component", "weight", "required", "must_pass", "attempt_policy", "pass_score")} for row in rows]
 
 
 def calculate_training_result(attendance, rules, selected, final_pass_score, feedback_complete=True, feedback_required=False):
-    weighted, completed_weight, required_count, completed_required, blockers, notes = 0, 0, 0, 0, [], []
+    weighted, required_count, completed_required, blockers = 0, 0, 0, []
+    incomplete = False
     for rule in rules:
         component = rule["component"]
         required = bool(rule.get("required"))
@@ -325,18 +354,19 @@ def calculate_training_result(attendance, rules, selected, final_pass_score, fee
             passed = bool(item and score >= flt(rule.get("pass_score") or 0))
         if required and exists:
             completed_required += 1
-        if required and not exists:
+        if (required or rule.get("must_pass")) and not exists:
+            incomplete = True
             blockers.append(_("Missing required component: {0}").format(component))
         if rule.get("must_pass") and (not exists or not passed):
             blockers.append(_("Required pass not achieved: {0}").format(component))
         if exists:
             weighted += score * flt(rule.get("weight")) / 100
-            completed_weight += flt(rule.get("weight"))
     completion = completed_required * 100 / required_count if required_count else 100
     if feedback_required and not feedback_complete:
+        incomplete = True
         blockers.append(_("Required training feedback is missing."))
     if blockers:
-        result = "Incomplete" if any("Missing" in str(x) or "feedback" in str(x).lower() for x in blockers) else "Failed"
+        result = "Incomplete" if incomplete else "Failed"
     else:
         result = "Passed" if weighted >= flt(final_pass_score) else "Failed"
     return {"final_score": weighted, "completion": completion, "result": result, "passed": result == "Passed", "blockers": blockers, "notes": "; ".join(str(x) for x in blockers)}

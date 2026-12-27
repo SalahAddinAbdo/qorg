@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime, nowdate, get_datetime, getdate, flt
 from .settings import require_fleet_enabled
-from .fleet_lifecycle import check_ready, linked_inspection, validate_trip_source, guard_log, refresh_request_vehicle
+from .fleet_lifecycle import has_active_workflow, check_closed, check_ready, linked_inspection, validate_trip_source, guard_log, refresh_request_vehicle
 from .fleet_engine import lock_resources, has_open_maintenance, _unsafe_vehicle
 from qorg.qorg.employee_mobility.fleet_engine import vehicle_candidates, driver_candidates, calculate_trip
 
@@ -24,13 +24,13 @@ def get_allocation_options(name):
 @frappe.whitelist(methods=["POST"])
 def assign_request(name,vehicle,driver):
  d=_locked("Vehicle Request",name);require_fleet_enabled(d.company)
- if d.docstatus!=0 or d.workflow_state!="Fleet Assignment":frappe.throw(_("Allocation requires Fleet Assignment workflow state."))
+ if d.docstatus!=0 or (has_active_workflow(d.doctype) and d.workflow_state!="Fleet Assignment"):frappe.throw(_("Allocation requires Fleet Assignment workflow state."))
  if not set(frappe.get_roles()) & {"Fleet User","Fleet Manager","System Manager"} and frappe.session.user!="Administrator":frappe.throw(_("Fleet role required."),frappe.PermissionError)
  d.vehicle=vehicle;d.driver=driver;d.save();return d.name
 @frappe.whitelist(methods=["POST"])
 def make_trip(name):
  r=_locked("Vehicle Request",name);require_fleet_enabled(r.company)
- if r.docstatus!=1 or r.workflow_state not in ("Assigned","Trip Created") or not r.vehicle or not r.driver:frappe.throw(_("Submit and allocate the Vehicle Request first."))
+ if r.docstatus!=1 or (has_active_workflow(r.doctype) and r.workflow_state not in ("Assigned","Trip Created")) or not r.vehicle or not r.driver:frappe.throw(_("Submit and allocate the Vehicle Request first."))
  existing=frappe.db.exists("Vehicle Trip",{"vehicle_request":name,"docstatus":["<",2]})
  if existing:frappe.get_doc("Vehicle Trip",existing).check_permission("read");return existing
  d=frappe.get_doc({"doctype":"Vehicle Trip","vehicle_request":name,"travel_request":r.travel_request,"vehicle":r.vehicle,"driver":r.driver,"company":r.company,"project":r.project,"planned_departure":r.required_from,"planned_return":r.required_until,"opening_odometer":frappe.db.get_value("Vehicle",r.vehicle,"last_odometer") or 0})
@@ -42,7 +42,7 @@ def make_trip(name):
 def start_trip(name):
  d=_submitted(name)
  if d.trip_status=="In Progress" and d.actual_departure:return d.name
- if d.workflow_state!="Ready" or d.trip_status!="Ready":frappe.throw(_("Trip must be Ready before departure."))
+ if (has_active_workflow(d.doctype) and d.workflow_state!="Ready") or d.trip_status!="Ready":frappe.throw(_("Trip must be Ready before departure."))
  check_ready(d)
  if frappe.db.exists("Vehicle Trip",{"name":["!=",d.name],"vehicle":d.vehicle,"docstatus":1,"trip_status":"In Progress"}) or frappe.db.exists("Vehicle Trip",{"name":["!=",d.name],"driver":d.driver,"docstatus":1,"trip_status":"In Progress"}):
   frappe.throw(_("Vehicle or driver is already on an active trip."))
@@ -52,7 +52,7 @@ def start_trip(name):
 def return_trip(name,closing_odometer,closing_fuel=None,end_location=None):
  d=_submitted(name)
  if d.trip_status=="Returned":return {"trip_status":"Returned"}
- if d.trip_status!="In Progress" or d.workflow_state!="In Progress" or not d.actual_departure:frappe.throw(_("Only an active departed trip can be returned."))
+ if d.trip_status!="In Progress" or (has_active_workflow(d.doctype) and d.workflow_state!="In Progress") or not d.actual_departure:frappe.throw(_("Only an active departed trip can be returned."))
  lock_resources(d.vehicle,d.driver)
  calculate_trip(d)
  if closing_odometer is None or closing_fuel is None:frappe.throw(_("Record closing odometer and fuel."))
@@ -110,7 +110,10 @@ def refresh_vehicle_status(vehicle):
  if current=="Out of Service":return current
  if frappe.db.exists("Vehicle Trip",{"vehicle":vehicle,"docstatus":1,"trip_status":["in",["In Progress","Returned"]]}):status="In Trip"
  elif has_open_maintenance(frappe.db.get_value("Vehicle",vehicle,"qorg_asset")) or _unsafe_vehicle(vehicle):status="Maintenance"
- elif frappe.db.exists("Vehicle Request",{"vehicle":vehicle,"docstatus":1,"workflow_state":["!=","Completed"],"required_until":[">",now_datetime()]}):status="Allocated"
+ elif frappe.db.sql("""select r.name from `tabVehicle Request` r
+     where r.vehicle=%s and r.docstatus=1 and r.required_until>%s
+     and not exists (select 1 from `tabVehicle Trip` t where t.vehicle_request=r.name and t.docstatus=1 and t.trip_status='Closed')
+     limit 1""",(vehicle,now_datetime())):status="Allocated"
  else:status="Available"
  frappe.db.set_value("Vehicle",vehicle,"qorg_operational_status",status,update_modified=False);return status
 
@@ -202,8 +205,26 @@ def reopen_trip(name,reason):
  lock_resources(d.vehicle,d.driver)
  if frappe.db.exists("Vehicle Trip",{"vehicle":d.vehicle,"name":["!=",d.name],"docstatus":1,"actual_departure":[">",d.actual_departure]}):frappe.throw(_("Later vehicle trips exist; review odometer history before reopening."))
  req=_locked("Vehicle Request",d.vehicle_request)
- if req.workflow_state=="Completed":frappe.db.set_value(req.doctype,req.name,"workflow_state","Trip Created")
+ if has_active_workflow(req.doctype) and req.workflow_state=="Completed":frappe.db.set_value(req.doctype,req.name,"workflow_state","Trip Created")
  d.add_comment("Info",_("Trip reopened for correction: {0}").format(str(reason)))
- frappe.db.set_value(d.doctype,d.name,{"workflow_state":"Post-trip Check","trip_status":"Returned"})
+ values={"trip_status":"Returned"}
+ if has_active_workflow(d.doctype):values["workflow_state"]="Post-trip Check"
+ frappe.db.set_value(d.doctype,d.name,values)
  refresh_vehicle_status(d.vehicle)
  return d.name
+
+@frappe.whitelist(methods=["POST"])
+def close_trip(name):
+    d = _submitted(name)
+    if has_active_workflow(d.doctype):
+        frappe.throw(_("Use the active workflow to close this trip."))
+    if frappe.session.user != "Administrator" and "Fleet Manager" not in frappe.get_roles():
+        frappe.throw(_("Fleet Manager role required."), frappe.PermissionError)
+    if d.trip_status == "Closed":
+        return d.name
+    lock_resources(d.vehicle, d.driver)
+    check_closed(d)
+    frappe.db.set_value(d.doctype, d.name, "trip_status", "Closed")
+    d.add_comment("Info", _("Trip closed after verifying return, inspection and vehicle log."))
+    refresh_vehicle_status(d.vehicle)
+    return d.name

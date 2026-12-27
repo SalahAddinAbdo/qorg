@@ -1,13 +1,14 @@
 frappe.ui.form.on("Vehicle Trip",{refresh(frm){
  if(frm.is_new()||frm.doc.docstatus===2)return;
- const d=frm.doc;
+ const d=frm.doc, workflow=frappe.workflow.get_workflow_name(frm.doctype);
  if(!d.actual_departure)frm.add_custom_button(__("Pre-trip Inspection"),()=>call(frm,"make_inspection",{inspection_type:"Pre-trip"},"Vehicle Inspection"),__("Create"));
  if(d.docstatus!==1)return;
- if(d.workflow_state==="Ready"&&d.trip_status==="Ready")frm.add_custom_button(__("Start Trip"),()=>call(frm,"start_trip"),__("Actions"));
- if(d.workflow_state==="In Progress"&&d.trip_status==="In Progress")frm.add_custom_button(__("Record Return"),()=>return_trip(frm),__("Actions"));
+ if((!workflow||d.workflow_state==="Ready")&&d.trip_status==="Ready")frm.add_custom_button(__("Start Trip"),()=>call(frm,"start_trip"),__("Actions"));
+ if((!workflow||d.workflow_state==="In Progress")&&d.trip_status==="In Progress")frm.add_custom_button(__("Record Return"),()=>return_trip(frm),__("Actions"));
  if(d.trip_status==="Returned"){
   frm.add_custom_button(__("Post-trip Inspection"),()=>call(frm,"make_inspection",{inspection_type:"Post-trip"},"Vehicle Inspection"),__("Create"));
   frm.add_custom_button(__("Vehicle Log"),()=>call(frm,"make_log",{},"Vehicle Log"),__("Create"));
+  if(!workflow&&frappe.user.has_role("Fleet Manager"))frm.add_custom_button(__("Close Trip"),()=>call(frm,"close_trip"),__("Actions"));
  }
  if(d.trip_status==="Closed"){
   frm.add_custom_button(__("Request Feedback"),()=>call(frm,"request_feedback"),__("Actions"));

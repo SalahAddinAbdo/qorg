@@ -16,7 +16,7 @@ def copy_context(source, target):
         _set_if_empty(target, field, source.get(field))
 
 def linked_job_opening(applicant):
-    return applicant.get("job_title") or applicant.get("job_opening")
+    return applicant.get("qorg_job_opening") or applicant.get("job_title") or applicant.get("job_opening")
 
 def validate_weights(doc):
     screening=flt(doc.get("qorg_screening_weight")); assessment=flt(doc.get("qorg_assessment_weight"))
@@ -138,8 +138,14 @@ def validate_final_decision(doc):
         if not (doc.get("qorg_decision_rationale") or "").strip(): frappe.throw(_("Evidence-based decision rationale is required."))
 
 def next_offer_candidate(job_opening):
-    rows=frappe.get_all("Job Applicant",filters={"job_title":job_opening,"qorg_final_decision":["in",list(ACTIVE_SELECTION_DECISIONS)],"qorg_selection_status":["not in",["Offer Accepted","Employee Created"]]},fields=["name","qorg_selection_priority","qorg_selection_status"],order_by="qorg_selection_priority asc")
-    return rows[0].name if rows else None
+    if not job_opening:
+        return None
+    rows = frappe.get_all("Job Applicant", filters={"job_title": job_opening,
+        "qorg_final_decision": ["in", list(ACTIVE_SELECTION_DECISIONS)]},
+        fields=["name", "qorg_selection_priority", "qorg_selection_status"],
+        order_by="qorg_selection_priority asc, creation asc, name asc")
+    terminal = {"Offer Accepted", "Appointment Issued", "Employee Created", "Rejected", "Expired", "Withdrawn"}
+    return next((row.name for row in rows if row.qorg_selection_status not in terminal and cint(row.qorg_selection_priority) > 0), None)
 
 def propagate_context(source, target): copy_context(source,target)
 

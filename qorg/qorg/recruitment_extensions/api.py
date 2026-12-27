@@ -21,24 +21,56 @@ def record_final_decision(name,decision,remarks,priority=None):
     _manager(); d=_doc("Job Applicant",name,"write")
     d.qorg_final_decision=decision; d.qorg_selection_priority=priority; d.qorg_decision_rationale=remarks; d.qorg_decision_by=frappe.session.user; d.qorg_decision_date=today(); services.validate_final_decision(d); d.save(); return d.name
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def recalculate_recruitment_scores(name):
-    _doc("Job Applicant",name,"read"); return services.recalculate_applicant(name)
+    _doc("Job Applicant",name,"write"); return services.recalculate_applicant(name)
 
 @frappe.whitelist(methods=["POST"])
 def create_job_offer(applicant):
-    _manager(); a=_doc("Job Applicant",applicant,"read"); services.validate_final_decision(a)
-    existing=frappe.db.get_value("Job Offer",{"qorg_job_applicant":a.name,"qorg_response_status":["not in",["Rejected","Expired","Withdrawn"]]},"name")
-    if existing:return existing
-    nxt=services.next_offer_candidate(services.linked_job_opening(a))
-    if nxt and nxt!=a.name: frappe.throw(_("A higher-priority candidate must be processed first: {0}").format(nxt))
-    offer=frappe.new_doc("Job Offer"); offer.applicant=a.name if hasattr(offer,"applicant") else None; offer.qorg_job_applicant=a.name; services.copy_context(a,offer); offer.insert(); return offer.name
+    _manager()
+    a = _doc("Job Applicant", applicant, "read")
+    opening_name = services.linked_job_opening(a)
+    if not opening_name:
+        frappe.throw(_("Job Opening is required."))
+    frappe.db.get_value("Job Opening", opening_name, "name", for_update=True)
+    a = _doc("Job Applicant", applicant, "read")
+    if a.get("qorg_final_decision") not in {"Selected", "Reserve / Waitlisted"}:
+        frappe.throw(_("Only selected or waitlisted applicants may receive an offer."))
+    services.validate_final_decision(a)
+    existing = frappe.db.get_value("Job Offer", {"qorg_job_applicant": a.name,
+        "qorg_response_status": ["not in", ["Rejected", "Expired", "Withdrawn"]],
+        "docstatus": ["<", 2]}, "name", for_update=True)
+    if existing:
+        _doc("Job Offer", existing)
+        return existing
+    nxt = services.next_offer_candidate(opening_name)
+    if nxt != a.name:
+        frappe.throw(_("This applicant is not the next eligible candidate."))
+    opening = frappe.get_doc("Job Opening", opening_name)
+    offer = frappe.new_doc("Job Offer")
+    offer.job_applicant = a.name
+    offer.qorg_job_applicant = a.name
+    for field, value in (("designation", opening.get("designation")), ("company", opening.get("company")), ("offer_date", today())):
+        if offer.meta.has_field(field) and value:
+            offer.set(field, value)
+    services.copy_recruitment_context(a, offer)
+    offer.insert()
+    return offer.name
 
 @frappe.whitelist(methods=["POST"])
 def record_offer_response(offer,response,remarks=None):
     _manager(); d=_doc("Job Offer",offer,"write")
+    if d.meta.is_submittable and d.docstatus != 1: frappe.throw(_("Submit the Job Offer before recording the response."))
     if response not in {"Accepted","Rejected","Expired","Withdrawn"}: frappe.throw(_("Invalid offer response."))
-    d.qorg_response_status=response; d.qorg_response_date=today(); d.qorg_response_remarks=remarks; d.save()
+    if d.qorg_response_status == "Accepted" and response != "Accepted":
+        if frappe.db.exists("Appointment Letter", {"qorg_job_offer": d.name, "docstatus": ["<", 2]}):
+            frappe.throw(_("Cancel or remove the appointment before reversing the accepted offer."))
+    d.qorg_response_status=response
+    if response in {"Accepted", "Rejected"} and d.meta.has_field("status"):
+        d.status=response
+    if d.meta.has_field("qorg_response_date"): d.qorg_response_date=today()
+    if d.meta.has_field("qorg_response_remarks"): d.qorg_response_remarks=remarks
+    d.save()
     if d.qorg_job_applicant:
         status="Offer Accepted" if response=="Accepted" else response
         frappe.db.set_value("Job Applicant",d.qorg_job_applicant,{"qorg_selection_status":status,"qorg_next_action":"Create Appointment Letter" if response=="Accepted" else "Proceed with next ranked candidate"},update_modified=False)

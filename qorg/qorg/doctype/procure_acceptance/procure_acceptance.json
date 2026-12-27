@@ -109,6 +109,7 @@
     {
       "fieldname": "accepted_amount",
       "label": "Accepted Amount",
+      "description": "Cumulative control uses the Purchase Order transaction currency, net before tax.",
       "fieldtype": "Currency",
       "reqd": 1,
       "in_list_view": 0,

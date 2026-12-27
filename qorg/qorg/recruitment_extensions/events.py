@@ -93,13 +93,32 @@ def offer_before_validate(doc, method=None):
 def offer_on_update(doc, method=None):
     if not company_gate_enabled(doc, "enable_extended_employee_lifecycle"):
         return
-    applicant=doc.get("qorg_job_applicant") or doc.get("job_applicant")
-    if applicant and frappe.db.exists("Job Applicant",applicant):
-        response=doc.get("qorg_response_status")
-        values={}
-        if response=="Accepted":values={"qorg_selection_status":"Offer Accepted","qorg_next_action":"Create Appointment Letter"}
-        elif response in {"Rejected","Expired","Withdrawn"}:values={"qorg_selection_status":response,"qorg_next_action":"Proceed with next ranked candidate"}
-        if values:frappe.db.set_value("Job Applicant",applicant,values,update_modified=False)
+    if doc.docstatus != 1 and doc.meta.is_submittable:
+        return
+    applicant = doc.get("qorg_job_applicant") or doc.get("job_applicant")
+    if not applicant or not frappe.db.exists("Job Applicant", applicant):
+        return
+    response = doc.get("qorg_response_status")
+    native = doc.get("status")
+    if native in ("Accepted", "Rejected") and response not in ("Expired", "Withdrawn"):
+        response = native
+    elif response in (None, "", "Draft"):
+        response = "Issued"
+    if response != doc.get("qorg_response_status"):
+        frappe.db.set_value("Job Offer", doc.name, "qorg_response_status", response)
+    current = frappe.db.get_value("Job Applicant", applicant, "qorg_selection_status")
+    if current in ("Appointment Issued", "Employee Created") and response == "Accepted":
+        return
+    values = {}
+    if response == "Accepted":
+        values = {"qorg_selection_status": "Offer Accepted", "qorg_next_action": "Create Appointment Letter"}
+    elif response in {"Rejected", "Expired", "Withdrawn"}:
+        values = {"qorg_selection_status": response, "qorg_next_action": "Proceed with next ranked candidate"}
+    elif response == "Issued":
+        values = {"qorg_selection_status": "Offer Issued", "qorg_next_action": "Record candidate response"}
+    if values:
+        frappe.db.set_value("Job Applicant", applicant, values, update_modified=False)
+
 
 def appointment_validate(doc, method=None):
     if not company_gate_enabled(doc, "enable_extended_employee_lifecycle"): return

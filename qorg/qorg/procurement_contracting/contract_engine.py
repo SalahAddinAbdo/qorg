@@ -10,12 +10,20 @@ def validate_contract(doc, method=None):
     category = doc.get("qorg_category")
     if category not in PROCUREMENT_CATEGORIES:
         return
+    for field in ("qorg_contract_value", "qorg_ceiling_amount", "qorg_invoiced_amount"):
+        if flt(doc.get(field)) < 0:
+            frappe.throw(_("Contract monetary values cannot be negative."))
+    for field in ("qorg_advance_payment_percent", "qorg_retention_percent"):
+        if not 0 <= flt(doc.get(field)) <= 100:
+            frappe.throw(_("Contract percentages must be between 0 and 100."))
     calculate_contract_financials(doc)
     if doc.start_date and doc.end_date and getdate(doc.end_date) < getdate(doc.start_date):
         frappe.throw(_("Contract end date cannot precede the start date."))
     if flt(doc.qorg_ceiling_amount) and flt(doc.qorg_contract_value) > flt(doc.qorg_ceiling_amount):
         frappe.throw(_("Contract value cannot exceed the ceiling amount."))
     milestones = doc.get("qorg_milestones") or []
+    if any(not 0 <= flt(r.percentage) <= 100 or flt(r.amount) < 0 for r in milestones):
+        frappe.throw(_("Milestone percentages and amounts must be non-negative and percentages cannot exceed 100."))
     total_percent = sum(flt(r.percentage) for r in milestones)
     if total_percent and abs(total_percent - 100) > 0.0001:
         frappe.throw(_("Contract milestone percentages must total exactly 100%. Current total: {0}%").format(total_percent))
@@ -24,19 +32,53 @@ def validate_contract(doc, method=None):
         frappe.throw(_("Contract milestone amounts must equal the contract value."))
 
 
+def framework_consumption(agreement, exclude=None, supplier=None):
+    # Locking read: a concurrent submission cannot spend the same ceiling.
+    rows = frappe.db.sql(
+        """select amount from `tabFramework Call Off`
+        where framework_agreement=%s and docstatus=1 and name!=%s
+        and (%s is null or supplier=%s) for update""",
+        (agreement, exclude or "", supplier, supplier),
+    )
+    return sum(flt(row[0]) for row in rows)
+
+
+def lock_framework(name):
+    if not frappe.db.get_value("Framework Agreement", name, "name", for_update=True):
+        frappe.throw(_("Framework Agreement does not exist."))
+    return frappe.get_doc("Framework Agreement", name)
+
+
 def validate_framework_call_off(doc, method=None):
-    agreement = frappe.get_doc("Framework Agreement", doc.framework_agreement)
+    agreement = lock_framework(doc.framework_agreement)
     if agreement.docstatus != 1 or agreement.status != "Active":
         frappe.throw(_("Framework Agreement must be submitted and active."))
+    if doc.company != agreement.company or doc.currency != agreement.currency:
+        frappe.throw(_("Call-off company and currency must match the agreement."))
+    if agreement.project and doc.project != agreement.project:
+        frappe.throw(_("Call-off project must match the agreement."))
     if getdate(doc.call_off_date) < getdate(agreement.valid_from) or getdate(doc.call_off_date) > getdate(agreement.valid_to):
         frappe.throw(_("Call-off date is outside the Framework Agreement validity period."))
     supplier_rows = {r.supplier: r for r in agreement.suppliers if r.active}
     if doc.supplier not in supplier_rows:
         frappe.throw(_("Supplier is not active in the selected Framework Agreement."))
-    remaining = flt(agreement.total_ceiling) - flt(agreement.consumed_amount)
-    if flt(doc.amount) > remaining:
+    remaining = flt(agreement.total_ceiling) - framework_consumption(agreement.name, doc.name)
+    if flt(doc.amount) <= 0:
+        frappe.throw(_("Call-off amount must be positive."))
+    if flt(doc.amount) - remaining > 0.000001:
         frappe.throw(_("Call-off amount exceeds the remaining agreement ceiling of {0}.").format(remaining))
+    supplier_ceiling = flt(supplier_rows[doc.supplier].ceiling_amount)
+    if supplier_ceiling > 0 and flt(doc.amount) + framework_consumption(agreement.name, doc.name, doc.supplier) - supplier_ceiling > 0.000001:
+        frappe.throw(_("Call-off amount exceeds the supplier-specific ceiling."))
     doc.validation_summary = _("Validated against agreement validity, supplier eligibility and remaining ceiling.")
+
+
+def refresh_framework_consumption(doc, method=None):
+    agreement = lock_framework(doc.framework_agreement)
+    consumed = framework_consumption(doc.framework_agreement)
+    frappe.db.set_value("Framework Agreement", doc.framework_agreement, "consumed_amount", consumed)
+    for row in agreement.suppliers:
+        frappe.db.set_value("Framework Supplier", row.name, "consumed_amount", framework_consumption(agreement.name, supplier=row.supplier), update_modified=False)
 
 
 def calculate_contract_financials(doc):
@@ -50,7 +92,13 @@ def calculate_contract_financials(doc):
 def validate_acceptance(doc, method=None):
     if flt(doc.completion_percent) < 0 or flt(doc.completion_percent) > 100:
         frappe.throw(_("Completion percentage must be between 0 and 100."))
-    doc.eligible_invoice_amount = flt(doc.accepted_amount)
+    if any(flt(doc.get(field)) < 0 for field in ("accepted_amount", "advance_recovery_amount", "retention_amount")):
+        frappe.throw(_("Acceptance amounts cannot be negative."))
+    if not 0 <= flt(doc.retention_percent) <= 100:
+        frappe.throw(_("Retention percentage must be between 0 and 100."))
+    if doc.accepted and flt(doc.accepted_amount) <= 0:
+        frappe.throw(_("Accepted amount must be positive for an approved acceptance."))
+    doc.eligible_invoice_amount = flt(doc.accepted_amount) if doc.accepted else 0
     doc.net_payable_amount = flt(doc.accepted_amount) - flt(doc.advance_recovery_amount) - flt(doc.retention_amount)
     if doc.net_payable_amount < 0:
         frappe.throw(_("Net payable amount cannot be negative."))

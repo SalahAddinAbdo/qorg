@@ -246,7 +246,9 @@ doc_events = {
                'on_trash': 'qorg.qorg.recruitment_extensions.events.interview_trash'},
  'Job Offer': {'before_validate': ['qorg.qorg.recruitment_extensions.defaults.apply_job_offer_defaults',
                                    'qorg.qorg.recruitment_extensions.events.offer_before_validate'],
-               'on_update': 'qorg.qorg.recruitment_extensions.events.offer_on_update'},
+               'on_update': 'qorg.qorg.recruitment_extensions.events.offer_on_update',
+               'on_update_after_submit': 'qorg.qorg.recruitment_extensions.events.offer_on_update',
+               'on_submit': 'qorg.qorg.recruitment_extensions.events.offer_on_update'},
  'Appointment Letter': {'validate': 'qorg.qorg.recruitment_extensions.events.appointment_validate',
                         'on_update': 'qorg.qorg.recruitment_extensions.events.appointment_on_update'},
  'Employee': {'validate': ['qorg.qorg.recruitment_extensions.events.employee_validate',
@@ -285,15 +287,13 @@ doc_events = {
                       'on_cancel': ['qorg.qorg.finance_period_control.settlement_v2.cancel_source'],
                       'validate': ['qorg.qorg.inventory_asset_custody.issue_control.validate_material_request_activity',
                                    'qorg.qorg.finance_budget_grants.services.validate_accounting_document']},
- 'Framework Call Off': {'validate': ['qorg.qorg.procurement_contracting.contract_engine.validate_framework_call_off']},
  'Purchase Order': {'on_submit': ['qorg.qorg.finance_period_control.routing_v2.purchase_order_submit'],
                     'on_cancel': ['qorg.qorg.finance_period_control.settlement_v2.cancel_source'],
                     'validate': ['qorg.qorg.procurement_contracting.standard_guards.validate_purchase_order',
                                  'qorg.qorg.procurement_contracting.standard_guards.validate_contract_links',
                                  'qorg.qorg.finance_budget_grants.services.validate_accounting_document']},
  'Procure Acceptance': {'on_submit': ['qorg.qorg.procurement_contracting.commitment_hooks.acceptance_submit'],
-                        'on_cancel': ['qorg.qorg.procurement_contracting.commitment_hooks.acceptance_cancel'],
-                        'validate': ['qorg.qorg.procurement_contracting.contract_engine.validate_acceptance']},
+                        'on_cancel': ['qorg.qorg.procurement_contracting.commitment_hooks.acceptance_cancel']},
  'Payment Entry': {'on_submit': ['qorg.qorg.finance_period_control.settlement_v2.payment_submit'],
                    'on_cancel': ['qorg.qorg.finance_period_control.settlement_v2.cancel_source'],
                    'validate': 'qorg.qorg.finance_budget_grants.services.validate_accounting_document'},
@@ -853,6 +853,7 @@ if _development_setup not in after_migrate:
     after_migrate.append(_development_setup)
 _qorg_add_doc_event("Training Program", "validate", "qorg.qorg.employee_lifecycle.training.validate_training_policy")
 _qorg_add_doc_event("Training Event", "validate", "qorg.qorg.employee_lifecycle.training.validate_training_policy")
+_qorg_add_doc_event("Training Result", "validate", "qorg.qorg.employee_lifecycle.training.apply_training_result")
 _learning_add_js("Employee Performance Feedback", "public/js/performance_feedback_ext.js")
 _learning_add_js("Training Follow-up", "public/js/learning_comms.js")
 _learning_add_js("Training Result", "public/js/learning_comms.js")

@@ -74,7 +74,8 @@ def _conflict(field, resource, start, end, exclude):
     # is represented independently of the current request's buffer.
     assert field in ("vehicle","driver")
     return bool(frappe.db.sql(f"""select name from `tabVehicle Request`
-        where name!=%s and docstatus=1 and {field}=%s and coalesce(workflow_state,'')!='Completed'
+        where name!=%s and docstatus=1 and {field}=%s
+        and not exists (select 1 from `tabVehicle Trip` t where t.vehicle_request=`tabVehicle Request`.name and t.docstatus=1 and t.trip_status='Closed')
         and date_sub(required_from,interval coalesce(allocation_buffer,0) minute)<%s
         and date_add(required_until,interval coalesce(allocation_buffer,0) minute)>%s
         union select name from `tabVehicle Trip` where {field}=%s and docstatus=1

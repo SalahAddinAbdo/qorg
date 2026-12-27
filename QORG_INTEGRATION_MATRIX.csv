@@ -109,8 +109,8 @@ Feedback Item,Child Table,0,9,,,,,Not exercised on a Frappe site
 Feedback Template,Document,0,5,Feedback Item,,,validate,Not exercised on a Frappe site
 Financial Evaluation,Document,1,26,Eval Score; Financial Evaluation; Procure Committee; Procurement Process; Procurement Submission,Currency; Supplier,,validate,Not exercised on a Frappe site
 Fleet Settings,Single Settings,0,26,,Asset Maintenance Team; UOM,,,Not exercised on a Frappe site
-Framework Agreement,Document,1,27,Framework Agreement; Framework Item; Framework Supplier; Procurement Process,Company; Currency; Project,,validate,Not exercised on a Frappe site
-Framework Call Off,Document,1,20,Framework Agreement; Framework Call Off,Company; Currency; Material Request; Project; Purchase Order; Supplier,,validate,Not exercised on a Frappe site
+Framework Agreement,Document,1,27,Framework Agreement; Framework Item; Framework Supplier; Procurement Process,Company; Currency; Project,,validate; before_submit; before_update_after_submit; before_cancel,Not exercised on a Frappe site
+Framework Call Off,Document,1,20,Framework Agreement; Framework Call Off,Company; Currency; Material Request; Project; Purchase Order; Supplier,,validate; before_submit; on_submit; before_cancel; on_cancel,Not exercised on a Frappe site
 Framework Item,Child Table,0,10,,Item; UOM,,,Not exercised on a Frappe site
 Framework Supplier,Child Table,0,9,,Supplier,,,Not exercised on a Frappe site
 Funding Agreement,Document,1,50,Currency Exchange Audit; Donor; Funding Agreement; Funding Budget Rule; Funding Installment; Funding Reporting Schedule,Company; Currency; Project,,validate; before_submit; before_cancel; on_cancel; before_update_after_submit,Not exercised on a Frappe site
@@ -176,7 +176,7 @@ Payroll Liability Rule,Child Table,0,24,,Account; DocType; Salary Component,part
 Payroll Reconciliation Detail,Child Table,0,36,Budget Line; Funding Agreement,Account; Cost Center; Currency; DocType; Employee; Project; Salary Component; Salary Slip; User,reference_name; party; reversal_reference,,Not exercised on a Frappe site
 Person Qualification,Document,0,6,,,,,Not exercised on a Frappe site
 Physical Verification,Document,1,34,Physical Verification; Procure Committee; Project Funding Source; Verification Item,Company; Location; Project; User; Warehouse; Workflow State,,validate; before_submit,Not exercised on a Frappe site
-Procure Acceptance,Document,1,25,Procure Acceptance; Procurement Process,Purchase Order,,validate,Not exercised on a Frappe site
+Procure Acceptance,Document,1,25,Procure Acceptance; Procurement Process,Purchase Order,,validate; before_cancel,Not exercised on a Frappe site
 Procure Committee,Document,1,22,Committee Member; Procure Committee,Company,,validate,Not exercised on a Frappe site
 Procurement Amendment,Document,1,19,Procurement Amendment; Procurement Process,,,validate,Not exercised on a Frappe site
 Procurement Bid Opening,Document,1,13,Procure Committee; Procurement Bid Opening; Procurement Process,,,validate,Not exercised on a Frappe site
@@ -249,7 +249,7 @@ Technical Evaluation,Document,1,22,Eval Score; Procure Committee; Procurement Pr
 Time Permission Ledger,Document,1,16,Time Permission Ledger; Time Permission Policy; Time Permission Type,Company; DocType; Employee,source_name,validate; on_cancel,Not exercised on a Frappe site
 Time Permission Policy,Document,1,42,Time Permission Policy; Time Permission Type,Branch; Company; Department; Employee; Employment Type; Leave Type; Salary Component,,validate,Not exercised on a Frappe site
 Time Permission Type,Document,0,23,,,,validate,Not exercised on a Frappe site
-Training Assessment,Document,0,26,Employee Document Record,Employee; Training Event; User,,validate,Not exercised on a Frappe site
+Training Assessment,Document,0,26,Employee Document Record,Employee; Training Event; User,,validate; on_trash,Not exercised on a Frappe site
 Training Follow-up,Document,0,30,Development Action; Employee Document Record,Employee; Training Event; Training Result; User,,validate,Not exercised on a Frappe site
 Training Need Participant,Child Table,0,9,,Department; Designation; Employee,,,Not exercised on a Frappe site
 Training Need Request,Document,0,66,Budget Line; Funding Agreement; Training Need Participant,Branch; Company; Cost Center; Currency; Department; Designation; DocType; Employee; Employee Grade; Employment Type; Project; Training Event; Training Program; User,source_document,validate,Not exercised on a Frappe site
