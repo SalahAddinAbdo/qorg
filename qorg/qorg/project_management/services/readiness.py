@@ -11,15 +11,13 @@ def assess(project):
     open_changes=frappe.db.count("Project Change Request",{"project":project,"docstatus":["<",2],"status":["not in",["Implemented","Closed","Rejected","Cancelled"]]})
     overdue=frappe.db.count("Project Compliance Deliverable",{"project":project,"docstatus":["<",2],"monitoring_status":["in",["Overdue","Critical"]]})
     settings=get_project_cycle_settings()
-    beneficiary=frappe.db.exists("Project Beneficiary Plan",{"project":project,"actuals_finalized":1,"docstatus":["<",2]})
+    beneficiary=frappe.db.exists("Project Beneficiary Plan",{"project":project,"actuals_finalized":1,"docstatus":1})
     add("risks","No open High/Critical Risks",open_risks==0,True,str(open_risks))
     add("changes","No pending Change Requests",open_changes==0,True,str(open_changes))
     add("compliance","No overdue mandatory Deliverables",overdue==0,True,str(overdue))
     add("beneficiaries","Beneficiary actuals finalized",bool(beneficiary),bool(cint(settings.require_beneficiary_finalization)))
     if settings.require_final_progress_update:
-        rows = frappe.get_all("Project Progress Update", filters={"project":project,"update_type":"Final","docstatus":["<",2]},
-                              fields=["status", "docstatus"] + (["workflow_state"] if frappe.get_meta("Project Progress Update").has_field("workflow_state") else []))
-        final_update = any(row.get("status") == "Approved" or row.get("workflow_state") == "Approved" or row.get("docstatus") == 1 for row in rows)
+        final_update = frappe.db.exists("Project Progress Update", {"project": project, "update_type": "Final", "status": "Approved", "docstatus": ["!=", 2]})
         add("final_progress", "Final progress update approved", final_update)
     if settings.warn_about_open_tasks_during_closure or settings.block_closure_when_open_tasks_exist:
         open_tasks=frappe.db.count("Task",{"project":project,"status":["not in",["Completed","Cancelled"]]})

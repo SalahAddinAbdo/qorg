@@ -17,51 +17,32 @@ class ProjectBeneficiaryPlan(Document):
         self.actual_pwd_total=sum(flt(r.get("actual_pwd")) for r in rows)
         self.individual_achievement_total=(self.actual_individuals_total/self.planned_individuals_total*100) if self.planned_individuals_total else 0
         self.household_achievement_total=(self.actual_households_total/self.planned_households_total*100) if self.planned_households_total else 0
-        if self.actuals_finalized:
-            self.actuals_finalized_on=self.actuals_finalized_on or nowdate(); self.actuals_finalized_by=self.actuals_finalized_by or frappe.session.user
+    def before_submit(self):
+        if not self.actuals_finalized:
+            frappe.throw(_("Finalize beneficiary actuals before submitting the plan."))
+        self.actuals_finalized_on = nowdate()
+        self.actuals_finalized_by = frappe.session.user
+        self.status = "Actuals Finalized"
+
     def on_update(self):
-        meta=frappe.get_meta("Project"); updates={}
-        for field,value in (("custom_planned_beneficiaries",self.planned_individuals_total),("custom_actual_beneficiaries",self.actual_individuals_total)):
-            if meta.has_field(field): updates[field]=value
-        if updates: frappe.db.set_value("Project",self.project,updates,update_modified=False)
+        if int(self.docstatus) == 0:
+            reconcile_document_projects(self)
 
+    def on_submit(self):
+        reconcile_document_projects(self)
 
-def _qorg_reconcile_on_update(self):
-    reconcile_document_projects(self)
+    def on_cancel(self):
+        self.db_set({"status": "Cancelled", "actuals_finalized": 0})
+        reconcile_document_projects(self)
 
-def _qorg_reconcile_after_delete(self):
-    reconcile_deleted_document(self)
+    def after_delete(self):
+        reconcile_deleted_document(self)
 
-def _qorg_reconcile_on_cancel(self):
-    reconcile_document_projects(self)
+    def before_update_after_submit(self):
+        previous = self.get_doc_before_save()
+        if previous and previous.get("actuals_finalized"):
+            if any(self.has_value_changed(field) for field in ("status", "actuals_finalized", "actuals_finalized_on", "actuals_finalized_by", "beneficiary_breakdown", "actual_individuals_total", "actual_households_total", "actual_pwd_total")):
+                frappe.throw(_("Cancel and amend the finalized beneficiary plan before adjusting its actuals."))
 
-def _qorg_reconcile_on_update_after_submit(self):
-    reconcile_document_projects(self)
-
-_qorg_original_on_update = getattr(ProjectBeneficiaryPlan, "on_update", None)
-def _qorg_wrapped_on_update(self):
-    if _qorg_original_on_update:
-        _qorg_original_on_update(self)
-    reconcile_document_projects(self)
-ProjectBeneficiaryPlan.on_update = _qorg_wrapped_on_update
-
-_qorg_original_after_delete = getattr(ProjectBeneficiaryPlan, "after_delete", None)
-def _qorg_wrapped_after_delete(self):
-    if _qorg_original_after_delete:
-        _qorg_original_after_delete(self)
-    reconcile_deleted_document(self)
-ProjectBeneficiaryPlan.after_delete = _qorg_wrapped_after_delete
-
-_qorg_original_on_cancel = getattr(ProjectBeneficiaryPlan, "on_cancel", None)
-def _qorg_wrapped_on_cancel(self):
-    if _qorg_original_on_cancel:
-        _qorg_original_on_cancel(self)
-    reconcile_document_projects(self)
-ProjectBeneficiaryPlan.on_cancel = _qorg_wrapped_on_cancel
-
-_qorg_original_on_update_after_submit = getattr(ProjectBeneficiaryPlan, "on_update_after_submit", None)
-def _qorg_wrapped_on_update_after_submit(self):
-    if _qorg_original_on_update_after_submit:
-        _qorg_original_on_update_after_submit(self)
-    reconcile_document_projects(self)
-ProjectBeneficiaryPlan.on_update_after_submit = _qorg_wrapped_on_update_after_submit
+    def on_update_after_submit(self):
+        reconcile_document_projects(self)

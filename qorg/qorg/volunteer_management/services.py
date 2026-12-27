@@ -253,6 +253,9 @@ def rank_applications(opportunity):
 
 
 def validate_engagement(doc, method=None):
+    from qorg.qorg.doctype.participation_allowance.participation_allowance import validate_allowance
+    for row in doc.get("allowances") or []:
+        validate_allowance(row)
     if doc.start_date and doc.end_date and getdate(doc.end_date) < getdate(doc.start_date):
         frappe.throw(_("End Date cannot be before Start Date."))
 

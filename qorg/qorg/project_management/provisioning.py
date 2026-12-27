@@ -121,7 +121,7 @@ def _ensure_configurable_policy_defaults():
             ("risks","No open High/Critical Risks",1),("changes","No pending Change Requests",1),("compliance","No overdue Deliverables",1),("beneficiaries","Beneficiary actuals finalized",1),("tasks","No open operational Tasks",0)
         ],
         "project_change_allowed_fields": [
-            ("Project","expected_start_date"),("Project","expected_end_date"),("Project Result","result_statement"),("Project Result","weight"),("Project Indicator","life_of_project_target"),("Indicator Target Plan","target_value"),("Project Workplan Activity","planned_start_date"),("Project Workplan Activity","planned_end_date"),("Project Workplan Activity","planned_quantity"),("Project Compliance Deliverable","due_date")
+            ("Project","expected_start_date"),("Project","expected_end_date"),("Project Result","result_statement"),("Project Result","weight"),("Project Indicator","life_of_project_target"),("Indicator Target Plan","period_target"),("Indicator Target Plan","cumulative_target"),("Project Workplan Activity","planned_start_date"),("Project Workplan Activity","planned_end_date"),("Project Workplan Activity","planned_quantity"),("Project Compliance Deliverable","submission_due_date")
         ],
         "project_workflow_role_mappings": [
             ("Project Progress Update","System Manager","System Manager","System Manager"),("Project Change Request","System Manager","System Manager","System Manager"),("Project Compliance Deliverable","System Manager","System Manager","System Manager"),("Project Beneficiary Plan","System Manager","System Manager","System Manager"),("Project Closure","System Manager","System Manager","System Manager")

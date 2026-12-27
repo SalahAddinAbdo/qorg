@@ -26,8 +26,12 @@ def upgrade_project_workflows(workflows: dict, actions: tuple[str,...], ensure_s
         for state in spec["states"]:
             role=roles["owner"] if state in ("Draft","Rejected") else (roles["reviewer"] if state in ("Submitted","Under Review") else roles["approver"])
             doc_status = status_map.get(state, 0)
-            states.append({"state":state,"doc_status":doc_status,"allow_edit":role})
-        definition={"workflow_name":dt,"document_type":dt,"is_active":1,"workflow_state_field":"workflow_state","send_email_alert":0,"states":states,"transitions":transitions(spec["states"],roles)}
-        results[dt]=ensure_managed_workflow(definition, "1.1.0" if dt in FINAL_DOCSTATUS else version)
+            row = {"state": state, "doc_status": doc_status, "allow_edit": role}
+            if dt == "Project Progress Update":
+                row.update(update_field="status", update_value=state)
+            states.append(row)
+        active = int(frappe.db.get_value("Workflow", {"workflow_name": dt}, "is_active") or 0)
+        definition={"workflow_name":dt,"document_type":dt,"is_active":active,"workflow_state_field":"workflow_state","send_email_alert":0,"states":states,"transitions":transitions(spec["states"],roles)}
+        results[dt]=ensure_managed_workflow(definition, "1.2.0")
     frappe.clear_cache()
     return results

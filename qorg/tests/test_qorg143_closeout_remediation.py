@@ -160,6 +160,7 @@ class CloseoutTests(unittest.TestCase):
         recorder=Mock(return_value="updated")
         sys.modules[FOUNDATION+"workflow_manager"]=module(FOUNDATION+"workflow_manager",ensure_managed_workflow=recorder)
         self.frappe.clear_cache=Mock()
+        self.frappe.db.get_value.return_value=0
         upgrade=load(FOUNDATION+"project_workflow_upgrade","enterprise_foundation/project_workflow_upgrade.py")
         spec={"Project Closure":{"states":["Draft","Approved","Closed","Cancelled"]},"Other":{"states":["Draft","Approved","Closed"]}}
         upgrade.upgrade_project_workflows(spec,(),Mock(),Mock(),lambda:{},lambda *args:[])
@@ -240,6 +241,8 @@ class CloseoutTests(unittest.TestCase):
         readiness=load(PM+"services.readiness","project_management/services/readiness.py")
         self.assertFalse(readiness.assess("P")["ready"])
         self.frappe.get_all.return_value=[Record(workflow_state="Approved",docstatus=0)]
+        self.assertFalse(readiness.assess("P")["ready"])
+        self.frappe.db.exists.side_effect=lambda dt, filters: dt == "Project Progress Update" and filters.get("status") == "Approved"
         self.assertTrue(readiness.assess("P")["ready"])
 
     def test_task_block_works_even_when_warning_switch_off(self):

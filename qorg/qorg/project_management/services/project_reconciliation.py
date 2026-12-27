@@ -52,13 +52,13 @@ def _active(row):
 def _latest_approved_update(project):
     rows = _rows(
         "Project Progress Update", project,
-        ["name", "status", "docstatus", "period_end_date", "update_date", "modified"],
+        ["name", "status", "docstatus", "period_end_date", "update_date", "reporting_period_label", "modified"],
         order_by="period_end_date desc, modified desc",
     )
     for row in rows:
         if int(row.get("docstatus") or 0) == 2:
             continue
-        if row.get("status") == "Approved" or int(row.get("docstatus") or 0) == 1:
+        if row.get("status") == "Approved":
             return row
     return None
 
@@ -76,12 +76,12 @@ def _reconcile_activity_entries(project):
     for row in updates:
         if int(row.get("docstatus") or 0) == 2:
             continue
-        if row.get("status") != "Approved" and int(row.get("docstatus") or 0) != 1:
+        if row.get("status") != "Approved":
             continue
         doc = frappe.get_doc("Project Progress Update", row.name)
         for entry in doc.get("activity_progress_entries") or []:
             if entry.get("activity"):
-                latest[entry.activity] = flt(entry.get("progress_percentage"))
+                latest[entry.activity] = (flt(entry.get("progress_percentage")), flt(entry.get("cumulative_actual_quantity")))
     activities = frappe.get_all(
         "Project Workplan Activity", filters={"project": project}, pluck="name",
         limit_page_length=0,
@@ -90,13 +90,14 @@ def _reconcile_activity_entries(project):
     if not meta.has_field("approved_progress"):
         return
     for activity in activities:
-        value = latest.get(activity, 0)
-        current = flt(frappe.db.get_value("Project Workplan Activity", activity, "approved_progress"))
-        if round(current, 6) != round(value, 6):
-            frappe.db.set_value(
-                "Project Workplan Activity", activity, "approved_progress", value,
-                update_modified=False,
-            )
+        progress, quantity = latest.get(activity, (0, 0))
+        fields = {"approved_progress": progress}
+        if meta.has_field("actual_quantity"):
+            fields["actual_quantity"] = quantity
+        current = frappe.db.get_value("Project Workplan Activity", activity, list(fields), as_dict=True) or {}
+        changed = {field: value for field, value in fields.items() if round(flt(current.get(field)), 6) != round(value, 6)}
+        if changed:
+            frappe.db.set_value("Project Workplan Activity", activity, changed, update_modified=False)
 
 
 def _activity_values(project, meta):
@@ -136,7 +137,7 @@ def _indicator_values(project, meta):
     for row in updates:
         if int(row.get("docstatus") or 0) == 2:
             continue
-        if row.get("status") != "Approved" and int(row.get("docstatus") or 0) != 1:
+        if row.get("status") != "Approved":
             continue
         doc = frappe.get_doc("Project Progress Update", row.name)
         for entry in doc.get("indicator_result_entries") or []:
@@ -169,7 +170,7 @@ def _beneficiary_values(project, meta):
         order_by="actuals_finalized desc, actuals_finalized_on desc, modified desc",
     )
     rows = [row for row in rows if _active(row)]
-    authoritative = next((row for row in rows if int(row.get("actuals_finalized") or 0)), rows[0] if rows else None)
+    authoritative = next((row for row in rows if int(row.get("actuals_finalized") or 0) and int(row.get("docstatus") or 0) == 1), rows[0] if rows else None)
     values = {}
     if not authoritative:
         defaults = {
@@ -190,7 +191,7 @@ def _beneficiary_values(project, meta):
     pairs = {
         "custom_beneficiary_plan": authoritative.name,
         "custom_beneficiary_plan_status": authoritative.get("status") or "",
-        "custom_beneficiary_actuals_finalized": int(authoritative.get("actuals_finalized") or 0),
+        "custom_beneficiary_actuals_finalized": int(bool(authoritative.get("actuals_finalized")) and int(authoritative.get("docstatus") or 0) == 1),
         "custom_planned_individuals": planned_i,
         "custom_actual_individuals": actual_i,
         "custom_planned_households": planned_h,
@@ -241,7 +242,9 @@ def expected_project_values(project, scopes=None, rebuild_activity_entries=True)
     meta = frappe.get_meta("Project")
     values = {}
     if "progress_updates" in selected and rebuild_activity_entries:
-        _reconcile_activity_entries(project)
+        from qorg.qorg.project_management.settings import get_project_cycle_settings
+        if get_project_cycle_settings().update_project_progress_automatically:
+            _reconcile_activity_entries(project)
     activity_values, activity_progress = _activity_values(project, meta)
     indicator_values, indicator_achievement = _indicator_values(project, meta)
     if selected.intersection({"activities", "progress_updates"}):
@@ -253,6 +256,7 @@ def expected_project_values(project, scopes=None, rebuild_activity_entries=True)
         _set_if(meta, values, "custom_latest_approved_progress_update", latest.name if latest else "")
         latest_date = (latest.get("period_end_date") or latest.get("update_date")) if latest else None
         _set_if(meta, values, "custom_latest_progress_update_date", latest_date)
+        _set_if(meta, values, "custom_latest_reporting_period", latest.get("reporting_period_label") if latest else "")
     if "beneficiaries" in selected:
         values.update(_beneficiary_values(project, meta))
     if "budget" in selected:

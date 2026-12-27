@@ -32,17 +32,7 @@ def validate_progress_update(doc):
         if settings.require_verified_indicator_results and row.data_quality_status != "Verified": frappe.throw(_("Indicator {0} must be Verified.").format(frappe.bold(row.indicator)))
 
 def apply_approved_update(doc):
-    settings=get_project_cycle_settings()
-    if not settings.update_project_progress_automatically or doc.status != "Approved" or doc.get("update_locked"):
-        return
-    for row in doc.get("activity_progress_entries") or []:
-        frappe.db.set_value("Project Workplan Activity",row.activity,{"actual_quantity":row.cumulative_actual_quantity,"approved_progress":row.progress_percentage,"status":row.period_status},update_modified=False)
-    doc.db_set("update_locked",1,update_modified=False)
-    meta=frappe.get_meta("Project")
-    updates={}
-    if meta.has_field("custom_latest_approved_progress_update"): updates["custom_latest_approved_progress_update"]=doc.name
-    if meta.has_field("custom_latest_progress_update_date"): updates["custom_latest_progress_update_date"]=doc.period_end_date
-    if meta.has_field("custom_latest_reporting_period"): updates["custom_latest_reporting_period"]=doc.reporting_period_label
-    if updates: frappe.db.set_value("Project",doc.project,updates,update_modified=False)
-    from qorg.qorg.project_management.services.project_summary import rebuild_project_summary
-    rebuild_project_summary(doc.project)
+    """Compatibility entrypoint: only reconciliation writes derived summaries."""
+    if doc.status == "Approved":
+        from qorg.qorg.project_management.services.project_reconciliation import reconcile_project
+        return reconcile_project(doc.project)

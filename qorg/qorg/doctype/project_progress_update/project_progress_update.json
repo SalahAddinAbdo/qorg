@@ -315,7 +315,7 @@
       "label": "Status",
       "options": "Draft\nSubmitted\nUnder Review\nApproved\nRejected\nCancelled",
       "reqd": 0,
-      "read_only": 1,
+      "read_only": 0,
       "default": "Draft",
       "hidden": 0,
       "in_list_view": 1,

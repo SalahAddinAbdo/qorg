@@ -11,6 +11,7 @@ ALLOWED_REFERENCES={
     "Missing Feedback Request":{"Interview","Interview Feedback"},"Job Offer Issued":{"Job Offer"},
     "Appointment Letter Issued":{"Appointment Letter"},"Onboarding Activity Assigned":{"Employee Onboarding","Employee Boarding Activity"},
     "Work Commencement Internal Notice":{"Work Commencement Notice"},
+    "Reference Check Request":{"Candidate Reference Check"},
 }
 
 def _template_body(template_doc):
@@ -51,9 +52,23 @@ def _channel_enabled(dt):
     if dt=="Interview Feedback":return bool(settings.enable_interviewer_notifications)
     if dt in {"Job Applicant","Interview","Job Offer","Appointment Letter"}:return bool(settings.enable_applicant_notifications)
     return bool(settings.enable_recruitment_team_notifications)
-def _validate_mapping(notification_type,dt):
-    allowed=ALLOWED_REFERENCES.get(notification_type)
-    if allowed and dt not in allowed:frappe.throw(_("Notification type {0} cannot be used with {1}.").format(notification_type,dt))
+ALIASES = {"Reserve Notice": "Reserve Candidate", "Internal Stakeholder Notice": "Work Commencement Internal Notice"}
+TEMPLATE_NAMES = {"Reference Check Request": "Candidate Reference Check Request"}
+
+def _validate_mapping(notification_type, dt, template):
+    notification_type = ALIASES.get(notification_type, notification_type)
+    allowed = ALLOWED_REFERENCES.get(notification_type, set())
+    expected = "Recruitment - " + TEMPLATE_NAMES.get(notification_type, notification_type or "") + " - Bilingual"
+    if dt not in allowed or template != expected:
+        frappe.throw(_("This notification type, reference and template combination is not allowed."), frappe.PermissionError)
+    return notification_type
+
+def _require_role(send=False):
+    roles = {"HR Manager", "Recruitment Manager", "System Manager"}
+    if not send:
+        roles.add("HR User")
+    if frappe.session.user != "Administrator" and not roles.intersection(frappe.get_roles()):
+        frappe.throw(_("Recruitment communication permission is required."), frappe.PermissionError)
 def _recipient_sets(primary=None,cc=None,additional_users=None,confirm_sender=None):
     settings=get_settings();to=_unique(_parse(primary));cc_list=_unique(_parse(cc)+_user_emails(settings.default_cc_users));additional=_user_emails(_parse(additional_users)+list(settings.default_additional_users or []))
     sender=[]
@@ -64,8 +79,11 @@ def _recipient_sets(primary=None,cc=None,additional_users=None,confirm_sender=No
 
 @frappe.whitelist()
 def preview_recruitment_message(template,reference_doctype,reference_name,primary_recipient=None,cc_json=None,users_json=None,confirm_sender=None,notification_type=None,additional_context=None):
+    _require_role()
+    notification_type = _validate_mapping(notification_type, reference_doctype, template)
+    if additional_context:
+        frappe.throw(_("Additional template context cannot be supplied by callers."), frappe.PermissionError)
     if not _channel_enabled(reference_doctype):frappe.throw(_("Notifications are disabled for this channel in HR Settings."))
-    _validate_mapping(notification_type,reference_doctype)
     doc=frappe.get_doc(reference_doctype,reference_name);doc.check_permission("read")
     sets=_recipient_sets(primary_recipient,cc_json,users_json,confirm_sender)
     if not sets["to"]:frappe.throw(_("At least one primary recipient is required."))
@@ -73,11 +91,21 @@ def preview_recruitment_message(template,reference_doctype,reference_name,primar
     subject=frappe.render_template(template_doc.subject,ctx);message=frappe.render_template(_template_body(template_doc),ctx)
     return {"template":template,"notification_type":notification_type,"recipients":sets["to"],"cc":sets["cc"],"additional_users":sets["additional_users"],"sender_copy":sets["sender_copy"],"reply_to":ctx.get("reply_to"),"subject":subject,"message":message,"branding":{k:ctx.get(k) for k in ("company_name","company_logo","header","primary","accent","light","border")},"reference_doctype":reference_doctype,"reference_name":reference_name,"requires_confirmation":bool(get_settings().require_recipient_confirmation)}
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def send_managed_recruitment_message(notification_type,template,reference_doctype,reference_name,primary_recipient=None,cc_json=None,users_json=None,force=0,additional_context=None):
+    _require_role(send=True)
+    notification_type = _validate_mapping(notification_type, reference_doctype, template)
+    doc = frappe.get_doc(reference_doctype, reference_name)
+    doc.check_permission("read")
+    doc.check_permission("email")
+    if notification_type in ("Reserve Candidate", "Application Not Selected"):
+        expected = "Reserve / Waitlisted" if notification_type == "Reserve Candidate" else "Rejected"
+        if doc.get("qorg_final_decision") != expected:
+            frappe.throw(_("Applicant decision does not match the selected notification."))
     preview=preview_recruitment_message(template,reference_doctype,reference_name,primary_recipient,cc_json,users_json,None,notification_type,additional_context)
     raw="|".join([notification_type,reference_doctype,reference_name,template,",".join(sorted(preview["recipients"])),",".join(sorted(preview["cc"]))]);key=hashlib.sha256(raw.encode()).hexdigest()
-    existing=frappe.db.get_value("Recruitment Notification Log",{"deduplication_key":key,"delivery_status":"Sent"},"name")
+    legacy_keys = [hashlib.sha256(raw.replace(notification_type + "|", old + "|", 1).encode()).hexdigest() for old, new in ALIASES.items() if new == notification_type]
+    existing=frappe.db.get_value("Recruitment Notification Log",{"deduplication_key":["in",[key]+legacy_keys],"delivery_status":"Sent"},"name")
     if existing and not int(force or 0):frappe.throw(_("This notification was already sent. Log: {0}").format(existing))
     values={"doctype":"Recruitment Notification Log","notification_type":notification_type,"reference_doctype":reference_doctype,"reference_name":reference_name,"template":template,"recipients":"\n".join(preview["recipients"]),"subject":preview["subject"],"sent_by":frappe.session.user,"sent_on":now_datetime(),"delivery_status":"Queued","acknowledgement_required":preview["requires_confirmation"],"deduplication_key":key}
     meta=frappe.get_meta("Recruitment Notification Log")

@@ -1,1 +1,3 @@
-recursive-include qorg *.json *.js *.html *.css *.md *.txt
+recursive-include qorg *.json *.js *.html *.css *.md *.txt *.csv *.png *.svg *.woff *.woff2 *.ttf *.otf *.vue *.scss *.sh
+recursive-include islands *.js *.json *.vue *.css *.scss *.lock
+include package.json pyproject.toml LICENSE

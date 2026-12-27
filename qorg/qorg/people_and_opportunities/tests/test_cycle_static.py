@@ -71,7 +71,7 @@ def test_recruitment_templates_are_operationally_linked():
 def test_recruitment_notification_methods_are_whitelisted():
  source=(ROOT/'qorg/qorg/recruitment_extensions/notifications.py').read_text()
  assert '@frappe.whitelist()\ndef preview_recruitment_message' in source
- assert '@frappe.whitelist()\ndef send_managed_recruitment_message' in source
+ assert '@frappe.whitelist(methods=["POST"])\ndef send_managed_recruitment_message' in source
 
 
 def test_opportunity_portal_settings_are_configuration_driven():

@@ -34,6 +34,7 @@ def provision_cost_workflows():
       ("Service Allowance Accrual","Service Allowance Accrual Approval",common_states,transitions),
     )
     for doctype,title,doctype_states,doctype_transitions in workflow_specs:
-        for old in frappe.get_all("Workflow",filters={"document_type":doctype,"is_active":1,"workflow_name":["!=",title]},pluck="name"):
-            frappe.db.set_value("Workflow",old,"is_active",0,update_modified=False)
-        ensure_managed_workflow({"workflow_name":title,"document_type":doctype,"is_active":1,"workflow_state_field":"workflow_state","send_email_alert":0,"states":doctype_states,"transitions":doctype_transitions},version="1.2.0")
+        # Fresh templates are optional; preserve the existing activation and
+        # let the managed workflow service detect conflicting custom workflows.
+        active = int(frappe.db.get_value("Workflow", {"workflow_name": title}, "is_active") or 0)
+        ensure_managed_workflow({"workflow_name":title,"document_type":doctype,"is_active":active,"workflow_state_field":"workflow_state","send_email_alert":0,"states":doctype_states,"transitions":doctype_transitions},version="1.2.0")

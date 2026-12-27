@@ -9,7 +9,7 @@ DATE_FIELDS={
  "deliverable_overdue":["submission_due_date","due_date"],
  "change_pending_implementation":["implementation_due_date","planned_implementation_date","target_implementation_date"],
  "closure_action_overdue":["follow_up_end_date","closure_due_date"],
- "progress_update_overdue":["next_update_date","reporting_period_end","update_due_date"],
+ "progress_update_overdue":["period_end_date","next_update_date","update_due_date"],
 }
 CLOSED_VALUES={"Approved","Completed","Closed","Cancelled","Waived","Rejected","Implemented","Finalized"}
 
@@ -65,7 +65,9 @@ def _recipients(rule,doc):
                         users.add(user)
             break
 
-    return [user for user in users if frappe.db.exists("User",user) and frappe.db.get_value("User",user,"enabled")]
+    return sorted(user for user in users if user != "Guest" and frappe.db.exists("User",user)
+                  and frappe.db.get_value("User",user,"enabled")
+                  and frappe.has_permission(doctype=doc.doctype, ptype="read", doc=doc, user=user))
 
 
 def _template(rule,doc):
@@ -115,9 +117,15 @@ def _send(rule,doc):
 def _matches(rule,doc,today):
     meta=doc.meta
     key=rule.notification_key
-    status_field=_field(meta,["monitoring_status","status","workflow_state"])
+    if int(doc.get("docstatus") or 0) == 2: return False
+    status_field=_field(meta,["status","monitoring_status"])
     status=doc.get(status_field) if status_field else ""
-    if status in CLOSED_VALUES: return False
+    if key == "change_pending_implementation":
+        if int(doc.get("docstatus") or 0) != 1 or status != "Approved" or doc.get("change_applied"): return False
+    elif key == "deliverable_overdue" or key == "deliverable_due_soon":
+        if status in ("Approved", "Waived") and int(doc.get("docstatus") or 0) == 1: return False
+        if status in ("Cancelled", "Rejected"): return False
+    elif status in CLOSED_VALUES: return False
     date_field=_field(meta,DATE_FIELDS.get(key,[]))
     if not date_field or not doc.get(date_field): return False
     due=getdate(doc.get(date_field)); days=int(rule.due_soon_days or 0)
