@@ -22,11 +22,12 @@ def test_both_card_styles_share_one_navigation_resolver():
     assert "if (!destination) button.prop('disabled', true)" in js
     assert "frappe.route_options = {...destination.filters};" in js
 
-def test_executive_native_content_is_not_hidden_on_optional_request_failure():
+def test_native_metrics_stay_hidden_on_optional_request_failure():
     js=(ROOT/'../public/js/experience_page_components.js').read_text()
-    assert "root.find('.eb-metrics,.experience-analytics-panel').prop('hidden', !metricVisibility.native)" in js
-    assert "root.find('.eb-metrics,.experience-analytics-panel').prop('hidden', true)" not in js
-    assert 'if (root.hasClass(\'experience-executive-brief\'))' in js
+    assert "root.find('.mw-summary,.mw-more,.eb-metrics,.experience-analytics-panel').prop('hidden', true).hide()" in js
+    mount=js[js.index('async function mount'):]
+    assert mount.index('hideNativeMetricContainers(root);') < mount.index('await (options.prefetched')
+    assert "root.prepend(notice)" in mount
 
 def test_my_work_js_css_untouched():
     archive=Path('/mnt/data/qorg-main125.txt')

@@ -100,11 +100,10 @@ def build_executive_brief(company=None, user=None):
         return {"disabled": True, "settings": settings, "metrics": [], "attention": {"items": []}}
     company = validate_company(company, user)
     experience = get_effective_experience(company=company, user=user)
-    from qorg.qorg.experience.page_modes import visibility
-    presentation = frappe.get_cached_doc('Experience Settings')
-    native_mode = presentation.get('executive_page_metrics_mode') or 'Configured Only'
-    native_enabled = visibility(native_mode)['native']
-    # Defaults remain independent of configured rows in Extend Defaults.
+    from qorg.qorg.experience.page_modes import CONFIGURED_METRIC_MODE, visibility
+    # Keep the existing response contract and KPI providers for registered
+    # configured indicators; never query or render automatic native metrics.
+    native_enabled = visibility(CONFIGURED_METRIC_MODE)['native']
     metrics = ([item for definition in KPI_DEFINITIONS
                 if (item := _count(definition, company, user=user))]
                if native_enabled and settings.get('executive_show_metrics', True) else [])

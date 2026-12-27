@@ -87,6 +87,11 @@
         if (!name || !/^[\w-]{1,48}$/.test(name)) return '';
         return typeof frappe.utils.icon === 'function' ? frappe.utils.icon(name, 'sm') : '';
     }
+    function hideNativeMetricContainers(root) {
+        // Only retired native cards/charts. Keep every configured section,
+        // the page header, actions, responsibilities, attention and activity.
+        root.find('.mw-summary,.mw-more,.eb-metrics,.experience-analytics-panel').prop('hidden', true).hide();
+    }
     function render(root, response) {
         root.find('.experience-configured-actions,.experience-configured-metrics,.experience-linked-widget-metrics,.experience-content-widgets').remove();
         const visual = response.visual || {};
@@ -382,17 +387,9 @@
                 }
             }
         }
-        // Configured My Work metrics replace native metric containers; work lists remain.
-        if (root.hasClass('experience-my-work')) {
-            const managed = response.my_work_cards_managed === true;
-            root.find('.mw-summary,.mw-more').prop('hidden', managed);
-        }
-        // Fixed page layouts: the server and client honor the same independent metric/action modes.
+        hideNativeMetricContainers(root);
+        // Fixed page layouts: the independent action mode is unchanged.
         const modes = response.modes || {};
-        const metricVisibility = modeVisibility(modes.metrics || 'Configured Only');
-        if (root.hasClass('experience-executive-brief')) {
-            root.find('.eb-metrics,.experience-analytics-panel').prop('hidden', !metricVisibility.native);
-        }
         const visibility = modeVisibility(modes.actions);
         root.find('.mw-quick-actions,.eb-native-actions').prop('hidden', !visibility.native);
         root.find('.experience-configured-actions').prop('hidden', !visibility.configured);
@@ -402,8 +399,9 @@
     async function mount(root, page, options = {}) {
         const element = root && root[0];
         if (!element) return;
-        // Native metrics are already resolved by build_executive_brief; do not hide
-        // them on a pending or failed optional presentation request.
+        // Hide before awaiting the request, including failed/retried requests.
+        // Never fall back to native or stale counters.
+        hideNativeMetricContainers(root);
         const token = (requests.get(element) || 0) + 1;
         requests.set(element, token);
         try {
@@ -414,7 +412,7 @@
         } catch (error) {
             if (requests.get(element) !== token || !element.isConnected) return;
             // Never silently replace a failed settings request with stale counters.
-            // Keep native My Work navigation intact and provide a retry path.
+            // Keep work lists, header and actions intact and provide a retry path.
             root.find('.experience-presentation-error').remove();
             const notice = $('<div class="experience-presentation-error" role="alert"></div>');
             $('<span></span>').text(__("Page content could not be loaded. Please retry.")).appendTo(notice);

@@ -315,7 +315,9 @@
       "fieldtype": "Check",
       "label": "Show Executive Indicators",
       "default": "1",
-      "depends_on": "eval:doc.enable_executive_brief"
+      "depends_on": "eval:doc.enable_executive_brief",
+      "hidden": 1,
+      "description": "Legacy native display switch; configured cards and charts are controlled by the enabled metric table rows."
     },
     {
       "fieldname": "executive_show_attention",
@@ -335,7 +337,9 @@
       "fieldtype": "Check",
       "label": "Show Executive Analytics",
       "default": "1",
-      "depends_on": "eval:doc.enable_executive_brief"
+      "depends_on": "eval:doc.enable_executive_brief",
+      "hidden": 1,
+      "description": "Legacy native display switch; configured cards and charts are controlled by the enabled metric table rows."
     },
     {
       "fieldname": "executive_page_actions_section",
@@ -369,7 +373,7 @@
       "fieldtype": "Section Break",
       "label": "Executive Brief Metric Cards",
       "collapsible": 1,
-      "description": "This table uses the full form width. Leave it empty to keep the default items."
+      "description": "Configure cards, charts and lists in the table. Only enabled rows are displayed; an empty table shows no indicators."
     },
     {
       "fieldname": "executive_page_metrics_mode",
@@ -377,7 +381,8 @@
       "label": "Executive Brief Metric Cards Mode",
       "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
       "default": "Configured Only",
-      "description": "Extend Defaults shows both sets; Defaults Only shows native items; Configured Only shows configured rows; Hide shows neither. My Work keeps native navigation if no configured metric is usable."
+      "description": "Legacy compatibility field. Effective mode is Configured Only; enabled configured rows determine displayed content.",
+      "hidden": 1
     },
     {
       "fieldname": "qorg_executive_page_metrics_section",
@@ -506,7 +511,7 @@
       "fieldtype": "Section Break",
       "label": "My Work Center Metric Cards",
       "collapsible": 1,
-      "description": "This table uses the full form width. Leave it empty to keep the default items."
+      "description": "Configure cards, charts and lists in the table. Only enabled rows are displayed; an empty table shows no indicators."
     },
     {
       "fieldname": "my_work_page_metrics_mode",
@@ -514,7 +519,8 @@
       "label": "My Work Center Metric Cards Mode",
       "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
       "default": "Configured Only",
-      "description": "Extend Defaults shows both sets; Defaults Only shows native items; Configured Only shows configured rows; Hide shows neither. My Work keeps native navigation if no configured metric is usable."
+      "description": "Legacy compatibility field. Effective mode is Configured Only; enabled configured rows determine displayed content.",
+      "hidden": 1
     },
     {
       "fieldname": "my_work_page_cards_managed",
@@ -637,7 +643,7 @@
       "fieldtype": "Section Break",
       "label": "Experience Preview Metric Cards",
       "collapsible": 1,
-      "description": "This table uses the full form width. Leave it empty to keep the default items."
+      "description": "Configure cards, charts and lists in the table. Only enabled rows are displayed; an empty table shows no indicators."
     },
     {
       "fieldname": "preview_page_metrics_mode",
@@ -645,7 +651,8 @@
       "label": "Experience Preview Metric Cards Mode",
       "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
       "default": "Configured Only",
-      "description": "Extend Defaults shows both sets; Defaults Only shows native items; Configured Only shows configured rows; Hide shows neither. My Work keeps native navigation if no configured metric is usable."
+      "description": "Legacy compatibility field. Effective mode is Configured Only; enabled configured rows determine displayed content.",
+      "hidden": 1
     },
     {
       "fieldname": "qorg_preview_page_metrics_section",

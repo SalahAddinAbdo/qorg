@@ -49,7 +49,7 @@ async function main() {
     // wrong-scope references and record insertion counts in the production block.
     const pagesCode = source('experience_page_components.js');
     const start=pagesCode.indexOf('        const content = ordered.filter');
-    const end=pagesCode.indexOf('        // Configured My Work',start);
+    const end=pagesCode.indexOf('        hideNativeMetricContainers(root);',start);
     assert.ok(start>=0 && end>start);
     let recordAppends=0, labelled=0;
     class Node {
@@ -69,6 +69,25 @@ async function main() {
     vm.runInNewContext(pagesCode.slice(start,end),{ordered,$:s=>new Node(s),__:s=>s,root:new Node(),header:new Node('header'),frappe:ctx.frappe});
     assert.equal(recordAppends,1,'one Open button per record');
     assert.equal(labelled,3,'every configured data view runs without an undefined section');
+
+    // Exercise the actual hiding helper; it must target only retired native
+    // indicators, not configured widgets, the header, work lists or actions.
+    const startHide=pagesCode.indexOf('    function hideNativeMetricContainers(');
+    const endHide=pagesCode.indexOf('    function render(root, response)',startHide);
+    assert.ok(startHide>=0 && endHide>startHide);
+    let selector='', hidden=false, hiddenStyle=false;
+    vm.runInNewContext(pagesCode.slice(startHide,endHide)+'\nhideNativeMetricContainers(root)',{
+        root:{find(s){selector=s;return {prop(k,v){hidden=k==='hidden' && v===true;return this;},hide(){hiddenStyle=true;}};}}
+    });
+    assert.equal(selector,'.mw-summary,.mw-more,.eb-metrics,.experience-analytics-panel');
+    assert.ok(hidden && hiddenStyle);
+    const myWork=fs.readFileSync(path.join(__dirname,'../qorg/page/my_work_center/my_work_center.js'),'utf8');
+    assert.ok(myWork.includes('class="mw-summary" hidden style="display:none"'));
+    assert.ok(myWork.includes('class="mw-more" hidden style="display:none"'));
+    assert.ok(!myWork.includes('priorSummaryHidden'));
+    assert.ok(myWork.includes('class="mw-header mw-workspace-header qorg-wp-header"'));
+    assert.ok(myWork.includes("renderWorkPanel('My responsibilities'"));
+    assert.ok(myWork.includes("renderWorkPanel('Needs attention'"));
     console.log('workspace refresh, unavailable values, existing header, chart/list rendering assertions passed');
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

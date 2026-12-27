@@ -53,8 +53,6 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         }
     }
     function render(data, filterOnly = false) {
-        const priorSummaryHidden = root.find('.mw-summary').prop('hidden');
-        const priorMoreHidden = root.find('.mw-more').prop('hidden');
         const configuredNodes = filterOnly ? root.children('.experience-configured-actions,.experience-configured-metrics,.experience-linked-widget-metrics,.experience-content-widgets').detach() : $();
         // Filter changes must not recreate the header or its configured actions.
         const stableHeader = filterOnly ? root.find('.mw-header').detach() : $();
@@ -109,10 +107,10 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         const metric = c => `<button type="button" class="mw-card mw-desktop-card qorg-home-metric qorg-home-metric--action ${currentFilter === c[0] ? 'active' : ''}" data-filter="${escape(c[0])}" aria-pressed="${currentFilter === c[0]}"><span class="mw-metric-icon qorg-home-metric__icon" aria-hidden="true">${icon(c[0])}</span><span class="mw-metric-label">${escape(c[1])}</span><strong>${escape(c[2])}</strong>${countContext[c[0]] ? `<small class="mw-metric-context">${escape(countContext[c[0]])}</small>` : ''}<span class="mw-metric-arrow" aria-hidden="true">${icon('all') ? (typeof frappe.utils.icon === 'function' ? frappe.utils.icon('chevron-right', 'sm') : '') : ''}</span></button>`;
         const html = `<header class="mw-header mw-workspace-header qorg-wp-header" data-page-section="Header"><div class="qorg-wp-identity"><span class="qorg-wp-icon" aria-hidden="true">${icon("all")}</span><div class="mw-header-copy"><span class="mw-eyebrow">${escape(__("Your work overview"))}</span><h2>${escape(__("My Work Center"))}</h2><p>${escape(data.profile || __("Personal workspace"))}${data.company ? " · " + escape(data.company) : ""}</p></div></div><small>${escape(__("Updated"))}: ${escape(data.generated_at ? frappe.datetime.str_to_user(data.generated_at) : "")}</small></header>
         ${resultSummary}
-        <section class="mw-summary" data-page-section="KPI Cards" aria-label="${escape(__("Work summary"))}"><div class="mw-cards">${mainCards.map(metric).join('')}</div></section>
+        <section class="mw-summary" hidden style="display:none" data-page-section="KPI Cards" aria-label="${escape(__("Work summary"))}"><div class="mw-cards">${mainCards.map(metric).join('')}</div></section>
         ${renderWorkPanel('My responsibilities', 'mw-responsibilities', responsibilityRows, 'responsibility', sourceError)}
         ${renderWorkPanel('Needs attention', 'mw-attention', attentionRows, 'attention', sourceError)}
-        ${extraCards.length ? `<section class="mw-more" data-page-section="More Work Categories"><div class="mw-panel-head"><h3>${escape(__("More work categories"))}</h3></div><div class="mw-secondary">${extraCards.map(metric).join('')}</div></section>` : ''}`;
+        ${extraCards.length ? `<section class="mw-more" hidden style="display:none" data-page-section="More Work Categories"><div class="mw-panel-head"><h3>${escape(__("More work categories"))}</h3></div><div class="mw-secondary">${extraCards.map(metric).join('')}</div></section>` : ''}`;
         root.html(html);
         if (stableHeader.length) root.find('.mw-header').replaceWith(stableHeader);
         root.find('.mw-attention-summary').on('click', () => {
@@ -180,8 +178,6 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         root.find('[data-filter]').on('click', function () { currentFilter = $(this).attr('data-filter'); render(last, true); focusWorkResults(); });
         root.find('[data-work-index]').on('click', function () { const index = Number($(this).attr('data-work-index')); const group = $(this).attr('data-work-group'); const rows = panelRows[group] || []; if (Number.isInteger(index) && index >= 0 && index < rows.length) routeTo(rows[index]); });
         if (filterOnly) {
-            if (priorSummaryHidden !== undefined) root.find('.mw-summary').prop('hidden', priorSummaryHidden);
-            if (priorMoreHidden !== undefined) root.find('.mw-more').prop('hidden', priorMoreHidden);
             const anchor = root.find('.mw-filter-summary').first();
             if (anchor.length) anchor.after(configuredNodes);
             else root.find('.mw-header').first().after(configuredNodes);

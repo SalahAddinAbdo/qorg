@@ -64,6 +64,7 @@ jobs:
           bench --site qorg-ci.localhost set-config allow_tests true
           bench --site qorg-ci.localhost set-config qorg_isolated_runtime_tests true
           bench version
+          bench --site qorg-ci.localhost execute qorg.tests.runtime_metadata_diagnostics.inspect_child_dynamic_link_pointers
           bench --site qorg-ci.localhost migrate
       - name: Real database and lifecycle tests
         working-directory: ${{ runner.temp }}/bench-qorg-ci

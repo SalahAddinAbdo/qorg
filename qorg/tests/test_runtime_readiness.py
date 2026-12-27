@@ -76,15 +76,21 @@ class TestRuntimeReadiness(IntegrationTestCase):
             self.assertEqual(frappe.db.get_value("Notification", name, "value_changed"), field, name)
 
     def test_real_page_modes_and_authorized_read(self):
-        from qorg.qorg.experience.page_presentation import build_page_presentation
-        frappe.db.set_single_value("Experience Settings", "enable_my_work", 1)
-        for mode in ("Defaults Only", "Hide"):
-            frappe.db.set_single_value("Experience Settings", "my_work_page_metrics_mode", mode)
-            frappe.clear_cache(doctype="Experience Settings")
-            result = build_page_presentation("my-work-center")
-            self.assertEqual(result["page_items"], [])
-            self.assertEqual(result["modes"]["metrics"], mode)
-            self.assertEqual(result["my_work_cards_managed"], mode == "Hide")
+        from qorg.qorg.experience.page_presentation import PAGES, build_page_presentation
+        from qorg.qorg.experience.executive_brief import build_executive_brief
+        for page, prefix in PAGES.items():
+            enable = {"executive":"enable_executive_brief", "my_work":"enable_my_work", "preview":"enable_experience_preview"}[prefix]
+            frappe.db.set_single_value("Experience Settings", enable, 1)
+            for mode in ("Defaults Only", "Hide", "Extend Defaults", "Configured Only"):
+                frappe.db.set_single_value("Experience Settings", f"{prefix}_page_metrics_mode", mode)
+                frappe.clear_cache(doctype="Experience Settings")
+                result = build_page_presentation(page)
+                self.assertEqual(result["modes"]["metrics"], "Configured Only")
+                self.assertEqual(result["my_work_cards_managed"], page == "my-work-center")
+                if page == "executive-brief":
+                    brief = build_executive_brief()
+                    self.assertEqual(brief["metrics"], [])
+                    self.assertEqual(brief["analytics"], [])
 
 
     def test_native_stock_count_reconciliation_roundtrip(self):

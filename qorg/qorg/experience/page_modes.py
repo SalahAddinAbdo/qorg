@@ -1,4 +1,5 @@
-"""Canonical page content modes. No persisted settings or migrations required."""
+"""Independent action modes; page indicators always use configured rows."""
+CONFIGURED_METRIC_MODE = "Configured Only"
 MODES = ('Extend Defaults', 'Defaults Only', 'Configured Only', 'Hide')
 
 def visibility(mode):

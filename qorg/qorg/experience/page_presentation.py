@@ -23,10 +23,11 @@ def validate_page_rows(doc):
     for prefix in PAGES.values():
         # Section ordering is retired. Keep legacy child rows in metadata for
         # migration compatibility, but do not validate or apply them.
-        for kind in ('actions', 'metrics'):
-            mode = doc.get(f'{prefix}_page_{kind}_mode') or 'Extend Defaults'
-            if mode not in ('Extend Defaults', 'Defaults Only', 'Configured Only', 'Hide'):
-                frappe.throw('Invalid page content mode.')
+        # The legacy metric-mode values are storage-compatible but no longer
+        # affect rendering. Action modes are independent and remain editable.
+        mode = doc.get(f'{prefix}_page_actions_mode') or 'Extend Defaults'
+        if mode not in ('Extend Defaults', 'Defaults Only', 'Configured Only', 'Hide'):
+            frappe.throw('Invalid page content mode.')
         for row in doc.get(f'{prefix}_page_metrics') or []:
             if row.get('direct_aggregate') == 'Sum':
                 if row.get('widget_definition') or row.get('registered_indicator') or not row.get('doctype_name'):
@@ -125,11 +126,11 @@ def build_page_presentation(page, company=None):
     company = validate_company(company, frappe.session.user)
     prefix = PAGES[page]
     doc = frappe.get_cached_doc('Experience Settings')
-    from qorg.qorg.experience.page_modes import visibility
+    from qorg.qorg.experience.page_modes import CONFIGURED_METRIC_MODE, visibility
     action_mode = visibility(doc.get(f'{prefix}_page_actions_mode'))
     actions = ([item for row in ((doc.get(f'{prefix}_page_actions') or []) if action_mode['configured'] else [])
                 if (item := _action(row)) is not None])
-    metric_mode = visibility(doc.get(f'{prefix}_page_metrics_mode') or 'Configured Only')
+    metric_mode = visibility(CONFIGURED_METRIC_MODE)
     configured_metrics_visible = metric_mode['configured']
     rows = (doc.get(f'{prefix}_page_metrics') or []) if configured_metrics_visible else []
     omitted = []
@@ -180,7 +181,7 @@ def build_page_presentation(page, company=None):
             setting = visibility.get(key)
             if setting and not switches_for_work.get(setting, True):
                 continue
-            # In Extend, keep the native work card when it is already visible.
+            # Registered cards use the same scoped work provider counts.
             count = (work.get('total', 0) if key == 'all' else
                      (work.get('counts') or {}).get('overdue', 0) if key == 'overdue' else
                      counts.get(key, 0))
@@ -197,7 +198,7 @@ def build_page_presentation(page, company=None):
                 continue
             if row.get('widget_definition') or row.get('doctype_name'):
                 continue
-            # The native KPI is the identical company-scoped card in Extend.
+            # Use the registered company-scoped KPI only for a selected row.
             metric = _count(definition, company, user=frappe.session.user)
             if metric:
                 registered_cards.append({
@@ -444,11 +445,11 @@ def build_page_presentation(page, company=None):
               'card_radius': radius(theme.get('workspace_widget_radius'))}
     if not switches.get('page_use_theme', True):
         visual = {}
-    modes = {}
-    for kind in ('actions', 'metrics'):
-        field = f'{prefix}_page_{kind}_mode'
-        choice = doc.get(field) or ('Configured Only' if kind == 'metrics' else 'Extend Defaults')
-        modes[kind] = choice if choice in ('Extend Defaults', 'Defaults Only', 'Configured Only', 'Hide') else 'Extend Defaults'
+    action_choice = doc.get(f'{prefix}_page_actions_mode') or 'Extend Defaults'
+    modes = {
+        'actions': action_choice if action_choice in ('Extend Defaults', 'Defaults Only', 'Configured Only', 'Hide') else 'Extend Defaults',
+        'metrics': CONFIGURED_METRIC_MODE,
+    }
     # Phase 3: a single page-ordered presentation contract. Preserve legacy
     # response keys for existing consumers until the visual acceptance gate.
     by_row = {}
@@ -468,14 +469,9 @@ def build_page_presentation(page, company=None):
                 ('Summary Card' if row.get('widget_definition') and kind == 'Metric' else 'Standard Card'))
                 if kind == 'Metric' else None,
             'order': row.idx or 0})
-    # Retire native My Work cards only when at least one configured metric
-    # resolved successfully; keep navigation if all configured rows fail.
-    # This does not retire the work providers, responsibilities, or attention lists.
-    # Native navigation stays available if Configured Only has no usable metrics.
-    # Hide is explicit, whereas Extend/Defaults Only must preserve native metrics.
-    my_work_cards_managed = (page == 'my-work-center' and not metric_mode['native'] and
-        (not metric_mode['configured'] or any(item.get('content_type') == 'Metric'
-            and not item.get('unavailable') for item in page_items)))
+    # No native fallback even for empty, disabled or unavailable metric rows.
+    # Work providers, responsibilities, attention lists and action modes remain.
+    my_work_cards_managed = page == 'my-work-center'
     return {'page_card_columns': max(1, min(4, int(switches.get('page_card_columns') or 4))), 'my_work_cards_managed': my_work_cards_managed, 'page_items': page_items, 'actions': actions, 'metrics': cards + registered_cards, 'widget_metrics': widget_cards, 'content_widgets': content_widgets, 'metric_diagnostics': omitted, 'scope_notice': ('Metrics use document permissions and configured filters; the selected company is not automatically applied.' if company else None), 'mode': 'extend', 'modes': modes,
             'visual': visual, 'sections': sections, 'company': company}
 
