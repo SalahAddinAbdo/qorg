@@ -29,8 +29,8 @@ def test_server_does_not_claim_management_without_audit():
 
 def test_client_hides_only_native_counters_under_gate():
     js=(ROOT/'../public/js/experience_page_components.js').read_text()
-    assert "root.find('.mw-summary,.mw-more,.eb-metrics,.experience-analytics-panel').remove()" in js
-    assert "root.find('.mw-responsibilities,.mw-attention').remove()" not in js
+    assert "response.my_work_cards_managed === true" in js
+    assert "root.find('.mw-summary,.mw-more').prop('hidden', managed)" in js
     assert "root.find('.mw-responsibilities,.mw-attention').prop('hidden', managed)" not in js
 
 def test_original_my_work_page_and_css_unchanged():

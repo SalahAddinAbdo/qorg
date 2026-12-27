@@ -55,35 +55,24 @@ class TestRuntimeReadiness(IntegrationTestCase):
         with self.assertRaises(frappe.ValidationError):
             doc.save()
 
+    def test_notification_value_change_fields_exist(self):
+        from qorg.qorg.project_management.notifications import DEFAULTS
+        expected = [("Supervisor Remark on Employee Task", "Task", "custom_supervisor_remarks")]
+        expected += [(name, doctype, field) for name, doctype, field, _, _ in DEFAULTS]
+        for name, doctype, field in expected:
+            self.assertTrue(frappe.get_meta(doctype).has_field(field), (doctype, field))
+            self.assertEqual(frappe.db.get_value("Notification", name, "value_changed"), field, name)
+
     def test_real_page_modes_and_authorized_read(self):
         from qorg.qorg.experience.page_presentation import build_page_presentation
         frappe.db.set_single_value("Experience Settings", "enable_my_work", 1)
-        for mode in ("Configured Only", "Hide"):
+        for mode in ("Defaults Only", "Hide"):
             frappe.db.set_single_value("Experience Settings", "my_work_page_metrics_mode", mode)
             frappe.clear_cache(doctype="Experience Settings")
             result = build_page_presentation("my-work-center")
-            if mode == "Hide":
-                self.assertEqual(result["page_items"], [])
+            self.assertEqual(result["page_items"], [])
             self.assertEqual(result["modes"]["metrics"], mode)
-            self.assertTrue(result["my_work_cards_managed"])
-
-
-    def test_real_workspace_widget_and_direct_rows(self):
-        from qorg.qorg.experience.workspace_presentation import get_workspace_presentation
-        workspace = "Management Overview"
-        self.assertTrue(frappe.db.exists("Workspace", workspace))
-        doc = frappe.get_doc("Workspace Presentation", workspace) if frappe.db.exists("Workspace Presentation", workspace) else frappe.new_doc("Workspace Presentation")
-        doc.workspace = workspace
-        doc.enabled = 1
-        doc.set("metrics", [])
-        doc.append("metrics", {"label": "CI Task Count", "doctype_name": "Task", "enabled": 1})
-        widget = frappe.db.get_value("Widget Definition", {"widget_key": "catalog_tasks_by_status"}, "name")
-        self.assertTrue(widget)
-        doc.append("metrics", {"label": "CI Task Chart", "widget_definition": widget, "enabled": 1})
-        doc.save()
-        result = get_workspace_presentation(workspace=workspace)
-        self.assertEqual([row["label"] for row in result["page_items"]], ["CI Task Count", "CI Task Chart"])
-        self.assertEqual(frappe.db.get_value("Notification", "Supervisor Remark on Employee Task", "value_changed"), "custom_supervisor_remarks")
+            self.assertEqual(result["my_work_cards_managed"], mode == "Hide")
 
 
     def test_native_stock_count_reconciliation_roundtrip(self):

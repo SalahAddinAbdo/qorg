@@ -133,14 +133,9 @@ def get_page_breakdown(page, row_id, company=None):
     from qorg.qorg.experience.page_presentation import build_page_presentation
     if page not in ('executive-brief', 'my-work-center', 'experience-preview'):
         frappe.throw('Unsupported page', frappe.PermissionError)
-    response = build_page_presentation(page, company=company)
-    return resolve_breakdown(response, row_id)
-
-
-def resolve_breakdown(response, row_id):
-    import frappe
     if not isinstance(row_id, str) or not row_id or len(row_id) > 140:
         frappe.throw('Invalid page row', frappe.ValidationError)
+    response = build_page_presentation(page, company=company)
     matches = [item for item in response.get('page_items') or [] if item.get('row_id') == row_id]
     if len(matches) != 1 or not matches[0].get('widget_definition') or not isinstance(matches[0].get('breakdown'), list):
         frappe.throw('Configured breakdown is unavailable', frappe.PermissionError)

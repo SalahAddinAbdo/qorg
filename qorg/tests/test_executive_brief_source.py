@@ -5,8 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_executive_settings_are_enforced_server_side():
     code = (ROOT / "qorg/experience/executive_brief.py").read_text()
     assert 'effective_page_settings("executive-brief")' in code
-    assert 'metrics = []' in code
-    assert '"analytics": []' in code
+    assert 'executive_show_metrics' in code
     assert 'executive_show_attention' in code
     assert 'if company and company_filters is None:' in code
     ast.parse(code)

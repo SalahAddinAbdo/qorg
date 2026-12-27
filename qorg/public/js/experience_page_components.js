@@ -53,12 +53,12 @@
             case 'Filter My Work': root.trigger('qorg:work-filter', [destination.target]); break;
         }
     }
-    async function showBreakdown(root, item, page, company, workspace) {
-        if (!item || !item.row_id || !item.widget_definition || (!page && !workspace)) return;
+    async function showBreakdown(root, item, page, company) {
+        if (!item || !item.row_id || !item.widget_definition || !page) return;
         try {
             const response = await frappe.call({
-                method: workspace ? 'qorg.qorg.experience.workspace_presentation.get_workspace_metric_breakdown' : 'qorg.qorg.experience.page_presentation.get_page_metric_breakdown',
-                args: workspace ? {workspace, row_id: item.row_id} : {page, row_id: item.row_id, company: company || null}
+                method: 'qorg.qorg.experience.page_presentation.get_page_metric_breakdown',
+                args: {page, row_id: item.row_id, company: company || null}
             });
             const result = response.message;
             if (!result || !Array.isArray(result.sources) || !result.sources.length) return;
@@ -178,7 +178,7 @@
                 $('<span></span>').text(__(item.label)).appendTo(button);
                 const destination = resolvedDestination(item);
                 if (!unavailable && item.click_action === 'Open Breakdown' && item.row_id && item.widget_definition)
-                    button.on('click', () => showBreakdown(root, item, page, response.company, response.workspace));
+                    button.on('click', () => showBreakdown(root, item, page, response.company));
                 else if (!destination) button.prop('disabled', true).attr('aria-disabled', 'true');
                 else button.on('click', () => activateDestination(root, destination));
                 section.append(button);
@@ -217,7 +217,7 @@
                     .append($(makeIcon('chevron-right'))).appendTo(card);
                 const destination = resolvedDestination(item);
                 if (!unavailable && item.click_action === 'Open Breakdown' && item.row_id && item.widget_definition)
-                    card.on('click', () => showBreakdown(root, item, page, response.company, response.workspace));
+                    card.on('click', () => showBreakdown(root, item, page, response.company));
                 else if (!unavailable && destination)
                     card.on('click', () => activateDestination(root, destination));
                 else card.prop('disabled', true).attr('aria-disabled', 'true');
@@ -382,10 +382,17 @@
                 }
             }
         }
-        // Fixed page layouts: only configured metric and data rows.
-        // Legacy cached page DOM must never expose retired native indicators.
-        root.find('.mw-summary,.mw-more,.eb-metrics,.experience-analytics-panel').remove();
+        // Configured My Work metrics replace native metric containers; work lists remain.
+        if (root.hasClass('experience-my-work')) {
+            const managed = response.my_work_cards_managed === true;
+            root.find('.mw-summary,.mw-more').prop('hidden', managed);
+        }
+        // Fixed page layouts: the server and client honor the same independent metric/action modes.
         const modes = response.modes || {};
+        const metricVisibility = modeVisibility(modes.metrics || 'Configured Only');
+        if (root.hasClass('experience-executive-brief')) {
+            root.find('.eb-metrics,.experience-analytics-panel').prop('hidden', !metricVisibility.native);
+        }
         const visibility = modeVisibility(modes.actions);
         root.find('.mw-quick-actions,.eb-native-actions').prop('hidden', !visibility.native);
         root.find('.experience-configured-actions').prop('hidden', !visibility.configured);
@@ -423,5 +430,5 @@
         const element = root && root[0];
         if (element) requests.set(element, (requests.get(element) || 0) + 1);
     }
-    window.experiencePageComponents = {mount, invalidate, modeVisibility, renderConfigured: render};
+    window.experiencePageComponents = {mount, invalidate, modeVisibility};
 })();

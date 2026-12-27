@@ -3,7 +3,7 @@ ROOT=Path(__file__).resolve().parents[2]
 def test_default_and_access_contract():
     settings=(ROOT/'experience/page_configuration.py').read_text()
     service=(ROOT/'experience/page_presentation.py').read_text()
-    assert 'result["executive_show_analytics"] = False' in settings
+    assert '"executive_show_analytics": 1' in settings
     assert 'effective_page_settings(page)' in service
     assert "frappe.throw('Page is disabled', frappe.PermissionError)" in service
     assert "'System Manager' not in frappe.get_roles" in service

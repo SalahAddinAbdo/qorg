@@ -13,6 +13,7 @@ frappe.pages["executive-brief"].on_page_load = function (wrapper) {
         arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>'
     };
     const icon = name => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.project}</svg>`;
+    const metricIcons = {active_projects: 'project', open_purchase_orders: 'purchase', outstanding_receivables: 'invoice', asset_incidents: 'asset', travel_settlements: 'travel', training_followups: 'training'};
     let pendingPresentation = null;
     let generation = 0;
     const selectedCompany = null;
@@ -37,19 +38,31 @@ frappe.pages["executive-brief"].on_page_load = function (wrapper) {
         }
         const bindings = Array.isArray(data.widgets) ? data.widgets : [];
         const allowed = Array.isArray(data.allowed_widget_keys) ? data.allowed_widget_keys : [];
+        const showMetrics = allowed.includes("executive_metrics") && settings.executive_show_metrics !== false;
         const showAttention = allowed.includes("attention_center") && settings.executive_show_attention !== false;
+        const configuredMetrics = bindings.find(w => w.key === "executive_metrics");
         const configuredAttention = bindings.find(w => w.key === "attention_center");
+        const metrics = !showMetrics ? [] : (configuredMetrics && Array.isArray(configuredMetrics.items) ? configuredMetrics.items : (data.metrics || []));
         const attention = !showAttention ? [] : (configuredAttention && Array.isArray(configuredAttention.items) ? configuredAttention.items : (data.attention?.items || []));
+        const analytics = (showMetrics ? (data.analytics || []) : []).filter(x => Number.isFinite(Number(x.value)) && Number(x.value) >= 0);
+        const showNativeAnalytics = settings.executive_show_analytics === true && analytics.length > 0;
+        const maximum = Math.max(1, ...analytics.map(x => Number(x.value)));
+        const metricMarkup = metrics.map((m, i) => `<button type="button" class="mw-card mw-desktop-card qorg-home-metric qorg-home-metric--action eb-card" title="${escape(__(m.definition || m.label || ""))}" data-kind="metric" data-index="${i}" ${validRoute(m) ? "" : "disabled"}><span class="mw-metric-icon qorg-home-metric__icon" aria-hidden="true">${icon(metricIcons[m.key] || "project")}</span><span class="mw-metric-label">${escape(__(m.label || "Indicator"))}</span><strong>${escape(m.display_value ?? m.value ?? "")}</strong><span class="mw-metric-arrow" aria-hidden="true">${icon("arrow")}</span></button>`).join("");
         const attentionMarkup = attention.map((a, i) => `<button type="button" class="mw-item eb-item" data-kind="attention" data-index="${i}" ${validRoute(a) ? "" : "disabled"}><span class="mw-status" data-severity="${escape(a.severity || "warning")}"></span><span class="mw-item-text"><strong>${escape(__(a.label || "Attention"))}</strong><small>${escape(a.description || "")}</small></span>${validRoute(a) ? `<span class="mw-open-label">${escape(__("Open"))}</span>` : ""}</button>`).join("");
+        const analyticsMarkup = analytics.map(a => `<div class="eb-analytics-row" role="listitem"><span>${escape(__(a.label || ""))}</span><div class="eb-analytics-track"><div class="eb-analytics-fill" style="width:${Math.min(100, 100 * Number(a.value) / maximum).toFixed(2)}%"></div></div><strong>${escape(a.display_value ?? a.value)}</strong></div>`).join("");
         window.experiencePageComponents?.invalidate(root);
         root.html(`<header class="mw-header mw-workspace-header qorg-wp-header" data-page-section="Header"><div class="qorg-wp-identity"><span class="qorg-wp-icon" aria-hidden="true">${icon("dashboard")}</span><div class="mw-header-copy"><span class="mw-eyebrow">${escape(__("Organization snapshot"))}</span><h2>${escape(__("Executive Brief"))}</h2><p>${escape(data.company || __("Permitted records"))} · ${escape(data.profile || __("Standard experience"))}</p></div></div><small>${escape(__("Updated"))}: ${escape(data.generated_at ? frappe.datetime.str_to_user(data.generated_at) : "")}</small></header>
-        ${showAttention ? `<div class="eb-grid eb-single"><section class="mw-panel eb-panel experience-executive-attention" data-page-section="Needs Attention"><div class="mw-panel-head"><h3>${escape(__("Needs attention"))}</h3><span>${attention.length}</span></div><div class="mw-items">${attentionMarkup || `<p class="eb-empty">${escape(__("No attention items are currently visible."))}</p>`}</div></section></div>` : ""}
+        ${(showMetrics && metrics.length) ? `<section class="eb-metrics" data-page-section="KPI Cards"><div class="mw-panel-head"><h3>${escape(__("Key indicators"))}</h3></div><div class="mw-cards experience-executive-metrics">${metricMarkup || `<p class="eb-empty">${escape(__("No indicators are available for the current permissions."))}</p>`}</div></section>` : ""}
+        ${(showAttention || showNativeAnalytics) ? `<div class="eb-grid ${!(showAttention && showNativeAnalytics) ? "eb-single" : ""}">${showAttention ? `<section class="mw-panel eb-panel experience-executive-attention" data-page-section="Needs Attention"><div class="mw-panel-head"><h3>${escape(__("Needs attention"))}</h3><span>${attention.length}</span></div><div class="mw-items">${attentionMarkup || `<p class="eb-empty">${escape(__("No attention items are currently visible."))}</p>`}</div></section>` : ""}
+        ${showNativeAnalytics ? `<section class="mw-panel eb-panel experience-analytics-panel" data-page-section="analytics"><div class="mw-panel-head"><h3>${escape(__("Current indicator distribution"))}</h3></div>${analyticsMarkup ? `<div role="list">${analyticsMarkup}</div>` : `<p class="eb-empty">${escape(__("No current indicator data available."))}</p>`}</section>` : ""}</div>` : ""}
         <footer class="eb-footer">${escape(__(data.explainability?.comparison_status || ""))} ${escape(__(data.explainability?.trend_status || ""))}</footer>`);
+        const cols = Math.max(1, Math.min(4, Number(settings.page_card_columns) || 4));
+        root.find(".experience-executive-metrics").css("--mw-columns", cols);
         root.toggleClass("mw-compact", settings.page_density === "Compact");
         window.experiencePageComponents?.mount(root, "executive-brief", {company: selectedCompany, prefetched: pendingPresentation});
         pendingPresentation = null;
         root.find("[data-kind]").on("click", function () {
-            const list = attention;
+            const list = this.dataset.kind === "metric" ? metrics : attention;
             navigate(list[Number(this.dataset.index)]);
         });
         root.find("[data-jump-attention]").on("click", () => root.find(".experience-executive-attention")[0]?.scrollIntoView({behavior: "smooth", block: "start"}));

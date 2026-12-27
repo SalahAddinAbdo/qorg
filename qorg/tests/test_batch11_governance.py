@@ -9,8 +9,7 @@ def test_profile_link_resolves_document_name_to_key():
 def test_executive_respects_hidden_widget():
     text=(ROOT/'qorg/page/executive_brief/executive_brief.js').read_text()
     assert 'allowed_widget_keys' in text
-    assert 'allowed.includes("executive_metrics")' not in text
-    assert 'experiencePageComponents?.mount' in text
+    assert 'allowed.includes("executive_metrics")' in text
     assert 'allowed.includes("attention_center")' in text
 
 def test_my_work_avoids_repeated_document_cards():

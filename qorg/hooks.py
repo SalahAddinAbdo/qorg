@@ -79,8 +79,8 @@ app_include_js = ['/assets/qorg/js/browser_print_page_numbering_v3.js',
  '/assets/qorg/js/qorg_theme_runtime.js',
  '/assets/qorg/js/qorg_dynamic_filter_value.js',
  '/assets/qorg/js/qorg_smart_desktop_v249.js',
- '/assets/qorg/js/experience_page_components.js',
  '/assets/qorg/js/workspace_presentation_v239.js',
+ '/assets/qorg/js/experience_page_components.js',
  '/assets/qorg/js/qorg_surface_runtime.js',
  '/assets/qorg/js/experience_component_runtime.js',
  '/assets/qorg/js/journey_experience.js',
@@ -1380,14 +1380,3 @@ for _allocation_return in ("Purchase Invoice", "Purchase Receipt", "Sales Invoic
 # Physical inventory reconciliation must remain tied to an approved count.
 for _verification_event in ("validate", "before_submit"):
     _qorg_add_doc_event("Stock Reconciliation", _verification_event, "qorg.qorg.inventory_asset_custody.verification_service.validate_reconciliation")
-
-
-# Legacy native metric modes are retired; keep saved rows and explicit Hide.
-_qorg_metric_mode_migration = "qorg.qorg.experience.page_modes.normalize_legacy_metric_modes"
-if _qorg_metric_mode_migration not in after_migrate:
-    after_migrate.append(_qorg_metric_mode_migration)
-
-# New sites receive editable starter rows once. Migration never restores deleted rows.
-_qorg_fresh_page_rows = "qorg.qorg.experience.configured_page_defaults.provision_fresh_page_rows"
-if _qorg_fresh_page_rows not in after_install:
-    after_install.append(_qorg_fresh_page_rows)

@@ -315,8 +315,7 @@
       "fieldtype": "Check",
       "label": "Show Executive Indicators",
       "default": "1",
-      "depends_on": "eval:doc.enable_executive_brief",
-      "hidden": 1
+      "depends_on": "eval:doc.enable_executive_brief"
     },
     {
       "fieldname": "executive_show_attention",
@@ -336,8 +335,7 @@
       "fieldtype": "Check",
       "label": "Show Executive Analytics",
       "default": "1",
-      "depends_on": "eval:doc.enable_executive_brief",
-      "hidden": 1
+      "depends_on": "eval:doc.enable_executive_brief"
     },
     {
       "fieldname": "executive_page_actions_section",
@@ -376,10 +374,10 @@
     {
       "fieldname": "executive_page_metrics_mode",
       "fieldtype": "Select",
-      "label": "Configured Indicators and Data Views",
-      "options": "Configured Only\nHide",
+      "label": "Executive Brief Metric Cards Mode",
+      "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
       "default": "Configured Only",
-      "description": "Only enabled rows in the table below are displayed. Hide suppresses all configured indicators and data views. No native indicator fallback."
+      "description": "Extend Defaults shows both sets; Defaults Only shows native items; Configured Only shows configured rows; Hide shows neither. My Work keeps native navigation if no configured metric is usable."
     },
     {
       "fieldname": "qorg_executive_page_metrics_section",
@@ -513,10 +511,10 @@
     {
       "fieldname": "my_work_page_metrics_mode",
       "fieldtype": "Select",
-      "label": "Configured Indicators and Data Views",
-      "options": "Configured Only\nHide",
+      "label": "My Work Center Metric Cards Mode",
+      "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
       "default": "Configured Only",
-      "description": "Only enabled rows in the table below are displayed. Hide suppresses all configured indicators and data views. No native indicator fallback."
+      "description": "Extend Defaults shows both sets; Defaults Only shows native items; Configured Only shows configured rows; Hide shows neither. My Work keeps native navigation if no configured metric is usable."
     },
     {
       "fieldname": "my_work_page_cards_managed",
@@ -644,10 +642,10 @@
     {
       "fieldname": "preview_page_metrics_mode",
       "fieldtype": "Select",
-      "label": "Configured Indicators and Data Views",
-      "options": "Configured Only\nHide",
+      "label": "Experience Preview Metric Cards Mode",
+      "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
       "default": "Configured Only",
-      "description": "Only enabled rows in the table below are displayed. Hide suppresses all configured indicators and data views. No native indicator fallback."
+      "description": "Extend Defaults shows both sets; Defaults Only shows native items; Configured Only shows configured rows; Hide shows neither. My Work keeps native navigation if no configured metric is usable."
     },
     {
       "fieldname": "qorg_preview_page_metrics_section",

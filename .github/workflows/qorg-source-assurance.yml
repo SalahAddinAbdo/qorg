@@ -18,5 +18,6 @@ jobs:
           node-version: '24'
       - run: python -m unittest discover -s qorg/tests -p 'test_qorg143*.py' -q
       - run: node qorg/tests/test_qorg143_my_work_routing.js
+      - run: node qorg/tests/test_qorg143_workspace_preservation.js
       - run: python -m compileall -q qorg
       - run: python qorg/tests/check_source_contracts.py

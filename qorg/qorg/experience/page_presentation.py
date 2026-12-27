@@ -24,14 +24,7 @@ def validate_page_rows(doc):
         # Section ordering is retired. Keep legacy child rows in metadata for
         # migration compatibility, but do not validate or apply them.
         for kind in ('actions', 'metrics'):
-            field = f'{prefix}_page_{kind}_mode'
-            mode = doc.get(field) or 'Extend Defaults'
-            if kind == 'metrics':
-                mode = 'Hide' if mode == 'Hide' else 'Configured Only'
-                if callable(getattr(doc, "set", None)):
-                    doc.set(field, mode)
-                else:
-                    doc[field] = mode
+            mode = doc.get(f'{prefix}_page_{kind}_mode') or 'Extend Defaults'
             if mode not in ('Extend Defaults', 'Defaults Only', 'Configured Only', 'Hide'):
                 frappe.throw('Invalid page content mode.')
         for row in doc.get(f'{prefix}_page_metrics') or []:
@@ -61,11 +54,6 @@ def validate_page_rows(doc):
                 if (row.get('widget_definition') or row.get('doctype_name') or
                         row.get('only_my_records') or any(row.get(f'filter_{i}_field') for i in (1, 2))):
                     frappe.throw('Registered indicators cannot select another source, owner restriction, or extra filters.')
-            if row.get('enabled') and not row.get('widget_definition') and not row.get('registered_indicator'):
-                try:
-                    _filters(row)
-                except (ValueError, TypeError, KeyError) as exc:
-                    frappe.throw(str(exc))
             if not row.get('enabled') or not row.get('widget_definition'):
                 continue
             widget_name = row.get('widget_definition')
@@ -109,12 +97,117 @@ def validate_page_rows(doc):
                 frappe.throw('A quick action requires a valid destination.')
 
 
+def _action(row):
+    if not row.get('enabled') or not _allowed(row):
+        return None
+    target = {'New Document': row.get('document_type'), 'Open List': row.get('document_type'),
+              'Open Report': row.get('report'), 'Open Page': row.get('page'),
+              'Open Workspace': row.get('workspace')}.get(row.get('action_type'))
+    if not target:
+        return None
+    return {'label': row.get('label'), 'icon': row.get('icon'),
+            'action_type': row.get('action_type'), 'target': target, 'style': row.get('style')}
 
-def build_configured_items(configured_rows, registered_cards=None, omitted=None):
-    """Resolve only saved/enabled presentation rows; shared by pages and workspaces."""
-    omitted = [] if omitted is None else omitted
-    registered_cards = registered_cards or []
-    rows = [r for r in configured_rows if r.get("enabled")]
+
+def build_page_presentation(page, company=None):
+    if frappe.session.user == 'Guest':
+        frappe.throw('Sign in required', frappe.PermissionError)
+    if page not in PAGES:
+        frappe.throw('Unsupported page', frappe.ValidationError)
+    switches = effective_page_settings(page)
+    enable_field = {'executive-brief': 'enable_executive_brief',
+                    'my-work-center': 'enable_my_work',
+                    'experience-preview': 'enable_experience_preview'}[page]
+    if not switches.get(enable_field, False):
+        frappe.throw('Page is disabled', frappe.PermissionError)
+    if page == 'experience-preview' and 'System Manager' not in frappe.get_roles(frappe.session.user):
+        frappe.throw('Preview requires an administrator', frappe.PermissionError)
+    company = validate_company(company, frappe.session.user)
+    prefix = PAGES[page]
+    doc = frappe.get_cached_doc('Experience Settings')
+    from qorg.qorg.experience.page_modes import visibility
+    action_mode = visibility(doc.get(f'{prefix}_page_actions_mode'))
+    actions = ([item for row in ((doc.get(f'{prefix}_page_actions') or []) if action_mode['configured'] else [])
+                if (item := _action(row)) is not None])
+    metric_mode = visibility(doc.get(f'{prefix}_page_metrics_mode') or 'Configured Only')
+    configured_metrics_visible = metric_mode['configured']
+    rows = (doc.get(f'{prefix}_page_metrics') or []) if configured_metrics_visible else []
+    omitted = []
+    # Frappe get_list applies document-level permissions. Do not require a
+    # Company field or silently force owner scope: both are opt-in filters.
+    # A selected company is page context, not an implicit filter for every DocType.
+    # Explicit company/owner filters from the configured metric remain intact.
+    # Direct cards retain their existing filters and permission-aware counting.
+    # Linked cards reuse only the approved Executive KPI provider; arbitrary
+    # Widget Definition provider_method values are never executed here.
+    # Registered work indicators reuse existing provider counts and do not
+    # query an unrelated DocType or expose unrestricted List routes.
+    WORK_KEYS = {
+        'All Open Work': 'all', 'Overdue Work': 'overdue',
+        'Pending Approvals': 'workflow', 'Assigned Tasks': 'todo',
+        'Under My Responsibility': 'current_responsibility',
+        'Other Workflow Responsibilities': 'workflow_current_user',
+        'My Draft Documents': 'owned_workflow_drafts',
+        'Evaluation Assignments': 'evaluation_assignments',
+        'Budget Alerts': 'budget_alerts', 'Project Activities': 'project_activities',
+        'Project Deliverables': 'project_deliverables',
+    }
+    registered_cards = []
+    if (page == 'my-work-center' and configured_metrics_visible and
+            any(row.get('enabled') and row.get('registered_indicator') for row in rows)):
+        from qorg.qorg.experience.my_work import build_my_work
+        # Use exactly the same permission-filtered service as the page.
+        work = build_my_work(company=company, user=frappe.session.user, limit=50)
+        counts = work.get('provider_counts') or {}
+        switches_for_work = work.get('settings') or {}
+        visibility = {
+            'workflow': 'my_work_show_workflow', 'todo': 'my_work_show_tasks',
+            'current_responsibility': 'my_work_show_current_user_documents',
+            'workflow_current_user': 'my_work_show_current_user_documents',
+            'owned_workflow_drafts': 'my_work_show_owned_drafts',
+            'evaluation_assignments': 'my_work_show_tasks',
+            'budget_alerts': 'my_work_show_alerts',
+            'project_activities': 'my_work_show_tasks',
+            'project_deliverables': 'my_work_show_tasks',
+            'overdue': 'my_work_show_overdue',
+        }
+        for row in rows:
+            key = WORK_KEYS.get(row.get('registered_indicator'))
+            if not key or not row.get('enabled'):
+                continue
+            if row.get('widget_definition') or row.get('doctype_name'):
+                continue  # Ambiguous source: validation rejects this on save.
+            setting = visibility.get(key)
+            if setting and not switches_for_work.get(setting, True):
+                continue
+            # In Extend, keep the native work card when it is already visible.
+            count = (work.get('total', 0) if key == 'all' else
+                     (work.get('counts') or {}).get('overdue', 0) if key == 'overdue' else
+                     counts.get(key, 0))
+            registered_cards.append({'row_id': row.get('name'), 'label': row.get('label'), 'icon': row.get('icon'),
+                'value': int(count or 0), 'work_filter': key,
+                'click_action': 'Filter My Work', 'registered_indicator': row.get('registered_indicator')})
+    if page == 'executive-brief' and configured_metrics_visible:
+        from qorg.qorg.experience.executive_brief import KPI_DEFINITIONS, _count
+        executive_definitions = {d['label']: d for d in KPI_DEFINITIONS}
+        for row in rows:
+            name = row.get('registered_indicator')
+            definition = executive_definitions.get(name)
+            if not definition or not row.get('enabled'):
+                continue
+            if row.get('widget_definition') or row.get('doctype_name'):
+                continue
+            # The native KPI is the identical company-scoped card in Extend.
+            metric = _count(definition, company, user=frappe.session.user)
+            if metric:
+                registered_cards.append({
+                    'row_id': row.get('name'), 'label': row.get('label') or definition['label'],
+                    'icon': row.get('icon'), 'description': row.get('description') or definition['definition'],
+                    'value': metric['value'], 'doctype': definition['doctype'],
+                    'filters': metric.get('filters') or {},
+                    'click_action': 'Open Filtered List',
+                    'registered_indicator': name,
+                })
     rows = [r for r in rows if not r.get('registered_indicator')]
     # Each enabled settings row is intentional. Do not silently drop a second
     # occurrence of a Widget Definition: it may have different presentation,
@@ -191,8 +284,6 @@ def build_configured_items(configured_rows, registered_cards=None, omitted=None)
                     filter_row.doctype_name = source
                     filters = _filters(filter_row)
                     if row.get('only_my_records'):
-                        if 'owner' in filters:
-                            raise ValueError('Conflicting owner filter')
                         filters['owner'] = ['=', frappe.session.user]
                     result = get_grouped_data(widget, filters)
                     if result:
@@ -330,138 +421,6 @@ def build_configured_items(configured_rows, registered_cards=None, omitted=None)
                       'filters': row.get('filters') if not row.get('unavailable') else {},
                       'click_action': action, 'click_reference': (row.get('click_reference') if action != 'No Action' else None),
                       'light_colors': row.get('light_colors'), 'dark_colors': row.get('dark_colors')})
-    # Phase 3: a single page-ordered presentation contract. Preserve legacy
-    # response keys for existing consumers until the visual acceptance gate.
-    by_row = {}
-    for card in cards + registered_cards + widget_cards:
-        if card.get('row_id'):
-            by_row[card['row_id']] = ('Metric', card)
-    for widget in content_widgets:
-        if widget.get('row_id'):
-            by_row[widget['row_id']] = (widget.get('kind', '').title(), widget)
-    page_items = []
-    for row in configured_rows:
-        if not row.get('enabled') or row.name not in by_row:
-            continue
-        kind, item = by_row[row.name]
-        page_items.append({**item, 'content_type': kind,
-            'card_design': (row.get('card_design') or
-                ('Summary Card' if row.get('widget_definition') and kind == 'Metric' else 'Standard Card'))
-                if kind == 'Metric' else None,
-            'order': row.idx or 0})
-    return {'page_items': page_items, 'metrics': cards + registered_cards, 'widget_metrics': widget_cards, 'content_widgets': content_widgets, 'metric_diagnostics': omitted}
-
-def _action(row):
-    if not row.get('enabled') or not _allowed(row):
-        return None
-    target = {'New Document': row.get('document_type'), 'Open List': row.get('document_type'),
-              'Open Report': row.get('report'), 'Open Page': row.get('page'),
-              'Open Workspace': row.get('workspace')}.get(row.get('action_type'))
-    if not target:
-        return None
-    return {'label': row.get('label'), 'icon': row.get('icon'),
-            'action_type': row.get('action_type'), 'target': target, 'style': row.get('style')}
-
-
-def build_page_presentation(page, company=None):
-    if frappe.session.user == 'Guest':
-        frappe.throw('Sign in required', frappe.PermissionError)
-    if page not in PAGES:
-        frappe.throw('Unsupported page', frappe.ValidationError)
-    switches = effective_page_settings(page)
-    enable_field = {'executive-brief': 'enable_executive_brief',
-                    'my-work-center': 'enable_my_work',
-                    'experience-preview': 'enable_experience_preview'}[page]
-    if not switches.get(enable_field, False):
-        frappe.throw('Page is disabled', frappe.PermissionError)
-    if page == 'experience-preview' and 'System Manager' not in frappe.get_roles(frappe.session.user):
-        frappe.throw('Preview requires an administrator', frappe.PermissionError)
-    company = validate_company(company, frappe.session.user)
-    prefix = PAGES[page]
-    doc = frappe.get_cached_doc('Experience Settings')
-    from qorg.qorg.experience.page_modes import visibility
-    action_mode = visibility(doc.get(f'{prefix}_page_actions_mode'))
-    actions = ([item for row in ((doc.get(f'{prefix}_page_actions') or []) if action_mode['configured'] else [])
-                if (item := _action(row)) is not None])
-    configured_metrics_visible = doc.get(f'{prefix}_page_metrics_mode') != 'Hide'
-    rows = (doc.get(f'{prefix}_page_metrics') or []) if configured_metrics_visible else []
-    omitted = []
-    # Frappe get_list applies document-level permissions. Do not require a
-    # Company field or silently force owner scope: both are opt-in filters.
-    # A selected company is page context, not an implicit filter for every DocType.
-    # Explicit company/owner filters from the configured metric remain intact.
-    # Direct cards retain their existing filters and permission-aware counting.
-    # Linked cards reuse only the approved Executive KPI provider; arbitrary
-    # Widget Definition provider_method values are never executed here.
-    # Registered work indicators reuse existing provider counts and do not
-    # query an unrelated DocType or expose unrestricted List routes.
-    WORK_KEYS = {
-        'All Open Work': 'all', 'Overdue Work': 'overdue',
-        'Pending Approvals': 'workflow', 'Assigned Tasks': 'todo',
-        'Under My Responsibility': 'current_responsibility',
-        'Other Workflow Responsibilities': 'workflow_current_user',
-        'My Draft Documents': 'owned_workflow_drafts',
-        'Evaluation Assignments': 'evaluation_assignments',
-        'Budget Alerts': 'budget_alerts', 'Project Activities': 'project_activities',
-        'Project Deliverables': 'project_deliverables',
-    }
-    registered_cards = []
-    if (page == 'my-work-center' and configured_metrics_visible and
-            any(row.get('enabled') and row.get('registered_indicator') for row in rows)):
-        from qorg.qorg.experience.my_work import build_my_work
-        # Use exactly the same permission-filtered service as the page.
-        work = build_my_work(company=company, user=frappe.session.user, limit=50)
-        counts = work.get('provider_counts') or {}
-        switches_for_work = work.get('settings') or {}
-        visibility = {
-            'workflow': 'my_work_show_workflow', 'todo': 'my_work_show_tasks',
-            'current_responsibility': 'my_work_show_current_user_documents',
-            'workflow_current_user': 'my_work_show_current_user_documents',
-            'owned_workflow_drafts': 'my_work_show_owned_drafts',
-            'evaluation_assignments': 'my_work_show_tasks',
-            'budget_alerts': 'my_work_show_alerts',
-            'project_activities': 'my_work_show_tasks',
-            'project_deliverables': 'my_work_show_tasks',
-            'overdue': 'my_work_show_overdue',
-        }
-        for row in rows:
-            key = WORK_KEYS.get(row.get('registered_indicator'))
-            if not key or not row.get('enabled'):
-                continue
-            if row.get('widget_definition') or row.get('doctype_name'):
-                continue  # Ambiguous source: validation rejects this on save.
-            setting = visibility.get(key)
-            if setting and not switches_for_work.get(setting, True):
-                continue
-            # In Extend, keep the native work card when it is already visible.
-            count = (work.get('total', 0) if key == 'all' else
-                     (work.get('counts') or {}).get('overdue', 0) if key == 'overdue' else
-                     counts.get(key, 0))
-            registered_cards.append({'row_id': row.get('name'), 'label': row.get('label'), 'icon': row.get('icon'),
-                'value': int(count or 0), 'work_filter': key,
-                'click_action': 'Filter My Work', 'registered_indicator': row.get('registered_indicator')})
-    if page == 'executive-brief' and configured_metrics_visible:
-        from qorg.qorg.experience.executive_brief import KPI_DEFINITIONS, _count
-        executive_definitions = {d['label']: d for d in KPI_DEFINITIONS}
-        for row in rows:
-            name = row.get('registered_indicator')
-            definition = executive_definitions.get(name)
-            if not definition or not row.get('enabled'):
-                continue
-            if row.get('widget_definition') or row.get('doctype_name'):
-                continue
-            # The native KPI is the identical company-scoped card in Extend.
-            metric = _count(definition, company, user=frappe.session.user)
-            if metric:
-                registered_cards.append({
-                    'row_id': row.get('name'), 'label': row.get('label') or definition['label'],
-                    'icon': row.get('icon'), 'description': row.get('description') or definition['definition'],
-                    'value': metric['value'], 'doctype': definition['doctype'],
-                    'filters': metric.get('filters') or {},
-                    'click_action': 'Open Filtered List',
-                    'registered_indicator': name,
-                })
-    resolved = build_configured_items(rows, registered_cards, omitted)
     # Page layout is owned by the page. Legacy section rows are intentionally ignored.
     sections = []
     theme = frappe.get_cached_doc('Q Org Design System Settings')
@@ -488,9 +447,36 @@ def build_page_presentation(page, company=None):
     modes = {}
     for kind in ('actions', 'metrics'):
         field = f'{prefix}_page_{kind}_mode'
-        choice = doc.get(field) or 'Extend Defaults'
-        modes[kind] = ('Hide' if choice == 'Hide' else 'Configured Only') if kind == 'metrics' else (choice if choice in ('Extend Defaults', 'Defaults Only', 'Configured Only', 'Hide') else 'Extend Defaults')
-    return {'page_card_columns': max(1, min(4, int(switches.get('page_card_columns') or 4))), 'my_work_cards_managed': page == 'my-work-center', 'actions': actions, **resolved, 'scope_notice': ('Metrics use document permissions and configured filters; the selected company is not automatically applied.' if company else None), 'mode': 'extend', 'modes': modes,
+        choice = doc.get(field) or ('Configured Only' if kind == 'metrics' else 'Extend Defaults')
+        modes[kind] = choice if choice in ('Extend Defaults', 'Defaults Only', 'Configured Only', 'Hide') else 'Extend Defaults'
+    # Phase 3: a single page-ordered presentation contract. Preserve legacy
+    # response keys for existing consumers until the visual acceptance gate.
+    by_row = {}
+    for card in cards + registered_cards + widget_cards:
+        if card.get('row_id'):
+            by_row[card['row_id']] = ('Metric', card)
+    for widget in content_widgets:
+        if widget.get('row_id'):
+            by_row[widget['row_id']] = (widget.get('kind', '').title(), widget)
+    page_items = []
+    for row in doc.get(f'{prefix}_page_metrics') or []:
+        if not row.get('enabled') or row.name not in by_row:
+            continue
+        kind, item = by_row[row.name]
+        page_items.append({**item, 'content_type': kind,
+            'card_design': (row.get('card_design') or
+                ('Summary Card' if row.get('widget_definition') and kind == 'Metric' else 'Standard Card'))
+                if kind == 'Metric' else None,
+            'order': row.idx or 0})
+    # Retire native My Work cards only when at least one configured metric
+    # resolved successfully; keep navigation if all configured rows fail.
+    # This does not retire the work providers, responsibilities, or attention lists.
+    # Native navigation stays available if Configured Only has no usable metrics.
+    # Hide is explicit, whereas Extend/Defaults Only must preserve native metrics.
+    my_work_cards_managed = (page == 'my-work-center' and not metric_mode['native'] and
+        (not metric_mode['configured'] or any(item.get('content_type') == 'Metric'
+            and not item.get('unavailable') for item in page_items)))
+    return {'page_card_columns': max(1, min(4, int(switches.get('page_card_columns') or 4))), 'my_work_cards_managed': my_work_cards_managed, 'page_items': page_items, 'actions': actions, 'metrics': cards + registered_cards, 'widget_metrics': widget_cards, 'content_widgets': content_widgets, 'metric_diagnostics': omitted, 'scope_notice': ('Metrics use document permissions and configured filters; the selected company is not automatically applied.' if company else None), 'mode': 'extend', 'modes': modes,
             'visual': visual, 'sections': sections, 'company': company}
 
 

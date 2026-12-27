@@ -12,7 +12,7 @@ def test_four_modes():
 
 def test_selected_modes_gate_configured_metric_rows():
     source = (ROOT/'qorg/experience/page_presentation.py').read_text()
-    assert "configured_metrics_visible = doc.get(f'{prefix}_page_metrics_mode') != 'Hide'" in source
+    assert "configured_metrics_visible = metric_mode['configured']" in source
     assert 'if configured_metrics_visible else []' in source
     assert 'if not configured_metrics_visible:' not in source
     assert "action_mode['configured']" in source
@@ -20,8 +20,8 @@ def test_selected_modes_gate_configured_metric_rows():
 
 def test_executive_native_metrics_and_chart_respect_mode():
     source = (ROOT/'qorg/experience/executive_brief.py').read_text()
-    assert 'metrics = []' in source
-    assert '"analytics": []' in source
+    assert "native_enabled = visibility(native_mode)['native']" in source
+    assert "if native_enabled and settings.get('executive_show_metrics', True)" in source
+    assert "analytics_metrics = metrics if native_enabled" in source
     js = (ROOT/'qorg/page/executive_brief/executive_brief.js').read_text()
-    assert 'showNativeAnalytics' not in js
-    assert 'experiencePageComponents?.mount' in js
+    assert 'showNativeAnalytics = settings.executive_show_analytics === true && analytics.length > 0' in js
