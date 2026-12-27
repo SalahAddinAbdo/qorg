@@ -568,6 +568,19 @@ for _event, _handler in {
         doc_events["Journal Entry"][_event] = [_existing, _handler]
 
 
+# Guard the shared-cost generated journal in the native submit/cancel lifecycle.
+for _event, _handler in {
+    "before_submit": "qorg.qorg.shared_cost_allocation.engine.validate_linked_journal",
+    "before_cancel": "qorg.qorg.shared_cost_allocation.engine.before_cancel_linked_journal",
+}.items():
+    _existing = doc_events.setdefault("Journal Entry", {}).get(_event)
+    if not _existing:
+        doc_events["Journal Entry"][_event] = _handler
+    elif isinstance(_existing, list):
+        if _handler not in _existing: _existing.append(_handler)
+    elif _existing != _handler:
+        doc_events["Journal Entry"][_event] = [_existing, _handler]
+
 # Cost Distribution Integration
 extend_doctype_class = globals().get("extend_doctype_class", {})
 extend_doctype_class.setdefault("Purchase Invoice", []).append("qorg.qorg.cost_distribution.adapters.purchase_invoice.PurchaseInvoiceCostDistributionMixin")

@@ -26,21 +26,51 @@ def _active_targets(rule):
     date=getdate(getattr(rule,"_allocation_date",rule.effective_from))
     return [r for r in rule.targets if r.allow_allocation and (not r.target_effective_from or getdate(r.target_effective_from)<=date) and (not r.target_effective_to or getdate(r.target_effective_to)>=date)]
 
+def _rounded_parts(raw, rule, source_amount):
+    amounts=[_round(value) for value in raw]
+    # Only round the intended eligible amount, never the whole source if some
+    # destinations are capped or ineligible. Correct upward rounding even
+    # when the optional rounding-allocation behaviour is disabled.
+    desired=min(_round(sum(raw)),_round(source_amount))
+    difference=_round(desired-sum(amounts))
+    if difference<0 or (difference>0 and rule.difference_handling=="Allocate Rounding Difference"):
+        units=int(round(difference*100))
+        order=(list(reversed(range(len(raw)))) if rule.get("rounding_method")=="Last Eligible Target"
+               else sorted(range(len(raw)),key=lambda i:(raw[i],-i),reverse=True))
+        for idx in order:
+            if not units:break
+            if raw[idx]<=0 or (units<0 and amounts[idx]<0.01):continue
+            step=1 if units>0 else -1
+            amounts[idx]=_round(amounts[idx]+step/100)
+            units-=step
+        if units<0:frappe.throw(_("Source rounding exceeds available amount."))
+    return amounts
+
+
 def _preview_shared(doc,rule,sources,total):
     targets=_target_amounts(rule,doc,total);allocated=0
     for source in sources:
         source_amount=_round(source.available_amount)
+        parts=[]
         for target,target_total,basis,value in targets:
-            amount=_round(source_amount*target_total/total) if total else 0;status,message=_eligibility(target,doc.posting_date)
-            if status!="Eligible" and not rule.allow_budget_override:amount=0
-            _append(doc,source,target,amount,target_total/total*100 if total else 0,status,message,basis,value);allocated+=amount
+            status,message=_eligibility(target,doc.posting_date)
+            raw=source_amount*target_total/total if total and status=="Eligible" else 0
+            parts.append((target,target_total,basis,value,status,message,raw))
+        amounts=_rounded_parts([part[-1] for part in parts],rule,source_amount)
+        for (target,target_total,basis,value,status,message,raw),amount in zip(parts,amounts):
+            _append(doc,source,target,amount,target_total/total*100 if total else 0,status,message,basis,value)
+            allocated+=amount
     _finish(doc,rule,total,allocated)
 
 def _preview_indirect(doc,rule,sources,total):
     rate_row=_rate_for(rule,doc.posting_date);rate=flt(rate_row.indirect_cost_rate);base=_indirect_base(rule,doc,sources,total);gross=_round(base*rate/100);cap=flt(rate_row.period_cap) or flt(rule.total_recovery_cap)
     if cap:gross=min(gross,cap)
     prior=_prior_recovery(rule,doc,rate_row);desired=_round(gross-prior) if doc.run_type=="Adjustment" else gross
-    if doc.run_type=="Adjustment" and not doc.adjustment_of:frappe.throw(_("Adjustment Of is required for an adjustment run."))
+    if doc.run_type=="Adjustment":
+        if not doc.adjustment_of:frappe.throw(_("Adjustment Of is required for an adjustment run."))
+        original=frappe.get_doc("Shared Cost Allocation Run",doc.adjustment_of)
+        if original.docstatus!=1 or original.run_status!="Posted" or original.allocation_rule!=rule.name or str(original.period_start)!=str(doc.period_start) or str(original.period_end)!=str(doc.period_end):
+            frappe.throw(_("Adjustment must reference a posted allocation of the same rule and period."))
     doc.eligible_base_amount=base;doc.indirect_rate_applied=rate;doc.recovery_cap_applied=cap;doc.prior_recovery_amount=prior;doc.adjustment_amount=desired if doc.run_type=="Adjustment" else 0
     targets=_target_amounts(rule,doc,abs(desired));allocated=0;synthetic=frappe._dict(name="",voucher_type="Shared Cost Allocation Run",voucher_no=doc.name or "New Run",account=rule.indirect_cost_expense_account,cost_center=rule.source_cost_center,debit=desired,credit=0,available_amount=desired)
     sign=1 if desired>=0 else -1
@@ -51,25 +81,44 @@ def _preview_indirect(doc,rule,sources,total):
         if target_cap:amount=min(abs(amount),target_cap)*sign
         status,message=_eligibility(target,doc.posting_date)
         if target.donor_approval_required and not (target.donor_approval_reference or doc.donor_approval_reference):status,message="Ineligible",_("Donor approval reference is required.")
-        if status!="Eligible" and not rule.allow_budget_override:amount=0
+        if status!="Eligible":amount=0
         _append(doc,synthetic,target,amount,abs(amount)/abs(desired)*100 if desired else 0,status,message,basis,value);allocated+=amount
+    if abs(_round(allocated))>abs(desired)+0.005:
+        frappe.throw(_("Target recovery rates exceed the approved recovery amount or cap."))
     doc.eligible_amount=desired;_finish(doc,rule,desired,allocated)
 
 def _indirect_base(rule,doc,sources,total):
     if rule.indirect_base_method=="Selected Accounts and Budget Lines":return total
     base=0
+    exclude_types=["Indirect Cost Recovery"]
+    if rule.exclude_shared_cost_allocations_from_base:
+        exclude_types.extend(frappe.get_all("Shared Cost Allocation Run",filters={"company":rule.company,"allocation_category":["!=","Indirect Cost Recovery"]},pluck="allocation_category"))
+    excluded=set()
+    for run in frappe.get_all("Shared Cost Allocation Run",filters={"company":rule.company,"allocation_category":["in",list(set(exclude_types))]},fields=["journal_entry","reversal_journal_entry"]):
+        excluded.update(x for x in (run.journal_entry,run.reversal_journal_entry) if x)
+    seen=set()
     for target in _active_targets(rule):
         filters={"company":rule.company,"project":target.project,"posting_date":["between",[doc.period_start,doc.period_end]],"is_cancelled":0}
         if frappe.get_meta("GL Entry").has_field("budget_line"):filters["budget_line"]=target.budget_line
-        rows=frappe.get_all("GL Entry",filters=filters,fields=["debit","credit","account"])
+        rows=frappe.get_all("GL Entry",filters=filters,fields=["name","debit","credit","account","voucher_type","voucher_no"])
         for row in rows:
+            if row.name in seen or (row.voucher_type=="Journal Entry" and row.voucher_no in excluded):continue
+            seen.add(row.name)
+            if frappe.db.get_value("Account",row.account,"root_type")!="Expense":continue
             if rule.indirect_base_method=="Modified Total Direct Cost" and _is_excluded_mtdc_account(row.account):continue
             base+=flt(row.debit)-flt(row.credit)
-    return _round(base or total)
+    return _round(base)
 
 def _is_excluded_mtdc_account(account):
     account_type=frappe.db.get_value("Account",account,"account_type")
     return account_type in ("Fixed Asset","Tax","Payable","Receivable")
+
+def _budget_driver(line,company):
+    from qorg.qorg.finance_period_control.currency_basis import line_rate
+    budget=frappe.get_doc("Budget Line",line)
+    currency=frappe.get_cached_value("Company",company,"default_currency")
+    return flt(budget.line_cost)*line_rate(budget,currency)
+
 
 def _driver_values(rule,doc,targets):
     method=rule.allocation_method
@@ -80,7 +129,7 @@ def _driver_values(rule,doc,targets):
     if method=="Direct Expenditure Ratio":
         for r in targets:values[r.name or str(r.idx)]=_project_expense(r.project,doc.period_start,doc.period_end,r.budget_line)
     elif method=="Funding or Budget Ratio":
-        for r in targets:values[r.name or str(r.idx)]=flt(frappe.db.get_value("Budget Line",r.budget_line,"line_cost"))
+        for r in targets:values[r.name or str(r.idx)]=_budget_driver(r.budget_line,rule.company)
     elif method=="Headcount":
         for r in targets:values[r.name or str(r.idx)]=frappe.db.count("Project Core Team Assignment",{"parent":r.project,"parenttype":"Project","parentfield":"custom_project_core_team","active":1})
     elif method=="Beneficiary Count":
@@ -91,7 +140,7 @@ def _driver_values(rule,doc,targets):
         components=[("direct",flt(rule.direct_expenditure_weight)),("budget",flt(rule.budget_weight)),("headcount",flt(rule.headcount_weight)),("beneficiary",flt(rule.beneficiary_weight)),("manual",flt(rule.manual_weight))]
         raw={}
         for r in targets:
-            key=r.name or str(r.idx);raw[key]={"direct":_project_expense(r.project,doc.period_start,doc.period_end,r.budget_line),"budget":flt(frappe.db.get_value("Budget Line",r.budget_line,"line_cost")),"headcount":frappe.db.count("Project Core Team Assignment",{"parent":r.project,"parenttype":"Project","parentfield":"custom_project_core_team","active":1}),"manual":flt(r.driver_quantity)}
+            key=r.name or str(r.idx);raw[key]={"direct":_project_expense(r.project,doc.period_start,doc.period_end,r.budget_line),"budget":_budget_driver(r.budget_line,rule.company),"headcount":frappe.db.count("Project Core Team Assignment",{"parent":r.project,"parenttype":"Project","parentfield":"custom_project_core_team","active":1}),"manual":flt(r.driver_quantity)}
             plan=frappe.db.get_value("Project Beneficiary Plan",{"project":r.project,"docstatus":["<",2]},["actual_individuals_total","planned_individuals_total"],as_dict=True) or {};raw[key]["beneficiary"]=flt(plan.get("actual_individuals_total")) or flt(plan.get("planned_individuals_total"))
         totals={c:sum(raw[k][c] for k in raw) for c,_ in components}
         for key in raw:values[key]=sum((raw[key][c]/totals[c] if totals[c] else 0)*w for c,w in components)
@@ -100,11 +149,13 @@ def _driver_values(rule,doc,targets):
 def _project_expense(project,start,end,budget_line=None):
     filters={"project":project,"posting_date":["between",[start,end]],"is_cancelled":0};meta=frappe.get_meta("GL Entry")
     if budget_line and meta.has_field("budget_line"):filters["budget_line"]=budget_line
-    return _round(sum(flt(r.debit)-flt(r.credit) for r in frappe.get_all("GL Entry",filters=filters,fields=["debit","credit"])))
+    return _round(sum(flt(r.debit)-flt(r.credit) for r in frappe.get_all("GL Entry",filters=filters,fields=["debit","credit","account"]) if frappe.db.get_value("Account",r.account,"root_type")=="Expense"))
 
 def _target_amounts(rule,doc,total):
     active=_active_targets(rule);values,basis=_driver_values(rule,doc,active);den=sum(abs(flt(v)) for v in values.values())
     if not den:frappe.throw(_("The selected allocation driver produced a zero total. Enter or generate valid driver values."))
+    if rule.allocation_method=="Fixed Amount" and sum(flt(r.fixed_amount) for r in active)>total+0.005:
+        frappe.throw(_("Fixed target amounts exceed the available source amount."))
     result=[]
     for r in active:
         value=flt(values[r.name or str(r.idx)])
@@ -115,12 +166,10 @@ def _target_amounts(rule,doc,total):
 
 def _finish(doc,rule,total,allocated):
     difference=_round(total-allocated)
-    if difference and rule.difference_handling=="Allocate Rounding Difference":
-        eligible=[r for r in doc.entries if r.eligibility_status=="Eligible"]
-        if eligible:
-            chosen=max(eligible,key=lambda x:abs(flt(x.allocated_amount))) if rule.rounding_method=="Largest Share" else eligible[-1];chosen.allocated_amount=_round(flt(chosen.allocated_amount)+difference);allocated+=difference;difference=0
-    doc.allocated_amount=_round(allocated);doc.unallocated_amount=_round(total-allocated);doc.rounding_difference=difference
-    if abs(flt(doc.unallocated_amount))>0.005 and not rule.allow_partial_allocation:frappe.throw(_("The run has an unallocated amount of {0}. Resolve exceptions or allow partial allocation.").format(doc.unallocated_amount))
+    # A substantive unallocated amount is not a rounding difference.
+    doc.allocated_amount=_round(allocated);doc.unallocated_amount=difference;doc.rounding_difference=0
+    if abs(flt(doc.unallocated_amount))>0.005 and not rule.allow_partial_allocation:
+        frappe.throw(_("The run has an unallocated amount of {0}. Resolve exceptions or allow partial allocation.").format(doc.unallocated_amount))
 
 def _apply_header(doc,rule):
     doc.company=rule.company;doc.allocation_category=rule.allocation_category;doc.allocation_method=rule.allocation_method;doc.source_cost_center=rule.source_cost_center or get_company_effective_setting("shared_cost_default_cost_center", rule.company);doc.company_currency=frappe.get_cached_value("Company",rule.company,"default_currency")
@@ -174,8 +223,14 @@ def _source_rows(doc,rule):
         for distributed in frappe.get_all("Cost Distribution Ledger",filters={"status":"Active","allocation_mode":"Direct"},fields=["source_gl_entry","source_doctype","source_document","source_row"],limit_page_length=0):
             if distributed.source_gl_entry:direct_gl.add(distributed.source_gl_entry)
             direct_sources.add((distributed.source_doctype,distributed.source_document,distributed.source_row))
+    journals=set()
+    for run in frappe.get_all("Shared Cost Allocation Run",filters={"company":rule.company},fields=["journal_entry","reversal_journal_entry"]):
+        journals.update(x for x in (run.journal_entry,run.reversal_journal_entry) if x)
     unique={}
     for row in rows:
+        if row.voucher_type=="Journal Entry" and row.voucher_no in journals:continue
+        if frappe.db.get_value("Account",row.account,"root_type")!="Expense":continue
+        if row.voucher_type=="Journal Entry" and frappe.get_meta("Journal Entry").has_field("payroll_entry") and frappe.db.get_value("Journal Entry",row.voucher_no,"payroll_entry"):continue
         if row.name in direct_gl or (row.voucher_type,row.voucher_no,row.get("voucher_detail_no")) in direct_sources:continue
         if rule.source_selection_mode=="Selected Vouchers Only" and (row.voucher_type,row.voucher_no) not in selected:continue
         if (row.voucher_type,row.voucher_no) in excluded_selected or row.account in exclude or row.account in payroll_accounts or row.voucher_type in PAYROLL_VOUCHERS:continue
@@ -197,7 +252,7 @@ def _rate_for(rule,date):
 
 def _prior_recovery(rule,doc,rate_row):
     if doc.run_type!="Adjustment":return 0
-    rows=frappe.get_all("Shared Cost Allocation Run",filters={"allocation_rule":rule.name,"allocation_category":"Indirect Cost Recovery","docstatus":1,"posting_date":["between",[rate_row.effective_from,rate_row.effective_to or doc.posting_date]],"name":["!=",doc.name or ""]},fields=["allocated_amount"])
+    rows=frappe.get_all("Shared Cost Allocation Run",filters={"allocation_rule":rule.name,"allocation_category":"Indirect Cost Recovery","docstatus":1,"run_status":"Posted","period_start":doc.period_start,"period_end":doc.period_end,"name":["!=",doc.name or ""]},fields=["allocated_amount"])
     return _round(sum(flt(x.allocated_amount) for x in rows))
 
 def _eligibility(target,date):
@@ -208,8 +263,37 @@ def _eligibility(target,date):
 def _append(doc,source,target,amount,percent,status,message,basis,value):
     doc.append("entries",{"source_reference":source.name or source.voucher_no,"entry_type":"Indirect Recovery" if doc.allocation_category=="Indirect Cost Recovery" and doc.run_type!="Adjustment" else ("Adjustment" if doc.run_type=="Adjustment" else "Source Allocation"),"source_gl_entry":source.name or None,"source_voucher_type":source.voucher_type,"source_voucher":source.voucher_no,"source_account":source.account,"source_cost_center":source.cost_center,"source_project":source.get("project"),"source_amount":flt(source.available_amount),"project":target.project,"cost_center":target.cost_center,"budget_line":target.budget_line,"funding_agreement":target.funding_agreement,"donor":target.donor,"allocation_percentage":percent,"allocated_amount":amount,"driver_basis":basis,"driver_value":value,"eligibility_status":status,"exception_message":message})
 
+def _check_budget(doc,rule,lock=False):
+    from qorg.qorg.payroll_workforce_allocation.eligibility import available_budget
+    lines=sorted({r.budget_line for r in doc.entries if flt(r.allocated_amount)})
+    if lock:
+        for line in lines:
+            frappe.db.get_value("Budget Line",line,"name",for_update=True)
+    snapshots={line:available_budget(line,posting_date=doc.posting_date,
+        reference_doctype="Journal Entry",transaction_type="Actual") for line in lines}
+    balances={line:snapshot["available"] for line,snapshot in snapshots.items()}
+    over=0;blocked=0
+    for row in doc.entries:
+        if not flt(row.allocated_amount):
+            row.budget_status="Not Checked"
+            continue
+        before=balances[row.budget_line]
+        after=_round(before-flt(row.allocated_amount))
+        balances[row.budget_line]=after
+        row.budget_available_before=_round(before);row.budget_available_after=after
+        row.budget_status="Within Budget" if after>=-0.005 else "Over Budget"
+        if row.budget_status=="Over Budget" and flt(row.allocated_amount)>0:
+            over+=1
+            if not rule.allow_budget_override or snapshots[row.budget_line].get("policy")=="Stop":
+                blocked+=1
+                row.eligibility_status="Exception";row.exception_message=_("Allocation exceeds the available Budget Line amount.")
+    doc.over_budget_entries=over
+    if blocked:
+        frappe.throw(_("{0} allocation entries exceed their Budget Line availability.").format(blocked))
+
+
 def _enrich_currency_and_budget(doc,rule):
-    donor_total=0;over=0
+    donor_totals={}
     for row in doc.entries:
         row.company_currency=doc.company_currency;row.allocated_company_amount=row.allocated_amount
         fa=frappe.db.get_value("Funding Agreement",row.funding_agreement,["agreement_currency","exchange_rate","exchange_rate_type","manual_rate_approval_reference","exchange_rate_source"],as_dict=True) if row.funding_agreement else None
@@ -218,53 +302,172 @@ def _enrich_currency_and_budget(doc,rule):
             from qorg.qorg.finance_budget_grants.currency import exchange_rate
             row.donor_exchange_rate=exchange_rate(row.donor_currency,doc.company_currency,doc.posting_date,fa.exchange_rate_type,fa.exchange_rate,fa.manual_rate_approval_reference,fa.exchange_rate_source)
         else:row.donor_exchange_rate=1
-        row.allocated_donor_amount=_round(flt(row.allocated_amount)/(row.donor_exchange_rate or 1));donor_total+=row.allocated_donor_amount
-        approved=flt(frappe.db.get_value("Budget Line",row.budget_line,"line_cost"));used=_budget_used(row.budget_line,row.project);row.budget_available_before=_round(approved-used);row.budget_available_after=_round(row.budget_available_before-flt(row.allocated_amount));row.budget_status="Within Budget" if row.budget_available_after>=-0.005 else "Over Budget"
-        if row.budget_status=="Over Budget":over+=1
-        if row.budget_status=="Over Budget" and not rule.allow_budget_override:row.eligibility_status="Exception";row.exception_message=_("Allocation exceeds the available Budget Line amount.")
-    doc.donor_currency_total=_round(donor_total);doc.over_budget_entries=over
-    if over and not rule.allow_budget_override:frappe.throw(_("{0} allocation entries exceed their Budget Line availability.").format(over))
-
-def _budget_used(budget_line,project):
-    meta=frappe.get_meta("GL Entry")
-    if not meta.has_field("budget_line"):return 0
-    return _round(sum(flt(x.debit)-flt(x.credit) for x in frappe.get_all("GL Entry",filters={"budget_line":budget_line,"project":project,"is_cancelled":0},fields=["debit","credit"])))
+        row.allocated_donor_amount=_round(flt(row.allocated_amount)/(row.donor_exchange_rate or 1))
+        donor_totals[row.donor_currency]=donor_totals.get(row.donor_currency,0)+row.allocated_donor_amount
+    doc.donor_currency_total=_round(next(iter(donor_totals.values()))) if len(donor_totals)==1 else 0
+    _check_budget(doc,rule)
 
 def _round(value):return flt(value,2)
 def _snapshot(rule):return {"rule":rule.name,"version":rule.rule_version,"category":rule.allocation_category,"method":rule.allocation_method,"source_mode":rule.source_selection_mode,"effective_from":rule.effective_from,"effective_to":rule.effective_to,"targets":[{"project":r.project,"budget_line":r.budget_line,"funding_agreement":r.funding_agreement,"percentage":r.allocation_percentage,"fixed_amount":r.fixed_amount,"driver":r.driver_quantity,"from":r.target_effective_from,"to":r.target_effective_to} for r in rule.targets if r.allow_allocation],"rates":[{"from":r.effective_from,"to":r.effective_to,"rate":r.indirect_cost_rate,"cap":r.period_cap,"approval":r.donor_approval_reference} for r in rule.rate_periods]}
 
-def post_run(doc):
-    preview_run(doc);rule=frappe.get_doc("Shared Cost Allocation Rule",doc.allocation_rule)
+def prepare_submission(doc):
+    # Serialize source consumption across rules in the same Company, including
+    # regular runs created directly rather than through the convenience button.
+    company=frappe.db.get_value("Shared Cost Allocation Rule",doc.allocation_rule,"company")
+    frappe.db.get_value("Company",company,"name",for_update=True)
+    if doc.run_type=="Regular":
+        conflict=frappe.db.exists("Shared Cost Allocation Run",{"allocation_rule":doc.allocation_rule,"run_type":"Regular",
+            "name":["!=",doc.name],"docstatus":1,"run_status":["not in",["Failed","Reversed"]],
+            "period_start":["<=",doc.period_end],"period_end":[">=",doc.period_start]})
+        if conflict:frappe.throw(_("A submitted allocation run already covers this period: {0}.").format(conflict))
+    preview_run(doc)
+    if not flt(doc.allocated_amount):
+        frappe.throw(_("No eligible amount can be posted. Review allocation exceptions."))
+    rule=frappe.get_doc("Shared Cost Allocation Rule",doc.allocation_rule)
+    _check_budget(doc,rule,lock=True)
+
+
+def _build_journal(doc,rule):
+
     if abs(flt(doc.unallocated_amount))>0.005 and not rule.allow_partial_allocation:frappe.throw(_("The allocation is not fully balanced."))
     je=frappe.new_doc("Journal Entry");je.company=doc.company;je.posting_date=doc.posting_date;je.voucher_type="Journal Entry";je.user_remark=_("{0} allocation {1}").format(doc.allocation_category,doc.name);meta=frappe.get_meta("Journal Entry Account");grouped={}
+    je.finance_book=rule.finance_book
+    from qorg.qorg.payroll_workforce_allocation.dimensions import active_dimensions, resolve_dimensions
+    dimension_fields=sorted({d.fieldname for d in active_dimensions()}|{"project","cost_center","budget_line","funding_agreement"})
+    dimension_fields=[f for f in dimension_fields if meta.has_field(f)]
+    gl_meta=frappe.get_meta("GL Entry")
     if rule.allocation_category=="Indirect Cost Recovery":
         for row in doc.entries:
             if not flt(row.allocated_amount):continue
             value=abs(flt(row.allocated_amount));account={"account":rule.indirect_cost_expense_account,"cost_center":row.cost_center,"project":row.project};account["debit_in_account_currency" if flt(row.allocated_amount)>0 else "credit_in_account_currency"]=value
             if meta.has_field("budget_line"):account["budget_line"]=row.budget_line
             if meta.has_field("funding_agreement"):account["funding_agreement"]=row.funding_agreement
+            account.update(resolve_dimensions(row,doc.company,account["account"]))
+            for f in ("funding_agreement","budget_line"):
+                if meta.has_field(f):account[f]=row.get(f)
             je.append("accounts",account)
-        recovery={"account":rule.indirect_cost_recovery_account,"cost_center":rule.source_cost_center};recovery["credit_in_account_currency" if flt(doc.allocated_amount)>0 else "debit_in_account_currency"]=abs(flt(doc.allocated_amount));je.append("accounts",recovery)
+        recovery={"account":rule.indirect_cost_recovery_account,"cost_center":doc.source_cost_center};recovery["credit_in_account_currency" if flt(doc.allocated_amount)>0 else "debit_in_account_currency"]=abs(flt(doc.allocated_amount));je.append("accounts",recovery)
     else:
         for row in doc.entries:
             if flt(row.allocated_amount)<=0:continue
-            grouped[(row.source_account,row.source_cost_center,row.get("source_project"))]=grouped.get((row.source_account,row.source_cost_center,row.get("source_project")),0)+flt(row.allocated_amount);account={"account":row.source_account,"debit_in_account_currency":row.allocated_amount,"cost_center":row.cost_center,"project":row.project}
-            if meta.has_field("budget_line"):account["budget_line"]=row.budget_line
-            if meta.has_field("funding_agreement"):account["funding_agreement"]=row.funding_agreement
+            source=frappe.get_doc("GL Entry",row.source_gl_entry)
+            if source.is_cancelled or source.company!=doc.company or source.account!=row.source_account or (source.get("finance_book") or "")!=(rule.finance_book or ""):
+                frappe.throw(_("The source GL Entry changed. Cancel the unposted allocation and create a new one."))
+            dims=tuple((f,source.get(f) or None) for f in dimension_fields if gl_meta.has_field(f))
+            key=(row.source_account,dims)
+            grouped[key]=grouped.get(key,0)+flt(row.allocated_amount)
+            account={"account":row.source_account,"debit_in_account_currency":row.allocated_amount}
+            account.update(resolve_dimensions(row,doc.company,row.source_account))
+            for f in ("funding_agreement","budget_line"):
+                if meta.has_field(f):account[f]=row.get(f)
             je.append("accounts",account)
-        for (account,cost_center,source_project),amount in grouped.items():je.append("accounts",{"account":account,"credit_in_account_currency":amount,"cost_center":cost_center,"project":source_project})
-    je.insert();doc.db_set("journal_entry",je.name,update_modified=False);doc.db_set("run_status","Journal Draft Created",update_modified=False);doc.db_set("processed_on",now_datetime(),update_modified=False);doc.db_set("processed_by",frappe.session.user,update_modified=False);doc.db_set("reconciliation_status","Pending",update_modified=False)
+        for (account,dims),amount in grouped.items():
+            je.append("accounts",{"account":account,"credit_in_account_currency":amount,**dict(dims)})
+    for account in je.accounts:
+        if frappe.db.get_value("Account",account.account,"account_currency")!=doc.company_currency:
+            frappe.throw(_("Shared cost allocation requires company-currency accounts: {0}.").format(account.account))
+    return je
+
+
+def post_run(doc):
+    rule=frappe.get_doc("Shared Cost Allocation Rule",doc.allocation_rule)
+    if doc.journal_entry:frappe.throw(_("An allocation journal is already linked."))
+    je=_build_journal(doc,rule)
+    if je.meta.has_field("custom_qorg_source_doctype"):je.custom_qorg_source_doctype="Shared Cost Allocation Run"
+    if je.meta.has_field("custom_qorg_source_name"):je.custom_qorg_source_name=doc.name
+    je.insert()
+    if je.meta.has_field("custom_qorg_source_hash"):
+        je.db_set("custom_qorg_source_hash",_journal_hash(je),update_modified=False)
+    doc.db_set("journal_entry",je.name,update_modified=False);doc.db_set("run_status","Journal Draft Created",update_modified=False);doc.db_set("processed_on",now_datetime(),update_modified=False);doc.db_set("processed_by",frappe.session.user,update_modified=False);doc.db_set("reconciliation_status","Pending",update_modified=False)
     for row in doc.entries:row.db_set("journal_entry",je.name,update_modified=False)
 
+def _journal_vector(doc, reverse=False):
+    from qorg.qorg.payroll_workforce_allocation.dimensions import active_dimensions
+    meta=frappe.get_meta("Journal Entry Account")
+    fields=sorted({"account","project","cost_center","funding_agreement","budget_line","party_type","party",
+        "reference_type","reference_name",*(d.fieldname for d in active_dimensions())})
+    fields=[f for f in fields if meta.has_field(f)]
+    groups={}
+    for row in doc.accounts:
+        key=tuple(str(row.get(f) or "") for f in fields)
+        debit,credit=flt(row.debit_in_account_currency),flt(row.credit_in_account_currency)
+        if reverse:debit,credit=credit,debit
+        old=groups.get(key,(0,0))
+        groups[key]=(_round(old[0]+debit),_round(old[1]+credit))
+    return sorted((key,*values) for key,values in groups.items())
+
+
+def _journal_hash(doc):
+    import hashlib
+    payload=[doc.company,str(doc.posting_date),doc.get("finance_book") or "",doc.voucher_type,_journal_vector(doc)]
+    return hashlib.sha256(json.dumps(payload,sort_keys=True,default=str).encode()).hexdigest()
+
+
+def validate_linked_journal(doc,method=None):
+    if int(doc.docstatus)!=1:return
+    original_run=frappe.db.get_value("Shared Cost Allocation Run",{"journal_entry":doc.name},"name")
+    reversal_run=frappe.db.get_value("Shared Cost Allocation Run",{"reversal_journal_entry":doc.name},"name")
+    if not original_run and not reversal_run:
+        if doc.get("custom_qorg_source_doctype")=="Shared Cost Allocation Run":
+            frappe.throw(_("Only the linked allocation Journal Entry can be submitted."))
+        return
+    run=frappe.get_doc("Shared Cost Allocation Run",original_run or reversal_run,for_update=True)
+    if run.docstatus!=1 or run.company!=doc.company:
+        frappe.throw(_("The allocation run must be submitted in the same Company."))
+    if reversal_run:
+        original=frappe.get_doc("Journal Entry",run.journal_entry)
+        if run.run_status!="Reversal Draft Created" or original.docstatus!=1 or doc.get("finance_book")!=original.get("finance_book") or _journal_vector(doc)!=_journal_vector(original,reverse=True):
+            frappe.throw(_("The reversal Journal Entry must exactly reverse the posted allocation."))
+        return
+    if run.run_status!="Journal Draft Created":
+        frappe.throw(_("The allocation run is not awaiting Journal Entry submission."))
+    rule=frappe.get_doc("Shared Cost Allocation Rule",run.allocation_rule)
+    if doc.get("custom_qorg_source_hash"):
+        if doc.custom_qorg_source_hash!=_journal_hash(doc):
+            frappe.throw(_("The allocation Journal Entry changed after generation. Delete it and recreate the allocation."))
+    expected=_build_journal(run,rule)
+    if str(doc.posting_date)!=str(expected.posting_date) or (doc.get("finance_book") or "")!=(expected.get("finance_book") or "") or _journal_vector(doc)!=_journal_vector(expected):
+        frappe.throw(_("The allocation Journal Entry differs from its approved allocation. Recreate it."))
+    # Recheck approved destination eligibility and source balances at actual posting.
+    validate_rule(rule)
+    rule._allocation_date=run.posting_date
+    _validate_project_statuses(run,rule)
+    _check_budget(run,rule,lock=True)
+    submitted=frappe.get_all("Shared Cost Allocation Run",filters={"company":run.company,"docstatus":1,
+        "run_status":["not in",["Reversed","Failed"]],"name":["!=",run.name]},pluck="name")
+    amounts={}
+    for row in run.entries:
+        if row.source_gl_entry:
+            amounts[row.source_gl_entry]=amounts.get(row.source_gl_entry,0)+flt(row.allocated_amount)
+    for name,amount in amounts.items():
+        source=frappe.get_doc("GL Entry",name,for_update=True)
+        if source.is_cancelled or source.company!=run.company or amount>_round(flt(source.debit)-flt(source.credit)-_previously_allocated(name,submitted))+0.005:
+            frappe.throw(_("The source GL Entry {0} no longer has sufficient allocable balance.").format(name))
+
+
+def before_cancel_linked_journal(doc,method=None):
+    run=frappe.db.get_value("Shared Cost Allocation Run",{"journal_entry":doc.name},"name")
+    if run:
+        frappe.throw(_("Use the allocation run reversal or controlled cancellation action instead of cancelling its original journal directly."))
+    reversed_run=frappe.db.get_value("Shared Cost Allocation Run",{"reversal_journal_entry":doc.name},"name")
+    if reversed_run:
+        source=frappe.get_doc("Shared Cost Allocation Run",reversed_run,for_update=True)
+        if source.docstatus!=1:
+            frappe.throw(_("Cannot cancel a reversal after its allocation run was cancelled."))
+
+
 def reverse_run(doc):
-    if doc.journal_entry and frappe.db.get_value("Journal Entry",doc.journal_entry,"docstatus") == 1:
+    if doc.journal_entry and frappe.db.get_value("Journal Entry",doc.journal_entry,"docstatus") == 0:
+        frappe.throw(_("Delete the linked draft Journal Entry before cancelling the allocation run."))
+    if doc.journal_entry and frappe.db.get_value("Journal Entry",doc.journal_entry,"docstatus") == 1 and not (
+        doc.reversal_journal_entry and frappe.db.get_value("Journal Entry",doc.reversal_journal_entry,"docstatus")==1):
         frappe.throw(_("A posted allocation run is reversed through a separate draft reversal Journal Entry. Use Create Draft Reversal Entry, review and submit the reversal, then the run will be marked Reversed automatically."))
     doc.db_set("run_status","Reversed",update_modified=False)
     doc.db_set("reconciliation_status","Reversed",update_modified=False)
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_draft_reversal_entry(run_name, posting_date=None, reason=None):
-    run=frappe.get_doc("Shared Cost Allocation Run",run_name);run.check_permission("read")
+    run=frappe.get_doc("Shared Cost Allocation Run",run_name,for_update=True);run.check_permission("write")
     if run.docstatus != 1 or run.run_status != "Posted":frappe.throw(_("Only a posted allocation run can create a reversal entry."))
     if not run.journal_entry:frappe.throw(_("No posted Journal Entry is linked to this run."))
     original=frappe.get_doc("Journal Entry",run.journal_entry)
@@ -463,7 +666,7 @@ def _controlled_cancellation_eligibility(run,policy=None,throw=True):
     return (not reason),reason
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def controlled_cancel_allocation_run(run_name,reason):
     run=frappe.get_doc("Shared Cost Allocation Run",run_name);run.check_permission("cancel")
     journal=frappe.get_doc("Journal Entry",run.journal_entry) if run.journal_entry else None
@@ -488,7 +691,7 @@ def controlled_cancel_allocation_run(run_name,reason):
     return {"run":run.name,"journal_entry":original_journal,"method":"Controlled Cancellation"}
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def delete_draft_allocation_journal(run_name, journal_kind="Original"):
     run=frappe.get_doc("Shared Cost Allocation Run",run_name)
     run.check_permission("write")

@@ -24,7 +24,7 @@ def _groups(run):
 def _ledger(run, line):
     key = bounded_key(f"PAYROLL|{run.name}|{line}")
     name = frappe.db.get_value("Commitment Ledger", {"source_key": key, "docstatus": ["<", 2]}, "name", for_update=True)
-    return (frappe.get_doc("Commitment Ledger", name) if name else None), key
+    return (frappe.get_doc("Commitment Ledger", name, for_update=True) if name else None), key
 
 
 def _reserve(run, line, amount):
@@ -70,7 +70,7 @@ def verify_reservation(run):
         ledger, key = _ledger(run, line)
         if not ledger:
             frappe.throw(_("Payroll commitment is missing. Do not post before correcting reservation."))
-        originals = [r for r in ledger.entries if r.stage == "Reserved" and r.direction == "Increase" and r.reference_name == run.name]
+        originals = [r for r in ledger.entries if r.stage == "Reserved" and r.direction == "Increase" and r.reference_doctype == "Payroll Allocation Run" and r.reference_name == run.name]
         if len(originals) != 1 or abs(reverse_capacity(ledger, originals[0])-amount) > 0.005:
             frappe.throw(_("Payroll reservation changed after approval. Review the commitment before posting."))
         if originals[0].get("commitment_period"):
@@ -89,7 +89,7 @@ def _release(run, reason):
             if run.commitment_status in ("Reserved", "Posted"):
                 frappe.throw(_("Missing payroll commitment ledger for {0}.").format(line))
             continue
-        rows = [r for r in ledger.entries if r.stage == "Reserved" and r.direction == "Increase" and r.reference_name == run.name]
+        rows = [r for r in ledger.entries if r.stage == "Reserved" and r.direction == "Increase" and r.reference_doctype == "Payroll Allocation Run" and r.reference_name == run.name]
         for original in rows:
             amount = flt(reverse_capacity(ledger, original))
             if amount <= 0.005:

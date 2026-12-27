@@ -84,15 +84,17 @@ class CloseoutTests(unittest.TestCase):
             self.fin.validate_project_closeout(self.doc(0,1))
 
     def test_paid_unsettled_and_unpaid_advance(self):
+        self.frappe.get_cached_value=Mock(return_value="USD")
         self.frappe.get_all.return_value = [
-            Record(advance_amount=100, paid_amount=100, claimed_amount=20, return_amount=10),
-            Record(advance_amount=100, paid_amount=0, claimed_amount=0, return_amount=0),
-            Record(advance_amount=100, paid_amount=100, claimed_amount=70, return_amount=30),
+            Record(name="A1",currency="USD",advance_amount=100, paid_amount=100, claimed_amount=20, return_amount=10),
+            Record(name="A2",currency="USD",advance_amount=100, paid_amount=0, claimed_amount=0, return_amount=0),
+            Record(name="A3",currency="USD",advance_amount=100, paid_amount=100, claimed_amount=70, return_amount=30),
         ]
         self.assertEqual(self.fin._unsettled_advances("PRJ"),170)
 
     def test_settled_advance(self):
-        self.frappe.get_all.return_value = [Record(advance_amount=100,paid_amount=100,claimed_amount=75,return_amount=25)]
+        self.frappe.get_cached_value=Mock(return_value="USD")
+        self.frappe.get_all.return_value = [Record(name="A1",currency="USD",advance_amount=100,paid_amount=100,claimed_amount=75,return_amount=25)]
         self.assertEqual(self.fin._unsettled_advances("PRJ"),0)
 
     def test_allocation_gate_uses_live_results_and_setting(self):

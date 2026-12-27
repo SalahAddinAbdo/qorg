@@ -27,12 +27,13 @@ def _project_issues(name,on_date,company):
     for field in ("custom_closure_status","closure_status","custom_project_closure_status"):
         if doc.meta.has_field(field) and doc.get(field) in ("Closed","Final Closed","Locked"):out.append(_issue("PROJECT_CLOSURE_LOCK",_("Project closure prevents new payroll allocation."),"Project",name));break
     return out
-def _agreement_issues(name,project,on_date):
+def _agreement_issues(name,project,on_date,company=None):
     if not name:return []
     out=[];doc=frappe.get_doc("Funding Agreement",name)
     if doc.docstatus!=1:out.append(_issue("AGREEMENT_NOT_SUBMITTED",_("Funding Agreement is not submitted."),"Funding Agreement",name))
+    if company and doc.get("company") != company:out.append(_issue("AGREEMENT_COMPANY",_("Funding Agreement belongs to another Company."),"Funding Agreement",name))
     status=_value(doc,("status","funding_status","agreement_status"))
-    if status in ("Cancelled","Closed","Expired","Terminated"):out.append(_issue("AGREEMENT_INACTIVE",_("Funding Agreement is not active."),"Funding Agreement",name))
+    if status != "Active":out.append(_issue("AGREEMENT_INACTIVE",_("Funding Agreement is not active."),"Funding Agreement",name))
     linked=_value(doc,("project","operating_project"))
     if linked and project and linked!=project:out.append(_issue("AGREEMENT_PROJECT",_("Funding Agreement is not linked to the selected Project."),"Funding Agreement",name))
     start=_value(doc,("eligibility_start_date","start_date","valid_from"));end=_value(doc,("eligibility_end_date","end_date","valid_to"))
@@ -46,16 +47,16 @@ def _budget_issues(name,project,agreement):
     linked=_value(doc,("project",))
     if linked and project and linked!=project:out.append(_issue("BUDGET_PROJECT",_("Budget Line is not linked to the selected Project."),"Budget Line",name))
     linked_agreement=_value(doc,("funding_agreement",))
-    if linked_agreement and agreement and linked_agreement!=agreement:out.append(_issue("BUDGET_AGREEMENT",_("Budget Line is not linked to the selected Funding Agreement."),"Budget Line",name))
+    if (linked_agreement or None)!=(agreement or None):out.append(_issue("BUDGET_AGREEMENT",_("Budget Line is not linked to the selected Funding Agreement."),"Budget Line",name))
     status=_value(doc,("status","approval_status"))
-    if status in ("Draft","Rejected","Closed","Cancelled","Superseded"):out.append(_issue("BUDGET_NOT_APPROVED",_("Budget Line is not approved for allocation."),"Budget Line",name))
+    if status != "Approved":out.append(_issue("BUDGET_NOT_APPROVED",_("Budget Line is not approved for allocation."),"Budget Line",name))
     return out
 def validate_destination_details(destination,on_date,company=None,amount=None):
     project=destination.get("project");agreement=destination.get("funding_agreement");line=destination.get("budget_line")
-    issues=_project_issues(project,on_date,company)+_agreement_issues(agreement,project,on_date)+_budget_issues(line,project,agreement)
+    issues=_project_issues(project,on_date,company)+_agreement_issues(agreement,project,on_date,company)+_budget_issues(line,project,agreement)
     return issues
 def validate_destination(destination,on_date,company=None,amount=None):return [x["message"] for x in validate_destination_details(destination,on_date,company,amount)]
-def available_budget(budget_line, exclude_run=None, posting_date=None):
+def available_budget(budget_line, exclude_run=None, posting_date=None, *, reference_doctype="Payroll Allocation Run", transaction_type="Commitment"):
     if not budget_line:
         return None
     from qorg.qorg.finance_period_control.service import get_control_policy, resolve_budget_period
@@ -70,8 +71,8 @@ def available_budget(budget_line, exclude_run=None, posting_date=None):
     date = posting_date or frappe.utils.today()
     policy = get_control_policy(company, doc.project)
     if policy != "Disabled":
-        period = resolve_budget_period(company,date,doc.project,require_open=True,reference_doctype="Payroll Allocation Run",transaction_type="Commitment")[0]
-        check_period_flags(period,"Commitment")
+        period = resolve_budget_period(company,date,doc.project,require_open=True,reference_doctype=reference_doctype,transaction_type=transaction_type)[0]
+        check_period_flags(period,transaction_type)
         approved=period_allocation_base(doc,period.name,currency)
         actual=actual_for_line(company,budget_line,period.from_date,period.to_date)
         committed=open_commitment_for_period(budget_line,period.name,company)
@@ -79,7 +80,7 @@ def available_budget(budget_line, exclude_run=None, posting_date=None):
     else:
         approved=flt(doc.line_cost)*line_rate(doc,currency)
         actual=actual_for_line(company,budget_line,"1900-01-01","9999-12-31")
-        committed=get_open_commitments(project=doc.project,budget_line=budget_line,company=company,currency=currency)["open_commitment"]
+        committed=get_open_commitments(project=doc.project,budget_line=budget_line,company=company,currency=currency).get("open_commitment",0)
         period_name=None
     # Both figures are company currency; payroll commitments are already included.
     return {"source":"QOrg Commitment Ledger","approved":approved,"actual":actual,"other_commitments":committed,

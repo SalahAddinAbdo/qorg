@@ -35,11 +35,15 @@ def _validate_target(doc,row):
     project=frappe.db.get_value("Project",row.project,["company","status"],as_dict=True)
     if not project or project.company!=doc.company: frappe.throw(_("Target project at row {0} must belong to company {1}.").format(row.idx,doc.company))
     if project.status in ("Cancelled","Completed"): frappe.throw(_("Closed or cancelled projects cannot be added to a new allocation rule."))
-    bl=frappe.db.get_value("Budget Line",row.budget_line,["project","funding_agreement"],as_dict=True)
+    bl=frappe.db.get_value("Budget Line",row.budget_line,["project","funding_agreement","is_group","status"],as_dict=True)
     if not bl or bl.project!=row.project: frappe.throw(_("Budget Line at row {0} does not belong to the selected Project.").format(row.idx))
+    if bl.is_group or bl.status!="Approved":frappe.throw(_("Allocation target must be an approved leaf Budget Line."))
+    if frappe.db.get_value("Cost Center",row.cost_center,"company")!=doc.company:frappe.throw(_("Target Cost Center must belong to the Company."))
+    if row.funding_agreement and bl.funding_agreement!=row.funding_agreement:frappe.throw(_("Target Funding Agreement must match the Budget Line."))
+    row.funding_agreement=bl.funding_agreement or row.funding_agreement
     if row.funding_agreement:
-        fa=frappe.db.get_value("Funding Agreement",row.funding_agreement,["project","donor","eligibility_start_date","eligibility_end_date","status"],as_dict=True)
-        if not fa or fa.project!=row.project: frappe.throw(_("Funding Agreement at row {0} does not belong to the selected Project.").format(row.idx))
+        fa=frappe.db.get_value("Funding Agreement",row.funding_agreement,["project","company","docstatus","donor","eligibility_start_date","eligibility_end_date","status"],as_dict=True)
+        if not fa or fa.project!=row.project or fa.company!=doc.company or fa.docstatus!=1: frappe.throw(_("Funding Agreement at row {0} does not belong to the selected Project.").format(row.idx))
         if fa.status not in ("Active",): frappe.throw(_("Funding Agreement at row {0} is not active for allocation.").format(row.idx))
         row.donor=fa.donor;row.eligibility_start_date=fa.eligibility_start_date;row.eligibility_end_date=fa.eligibility_end_date
     elif bl.funding_agreement: row.funding_agreement=bl.funding_agreement

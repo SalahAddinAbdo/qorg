@@ -43,7 +43,10 @@ def closeout_gate(project):
     currency = frappe.get_cached_value("Company", company, "default_currency")
     commitments=get_open_commitments(project=project, company=company, currency=currency).get("open_commitment",0)
     add("OPEN_COMMITMENTS","Blocked" if commitments>0 else "Passed","Open procurement and contractual commitments.",commitments)
-    advances=_unsettled_advances(project); add("UNSETTLED_ADVANCES","Blocked" if advances>0 else "Passed","Unsettled employee advances.",advances)
+    advances=_advance_balances(project)
+    open_advances={cur:amount for cur,amount in advances.items() if amount>0}
+    detail=", ".join(f"{cur}: {amount}" for cur,amount in sorted(open_advances.items()))
+    add("UNSETTLED_ADVANCES","Blocked" if open_advances else "Passed","Unsettled employee advances. "+detail,advances.get(currency,0))
     changes=_project_count("Project Change Request",project,{"docstatus":["<",2],"status":["not in",["Implemented","Closed","Rejected","Cancelled"]]}) or 0
     add("OPEN_CHANGE_REQUESTS","Blocked" if changes else "Passed","Open project change requests.",count=changes)
     _document_checks(project,add)
@@ -115,18 +118,29 @@ def validate_project_closeout(doc, method=None, *, final=False):
     return gate
 
 
-def _unsettled_advances(project):
+def _advance_balances(project):
     if not _exists("Employee Advance"):
-        return 0
+        return {}
     meta = frappe.get_meta("Employee Advance")
-    if not meta.has_field("project"):
-        return 0
-    fields = ("advance_amount", "paid_amount", "claimed_amount", "return_amount")
+    project_fields=[f for f in ("project","qorg_project","custom_project") if meta.has_field(f)]
+    if not project_fields:return {}
+    fields=("advance_amount","paid_amount","claimed_amount","return_amount")
     if not all(meta.has_field(field) for field in fields):
         frappe.throw(_("Employee Advance settlement fields are missing. Verify HRMS integration before project closeout."))
-    # Preserve unpaid approved commitments AND include paid funds not claimed/returned.
-    # Amounts are per advance currency; the total is only a blocking indicator.
-    rows = frappe.get_all("Employee Advance", filters={"docstatus": 1, "project": project}, fields=list(fields))
-    return sum(max(flt(r.advance_amount) - flt(r.paid_amount), 0)
-               + max(flt(r.paid_amount) - flt(r.claimed_amount) - flt(r.return_amount), 0)
-               for r in rows)
+    rows={}
+    for field in project_fields:
+        for row in frappe.get_all("Employee Advance",filters={"docstatus":1,field:project},fields=["name","currency",*fields]):
+            rows[row.name]=row
+    balances={}
+    for row in rows.values():
+        currency=row.currency or _("Unknown currency")
+        amount=max(flt(row.advance_amount)-flt(row.paid_amount),0)+max(flt(row.paid_amount)-flt(row.claimed_amount)-flt(row.return_amount),0)
+        balances[currency]=balances.get(currency,0)+amount
+    return balances
+
+
+def _unsettled_advances(project):
+    # Compatibility: return only the company-currency amount, never a mixed total.
+    company=frappe.db.get_value("Project",project,"company")
+    currency=frappe.get_cached_value("Company",company,"default_currency")
+    return _advance_balances(project).get(currency,0)
