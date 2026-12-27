@@ -13,8 +13,10 @@ def test_company_and_report_fail_closed():
     assert 'validate_company(company, frappe.session.user)' in service
     assert 'Report metrics do not support card record filters' in service
     assert "'scope_notice':" in service
-    for page,fragment in [('my_work_center','company: data.company || null'),('experience_preview','company: page.fields_dict.company?.get_value() || null'),('executive_brief','company: selectedCompany')]:
+    for page,fragment in [('my_work_center','company: initialCompany'),('experience_preview','company: page.fields_dict.company?.get_value() || null'),('executive_brief','company: selectedCompany')]:
         assert fragment in (ROOT/f'page/{page}/{page}.js').read_text()
+    work=(ROOT/'page/my_work_center/my_work_center.js').read_text()
+    assert 'initialPresentation && company === initialCompany' in work
 
 def test_dark_theme_metric_colors():
     js=(ROOT.parent/'public/js/experience_page_components.js').read_text()

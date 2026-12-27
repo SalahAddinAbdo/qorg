@@ -10,9 +10,10 @@ def test_four_modes():
     assert visibility('Configured Only') == {'native': False, 'configured': True}
     assert visibility('Hide') == {'native': False, 'configured': False}
 
-def test_legacy_modes_do_not_override_configured_metric_rows():
+def test_selected_modes_gate_configured_metric_rows():
     source = (ROOT/'qorg/experience/page_presentation.py').read_text()
-    assert 'configured_metrics_visible = True' in source
+    assert "configured_metrics_visible = metric_mode['configured']" in source
+    assert 'if configured_metrics_visible else []' in source
     assert 'if not configured_metrics_visible:' not in source
     assert "action_mode['configured']" in source
     assert 'seen_widgets = set()' not in source

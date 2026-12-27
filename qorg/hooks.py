@@ -1376,3 +1376,7 @@ _qorg_add_doc_event("Journal Entry", "on_trash", "qorg.qorg.service_allowance.ev
 _qorg_add_doc_event("*", "before_cancel", "qorg.qorg.shared_cost_allocation.engine.guard_allocated_source")
 for _allocation_return in ("Purchase Invoice", "Purchase Receipt", "Sales Invoice", "Delivery Note"):
     _qorg_add_doc_event(_allocation_return, "before_submit", "qorg.qorg.shared_cost_allocation.engine.guard_allocated_source")
+
+# Physical inventory reconciliation must remain tied to an approved count.
+for _verification_event in ("validate", "before_submit"):
+    _qorg_add_doc_event("Stock Reconciliation", _verification_event, "qorg.qorg.inventory_asset_custody.verification_service.validate_reconciliation")

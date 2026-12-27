@@ -129,8 +129,9 @@ def build_page_presentation(page, company=None):
     action_mode = visibility(doc.get(f'{prefix}_page_actions_mode'))
     actions = ([item for row in ((doc.get(f'{prefix}_page_actions') or []) if action_mode['configured'] else [])
                 if (item := _action(row)) is not None])
-    rows = doc.get(f'{prefix}_page_metrics') or []
-    configured_metrics_visible = True  # Page rows govern all configured metric content
+    metric_mode = visibility(doc.get(f'{prefix}_page_metrics_mode') or 'Configured Only')
+    configured_metrics_visible = metric_mode['configured']
+    rows = (doc.get(f'{prefix}_page_metrics') or []) if configured_metrics_visible else []
     omitted = []
     # Frappe get_list applies document-level permissions. Do not require a
     # Company field or silently force owner scope: both are opt-in filters.
@@ -446,7 +447,7 @@ def build_page_presentation(page, company=None):
     modes = {}
     for kind in ('actions', 'metrics'):
         field = f'{prefix}_page_{kind}_mode'
-        choice = doc.get(field) or 'Extend Defaults'
+        choice = doc.get(field) or ('Configured Only' if kind == 'metrics' else 'Extend Defaults')
         modes[kind] = choice if choice in ('Extend Defaults', 'Defaults Only', 'Configured Only', 'Hide') else 'Extend Defaults'
     # Phase 3: a single page-ordered presentation contract. Preserve legacy
     # response keys for existing consumers until the visual acceptance gate.
@@ -470,8 +471,11 @@ def build_page_presentation(page, company=None):
     # Retire native My Work cards only when at least one configured metric
     # resolved successfully; keep navigation if all configured rows fail.
     # This does not retire the work providers, responsibilities, or attention lists.
-    my_work_cards_managed = (page == 'my-work-center' and any(
-        item.get('content_type') == 'Metric' and not item.get('unavailable') for item in page_items))
+    # Native navigation stays available if Configured Only has no usable metrics.
+    # Hide is explicit, whereas Extend/Defaults Only must preserve native metrics.
+    my_work_cards_managed = (page == 'my-work-center' and not metric_mode['native'] and
+        (not metric_mode['configured'] or any(item.get('content_type') == 'Metric'
+            and not item.get('unavailable') for item in page_items)))
     return {'page_card_columns': max(1, min(4, int(switches.get('page_card_columns') or 4))), 'my_work_cards_managed': my_work_cards_managed, 'page_items': page_items, 'actions': actions, 'metrics': cards + registered_cards, 'widget_metrics': widget_cards, 'content_widgets': content_widgets, 'metric_diagnostics': omitted, 'scope_notice': ('Metrics use document permissions and configured filters; the selected company is not automatically applied.' if company else None), 'mode': 'extend', 'modes': modes,
             'visual': visual, 'sections': sections, 'company': company}
 

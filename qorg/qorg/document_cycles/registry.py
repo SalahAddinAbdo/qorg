@@ -81,7 +81,7 @@ CYCLE_REGISTRY = {
             {"doctype": "Stock Handover", "stage": "handover", "project_fields": ("project",), "links": (("stock_entry", "Stock Entry"), ("material_request", "Material Request")), "date_fields": ("posting_date", "creation")},
             {"doctype": "Asset", "stage": "asset", "project_fields": ("project",), "date_fields": ("purchase_date", "creation")},
             {"doctype": "Asset Custody", "stage": "custody", "project_fields": ("project",), "links": (("asset", "Asset"), ("asset_movement", "Asset Movement")), "date_fields": ("handover_date", "creation")},
-            {"doctype": "Physical Verification", "stage": "verification", "project_fields": ("project",), "date_fields": ("verification_date", "creation")},
+            {"doctype": "Physical Verification", "stage": "verification", "project_fields": ("project",), "date_fields": ("cutoff_datetime", "creation")},
             {"doctype": "Asset Incident", "stage": "incident", "project_fields": ("project",), "links": (("asset", "Asset"), ("stock_handover", "Stock Handover"), ("asset_custody", "Asset Custody"), ("physical_verification", "Physical Verification")), "date_fields": ("incident_date", "creation")},
         ),
     },

@@ -41,7 +41,8 @@
     "remarks",
     "custom_current_responsible_user",
     "custom_previous_responsible_user",
-    "amended_from"
+    "amended_from",
+    "snapshot_digest"
   ],
   "fields": [
     {
@@ -126,17 +127,21 @@
       "fieldname": "cutoff_datetime",
       "label": "Cut-off Date and Time",
       "fieldtype": "Datetime",
-      "reqd": 1
+      "read_only": 1,
+      "description": "Current inventory position captured automatically when Load Snapshot is executed.",
+      "no_copy": 1
     },
     {
       "fieldname": "counting_start",
       "label": "Counting Start",
-      "fieldtype": "Datetime"
+      "fieldtype": "Datetime",
+      "no_copy": 1
     },
     {
       "fieldname": "counting_end",
       "label": "Counting End",
-      "fieldtype": "Datetime"
+      "fieldtype": "Datetime",
+      "no_copy": 1
     },
     {
       "fieldname": "schedule_column",
@@ -172,7 +177,7 @@
       "label": "Verification Items",
       "fieldtype": "Table",
       "options": "Verification Item",
-      "reqd": 1
+      "no_copy": 1
     },
     {
       "fieldname": "status_section",
@@ -183,13 +188,15 @@
       "fieldname": "snapshot_locked",
       "label": "Snapshot Locked",
       "fieldtype": "Check",
-      "read_only": 1
+      "read_only": 1,
+      "no_copy": 1
     },
     {
       "fieldname": "recount_required",
       "label": "Recount Required",
       "fieldtype": "Check",
-      "read_only": 1
+      "read_only": 1,
+      "no_copy": 1
     },
     {
       "fieldname": "variance_status",
@@ -197,7 +204,8 @@
       "fieldtype": "Select",
       "options": "Not Counted\nNo Variance\nVariance Found\nUnder Review\nResolved",
       "default": "Not Counted",
-      "read_only": 1
+      "read_only": 1,
+      "no_copy": 1
     },
     {
       "fieldname": "status_column",
@@ -211,20 +219,23 @@
       "options": "Draft\nCounting\nRecount Required\nPending Approval\nApproved\nClosed\nCancelled",
       "default": "Draft",
       "read_only": 1,
-      "in_list_view": 1
+      "in_list_view": 1,
+      "no_copy": 1
     },
     {
       "fieldname": "approved_by",
       "label": "Approved By",
       "fieldtype": "Link",
       "options": "User",
-      "read_only": 1
+      "read_only": 1,
+      "no_copy": 1
     },
     {
       "fieldname": "approved_on",
       "label": "Approved On",
       "fieldtype": "Datetime",
-      "read_only": 1
+      "read_only": 1,
+      "no_copy": 1
     },
     {
       "fieldname": "remarks_section",
@@ -259,6 +270,14 @@
       "no_copy": 1,
       "print_hide": 1,
       "search_index": 1
+    },
+    {
+      "fieldname": "snapshot_digest",
+      "label": "Snapshot Digest",
+      "fieldtype": "Data",
+      "read_only": 1,
+      "hidden": 1,
+      "no_copy": 1
     }
   ],
   "autoname": "naming_series:",

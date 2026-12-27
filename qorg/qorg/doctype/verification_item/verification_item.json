@@ -22,6 +22,7 @@
     "actual_location",
     "actual_custodian",
     "counted_qty",
+    "count_confirmed",
     "variance_section",
     "variance_qty",
     "valuation_rate",
@@ -128,6 +129,13 @@
       "fieldtype": "Float",
       "in_list_view": 1,
       "columns": 1
+    },
+    {
+      "fieldname": "count_confirmed",
+      "label": "Count Confirmed",
+      "fieldtype": "Check",
+      "default": "0",
+      "description": "Confirm the physical count explicitly, including a count of zero."
     },
     {
       "fieldname": "variance_section",

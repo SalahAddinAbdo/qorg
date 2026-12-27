@@ -12,15 +12,16 @@ def test_single_page_items_renderer_and_two_styles():
     assert "response.widget_metrics || []" not in js
     assert "response.content_widgets || []" not in js
 
-def test_executive_native_panels_hidden_after_settings_success():
+def test_executive_native_panels_follow_selected_mode():
     js=(ROOT/'../public/js/experience_page_components.js').read_text()
-    assert "root.find('.eb-metrics,.experience-analytics-panel').prop('hidden', true)" in js
+    assert "root.find('.eb-metrics,.experience-analytics-panel').prop('hidden', !metricVisibility.native)" in js
     assert 'render(root, result.message || {})' in js
     assert "root.find('.mw-summary,.mw-more').prop('hidden', true)" not in js
 
-def test_page_settings_govern_metrics_not_legacy_modes():
+def test_page_settings_apply_selected_metric_mode():
     py=(ROOT/'experience/page_presentation.py').read_text()
-    assert 'configured_metrics_visible = True' in py
+    assert "configured_metrics_visible = metric_mode['configured']" in py
+    assert 'if configured_metrics_visible else []' in py
     assert "'page_items': page_items" in py
     assert "if False:" not in py
 

@@ -377,7 +377,7 @@
       "label": "Executive Brief Metric Cards Mode",
       "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
       "default": "Configured Only",
-      "description": "Configured Only shows the selected rows without native cards. Legacy modes are retained for existing saved configurations."
+      "description": "Extend Defaults shows both sets; Defaults Only shows native items; Configured Only shows configured rows; Hide shows neither. My Work keeps native navigation if no configured metric is usable."
     },
     {
       "fieldname": "qorg_executive_page_metrics_section",
@@ -514,7 +514,7 @@
       "label": "My Work Center Metric Cards Mode",
       "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
       "default": "Configured Only",
-      "description": "Configured Only shows the selected rows without native cards. Legacy modes are retained for existing saved configurations."
+      "description": "Extend Defaults shows both sets; Defaults Only shows native items; Configured Only shows configured rows; Hide shows neither. My Work keeps native navigation if no configured metric is usable."
     },
     {
       "fieldname": "my_work_page_cards_managed",
@@ -645,7 +645,7 @@
       "label": "Experience Preview Metric Cards Mode",
       "options": "Extend Defaults\nDefaults Only\nConfigured Only\nHide",
       "default": "Configured Only",
-      "description": "Configured Only shows the selected rows without native cards. Legacy modes are retained for existing saved configurations."
+      "description": "Extend Defaults shows both sets; Defaults Only shows native items; Configured Only shows configured rows; Hide shows neither. My Work keeps native navigation if no configured metric is usable."
     },
     {
       "fieldname": "qorg_preview_page_metrics_section",

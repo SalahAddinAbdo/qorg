@@ -1,0 +1,79 @@
+name: QOrg isolated Frappe v16 readiness
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/qorg-runtime-readiness.yml'
+      - 'qorg/tests/test_runtime_readiness.py'
+permissions:
+  contents: read
+concurrency:
+  group: qorg-isolated-runtime-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  isolated-v16:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_ROOT_PASSWORD: ci_only_db_root
+          MARIADB_ROOT_HOST: '%'
+        ports:
+          - 3306:3306
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: --health-cmd="redis-cli ping" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install bench dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y mariadb-client libmariadb-dev pkg-config libffi-dev libssl-dev redis-tools
+          npm install -g yarn
+          python -m pip install frappe-bench uv
+      - name: Install clean Frappe, ERPNext, HRMS and QOrg
+        working-directory: ${{ runner.temp }}
+        run: |
+          bench init bench-qorg-ci --frappe-branch version-16 --python "$(command -v python)" --skip-assets --skip-redis-config-generation
+          cd bench-qorg-ci
+          bench set-config -g redis_cache redis://127.0.0.1:6379/0
+          bench set-config -g redis_queue redis://127.0.0.1:6379/1
+          bench set-config -g redis_socketio redis://127.0.0.1:6379/2
+          bench get-app --skip-assets --branch version-16 https://github.com/frappe/erpnext.git
+          bench get-app --skip-assets --branch version-16 https://github.com/frappe/hrms.git
+          bench get-app --skip-assets qorg "$GITHUB_WORKSPACE"
+          bench setup requirements --dev
+          printf '[client]\nskip-ssl\n' > ~/.my.cnf
+          mariadb --host 127.0.0.1 -u root -pci_only_db_root -e "SET GLOBAL character_set_server = 'utf8mb4'; SET GLOBAL collation_server = 'utf8mb4_unicode_ci';"
+          bench new-site qorg-ci.localhost --db-host 127.0.0.1 --db-root-username root --db-root-password ci_only_db_root --admin-password ci_only_admin --mariadb-user-host-login-scope='%'
+          bench --site qorg-ci.localhost install-app erpnext
+          bench --site qorg-ci.localhost install-app hrms
+          bench --site qorg-ci.localhost install-app qorg
+          bench --site qorg-ci.localhost set-config allow_tests true
+          bench --site qorg-ci.localhost set-config qorg_isolated_runtime_tests true
+          bench version
+          bench --site qorg-ci.localhost migrate
+      - name: Real database and lifecycle tests
+        working-directory: ${{ runner.temp }}/bench-qorg-ci
+        run: |
+          bench --site qorg-ci.localhost run-tests --app qorg --test-category all --module qorg.tests.test_runtime_readiness
+          bench --site qorg-ci.localhost run-tests --app qorg --test-category all --module qorg.qorg.employee_mobility.tests.test_runtime_transactions
+      - name: Show runtime logs on failure
+        if: failure()
+        working-directory: ${{ runner.temp }}
+        run: |
+          if [ -d bench-qorg-ci/logs ]; then
+            find bench-qorg-ci/logs -maxdepth 1 -name '*.log' -print -exec tail -n 100 {} \;
+          fi

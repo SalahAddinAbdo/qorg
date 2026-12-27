@@ -109,8 +109,8 @@
         if (!header.length) return;
         const actions = (response.actions || []).filter(x => x && allowed.has(x.action_type) && x.target);
         root.find('.experience-scope-notice').remove();
-        if (response.scope_notice && root.hasClass('experience-my-work')) {
-            $('<p class="experience-scope-notice" role="status"></p>').text(__(response.scope_notice)).insertAfter(root.children('.mw-summary'));
+        if (response.scope_notice) {
+            $('<p class="experience-scope-notice" role="status"></p>').text(__(response.scope_notice)).insertAfter(header);
         }
         // Page rows are the sole source for configured visual content.
         // Do not infer identity from a translated or duplicated label.
@@ -389,16 +389,14 @@
         // Configured My Work metrics replace native metric containers; work lists remain.
         if (root.hasClass('experience-my-work')) {
             const managed = response.my_work_cards_managed === true;
-            root.find('.mw-summary').prop('hidden', managed);
-            root.find('.mw-more').prop('hidden', managed);
+            root.find('.mw-summary,.mw-more').prop('hidden', managed);
         }
-        // Executive Brief metrics and built-in distribution are not managed rows.
-        // Hide them only after a successful settings response; never on API failure.
-        if (root.hasClass('experience-executive-brief')) {
-            root.find('.eb-metrics,.experience-analytics-panel').prop('hidden', true);
-        }
-        // Fixed page layouts: no section reordering or hiding from legacy rows.
+        // Fixed page layouts: the server and client honor the same independent metric/action modes.
         const modes = response.modes || {};
+        const metricVisibility = modeVisibility(modes.metrics || 'Configured Only');
+        if (root.hasClass('experience-executive-brief')) {
+            root.find('.eb-metrics,.experience-analytics-panel').prop('hidden', !metricVisibility.native);
+        }
         const visibility = modeVisibility(modes.actions);
         root.find('.mw-quick-actions,.eb-native-actions').prop('hidden', !visibility.native);
         root.find('.experience-configured-actions').prop('hidden', !visibility.configured);
@@ -408,10 +406,8 @@
     async function mount(root, page, options = {}) {
         const element = root && root[0];
         if (!element) return;
-        // Hide unmanaged Executive indicators before the async settings request,
-        // preventing a transient flash of cards absent from the settings table.
-        if (root.hasClass('experience-executive-brief'))
-            root.find('.eb-metrics,.experience-analytics-panel').prop('hidden', true);
+        // Native metrics are already resolved by build_executive_brief; do not hide
+        // them on a pending or failed optional presentation request.
         const token = (requests.get(element) || 0) + 1;
         requests.set(element, token);
         try {
@@ -431,8 +427,7 @@
                 .on('click', () => mount(root, page, {...options, prefetched: null}))
                 .appendTo(notice);
             root.prepend(notice);
-            if (root.hasClass('experience-executive-brief'))
-                root.find('.eb-metrics,.experience-analytics-panel').prop('hidden', true);
+
         }
     }
     function invalidate(root) {

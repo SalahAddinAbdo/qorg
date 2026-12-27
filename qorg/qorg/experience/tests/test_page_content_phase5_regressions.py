@@ -22,9 +22,10 @@ def test_both_card_styles_share_one_navigation_resolver():
     assert "if (!destination) button.prop('disabled', true)" in js
     assert "frappe.route_options = {...destination.filters};" in js
 
-def test_executive_unmanaged_content_fails_closed_before_and_after_fetch():
+def test_executive_native_content_is_not_hidden_on_optional_request_failure():
     js=(ROOT/'../public/js/experience_page_components.js').read_text()
-    assert js.count("root.find('.eb-metrics,.experience-analytics-panel').prop('hidden', true)") >= 3
+    assert "root.find('.eb-metrics,.experience-analytics-panel').prop('hidden', !metricVisibility.native)" in js
+    assert "root.find('.eb-metrics,.experience-analytics-panel').prop('hidden', true)" not in js
     assert 'if (root.hasClass(\'experience-executive-brief\'))' in js
 
 def test_my_work_js_css_untouched():
