@@ -16,7 +16,7 @@ def test_native_design_classes_and_theme_colors():
     js = (ROOT / 'page/my_work_center/my_work_center.js').read_text()
     shared = (PUBLIC / 'js/experience_page_components.js').read_text()
     for token in ('qorg-wp-header', 'qorg-home-metric--action', 'qorg-home-metric__icon'):
-        assert token in js and token in css
+        assert token in (js + shared) and token in css
     assert 'qorg-wp-action' in shared and 'qorg-wp-metric' in shared
     assert "item.style || 'Secondary'" in shared
     assert "['light_colors'" in shared and "['dark_colors'" in shared

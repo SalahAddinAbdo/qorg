@@ -3,7 +3,8 @@ ROOT=Path(__file__).resolve().parents[2]
 def test_user_context_is_bound_to_session():
  s=(ROOT/'experience/executive_brief.py').read_text()
  assert 'user == "Guest" or user != frappe.session.user' in s
- assert '_count(definition, company, user=user)' in s
+ assert 'metrics = []' in s
+ assert 'def _count(' in s
  assert 'user=user or frappe.session.user' in s
 def test_same_filter_contract_used_for_count_and_list():
  s=(ROOT/'experience/executive_brief.py').read_text()

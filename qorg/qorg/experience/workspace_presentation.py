@@ -46,7 +46,7 @@ def _metric_value(row, filters, log_title):
     doctype = row.get('doctype_name')
     try:
         calculation = row.get('direct_aggregate') or 'Count'
-        if row.get('parenttype') != 'Experience Settings':
+        if row.get('parenttype') not in ('Experience Settings', 'Workspace Presentation'):
             calculation = 'Count'
         if calculation == 'Sum':
             field = row.get('direct_value_field')
@@ -123,23 +123,22 @@ def get_workspace_presentation(route_key=None,workspace=None):
  name=frappe.db.get_value('Workspace Presentation',{'workspace':workspace,'enabled':1},'name')
  if not name:return None
  doc=frappe.get_doc('Workspace Presentation',name);settings=frappe.get_cached_doc('Q Org Design System Settings')
- actions=[_action(r) for r in doc.actions if r.enabled and _allowed(r)][:3]; light=[settings.get(f'desk_light_number_widget_{i}_bg') for i in range(1,5)];dark=[settings.get(f'desk_dark_number_widget_{i}_bg') for i in range(1,5)];metrics=[]
- for i,row in enumerate(r for r in doc.metrics if r.enabled):
-  if not frappe.has_permission(row.doctype_name,'read'):continue
-  try:
-   filters=_filters(row)
-   if row.get('only_my_records'):
-    if 'owner' in filters and filters['owner'] != ['=', frappe.session.user]:
-     raise ValueError('Owner filter conflicts with only-my-records scope')
-    filters['owner']=['=', frappe.session.user]
-   item=row.as_dict();item['filters']=filters
-   item['value'],item['unavailable']=_metric_value(row,filters,'Workspace metric failed')
-  except (ValueError, TypeError, KeyError):
-   item=row.as_dict();item['filters']={};item['value']=0;item['unavailable']=True
-  source=row.color_source or 'Theme Colors'
-  item['click_reference']=row.report or row.workspace or row.doctype_name
-  item['custom_colors']=source=='Custom'
-  item['light_colors']=[row.primary_color,row.secondary_color] if source=='Custom' else [None,None]
-  item['dark_colors']=[row.primary_color,row.secondary_color] if source=='Custom' else [None,None]
-  metrics.append(item)
- return {'workspace':workspace,'title':doc.title or workspace,'subtitle':doc.subtitle,'icon':doc.icon,'header_style':doc.header_style,'metric_columns':doc.metric_columns,'primary_color':settings.primary_color if doc.use_theme_colors else doc.primary_color,'secondary_color':settings.secondary_color if doc.use_theme_colors else doc.secondary_color,'button_radius':settings.desk_button_radius,'button_height':settings.desk_button_height,'card_radius':settings.workspace_widget_radius or 10,'hover_lift':settings.workspace_widget_hover_lift or 2,'actions':actions,'metrics':metrics[:4]}
+ from qorg.qorg.experience.page_presentation import build_configured_items
+ actions=[_action(r) for r in doc.actions if r.enabled and _allowed(r)][:3]
+ resolved=build_configured_items(doc.metrics or [])
+ return {'workspace':workspace,'title':doc.title or workspace,'subtitle':doc.subtitle,'icon':doc.icon,
+         'header_style':doc.header_style,'metric_columns':doc.metric_columns,
+         'primary_color':settings.primary_color if doc.use_theme_colors else doc.primary_color,
+         'secondary_color':settings.secondary_color if doc.use_theme_colors else doc.secondary_color,
+         'button_radius':settings.desk_button_radius,'button_height':settings.desk_button_height,
+         'card_radius':settings.workspace_widget_radius or 10,'hover_lift':settings.workspace_widget_hover_lift or 2,
+         'actions':actions,**resolved,'page_card_columns':doc.metric_columns}
+
+
+@frappe.whitelist()
+def get_workspace_metric_breakdown(workspace, row_id):
+    from qorg.qorg.experience.widget_multi_sources import resolve_breakdown
+    response = get_workspace_presentation(workspace=workspace)
+    if not response:
+        frappe.throw('Workspace is not permitted', frappe.PermissionError)
+    return resolve_breakdown(response, row_id)

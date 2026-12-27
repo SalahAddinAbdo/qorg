@@ -24,14 +24,18 @@ frappe.ui.form.on("Workspace Presentation Metric", {
         await frappe.model.set_value(cdt, cdn, "widget_definition", "");
         return;
       }
-      if (definition.metric_source_doctype && row.doctype_name !== definition.metric_source_doctype) {
-        await frappe.model.set_value(cdt, cdn, "doctype_name", definition.metric_source_doctype);
-      }
+      const source = ["Report", "Multiple DocTypes"].includes(definition.data_source_type) ? "" : (definition.metric_source_doctype || "");
+      if (row.doctype_name !== source) await frappe.model.set_value(cdt, cdn, "doctype_name", source);
+      if (row.registered_indicator) await frappe.model.set_value(cdt, cdn, "registered_indicator", "");
+      if (row.direct_aggregate !== "Count") await frappe.model.set_value(cdt, cdn, "direct_aggregate", "Count");
+      if (definition.widget_type === "Metric" && row.display_placement !== "Automatic")
+        await frappe.model.set_value(cdt, cdn, "display_placement", "Automatic");
     } catch (error) {
       frappe.msgprint(__("The selected Widget Definition could not be loaded."));
     }
   },
   doctype_name(frm, cdt, cdn) {
+    if (frm.doctype !== "Experience Settings") return;
     frappe.model.set_value(cdt, cdn, "filter_1_field", "");
     frappe.model.set_value(cdt, cdn, "filter_2_field", "");
     experience_set_filter_options(frm, cdt, cdn);
@@ -39,25 +43,31 @@ frappe.ui.form.on("Workspace Presentation Metric", {
     qorg_dynamic_filter_value.refresh(frm, locals[cdt][cdn].parentfield, cdt, cdn);
   },
   direct_aggregate(frm, cdt, cdn) {
+    if (frm.doctype !== "Experience Settings") return;
     experience_set_sum_options(frm, cdt, cdn);
   },
   form_render(frm, cdt, cdn) {
+    if (frm.doctype !== "Experience Settings") return;
     experience_set_filter_options(frm, cdt, cdn);
     experience_set_sum_options(frm, cdt, cdn);
     qorg_dynamic_filter_value.refresh(frm, locals[cdt][cdn].parentfield, cdt, cdn);
   },
   filter_1_field(frm, cdt, cdn) {
+    if (frm.doctype !== "Experience Settings") return;
     experience_set_default_operator(cdt, cdn, 1);
     qorg_dynamic_filter_value.field_changed(frm, locals[cdt][cdn].parentfield, cdt, cdn, 1);
   },
   filter_1_operator(frm, cdt, cdn) {
+    if (frm.doctype !== "Experience Settings") return;
     qorg_dynamic_filter_value.refresh(frm, locals[cdt][cdn].parentfield, cdt, cdn);
   },
   filter_2_field(frm, cdt, cdn) {
+    if (frm.doctype !== "Experience Settings") return;
     experience_set_default_operator(cdt, cdn, 2);
     qorg_dynamic_filter_value.field_changed(frm, locals[cdt][cdn].parentfield, cdt, cdn, 2);
   },
   filter_2_operator(frm, cdt, cdn) {
+    if (frm.doctype !== "Experience Settings") return;
     qorg_dynamic_filter_value.refresh(frm, locals[cdt][cdn].parentfield, cdt, cdn);
   }
 });

@@ -15,7 +15,8 @@
       {
         "receiver_by_document_field": "custom_user_id"
       }
-    ]
+    ],
+    "value_changed": "custom_supervisor_remarks"
   },
   {
     "doctype": "Notification",

@@ -53,8 +53,6 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         }
     }
     function render(data, filterOnly = false) {
-        const priorSummaryHidden = root.find('.mw-summary').prop('hidden');
-        const priorMoreHidden = root.find('.mw-more').prop('hidden');
         const configuredNodes = filterOnly ? root.children('.experience-configured-actions,.experience-configured-metrics,.experience-linked-widget-metrics,.experience-content-widgets').detach() : $();
         // Filter changes must not recreate the header or its configured actions.
         const stableHeader = filterOnly ? root.find('.mw-header').detach() : $();
@@ -78,12 +76,6 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
             ? (i.source_providers || [i.provider]).some(p => workSections[p] === 'Needs Attention')
             : ['critical', 'overdue'].includes(i.severity));
         const attentionCount = attentionItems.length;
-        const countContext = {
-            all: attentionCount ? `${attentionCount} ${__("need attention")}` : '',
-            overdue: Number(completeCounts.overdue || 0) ? __("Requires follow-up") : '',
-            workflow: Number(providerCounts.workflow || 0) ? __("Awaiting your review") : '',
-            todo: Number(providerCounts.todo || 0) ? __("Assigned to you") : ''
-        };
         const cards = [["all", __("All open work"), Number(data.total || 0)]];
         if (settings.my_work_show_overdue !== false) cards.push(["overdue", __("Overdue"), Number(completeCounts.overdue || 0)]);
         if (settings.my_work_show_overdue === false && currentFilter === "overdue") currentFilter = "all";
@@ -100,19 +92,15 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         const panelRows = {attention: attentionRows, responsibility: responsibilityRows};
         const selectedCard = cards.find(c => c[0] === currentFilter);
         const resultSummary = selectedCard
-            ? `<div class="mw-filter-summary" role="status"><span>${escape(selectedCard[1])}: ${visible.length} ${escape(__("loaded records"))}${Number(selectedCard[2]) > visible.length ? ` · ${escape(__("More results may be available"))}` : ''}</span>${visible.length === 1 && Array.isArray(visible[0].route) ? `<button type="button" class="btn btn-default mw-open-selected">${escape(__("Open record"))}</button>` : ''}</div>` : '';
+            ? `<div class="mw-filter-summary" role="status"><button type="button" class="btn btn-default" data-filter="all">${escape(__("Show all work"))}</button><span>${escape(selectedCard[1])}: ${visible.length} ${escape(__("loaded records"))}${Number(selectedCard[2]) > visible.length ? ` · ${escape(__("More results may be available"))}` : ''}</span>${visible.length === 1 && Array.isArray(visible[0].route) ? `<button type="button" class="btn btn-default mw-open-selected">${escape(__("Open record"))}</button>` : ''}</div>` : '';
         const boundWidgets = (data.widgets || []).filter(w => w && w.key && Array.isArray(w.items));
-        const mainCards = cards.filter(c => data.work_content_managed ? ['all','overdue'].includes(c[0]) : ['all','overdue','workflow','todo'].includes(c[0]));
-        const extraCards = cards.filter(c => data.work_content_managed ? workSections[c[0]] === 'More Work Categories' : !['all','overdue','workflow','todo'].includes(c[0]));
         const metricIcons = {all: 'file-text', overdue: 'clock', workflow: 'users', todo: 'list', current_responsibility: 'users', workflow_current_user: 'git-branch', owned_workflow_drafts: 'file-text', evaluation_assignments: 'file-text', budget_alerts: 'database', project_activities: 'list', project_deliverables: 'box'};
         const icon = key => typeof frappe.utils.icon === 'function' ? frappe.utils.icon(metricIcons[key] || 'file', 'sm') : '';
-        const metric = c => `<button type="button" class="mw-card mw-desktop-card qorg-home-metric qorg-home-metric--action ${currentFilter === c[0] ? 'active' : ''}" data-filter="${escape(c[0])}" aria-pressed="${currentFilter === c[0]}"><span class="mw-metric-icon qorg-home-metric__icon" aria-hidden="true">${icon(c[0])}</span><span class="mw-metric-label">${escape(c[1])}</span><strong>${escape(c[2])}</strong>${countContext[c[0]] ? `<small class="mw-metric-context">${escape(countContext[c[0]])}</small>` : ''}<span class="mw-metric-arrow" aria-hidden="true">${icon('all') ? (typeof frappe.utils.icon === 'function' ? frappe.utils.icon('chevron-right', 'sm') : '') : ''}</span></button>`;
         const html = `<header class="mw-header mw-workspace-header qorg-wp-header" data-page-section="Header"><div class="qorg-wp-identity"><span class="qorg-wp-icon" aria-hidden="true">${icon("all")}</span><div class="mw-header-copy"><span class="mw-eyebrow">${escape(__("Your work overview"))}</span><h2>${escape(__("My Work Center"))}</h2><p>${escape(data.profile || __("Personal workspace"))}${data.company ? " · " + escape(data.company) : ""}</p></div></div><small>${escape(__("Updated"))}: ${escape(data.generated_at ? frappe.datetime.str_to_user(data.generated_at) : "")}</small></header>
         ${resultSummary}
-        <section class="mw-summary" data-page-section="KPI Cards" aria-label="${escape(__("Work summary"))}"><div class="mw-cards">${mainCards.map(metric).join('')}</div></section>
         ${renderWorkPanel('My responsibilities', 'mw-responsibilities', responsibilityRows, 'responsibility', sourceError)}
         ${renderWorkPanel('Needs attention', 'mw-attention', attentionRows, 'attention', sourceError)}
-        ${extraCards.length ? `<section class="mw-more" data-page-section="More Work Categories"><div class="mw-panel-head"><h3>${escape(__("More work categories"))}</h3></div><div class="mw-secondary">${extraCards.map(metric).join('')}</div></section>` : ''}`;
+        `;
         root.html(html);
         if (stableHeader.length) root.find('.mw-header').replaceWith(stableHeader);
         root.find('.mw-attention-summary').on('click', () => {
@@ -180,8 +168,6 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         root.find('[data-filter]').on('click', function () { currentFilter = $(this).attr('data-filter'); render(last, true); focusWorkResults(); });
         root.find('[data-work-index]').on('click', function () { const index = Number($(this).attr('data-work-index')); const group = $(this).attr('data-work-group'); const rows = panelRows[group] || []; if (Number.isInteger(index) && index >= 0 && index < rows.length) routeTo(rows[index]); });
         if (filterOnly) {
-            if (priorSummaryHidden !== undefined) root.find('.mw-summary').prop('hidden', priorSummaryHidden);
-            if (priorMoreHidden !== undefined) root.find('.mw-more').prop('hidden', priorMoreHidden);
             const anchor = root.find('.mw-filter-summary').first();
             if (anchor.length) anchor.after(configuredNodes);
             else root.find('.mw-header').first().after(configuredNodes);

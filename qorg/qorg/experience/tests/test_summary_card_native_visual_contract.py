@@ -8,7 +8,8 @@ def test_native_summary_classes_and_markup_reused():
     for value in ('mw-card mw-desktop-card qorg-home-metric qorg-home-metric--action',
                   'mw-metric-icon qorg-home-metric__icon','mw-metric-label',
                   'mw-metric-context','mw-metric-arrow'):
-        assert value in native and value in shared
+        assert value in shared
+    assert '<section class="mw-summary"' not in native
     assert 'experience-summary-host' in shared
     assert "const grid = $('<div class=\"mw-cards\"></div>')" in shared
 

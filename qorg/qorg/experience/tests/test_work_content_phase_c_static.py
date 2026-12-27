@@ -14,4 +14,5 @@ def test_my_work_opt_in_and_sections():
     assert 'work_content_managed' in frontend
     assert "workSections[p] === 'My Responsibilities'" in frontend
     assert "workSections[p] === 'Needs Attention'" in frontend
-    assert "workSections[c[0]] === 'More Work Categories'" in frontend
+    assert "workSections[p] === 'More Work Categories'" in frontend
+    assert '<section class="mw-more"' not in frontend
