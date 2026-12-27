@@ -21,19 +21,22 @@ def request_key(doc):
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+def request_status(doc):
+    # Older records may only have workflow_state. Never reinterpret an
+    # already applied request as Draft when Workflow is disabled.
+    return "Applied" if doc.get("created_task") else (doc.get("status") or doc.get("workflow_state") or "Draft")
+
+
 def validate_request_duplicate(doc):
     doc.duplicate_key = request_key(doc)
-    other = frappe.db.get_value(
-        "Task Assignment Request",
-        {
-            "duplicate_key": doc.duplicate_key,
-            "workflow_state": ["in", OPEN_REQUEST_STATES],
-            "name": ["!=", doc.name or ""],
-        },
-        "name",
-    )
-    if other:
-        frappe.throw("A matching open Task Assignment Request already exists: " + other)
+    fields = ["name", "status", "created_task"]
+    if frappe.get_meta("Task Assignment Request").has_field("workflow_state"):
+        fields.append("workflow_state")
+    rows = frappe.get_all("Task Assignment Request", filters={
+        "duplicate_key": doc.duplicate_key, "name": ["!=", doc.name or ""],
+    }, fields=fields, limit_page_length=0)
+    if any(request_status(row) in OPEN_REQUEST_STATES for row in rows):
+        frappe.throw("A matching open Task Assignment Request already exists.")
 
 
 def validate_task_tree(task_name, parent_name):

@@ -1,0 +1,283 @@
+﻿DocType,Category,Submittable,Fields,QOrg Link/Table Targets,Native or External Link Targets,Dynamic Links,Controller Lifecycle Methods,Runtime Status
+Accountability Case,Document,0,96,Accountability Case; Accountability Case Type; Accountability Category; Accountability Channel; Accountability Follow Up; Accountability Referral; Accountability Response Log; External Person; Procurement Process,Branch; Company; Contact; Department; DocType; Employee; Project; Role; Supplier; User,related_name,validate,Not exercised on a Frappe site
+Accountability Case Type,Document,0,17,,,,,Not exercised on a Frappe site
+Accountability Category,Document,0,14,,Department; Role,,,Not exercised on a Frappe site
+Accountability Channel,Document,0,6,,,,,Not exercised on a Frappe site
+Accountability Follow Up,Child Table,0,9,,User,,,Not exercised on a Frappe site
+Accountability Referral,Child Table,0,21,,Department; Role; User,,,Not exercised on a Frappe site
+Accountability Response Log,Child Table,0,10,,User,,,Not exercised on a Frappe site
+Accountability Routing Rule,Document,0,27,Accountability Case Type; Accountability Category; Accountability Channel,Company; Department; DocType; Project; Role; User,,,Not exercised on a Frappe site
+Accountability Settings,Single Settings,0,35,,Role,,validate,Not exercised on a Frappe site
+Activity Progress Entry,Child Table,0,24,Project Workplan Activity,Project Type,,,Not exercised on a Frappe site
+Applicant Screening Criterion,Child Table,0,12,,,,,Not exercised on a Frappe site
+Asset Custody,Document,1,37,Asset Custody; Asset Incident; Custody Accessory; Project Funding Source,Asset; Asset Movement; Company; Employee; Location; Project; User; Workflow State,,validate; before_submit; on_submit; before_cancel; on_cancel,Not exercised on a Frappe site
+Asset Incident,Document,1,46,Asset Custody; Asset Incident; Incident Action; Physical Verification; Project Funding Source; Stock Handover,Asset; Asset Repair; Company; Employee; Item; Project; Stock Entry; Stock Reconciliation; User; Workflow State,,validate; before_submit; on_submit,Not exercised on a Frappe site
+Assurance Finding,Document,0,37,Compliance Obligation; Corrective Action; Enterprise Risk,Company; DocType; Project; User,source_name,validate,Not exercised on a Frappe site
+Award Decision,Document,1,16,Award Decision; Award Recommendation; Procurement Process,Purchase Order; Supplier,,validate,Not exercised on a Frappe site
+Award Recommendation,Document,1,14,Award Recommendation; Evaluation Summary; Procure Committee; Procurement Process,Supplier,,validate,Not exercised on a Frappe site
+Beneficiary Breakdown,Child Table,0,72,Project Geographic Location; Project Indicator; Project Result; Project Sector; Project Workplan Activity,Supplier,,,Not exercised on a Frappe site
+Bid Precheck,Document,1,14,Bid Precheck; Eval Score; Procure Committee; Procurement Process; Procurement Submission,,,validate,Not exercised on a Frappe site
+Bid Summary Row,Child Table,0,18,Procurement Submission,Supplier,,,Not exercised on a Frappe site
+Budget Actual Account Rule,Child Table,0,14,,Account; Company,,validate,Not exercised on a Frappe site
+Budget Alert Log,Document,0,13,Budget Line; Budget Period,DocType,trigger_voucher,,Not exercised on a Frappe site
+Budget Control Settings,Single Settings,0,25,Budget Actual Account Rule,,,validate; on_update,Not exercised on a Frappe site
+Budget Line,Document,0,63,Budget Line; Budget Period; Budget Period Allocation; Project Change Request,Account; Budget; Currency; Project,,validate; on_update; on_trash; after_delete; on_cancel; on_update_after_submit,Not exercised on a Frappe site
+Budget Period,Document,0,24,Budget Period,Company; Fiscal Year; User,,validate,Not exercised on a Frappe site
+Budget Period Allocation,Child Table,0,13,Budget Period,Currency,,,Not exercised on a Frappe site
+Budget Period Resolution Rule,Document,0,13,Budget Period,Company; DocType; Project,,validate,Not exercised on a Frappe site
+Budget Transfer Audit,Document,0,21,Budget Transfer Audit Row; Funding Agreement; Project Change Request,Currency; Project; User,,,Not exercised on a Frappe site
+Budget Transfer Audit Row,Child Table,0,19,Budget Line,Currency,,,Not exercised on a Frappe site
+Budget Transfer Item,Child Table,0,20,Budget Line,Currency,,,Not exercised on a Frappe site
+Calculation Log,Child Table,0,13,,User,,,Not exercised on a Frappe site
+Candidate Reference Check,Document,0,59,External Person,Company; Job Applicant; Job Offer; Job Opening; Project; User,,validate,Not exercised on a Frappe site
+Change Affected Item,Child Table,0,14,,,reference_document,,Not exercised on a Frappe site
+Closure Checklist Item,Child Table,0,12,,Employee,,,Not exercised on a Frappe site
+Closure Outstanding Action,Child Table,0,12,,Employee,,,Not exercised on a Frappe site
+Commitment Entry,Child Table,0,71,Budget Line; Budget Period; Cost Distribution Ledger; Cost Distribution Row; Donor; Funding Agreement,Currency; DocType; GL Entry; Project,reference_name; source_parent_name,,Not exercised on a Frappe site
+Commitment Ledger,Document,1,34,Budget Line; Budget Period; Commitment Entry; Commitment Ledger; Procurement Process,Company; Currency; DocType; Material Request; Project,last_reference_name,validate,Not exercised on a Frappe site
+Committee Member,Child Table,0,12,,User,,,Not exercised on a Frappe site
+Company Feature Settings,Document,0,84,Budget Period; Budget Period Resolution Rule; Cost Distribution Profile; Feature Configuration; Payroll Cost Policy; Procurement Policy Rule; Shared Cost Allocation Rule,Account; Company; Cost Center,,validate; on_update,Not exercised on a Frappe site
+Compliance Obligation,Document,0,31,Compliance Review Entry; Corrective Action; Enterprise Risk,Company; Project; Role; User,,validate,Not exercised on a Frappe site
+Compliance Review Entry,Child Table,0,10,,User,,,Not exercised on a Frappe site
+Configuration Audit Result,Child Table,0,10,,DocType,reference_name,,Not exercised on a Frappe site
+Contract Amendment,Document,1,24,Contract Amendment,Contract; Currency; User,,validate; before_submit; on_submit,Not exercised on a Frappe site
+Contract Milestone,Child Table,0,11,,,,,Not exercised on a Frappe site
+Corrective Action,Document,0,46,Accountability Case; Corrective Action; Corrective Action Update; Investigation Case,Company; Department; DocType; Project; User,source_name,validate,Not exercised on a Frappe site
+Corrective Action Update,Child Table,0,10,,User,,,Not exercised on a Frappe site
+Cost Distribution Ledger,Document,0,32,Cost Distribution Profile,Company; DocType; GL Entry; Journal Entry,source_document; distribution_document,,Not exercised on a Frappe site
+Cost Distribution Profile,Document,1,58,Cost Distribution Profile; Cost Distribution Scope; Cost Distribution Target,Account; Company; Cost Center; Department; Expense Claim Type; Item; Item Group; Workflow State,,validate; on_submit; on_cancel,Not exercised on a Frappe site
+Cost Distribution Row,Child Table,0,53,Budget Line; Cost Distribution Profile; Donor; Funding Agreement,Account; Cost Center; Currency; Department; DocType; Item; Project,upstream_source_document,,Not exercised on a Frappe site
+Cost Distribution Scope,Child Table,0,12,,DocType,,,Not exercised on a Frappe site
+Cost Distribution Target,Child Table,0,22,Budget Line; Donor; Funding Agreement,Cost Center; Department; Project,,,Not exercised on a Frappe site
+Currency Exchange Audit,Child Table,0,16,,Currency; DocType; User,reference_name,,Not exercised on a Frappe site
+Custody Accessory,Child Table,0,10,,,,,Not exercised on a Frappe site
+Deliverable Requirement,Child Table,0,10,,,,,Not exercised on a Frappe site
+Designation Interview Criterion,Child Table,0,21,,,,,Not exercised on a Frappe site
+Development Action,Document,0,34,Employee Document Record; Training Need Request,Company; DocType; Employee; Skill; User,source_document,validate,Not exercised on a Frappe site
+District,Document,0,5,Governorate,,,,Not exercised on a Frappe site
+Document Journey,Document,0,35,Journey Applicability Rule; Journey Provider; Journey Stage; Journey Transition,Company; DocType,,before_validate; validate,Not exercised on a Frappe site
+Document Journey Evidence,Child Table,0,15,,DocType,document_name,,Not exercised on a Frappe site
+Document Journey Instance,Document,0,27,Document Journey; Document Journey Evidence,Company; DocType,root_document,before_validate,Not exercised on a Frappe site
+Donor,Document,0,6,Donor Type,,,,Not exercised on a Frappe site
+Donor Type,Document,0,1,,,,,Not exercised on a Frappe site
+Driver Class,Child Table,0,6,,,,,Not exercised on a Frappe site
+Driver Profile,Document,0,15,Driver Class,Branch; Company; Employee,,validate,Not exercised on a Frappe site
+Employee Attendance Location Detail,Child Table,0,12,,Shift Location,,validate,Not exercised on a Frappe site
+Employee Clearance Item,Child Table,0,27,,Currency; DocType; Role; User,reference_document; exception_approval,validate,Not exercised on a Frappe site
+Employee Document Record,Document,1,65,Employee Document Record; Employee Document Requirement; Employee Document Type,Country; File; User,subject_name,validate; on_submit; on_cancel,Not exercised on a Frappe site
+Employee Document Requirement,Document,0,42,Employee Document Type; QOrg Contract Type,Branch; Company; Department; Designation; Employee Grade; Employment Type; Project,,validate,Not exercised on a Frappe site
+Employee Document Type,Document,0,40,,Has Role; Role,,validate,Not exercised on a Frappe site
+Employee Signature,Document,0,14,,Designation; Employee; User,,validate,Not exercised on a Frappe site
+Employee Signature Configuration,Document,0,18,Employee Signature Mapping Row,Company; DocType; Print Format,,validate; on_update,Not exercised on a Frappe site
+Employee Signature Mapping Row,Child Table,0,26,,Role,,,Not exercised on a Frappe site
+Employee Time Permission,Document,1,75,Employee Time Permission; Time Permission Ledger; Time Permission Policy; Time Permission Type,Attendance Request; Branch; Company; Department; DocType; Employee; Leave Application; Project; Shift Assignment; Shift Type; Task; User; Workflow State,payroll_reference,validate; before_submit; on_submit; before_cancel; on_cancel,Not exercised on a Frappe site
+Enterprise Risk,Document,0,34,Accountability Case; Assurance Finding; Project Risk; Risk Assessment Entry; Risk Treatment Action,Company; User,,validate,Not exercised on a Frappe site
+Eval Criterion,Child Table,0,12,,,,,Not exercised on a Frappe site
+Eval Score,Child Table,0,14,,User,,,Not exercised on a Frappe site
+Eval Template,Document,1,11,Eval Criterion; Eval Template,,,validate,Not exercised on a Frappe site
+Evaluation Assignment,Document,0,41,Evaluation Assignment; Evaluation Type,Appraisal; Appraisal Cycle; Department; Employee; Employee Performance Feedback; User,,validate,Not exercised on a Frappe site
+Evaluation Result,Child Table,0,20,,,,,Not exercised on a Frappe site
+Evaluation Source,Child Table,0,22,,Appraisal Template,,,Not exercised on a Frappe site
+Evaluation Summary,Document,1,15,Bid Summary Row; Evaluation Summary; Procurement Process,Supplier,,validate,Not exercised on a Frappe site
+Evaluation Type,Document,0,28,Evaluation Source; Rating Scale,,,validate,Not exercised on a Frappe site
+Executive Brief Delivery Log,Document,0,20,Executive Brief Schedule; Executive Brief Snapshot,Company; User,,,Not exercised on a Frappe site
+Executive Brief Metric Snapshot,Child Table,0,15,,,,,Not exercised on a Frappe site
+Executive Brief Recipient,Child Table,0,10,,Language; Role; User,,,Not exercised on a Frappe site
+Executive Brief Schedule,Document,0,24,Executive Brief Recipient; Experience Profile,Company; Language,,validate; on_update,Not exercised on a Frappe site
+Executive Brief Snapshot,Document,0,13,Executive Brief Metric Snapshot; Executive Brief Schedule,Company; User,,,Not exercised on a Frappe site
+Experience Page Section,Child Table,0,3,,,,,Not exercised on a Frappe site
+Experience Profile,Document,0,55,Experience Profile; Experience Profile Module; Experience Profile Provider; Experience Profile Role; Experience Profile User; Journey Profile Row; Widget Profile Row,Company; User; Workspace,,before_validate; validate; on_update; on_trash,Not exercised on a Frappe site
+Experience Profile Module,Child Table,0,9,,Workspace,,,Not exercised on a Frappe site
+Experience Profile Provider,Child Table,0,5,,,,,Not exercised on a Frappe site
+Experience Profile Role,Child Table,0,1,,Role,,,Not exercised on a Frappe site
+Experience Profile User,Child Table,0,1,,User,,,Not exercised on a Frappe site
+Experience Settings,Single Settings,0,87,Experience Page Section; Experience Profile; QOrg Work Content; Workspace Presentation Action; Workspace Presentation Metric,,,validate; on_update,Not exercised on a Frappe site
+External Opportunity,Document,0,81,External Opportunity Type; Opportunity Location; Opportunity Requirement; Opportunity Screening Question,Company; Department; Designation; Employee; Employment Type; Job Opening; Project; User,,validate,Not exercised on a Frappe site
+External Opportunity Type,Document,0,11,,,,,Not exercised on a Frappe site
+External Person,Document,0,117,External Person; External Person Education; External Person Experience; External Person Language; External Person Reference; External Person Role; External Person Skill; External Person Training; External Person Volunteer Experience,Address; Contact; Country; Currency; DocType; Employee; Gender; Language; Mode of Payment; Supplier; User,source_reference_name,validate; on_update,Not exercised on a Frappe site
+External Person Education,Child Table,0,13,Person Qualification,Country,,,Not exercised on a Frappe site
+External Person Experience,Child Table,0,19,,Country,,,Not exercised on a Frappe site
+External Person Language,Child Table,0,7,,Language,,,Not exercised on a Frappe site
+External Person Reference,Child Table,0,9,,,,,Not exercised on a Frappe site
+External Person Role,Child Table,0,10,,DocType,reference_name,,Not exercised on a Frappe site
+External Person Skill,Child Table,0,8,,Skill,,,Not exercised on a Frappe site
+External Person Training,Child Table,0,13,,Country,,,Not exercised on a Frappe site
+External Person Volunteer Experience,Child Table,0,10,,,,,Not exercised on a Frappe site
+Feature Configuration,Child Table,0,13,,,,,Not exercised on a Frappe site
+Feature Control Center,Single Settings,0,30,Configuration Audit Result; Feature Configuration; Interface Control Entry; Model Control Entry,User,,validate; on_update,Not exercised on a Frappe site
+Feedback Item,Child Table,0,9,,,,,Not exercised on a Frappe site
+Feedback Template,Document,0,5,Feedback Item,,,validate,Not exercised on a Frappe site
+Financial Evaluation,Document,1,26,Eval Score; Financial Evaluation; Procure Committee; Procurement Process; Procurement Submission,Currency; Supplier,,validate,Not exercised on a Frappe site
+Fleet Settings,Single Settings,0,26,,Asset Maintenance Team; UOM,,,Not exercised on a Frappe site
+Framework Agreement,Document,1,27,Framework Agreement; Framework Item; Framework Supplier; Procurement Process,Company; Currency; Project,,validate,Not exercised on a Frappe site
+Framework Call Off,Document,1,20,Framework Agreement; Framework Call Off,Company; Currency; Material Request; Project; Purchase Order; Supplier,,validate,Not exercised on a Frappe site
+Framework Item,Child Table,0,10,,Item; UOM,,,Not exercised on a Frappe site
+Framework Supplier,Child Table,0,9,,Supplier,,,Not exercised on a Frappe site
+Funding Agreement,Document,1,50,Currency Exchange Audit; Donor; Funding Agreement; Funding Budget Rule; Funding Installment; Funding Reporting Schedule,Company; Currency; Project,,validate; before_submit; before_cancel; on_cancel; before_update_after_submit,Not exercised on a Frappe site
+Funding Budget Rule,Child Table,0,11,,Account,,,Not exercised on a Frappe site
+Funding Installment,Child Table,0,11,,,,,Not exercised on a Frappe site
+Funding Reporting Schedule,Child Table,0,11,,User,,,Not exercised on a Frappe site
+Governorate,Document,0,3,,,,,Not exercised on a Frappe site
+Guarantee Row,Child Table,0,12,,Currency,,,Not exercised on a Frappe site
+HR Settings Recruitment User,Child Table,0,2,,User,,,Not exercised on a Frappe site
+Incident Action,Child Table,0,11,,User,,,Not exercised on a Frappe site
+Indicator Result Entry,Child Table,0,34,Project Indicator,Project Type,,,Not exercised on a Frappe site
+Indicator Target Plan,Document,0,48,District; Donor; Governorate; Partner; Project Indicator; Project Result,Fiscal Year; Project; Project Type,,validate; on_update; after_delete; on_cancel; on_update_after_submit,Not exercised on a Frappe site
+Indirect Cost Rate Period,Child Table,0,11,,,,,Not exercised on a Frappe site
+Inspection Item,Child Table,0,14,,Asset Repair,,,Not exercised on a Frappe site
+Inspection Template,Document,0,6,Inspection Item,,,,Not exercised on a Frappe site
+Interface Control Entry,Child Table,0,20,,DocType,,,Not exercised on a Frappe site
+Interview Criterion Score,Child Table,0,20,,,,,Not exercised on a Frappe site
+Interview Evaluation Criterion,Child Table,0,21,,,,,Not exercised on a Frappe site
+Investigation Case,Document,0,45,Accountability Case; Investigation Evidence; Investigation Finding; Investigation Interview; Investigation Team Member,Company; Project; User,,validate,Not exercised on a Frappe site
+Investigation Evidence,Child Table,0,13,,User,,,Not exercised on a Frappe site
+Investigation Finding,Child Table,0,10,,,,,Not exercised on a Frappe site
+Investigation Interview,Child Table,0,14,,DocType; User,interviewee_reference,,Not exercised on a Frappe site
+Investigation Team Member,Child Table,0,10,,User,,,Not exercised on a Frappe site
+Journey Applicability Rule,Child Table,0,6,,,,,Not exercised on a Frappe site
+Journey Profile Row,Child Table,0,8,Document Journey,,,,Not exercised on a Frappe site
+Journey Provider,Document,0,9,,,,before_validate; validate,Not exercised on a Frappe site
+Journey Stage,Child Table,0,16,,DocType,,,Not exercised on a Frappe site
+Journey Transition,Child Table,0,14,,,,,Not exercised on a Frappe site
+Managed Configuration State,Document,0,13,,,,validate; on_trash,Not exercised on a Frappe site
+Managed Print Format Rule,Child Table,0,37,,DocType; Print Format,,,Not exercised on a Frappe site
+Managed Task Share,Document,0,10,,DocShare; Employee; Task; User,,,Not exercised on a Frappe site
+Model Control Entry,Child Table,0,33,,DocType,,,Not exercised on a Frappe site
+Monthly Effort Certification,Document,1,26,Monthly Effort Certification; Monthly Effort Certification Detail,Company; Employee; User,,validate; before_submit; on_submit; before_cancel; on_cancel; on_trash,Not exercised on a Frappe site
+Monthly Effort Certification Detail,Child Table,0,12,Budget Line; Funding Agreement,Cost Center; Project; Task,,,Not exercised on a Frappe site
+Official Memorandum,Document,1,41,Official Memorandum; Official Memorandum Attachment; Official Memorandum Data Row; Official Memorandum Recipient,Company; Department; DocType; Language; Project,reference_name,before_validate; validate; before_submit,Not exercised on a Frappe site
+Official Memorandum Attachment,Child Table,0,8,,,,,Not exercised on a Frappe site
+Official Memorandum Data Row,Child Table,0,23,,Currency; DocType; UOM,row_reference,,Not exercised on a Frappe site
+Official Memorandum Recipient,Child Table,0,19,,DocType,party,,Not exercised on a Frappe site
+Opportunity Location,Child Table,0,11,,Country,,,Not exercised on a Frappe site
+Opportunity Requirement,Child Table,0,10,,,,,Not exercised on a Frappe site
+Opportunity Screening Answer,Child Table,0,11,,,,,Not exercised on a Frappe site
+Opportunity Screening Question,Child Table,0,10,,,,,Not exercised on a Frappe site
+Participation Allowance,Child Table,0,10,,Cost Center; Currency; Project,,validate,Not exercised on a Frappe site
+Participation Application,Document,0,40,External Opportunity; External Person; Participation Application Criterion,Branch; Project; User,,before_validate; validate; on_update; on_trash,Not exercised on a Frappe site
+Participation Application Criterion,Child Table,0,12,,User,,,Not exercised on a Frappe site
+Participation Assessment,Document,0,30,External Opportunity; Participation Application; Participation Assessment,User,,validate; on_update; on_cancel; after_delete,Not exercised on a Frappe site
+Participation Assessment Stage,Child Table,0,16,,,,,Not exercised on a Frappe site
+Participation Certificate,Document,0,18,External Person; Participation Engagement,User,,validate; on_update,Not exercised on a Frappe site
+Participation Clearance Item,Child Table,0,11,,User,,,Not exercised on a Frappe site
+Participation Engagement,Document,1,60,External Opportunity; External Person; Participation Allowance; Participation Application; Participation Certificate; Participation Clearance Item; Participation Engagement; Participation Evaluation; Participation Learning Objective; Participation Onboarding Activity,Branch; Company; Department; Employee; Project,,validate; before_submit; before_update_after_submit; before_cancel; on_cancel,Not exercised on a Frappe site
+Participation Evaluation,Document,0,20,External Person; Participation Engagement,User,,validate; on_update; after_delete,Not exercised on a Frappe site
+Participation Learning Objective,Child Table,0,11,,Skill,,,Not exercised on a Frappe site
+Participation Onboarding Activity,Child Table,0,17,,User,,,Not exercised on a Frappe site
+Participation Screening Criterion,Child Table,0,11,,,,,Not exercised on a Frappe site
+Participation Service Log,Document,0,20,External Person; Participation Engagement,Employee; User,,validate; on_update; after_delete,Not exercised on a Frappe site
+Partner,Document,0,12,,,,,Not exercised on a Frappe site
+Payroll Allocation Exception,Child Table,0,31,,Currency; DocType; Employee; Salary Component; Salary Slip; User,approval_reference,,Not exercised on a Frappe site
+Payroll Allocation Result,Child Table,0,48,Budget Line; Funding Agreement; Payroll Cost Policy,Account; Cost Center; Currency; DocType; Employee; Journal Entry; Project; Salary Component; Salary Slip,evidence_reference; approval_reference; party,,Not exercised on a Frappe site
+Payroll Allocation Run,Document,1,60,Payroll Allocation Exception; Payroll Allocation Result; Payroll Allocation Run; Payroll Reconciliation Detail,Company; Currency; Journal Entry; Payroll Entry; User,,validate; before_update_after_submit; on_submit; on_cancel; on_trash,Not exercised on a Frappe site
+Payroll Component Rule,Child Table,0,25,Budget Line; Funding Agreement,Account; DocType; Project; Salary Component,default_party,,Not exercised on a Frappe site
+Payroll Cost Policy,Document,1,31,Donor; Funding Agreement; Payroll Component Rule; Payroll Cost Policy; Payroll Liability Rule,Company,,validate; on_submit; on_cancel,Not exercised on a Frappe site
+Payroll Liability Rule,Child Table,0,24,,Account; DocType; Salary Component,party,,Not exercised on a Frappe site
+Payroll Reconciliation Detail,Child Table,0,36,Budget Line; Funding Agreement,Account; Cost Center; Currency; DocType; Employee; Project; Salary Component; Salary Slip; User,reference_name; party; reversal_reference,,Not exercised on a Frappe site
+Person Qualification,Document,0,6,,,,,Not exercised on a Frappe site
+Physical Verification,Document,1,34,Physical Verification; Procure Committee; Project Funding Source; Verification Item,Company; Location; Project; User; Warehouse; Workflow State,,validate; before_submit,Not exercised on a Frappe site
+Procure Acceptance,Document,1,25,Procure Acceptance; Procurement Process,Purchase Order,,validate,Not exercised on a Frappe site
+Procure Committee,Document,1,22,Committee Member; Procure Committee,Company,,validate,Not exercised on a Frappe site
+Procurement Amendment,Document,1,19,Procurement Amendment; Procurement Process,,,validate,Not exercised on a Frappe site
+Procurement Bid Opening,Document,1,13,Procure Committee; Procurement Bid Opening; Procurement Process,,,validate,Not exercised on a Frappe site
+Procurement Clarification,Document,1,19,Procurement Clarification; Procurement Process; Procurement Submission,,,validate,Not exercised on a Frappe site
+Procurement Method,Document,1,25,Procurement Method,,,validate,Not exercised on a Frappe site
+Procurement Notice,Document,1,16,Procurement Notice; Procurement Process,,,validate,Not exercised on a Frappe site
+Procurement Policy Rule,Document,1,27,Procurement Method; Procurement Policy Rule,Company; Currency; Project,,validate,Not exercised on a Frappe site
+Procurement Process,Document,1,40,Eval Criterion; Eval Template; Procure Committee; Procurement Method; Procurement Policy Rule; Procurement Process,Company; Currency; Material Request; Project,,validate; before_submit,Not exercised on a Frappe site
+Procurement Submission,Document,1,34,Procurement Notice; Procurement Process; Procurement Submission; Supplier Registration,Supplier,,validate,Not exercised on a Frappe site
+Project Beneficiary Plan,Document,1,34,Beneficiary Breakdown; Project Beneficiary Plan,Project; User,,validate; before_submit; on_update; on_submit; on_cancel; after_delete; before_update_after_submit; on_update_after_submit,Not exercised on a Frappe site
+Project Change Allowed Field,Child Table,0,6,,DocType,,,Not exercised on a Frappe site
+Project Change Request,Document,1,112,Change Affected Item; Project Beneficiary Plan; Project Change Request,Currency; Department; Employee; Project,,validate; before_submit; on_update; on_submit; before_update_after_submit; before_cancel; on_cancel; after_delete; on_update_after_submit,Not exercised on a Frappe site
+Project Closure,Document,1,119,Closure Checklist Item; Closure Outstanding Action; Project Beneficiary Plan; Project Closure; Project Progress Update,Currency; Department; Employee; Project,,validate; before_submit; on_submit; on_cancel; on_update; after_delete; on_update_after_submit,Not exercised on a Frappe site
+Project Compliance Deliverable,Document,1,69,Deliverable Requirement; Donor; Project Compliance Deliverable,Department; Employee; Project,,validate; before_submit; on_update; on_submit; on_cancel; after_delete; on_update_after_submit,Not exercised on a Frappe site
+Project Core Team Assignment,Child Table,0,20,,Department; Employee,,,Not exercised on a Frappe site
+Project Funding Source,Child Table,0,31,Donor; Funding Agreement,Currency,,,Not exercised on a Frappe site
+Project Geographic Location,Child Table,0,12,District; Governorate,Country,,,Not exercised on a Frappe site
+Project Health Weight,Child Table,0,4,,,,,Not exercised on a Frappe site
+Project Indicator,Document,0,98,Project Progress Update; Project Result,Department; Employee; Project; Project Type,,validate; on_update; after_delete; on_cancel; on_update_after_submit,Not exercised on a Frappe site
+Project Notification Rule,Child Table,0,7,,Role,,,Not exercised on a Frappe site
+Project Partner,Child Table,0,24,Partner,Currency,,,Not exercised on a Frappe site
+Project Progress Update,Document,0,78,Activity Progress Entry; Indicator Result Entry; Project Progress Update,Employee; Project,,validate; on_update; after_delete; on_trash,Not exercised on a Frappe site
+Project Readiness Gate,Child Table,0,6,,,,,Not exercised on a Frappe site
+Project Report Schedules,Child Table,0,10,,,,,Not exercised on a Frappe site
+Project Result,Document,0,33,Project Result,Department; Employee; Project; Project Type,,validate; on_update; after_delete; on_cancel; on_update_after_submit,Not exercised on a Frappe site
+Project Risk,Document,0,91,Partner; Project Indicator; Project Result; Project Workplan Activity,Department; Employee; Issue; Project; Project Type,,validate; on_update; on_trash; after_delete; on_cancel; on_update_after_submit,Not exercised on a Frappe site
+Project Sector,Child Table,0,9,,Currency; Project Type,,,Not exercised on a Frappe site
+Project Workplan Activity,Document,0,68,Budget Line; District; Governorate; Partner; Project Result; Project Workplan Activity,Currency; Department; Employee; Project; Project Type; Task,,validate; on_update; on_trash; after_delete; on_cancel; on_update_after_submit,Not exercised on a Frappe site
+Q Org Design Preset,Document,0,3,,,,,Not exercised on a Frappe site
+Q Org Design System Settings,Single Settings,0,391,Q Org Desktop Shortcut; Q Org Login Slide; Q Org Open Item; Q Org Quick Create Item; Workspace Presentation Metric,,,validate,Not exercised on a Frappe site
+Q Org Desktop Shortcut,Child Table,0,15,,DocType; Page; Report; Workspace,,,Not exercised on a Frappe site
+Q Org Login Slide,Child Table,0,10,,,,,Not exercised on a Frappe site
+Q Org Open Item,Child Table,0,16,,DocType; Page; Report,,,Not exercised on a Frappe site
+Q Org Quick Create Item,Child Table,0,11,,DocType,,,Not exercised on a Frappe site
+QOrg Contract Allowed Party,Child Table,0,8,,DocType,,,Not exercised on a Frappe site
+QOrg Contract Approval Role,Child Table,0,5,,Role,,,Not exercised on a Frappe site
+QOrg Contract Party,Child Table,0,9,,DocType,party,,Not exercised on a Frappe site
+QOrg Contract Type,Document,0,81,QOrg Contract Allowed Party,Contract Template; DocType; Print Format,,validate,Not exercised on a Frappe site
+QOrg Report Filter,Child Table,0,3,,,,,Not exercised on a Frappe site
+QOrg Widget Filter,Child Table,0,4,,,,,Not exercised on a Frappe site
+QOrg Widget Source,Child Table,0,5,,DocType,,,Not exercised on a Frappe site
+QOrg Work Content,Child Table,0,3,Widget Definition,,,,Not exercised on a Frappe site
+Rating Band,Child Table,0,7,,,,,Not exercised on a Frappe site
+Rating Scale,Document,0,10,Rating Band,,,validate,Not exercised on a Frappe site
+Recruitment Assessment Stage,Child Table,0,22,,Interview Type; Role,,,Not exercised on a Frappe site
+Recruitment Decision Log,Child Table,0,16,,User,,,Not exercised on a Frappe site
+Recruitment Notification Log,Document,0,20,,DocType; Email Template; User,reference_name,,Not exercised on a Frappe site
+Recruitment Screening Template Criterion,Child Table,0,10,,,,,Not exercised on a Frappe site
+Risk Assessment Entry,Child Table,0,14,,User,,,Not exercised on a Frappe site
+Risk Treatment Action,Child Table,0,10,Corrective Action,User,,,Not exercised on a Frappe site
+Service Allowance Accrual,Document,1,49,Cost Distribution Row; Service Allowance Accrual; Service Allowance Line; Service and Allowance Type; Supporting Document Row,Company; Currency; DocType; Journal Entry; User; Workflow State,source_request,validate; on_submit; before_cancel; on_cancel,Not exercised on a Frappe site
+Service Allowance Line,Child Table,0,65,Budget Line; Donor; External Person; Funding Agreement; Procure Acceptance; Procurement Process,Account; Cost Center; Currency; Department; Employee; Item; Project; Supplier; UOM,,,Not exercised on a Frappe site
+Service and Allowance Type,Document,0,37,,Account; Item; Mode of Payment; UOM,,,Not exercised on a Frappe site
+Shared Cost Allocation Entry,Child Table,0,38,Budget Line; Donor; Funding Agreement,Account; Cost Center; Currency; GL Entry; Journal Entry; Project,source_voucher,,Not exercised on a Frappe site
+Shared Cost Allocation Rule,Document,1,64,Indirect Cost Rate Period; Shared Cost Allocation Rule; Shared Cost Allocation Target; Shared Cost Source Filter; Shared Cost Source Voucher,Account; Company; Cost Center; Finance Book; Project,,validate; before_update_after_submit; on_submit; on_cancel,Not exercised on a Frappe site
+Shared Cost Allocation Run,Document,1,52,Shared Cost Allocation Entry; Shared Cost Allocation Rule; Shared Cost Allocation Run,Company; Cost Center; Currency; Journal Entry; User,,validate; on_submit; on_cancel,Not exercised on a Frappe site
+Shared Cost Allocation Target,Child Table,0,29,Budget Line; Donor; Funding Agreement,Cost Center; Project,,,Not exercised on a Frappe site
+Shared Cost Source Filter,Child Table,0,5,,Account,,,Not exercised on a Frappe site
+Shared Cost Source Voucher,Child Table,0,5,,DocType,voucher_no,,Not exercised on a Frappe site
+Stock Handover,Document,1,93,External Person; Partner; Project Funding Source; Project Workplan Activity; Stock Handover; Stock Handover Item,Company; Currency; Employee; Material Request; Project; Stock Entry; Supplier; Transporter; User; Workflow State,,before_validate; validate; before_submit; on_submit; on_cancel,Not exercised on a Frappe site
+Stock Handover Item,Child Table,0,26,,Batch; Item; UOM,,,Not exercised on a Frappe site
+Supplier Registration,Document,1,65,Supplier Registration,Country; Currency; Supplier; User,,validate; on_submit,Not exercised on a Frappe site
+Supporting Document Row,Child Table,0,17,,User,,,Not exercised on a Frappe site
+Task Assignment Request,Document,0,41,,Company; Employee; Project; Task; Task Type; User,,validate; on_update,Not exercised on a Frappe site
+Task Management Role Row,Child Table,0,3,,Role,,,Not exercised on a Frappe site
+Task Management Settings,Single Settings,0,145,Task Management Role Row; Task Summary Filter Row; Task Summary Recipient,Email Template; Role,,validate,Not exercised on a Frappe site
+Task Summary Filter Row,Child Table,0,8,,Project; Task Type,,,Not exercised on a Frappe site
+Task Summary Recipient,Child Table,0,6,,User,,,Not exercised on a Frappe site
+Technical Evaluation,Document,1,22,Eval Score; Procure Committee; Procurement Process; Procurement Submission; Technical Evaluation,Supplier,,validate,Not exercised on a Frappe site
+Time Permission Ledger,Document,1,16,Time Permission Ledger; Time Permission Policy; Time Permission Type,Company; DocType; Employee,source_name,validate; on_cancel,Not exercised on a Frappe site
+Time Permission Policy,Document,1,42,Time Permission Policy; Time Permission Type,Branch; Company; Department; Employee; Employment Type; Leave Type; Salary Component,,validate,Not exercised on a Frappe site
+Time Permission Type,Document,0,23,,,,validate,Not exercised on a Frappe site
+Training Assessment,Document,0,26,Employee Document Record,Employee; Training Event; User,,validate,Not exercised on a Frappe site
+Training Follow-up,Document,0,30,Development Action; Employee Document Record,Employee; Training Event; Training Result; User,,validate,Not exercised on a Frappe site
+Training Need Participant,Child Table,0,9,,Department; Designation; Employee,,,Not exercised on a Frappe site
+Training Need Request,Document,0,66,Budget Line; Funding Agreement; Training Need Participant,Branch; Company; Cost Center; Currency; Department; Designation; DocType; Employee; Employee Grade; Employment Type; Project; Training Event; Training Program; User,source_document,validate,Not exercised on a Frappe site
+Training Rule,Child Table,0,8,,,,,Not exercised on a Frappe site
+Travel Companion,Child Table,0,20,External Person,Employee,,,Not exercised on a Frappe site
+Travel Fund,Child Table,0,26,Budget Line; Funding Agreement,Cost Center; Currency; Expense Claim Type; Project,,,Not exercised on a Frappe site
+Travel Report,Document,1,42,Travel Report; Travel Result; Vehicle Trip,Company; Employee; Project; Travel Request; User; Workflow State,,validate,Not exercised on a Frappe site
+Travel Result,Child Table,0,20,,Task; User,,,Not exercised on a Frappe site
+Travel Settings,Single Settings,0,20,,Mode of Payment,,,Not exercised on a Frappe site
+Travel Task,Child Table,0,22,Budget Line,Currency; Project; Task; User,,,Not exercised on a Frappe site
+Trip Feedback,Document,1,20,Feedback Item; Feedback Template; Trip Feedback; Vehicle Trip,Employee; User; Vehicle; Workflow State,,validate; before_submit,Not exercised on a Frappe site
+Trip Fuel,Child Table,0,21,,Currency; Payment Entry; Purchase Invoice; Supplier; UOM,,,Not exercised on a Frappe site
+Trip Incident,Child Table,0,17,,Asset Repair; Task,,,Not exercised on a Frappe site
+Vehicle Inspection,Document,1,18,Inspection Item; Inspection Template; Vehicle Inspection; Vehicle Trip,Employee; User; Vehicle; Workflow State,,validate; before_submit; on_submit; before_cancel; on_cancel,Not exercised on a Frappe site
+Vehicle Passenger,Child Table,0,16,External Person,Employee,,,Not exercised on a Frappe site
+Vehicle Request,Document,1,45,Vehicle Passenger; Vehicle Request; Vehicle Route,Branch; Company; Department; Employee; Project; Task; Travel Request; User; Vehicle; Workflow State,,validate; before_submit; before_update_after_submit; on_submit; on_update_after_submit; before_cancel; on_cancel,Not exercised on a Frappe site
+Vehicle Route,Child Table,0,14,,,,,Not exercised on a Frappe site
+Vehicle Trip,Document,1,47,Trip Fuel; Trip Incident; Vehicle Inspection; Vehicle Passenger; Vehicle Request; Vehicle Route; Vehicle Trip,Company; Employee; Project; Travel Request; User; Vehicle; Vehicle Log; Workflow State,,validate; before_submit; on_submit; before_update_after_submit; on_update_after_submit; before_cancel; on_cancel,Not exercised on a Frappe site
+Verification Item,Child Table,0,28,Asset Incident,Asset; Asset Movement; Employee; Item; Location; Stock Reconciliation; Warehouse,,,Not exercised on a Frappe site
+Volunteer Category,Document,0,10,Volunteer Category,,,,Not exercised on a Frappe site
+Widget Definition,Document,0,72,QOrg Report Filter; QOrg Widget Filter; QOrg Widget Source; Widget List Column,DocType; Report,,validate,Not exercised on a Frappe site
+Widget List Column,Child Table,0,3,,,,,Not exercised on a Frappe site
+Widget Profile Row,Child Table,0,8,Widget Definition,,,,Not exercised on a Frappe site
+Work Commencement Notice,Document,1,41,Work Commencement Notice,Appointment Letter; Branch; Company; Contract; Cost Center; Department; Designation; Employee; Employee Onboarding; Job Applicant; Job Offer; Project; User,,validate; before_submit; on_submit; on_cancel,Not exercised on a Frappe site
+Workflow Prompt,Document,0,2,,,,,Not exercised on a Frappe site
+Workflow Role Mapping,Child Table,0,10,,DocType; Role,,,Not exercised on a Frappe site
+Workforce Funding Destination,Child Table,0,16,Budget Line; Funding Agreement,Cost Center; Project,,,Not exercised on a Frappe site
+Workforce Funding Plan,Document,1,25,Workforce Funding Destination; Workforce Funding Plan,Company; Employee,,validate; on_submit; on_cancel,Not exercised on a Frappe site
+Workspace Presentation,Document,0,17,Workspace Presentation Action; Workspace Presentation Metric,Workspace,,validate,Not exercised on a Frappe site
+Workspace Presentation Action,Child Table,0,14,,DocType; Page; Report; Workspace,,,Not exercised on a Frappe site
+Workspace Presentation Metric,Child Table,0,38,Widget Definition,DocType; Report; Workspace,,,Not exercised on a Frappe site

@@ -4,10 +4,25 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime
 OLD_MAIN="Service and Allowance Accrual";NEW_MAIN="Service Allowance Accrual";OLD_LINE="Service and Allowance Accrual Line";NEW_LINE="Service Allowance Line";REPORT="qorg-service-allowance-name-migration.json"
+def inspect_legacy_schema():
+    """Read only; distinguish fresh installs from orphaned legacy data."""
+    issues = []
+    for dt in (OLD_MAIN, OLD_LINE):
+        if not frappe.db.exists("DocType", dt) and frappe.db.table_exists(dt):
+            count = frappe.db.sql(f"select count(*) from `tab{dt}`")[0][0]
+            if count:
+                issues.append(f"{dt}: {count} legacy rows exist without DocType metadata; restore schema in a test copy before migration.")
+    old_meta = [bool(frappe.db.exists("DocType", dt)) for dt in (OLD_MAIN, OLD_LINE)]
+    if any(old_meta) and not all(old_meta):
+        issues.append("Only one legacy Service Allowance DocType is present; verify historical data before cleanup.")
+    if not all(frappe.db.exists("DocType", dt) for dt in (NEW_MAIN, NEW_LINE)):
+        issues.append("Active Service Allowance schema is incomplete.")
+    return issues
+
 def migrate_service_allowance_names():
  report={"started_on":str(now_datetime()),"old_main":0,"new_main_before":0,"old_lines":0,"new_lines_before":0,"copied_main":0,"copied_lines":0,"copied_distributions":0,"updated_references":{},"errors":[]}
  if not all(frappe.db.exists("DocType",x) for x in (OLD_MAIN,NEW_MAIN,OLD_LINE,NEW_LINE)):
-  report["skipped"]="Required old/new DocTypes are not all present after schema sync.";_write(report);return report
+  report["errors"] = inspect_legacy_schema();report["skipped"]="Legacy or current schema not fully present; no automatic copy performed.";_write(report);return report
  report["old_main"]=frappe.db.count(OLD_MAIN);report["new_main_before"]=frappe.db.count(NEW_MAIN);report["old_lines"]=frappe.db.count(OLD_LINE);report["new_lines_before"]=frappe.db.count(NEW_LINE)
  try:
   report["copied_main"]=_copy_table(OLD_MAIN,NEW_MAIN);report["copied_lines"]=_copy_table(OLD_LINE,NEW_LINE,parenttype=NEW_MAIN);report["copied_distributions"]=_copy_distribution_rows();_validate_parity();report["updated_references"]=_update_known_references()
@@ -15,7 +30,7 @@ def migrate_service_allowance_names():
  report.update({"finished_on":str(now_datetime()),"new_main_after":frappe.db.count(NEW_MAIN),"new_lines_after":frappe.db.count(NEW_LINE),"ready_for_acceptance":True});_write(report);return report
 def audit_legacy_cleanup_readiness():
  result={"old_main":frappe.db.count(OLD_MAIN) if frappe.db.exists("DocType",OLD_MAIN) else 0,"new_main":frappe.db.count(NEW_MAIN) if frappe.db.exists("DocType",NEW_MAIN) else 0,"old_lines":frappe.db.count(OLD_LINE) if frappe.db.exists("DocType",OLD_LINE) else 0,"new_lines":frappe.db.count(NEW_LINE) if frappe.db.exists("DocType",NEW_LINE) else 0,"blocking_references":_blocking_references(),"checked_on":str(now_datetime())}
- result["coverage_errors"]=_coverage_errors() if all(frappe.db.exists("DocType",dt) for dt in (OLD_MAIN,NEW_MAIN,OLD_LINE,NEW_LINE)) else ["Schema not complete"]
+ result["coverage_errors"]=_coverage_errors() if all(frappe.db.exists("DocType",dt) for dt in (OLD_MAIN,NEW_MAIN,OLD_LINE,NEW_LINE)) else inspect_legacy_schema()
  result["ready"]=not result["coverage_errors"] and not result["blocking_references"]
  _write_named("qorg-service-allowance-cleanup-readiness.json",result);return result
 def _copy_table(old_dt,new_dt,parenttype=None):

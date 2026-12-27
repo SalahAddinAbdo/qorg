@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
-SITE="${1:-erpq.erpq.net}"
+if [[ $# -ne 1 || -z "$1" ]]; then
+  echo "Usage: $0 <dedicated-test-site>" >&2
+  exit 2
+fi
+SITE="$1"
 bench --site "$SITE" run-tests --module qorg.qorg.design_system.test_design_system
 bench --site "$SITE" run-tests --module qorg.qorg.enterprise_foundation.tests.test_managed_configuration_state
 bench --site "$SITE" run-tests --module qorg.qorg.enterprise_foundation.tests.test_writer_inventory

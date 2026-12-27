@@ -83,10 +83,12 @@ def inspect_site():
         elif frappe.db.get_value("Report", name, "ref_doctype") != "Service Allowance Accrual":
             result["report_reference_issues"].append({"report": name, "issue": "Legacy or unexpected reference"})
     from qorg.qorg.cost_distribution.service_allowance_migration import (
-        _coverage_errors, OLD_MAIN, OLD_LINE, NEW_MAIN, NEW_LINE,
+        _coverage_errors, inspect_legacy_schema, OLD_MAIN, OLD_LINE, NEW_MAIN, NEW_LINE,
     )
     if all(frappe.db.exists("DocType", dt) for dt in (OLD_MAIN, OLD_LINE, NEW_MAIN, NEW_LINE)):
         result["accrual_migration_issues"] = _coverage_errors()
+    else:
+        result["accrual_migration_issues"] = inspect_legacy_schema()
     # A Report Role need not itself confer document read: a user may have
     # multiple roles or explicit sharing. These are review notes, not grants.
     from pathlib import Path

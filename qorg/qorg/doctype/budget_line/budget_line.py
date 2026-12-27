@@ -93,6 +93,7 @@ class BudgetLine(NestedSet):
     def on_update(self):
         self._rollup_project_groups()
         frappe.db.set_value(self.doctype, self.name, "old_parent", self.parent_budget_line or "", update_modified=False)
+        reconcile_document_projects(self)
 
     def on_trash(self):
         if self.is_group and frappe.db.exists(self.doctype, {"parent_budget_line": self.name}):
@@ -100,6 +101,7 @@ class BudgetLine(NestedSet):
 
     def after_delete(self):
         self._rollup_project_groups()
+        reconcile_deleted_document(self)
 
     def _validate_project(self):
         if not self.project:
@@ -304,46 +306,10 @@ class BudgetLine(NestedSet):
                     update_modified=False,
                 )
 
+    def on_cancel(self):
+        reconcile_document_projects(self)
 
-
-def _qorg_reconcile_on_update(self):
-    reconcile_document_projects(self)
-
-def _qorg_reconcile_after_delete(self):
-    reconcile_deleted_document(self)
-
-def _qorg_reconcile_on_cancel(self):
-    reconcile_document_projects(self)
-
-def _qorg_reconcile_on_update_after_submit(self):
-    reconcile_document_projects(self)
-
-_qorg_original_on_update = getattr(BudgetLine, "on_update", None)
-def _qorg_wrapped_on_update(self):
-    if _qorg_original_on_update:
-        _qorg_original_on_update(self)
-    reconcile_document_projects(self)
-BudgetLine.on_update = _qorg_wrapped_on_update
-
-_qorg_original_after_delete = getattr(BudgetLine, "after_delete", None)
-def _qorg_wrapped_after_delete(self):
-    if _qorg_original_after_delete:
-        _qorg_original_after_delete(self)
-    reconcile_deleted_document(self)
-BudgetLine.after_delete = _qorg_wrapped_after_delete
-
-_qorg_original_on_cancel = getattr(BudgetLine, "on_cancel", None)
-def _qorg_wrapped_on_cancel(self):
-    if _qorg_original_on_cancel:
-        _qorg_original_on_cancel(self)
-    reconcile_document_projects(self)
-BudgetLine.on_cancel = _qorg_wrapped_on_cancel
-
-_qorg_original_on_update_after_submit = getattr(BudgetLine, "on_update_after_submit", None)
-def _qorg_wrapped_on_update_after_submit(self):
-    if _qorg_original_on_update_after_submit:
-        _qorg_original_on_update_after_submit(self)
-    reconcile_document_projects(self)
-BudgetLine.on_update_after_submit = _qorg_wrapped_on_update_after_submit
+    def on_update_after_submit(self):
+        reconcile_document_projects(self)
 
 # Period allocation validation is also registered in hooks; this import is intentionally avoided here to preserve the existing controller.

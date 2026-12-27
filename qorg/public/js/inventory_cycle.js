@@ -26,7 +26,7 @@
 
   frappe.ui.form.on("Asset Movement", {
     refresh(frm) {
-      if (frm.doc.docstatus === 1 && !frm.doc.custom_asset_custody && canCreate("Asset Custody")) {
+      if (frm.doc.docstatus === 1 && frm.doc.purpose !== "Receipt" && !frm.doc.custom_asset_custody && canCreate("Asset Custody")) {
         frm.add_custom_button(__("Asset Custody"), () => createAndOpen(
           "qorg.qorg.inventory_asset_custody.actions.make_asset_custody",
           { asset_movement: frm.doc.name },

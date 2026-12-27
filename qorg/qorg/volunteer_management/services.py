@@ -262,8 +262,8 @@ def validate_engagement(doc, method=None):
     participation_settings = settings()
     if doc.status == "Active":
         if participation_settings.prevent_start_with_pending_clearance and (
-            doc.safeguarding_clearance_status == "Pending"
-            or doc.background_check_status == "Pending"
+            doc.safeguarding_clearance_status in ("Pending", "Not Cleared")
+            or doc.background_check_status in ("Pending", "Not Cleared")
         ):
             frappe.throw(_("Required clearances must be completed before activation."))
         if participation_settings.require_agreement and doc.agreement_status != "Accepted":

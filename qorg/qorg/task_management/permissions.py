@@ -6,6 +6,7 @@ from qorg.qorg.task_management.scope import (
     can_manage_employee, descendants, employee_for_user,
 )
 from qorg.qorg.task_management.settings import get_settings
+from qorg.qorg.task_management.services import request_status
 
 READ_TYPES = (None, "read", "select", "report", "print", "email")
 WRITE_TYPES = ("write", "create")
@@ -75,13 +76,17 @@ def has_request_permission(doc, user=None, permission_type=None):
     can_supervise = can_manage_employee(doc.requested_assignee, user)
     if permission_type in READ_TYPES:
         return bool(is_requester or can_supervise)
-    if permission_type in WRITE_TYPES:
-        if doc.workflow_state in ("Draft", None, ""):
+    if permission_type == "create":
+        return not doc.get("requested_by_user") or is_requester
+    if permission_type == "write":
+        persisted = frappe.get_doc(doc.doctype, doc.name) if not doc.is_new() else doc
+        state = request_status(persisted)
+        if state in ("Draft", None, ""):
             return is_requester
-        if doc.workflow_state == "Pending Approval":
+        if state == "Pending Approval":
             return can_supervise
         return False
     if permission_type in ("delete", "cancel"):
-        return bool(is_requester and doc.workflow_state in ("Draft", None, ""))
+        return bool(is_requester and request_status(doc) == "Draft")
     # An unclassified permission type must not become an implicit v16 denial.
     return True

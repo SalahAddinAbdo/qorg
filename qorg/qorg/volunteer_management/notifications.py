@@ -29,7 +29,16 @@ def company_branding(reference):
                 if doc.meta.has_field(field) and doc.get(field):values[target]=doc.get(field);break
     return values
 
+ALLOWED_TYPES = {
+    "Participation Application": {"Application Received", "Screening Outcome", "Assessment Invitation", "Selection Notice", "Reserve Notice", "Application Not Selected"},
+    "Participation Engagement": {"Agreement Issued", "Onboarding Reminder", "Completion Notice", "Exit Notice", "Renewal Notice"},
+    "Participation Service Log": {"Service Log Verification"},
+    "Participation Certificate": {"Certificate Issued"},
+}
+
 def preview_participation_message(notification_type,template,reference_doctype,reference_name,primary_recipient=None,cc_json=None,users_json=None):
+    if notification_type not in ALLOWED_TYPES.get(reference_doctype,set()) or template!="Participation - "+notification_type+" - Bilingual":
+        frappe.throw(_("Invalid participation notification type, reference or template."),frappe.PermissionError)
     reference=frappe.get_doc(reference_doctype,reference_name);reference.check_permission("read")
     person=None
     if reference.get("external_person") and frappe.db.exists("External Person",reference.external_person):person=frappe.get_doc("External Person",reference.external_person)
@@ -38,11 +47,12 @@ def preview_participation_message(notification_type,template,reference_doctype,r
     recipients=list(dict.fromkeys(x for x in recipients if x))
     if not recipients:frappe.throw(_("At least one recipient is required."))
     template_doc=frappe.get_doc("Email Template",template);context=reference.as_dict();context.update(company_branding(reference));context["notification_type"]=notification_type
-    return {"recipients":recipients,"cc":_emails(cc_json),"subject":frappe.render_template(template_doc.subject,context),"message":frappe.render_template(_template_body(template_doc),context),"reply_to":context.get("reply_to"),"context":context}
+    return {"recipients":recipients,"cc":_emails(cc_json),"subject":frappe.render_template(template_doc.subject,context),"message":frappe.render_template(_template_body(template_doc),context),"reply_to":context.get("reply_to")}
 
 def send_participation_message(notification_type,template,reference_doctype,reference_name,primary_recipient=None,cc_json=None,users_json=None,force=0):
+    doc=frappe.get_doc(reference_doctype,reference_name);doc.check_permission("email")
     preview=preview_participation_message(notification_type,template,reference_doctype,reference_name,primary_recipient,cc_json,users_json)
-    raw="|".join([notification_type,reference_doctype,reference_name,template,",".join(sorted(preview["recipients"]))]);key=hashlib.sha256(raw.encode()).hexdigest()
+    raw="|".join([notification_type,reference_doctype,reference_name,template,",".join(sorted(preview["recipients"])),",".join(sorted(preview["cc"]))]);key=hashlib.sha256(raw.encode()).hexdigest()
     log_dt="Recruitment Notification Log"
     existing=frappe.db.get_value(log_dt,{"deduplication_key":key,"delivery_status":"Sent"},"name") if frappe.db.exists("DocType",log_dt) else None
     if existing and not int(force or 0):frappe.throw(_("This notification was already sent. Log: {0}").format(existing))

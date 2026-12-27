@@ -25,6 +25,7 @@
     "assignment_column",
     "issue_date",
     "expected_return_date",
+    "return_movement",
     "actual_return_date",
     "condition_at_issue",
     "condition_at_return",
@@ -153,6 +154,14 @@
       "fieldname": "expected_return_date",
       "label": "Expected Return Date",
       "fieldtype": "Date"
+    },
+    {
+      "fieldname": "return_movement",
+      "label": "Return Movement",
+      "fieldtype": "Link",
+      "options": "Asset Movement",
+      "read_only": 1,
+      "no_copy": 1
     },
     {
       "fieldname": "actual_return_date",

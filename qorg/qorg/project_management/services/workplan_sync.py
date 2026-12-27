@@ -27,9 +27,13 @@ def sync_activity_task(activity):
     settings = get_project_cycle_settings()
     if not cint(settings.create_workplan_tasks_automatically):
         return None
+    if activity.get("status") in ("Cancelled", "Inactive"):
+        return activity.get("linked_workplan_task")
     task_name = activity.get("linked_workplan_task")
     if not task_name:
         task_name = frappe.db.get_value(TASK_DOCTYPE, {"custom_workplan_activity": activity.name}, "name")
+    if task_name:
+        _validate_task_link(activity, task_name)
     if task_name and not cint(settings.update_linked_workplan_tasks):
         return task_name
     task = frappe.get_doc(TASK_DOCTYPE, task_name) if task_name else frappe.new_doc(TASK_DOCTYPE)
@@ -51,6 +55,12 @@ def sync_activity_task(activity):
     return task.name
 
 
+def _validate_task_link(activity, task_name):
+    linked = frappe.db.get_value(TASK_DOCTYPE, task_name, ["project", "custom_workplan_activity"], as_dict=True)
+    if not linked or linked.get("project") != activity.project or linked.get("custom_workplan_activity") != activity.name:
+        frappe.throw(_("The linked Workplan Task must belong to this Activity and Project."))
+
+
 def validate_activity_deletion(activity):
     """Delete an unused linked Workplan Task with its Activity.
 
@@ -67,6 +77,7 @@ def validate_activity_deletion(activity):
     if not task_name or not frappe.db.exists(TASK_DOCTYPE, task_name):
         return
 
+    _validate_task_link(activity, task_name)
     child_count = frappe.db.count(TASK_DOCTYPE, {"parent_task": task_name})
     task_values = frappe.db.get_value(
         TASK_DOCTYPE,

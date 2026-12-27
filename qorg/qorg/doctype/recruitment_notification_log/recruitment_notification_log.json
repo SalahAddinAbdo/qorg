@@ -40,7 +40,7 @@
    "fieldname": "notification_type",
    "label": "Notification Type",
    "fieldtype": "Select",
-   "options": "Interview Invitation\nInterview Rescheduled\nMissing Feedback Request\nReserve Notice\nApplication Not Selected\nJob Offer\nAppointment Letter\nCommencement Planned\nCommencement Confirmed\nInternal Stakeholder Notice\nReserve Candidate\nJob Offer Issued\nAppointment Letter Issued\nOnboarding Activity Assigned\nWork Commencement Internal Notice\nReference Check Request",
+   "options": "Interview Invitation\nInterview Rescheduled\nMissing Feedback Request\nReserve Notice\nApplication Not Selected\nJob Offer\nAppointment Letter\nCommencement Planned\nCommencement Confirmed\nInternal Stakeholder Notice\nReserve Candidate\nJob Offer Issued\nAppointment Letter Issued\nOnboarding Activity Assigned\nWork Commencement Internal Notice\nReference Check Request\nApplication Received\nScreening Outcome\nAssessment Invitation\nSelection Notice\nAgreement Issued\nOnboarding Reminder\nCompletion Notice\nExit Notice\nRenewal Notice\nService Log Verification\nCertificate Issued",
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1

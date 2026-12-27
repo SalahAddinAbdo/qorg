@@ -124,7 +124,7 @@ def _ensure_configurable_policy_defaults():
             ("Project","expected_start_date"),("Project","expected_end_date"),("Project Result","result_statement"),("Project Result","weight"),("Project Indicator","life_of_project_target"),("Indicator Target Plan","period_target"),("Indicator Target Plan","cumulative_target"),("Project Workplan Activity","planned_start_date"),("Project Workplan Activity","planned_end_date"),("Project Workplan Activity","planned_quantity"),("Project Compliance Deliverable","submission_due_date")
         ],
         "project_workflow_role_mappings": [
-            ("Project Progress Update","System Manager","System Manager","System Manager"),("Project Change Request","System Manager","System Manager","System Manager"),("Project Compliance Deliverable","System Manager","System Manager","System Manager"),("Project Beneficiary Plan","System Manager","System Manager","System Manager"),("Project Closure","System Manager","System Manager","System Manager")
+            ("Project Progress Update","Projects User","Projects Manager","Projects Manager"),("Project Change Request","Projects User","Projects Manager","Projects Manager"),("Project Compliance Deliverable","Projects User","Projects Manager","Projects Manager"),("Project Beneficiary Plan","Projects User","Projects Manager","Projects Manager"),("Project Closure","Projects User","Projects Manager","Projects Manager")
         ],
         "project_notification_rules": [
             ("critical_risk",1,0),("risk_review_overdue",1,7),("deliverable_due_soon",1,7),("deliverable_overdue",1,0),("change_pending_implementation",1,7),("progress_update_overdue",1,7),("closure_action_overdue",1,7)

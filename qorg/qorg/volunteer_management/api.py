@@ -4,7 +4,7 @@ from frappe.utils import cint, now_datetime
 from . import services
 
 def _manager():
-    if frappe.session.user!="Administrator" and not ({"Volunteer Manager","Volunteer Coordinator"}&set(frappe.get_roles())):frappe.throw(_("Volunteer management role is required."),frappe.PermissionError)
+    if frappe.session.user!="Administrator" and not ({"Volunteer Manager","Volunteer Coordinator","System Manager"}&set(frappe.get_roles())):frappe.throw(_("Volunteer management role is required."),frappe.PermissionError)
 @frappe.whitelist(methods=["POST"])
 def create_retry_assessment(assessment,retry_reason=None):
     _manager();source=frappe.get_doc("Participation Assessment",assessment);source.check_permission("read")
@@ -20,7 +20,7 @@ def create_retry_assessment(assessment,retry_reason=None):
     doc.insert();return doc.name
 @frappe.whitelist(methods=["POST"])
 def create_engagement(application):
-    _manager();app=frappe.get_doc("Participation Application",application);app.check_permission("read")
+    _manager();app=frappe.get_doc("Participation Application",application);app.check_permission("read");frappe.db.get_value("Participation Application",application,"name",for_update=True)
     if app.final_decision!="Selected":frappe.throw(_("Only selected applications can create an engagement."))
     existing=frappe.db.get_value("Participation Engagement",{"application":app.name,"docstatus":["<",2]},"name")
     if existing:return existing
@@ -30,7 +30,7 @@ def create_engagement(application):
 
 @frappe.whitelist(methods=["POST"])
 def initialize_assessments(application):
-    _manager();app=frappe.get_doc("Participation Application",application);app.check_permission("read")
+    _manager();app=frappe.get_doc("Participation Application",application);app.check_permission("read");frappe.db.get_value("Participation Application",application,"name",for_update=True)
     opportunity=frappe.get_doc("External Opportunity",app.opportunity);created=[]
     for stage in opportunity.get("qorg_assessment_plan") or []:
         existing=frappe.db.get_value("Participation Assessment",{"application":app.name,"stage_sequence":stage.sequence,"status":["!=","Cancelled"]},"name")
@@ -41,7 +41,7 @@ def initialize_assessments(application):
 
 @frappe.whitelist()
 def preview_notification(notification_type,template,reference_doctype,reference_name,primary_recipient=None,cc_json=None,users_json=None):
-    from .notifications import preview_participation_message
+    _manager();from .notifications import preview_participation_message
     return preview_participation_message(notification_type,template,reference_doctype,reference_name,primary_recipient,cc_json,users_json)
 
 @frappe.whitelist(methods=["POST"])
@@ -51,23 +51,28 @@ def send_notification(notification_type,template,reference_doctype,reference_nam
 
 @frappe.whitelist(methods=["POST"])
 def transition_engagement(name,action,remarks=None):
-    _manager();doc=frappe.get_doc("Participation Engagement",name);doc.check_permission("write")
+    _manager();frappe.db.get_value("Participation Engagement",name,"name",for_update=True);doc=frappe.get_doc("Participation Engagement",name);doc.check_permission("write")
     mapping={"Activate":"Active","Suspend":"Suspended","Complete":"Completed","Terminate":"Terminated","Withdraw":"Withdrawn"}
     if action not in mapping:frappe.throw(_("Unsupported action."))
+    if doc.docstatus==0 and action=="Activate":
+        doc.submit();return doc.name
+    if doc.docstatus!=1:frappe.throw(_("Submit the engagement before changing its operational status."))
     doc.status=mapping[action]
-    if action in {"Terminate","Withdraw"}:doc.exit_date=frappe.utils.today();doc.exit_remarks=remarks
+    if action in {"Terminate","Withdraw","Complete"}:doc.exit_date=frappe.utils.today();doc.exit_remarks=remarks
     doc.save();return doc.name
 
 @frappe.whitelist(methods=["POST"])
 def create_evaluation(engagement,evaluation_type):
-    _manager();eng=frappe.get_doc("Participation Engagement",engagement);eng.check_permission("read")
+    _manager();eng=frappe.get_doc("Participation Engagement",engagement);eng.check_permission("read");frappe.db.get_value("Participation Engagement",engagement,"name",for_update=True)
+    if eng.docstatus!=1 or eng.status!="Active":frappe.throw(_("Evaluation requires an active submitted engagement."))
     existing=frappe.db.get_value("Participation Evaluation",{"engagement":eng.name,"evaluation_type":evaluation_type,"status":["!=","Cancelled"]},"name")
     if existing:return existing
     doc=frappe.new_doc("Participation Evaluation");doc.engagement=eng.name;doc.external_person=eng.external_person;doc.evaluation_type=evaluation_type;doc.evaluator=frappe.session.user;doc.insert();return doc.name
 
 @frappe.whitelist(methods=["POST"])
 def issue_certificate(engagement):
-    _manager();eng=frappe.get_doc("Participation Engagement",engagement);eng.check_permission("read")
+    _manager();eng=frappe.get_doc("Participation Engagement",engagement);eng.check_permission("read");frappe.db.get_value("Participation Engagement",engagement,"name",for_update=True)
+    if eng.docstatus!=1 or eng.status!="Completed":frappe.throw(_("Certificate requires a completed submitted engagement."))
     existing=frappe.db.get_value("Participation Certificate",{"engagement":eng.name,"status":["!=","Revoked"]},"name")
     if existing:return existing
     doc=frappe.new_doc("Participation Certificate");doc.engagement=eng.name;doc.external_person=eng.external_person;doc.participation_type=eng.participation_type;doc.status="Issued";doc.insert();frappe.db.set_value("Participation Engagement",eng.name,"certificate",doc.name,update_modified=False);return doc.name

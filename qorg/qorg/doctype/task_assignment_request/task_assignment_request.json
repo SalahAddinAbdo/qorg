@@ -36,6 +36,7 @@
     "layout_v2_section_break_7",
     "request_reason",
     "decision",
+    "status",
     "decision_by",
     "layout_v2_column_break_8",
     "decision_on",
@@ -231,6 +232,15 @@
       "fieldname": "decision",
       "label": "Decision and Application",
       "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "Draft\nPending Approval\nApproved\nRejected\nApplied\nApplication Failed",
+      "read_only": 1,
+      "no_copy": 1,
+      "in_list_view": 1
     },
     {
       "fieldname": "decision_by",

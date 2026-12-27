@@ -124,7 +124,39 @@ def _validate_delivery(doc):
         frappe.throw(_("Transport Cost Reference is required when transport cost is entered."))
 
 
+def validate_source_stock_entry(doc):
+    source = frappe.get_doc("Stock Entry", doc.stock_entry)
+    source.check_permission("read")
+    if source.docstatus != 1 or source.purpose not in ("Material Issue", "Material Transfer"):
+        frappe.throw(_("Select a submitted Material Issue or Material Transfer."))
+    if source.company != doc.company:
+        frappe.throw(_("Handover Company must match the Stock Entry."))
+    rows = {row.name: row for row in source.items}
+    seen = set()
+    for row in doc.items:
+        key = row.stock_entry_detail
+        item = rows.get(key)
+        if not item or key in seen or item.item_code != row.item_code or item.uom != row.uom:
+            frappe.throw(_("Every handover row must uniquely match its Stock Entry item."))
+        if abs(flt(item.qty) - flt(row.issued_qty)) > EPSILON:
+            frappe.throw(_("Issued quantity must match the source Stock Entry."))
+        row.unit_cost = flt(item.get("basic_rate") or item.get("valuation_rate"))
+        seen.add(key)
+    if seen != set(rows):
+        frappe.throw(_("Include every Stock Entry item in the handover."))
+
+
+def sync_handover_link(doc, active):
+    frappe.db.get_value("Stock Entry", doc.stock_entry, "name", for_update=True)
+    linked = frappe.db.get_value("Stock Entry", doc.stock_entry, "custom_stock_handover")
+    if active and linked and linked != doc.name:
+        frappe.throw(_("This Stock Entry already has a linked handover."))
+    if active or linked == doc.name:
+        frappe.db.set_value("Stock Entry", doc.stock_entry, "custom_stock_handover", doc.name if active else None, update_modified=False)
+
+
 def validate_handover(doc):
+    validate_source_stock_entry(doc)
     if doc.show_costs_in_print and not ({"Stock Manager", "Accounts Manager", "System Manager"} & set(frappe.get_roles())):
         frappe.throw(_("Only Stock Manager, Accounts Manager, or System Manager can enable costs in print."), frappe.PermissionError)
     duplicate = frappe.db.exists("Stock Handover", {
@@ -176,15 +208,15 @@ def validate_handover(doc):
             item_codes.add(row.item_code)
         total_quantity += delivered
         total_cost += row.total_cost
-        if short > EPSILON:
+        if short > EPSILON or issued - delivered > EPSILON:
             row.discrepancy_type = row.discrepancy_type or "Short"
         elif damaged > EPSILON:
             row.discrepancy_type = row.discrepancy_type or "Damaged"
         elif rejected > EPSILON:
             row.discrepancy_type = row.discrepancy_type or "Rejected"
-        if (short > EPSILON or rejected > EPSILON or damaged > EPSILON) and not row.corrective_action:
+        if (short > EPSILON or issued - delivered > EPSILON or rejected > EPSILON or damaged > EPSILON) and not row.corrective_action:
             frappe.throw(_("Row {0}: Corrective Action is required for discrepancies.").format(row.idx))
-        difference = bool(difference or short > EPSILON or rejected > EPSILON or damaged > EPSILON)
+        difference = bool(difference or short > EPSILON or issued - delivered > EPSILON or rejected > EPSILON or damaged > EPSILON)
 
     doc.total_item_count = len(item_codes)
     doc.total_delivered_quantity = total_quantity

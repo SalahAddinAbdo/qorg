@@ -19,9 +19,11 @@ class ServiceAllowanceAccrual(Document):
     def on_submit(self):
         self.db_set("operational_status", "Approved", update_modified=False)
 
+    def before_cancel(self):
+        if self.journal_entry and frappe.db.get_value("Journal Entry", self.journal_entry, "docstatus") in (0,1):
+            frappe.throw(_("Delete the draft or cancel the posted Journal Entry through its approved reversal process before cancelling this accrual."))
+
     def on_cancel(self):
-        if self.journal_entry and frappe.db.get_value("Journal Entry", self.journal_entry, "docstatus") == 1:
-            frappe.throw(_("Cancel the posted Journal Entry through its approved reversal process before cancelling this accrual."))
         self.db_set("operational_status", "Reversed", update_modified=False)
 
     def _calculate_and_validate_lines(self):
@@ -84,34 +86,47 @@ class ServiceAllowanceAccrual(Document):
             if abs(amt-flt(row.net_payable))>0.01: frappe.throw(_("Distributed amount at row {0} must equal Net Payable.").format(row.idx))
 
     def get_source_hash(self):
-        payload={"company":self.company,"posting_date":str(self.posting_date),"currency":self.currency,"lines":[{"person":r.external_person,"supplier":r.supplier,"employee":r.employee,"gross":flt(r.gross_amount),"net":flt(r.net_payable),"expense":r.expense_account,"payable":r.payable_account,"project":r.project,"cost_center":r.cost_center,"budget_line":r.budget_line,"allocation":[{"project":x.project,"cost_center":x.cost_center,"budget_line":x.budget_line,"amount":flt(x.allocated_amount)} for x in self.cost_distributions if x.source_row == r.name]} for r in self.lines if r.include]}
+        payload={"company":self.company,"posting_date":str(self.posting_date),"currency":self.currency,"exchange_rate":flt(self.exchange_rate),"lines":[{"person":r.external_person,"supplier":r.supplier,"employee":r.employee,"gross":flt(r.gross_amount),"net":flt(r.net_payable),"expense":r.expense_account,"payable":r.payable_account,"project":r.project,"cost_center":r.cost_center,"budget_line":r.budget_line,"allocation":[{"project":x.project,"cost_center":x.cost_center,"budget_line":x.budget_line,"amount":flt(x.allocated_amount)} for x in self.cost_distributions if x.source_row == r.name]} for r in self.lines if r.include]}
         return hashlib.sha256(json.dumps(payload,sort_keys=True,default=str).encode()).hexdigest()
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def create_draft_journal_entry(accrual):
+    frappe.db.get_value("Service Allowance Accrual",accrual,"name",for_update=True)
     doc=frappe.get_doc("Service Allowance Accrual",accrual);doc.check_permission("read")
     if doc.docstatus != 1 or doc.operational_status not in ("Approved","Journal Draft Created"):
         frappe.throw(_("The accrual must be submitted and approved before creating a draft Journal Entry."))
     if not frappe.has_permission("Journal Entry","create"): frappe.throw(_("Not permitted to create Journal Entry."),frappe.PermissionError)
     if doc.journal_entry:
         status=frappe.db.get_value("Journal Entry",doc.journal_entry,"docstatus")
-        if status==0:return doc.journal_entry
-        frappe.throw(_("A submitted Journal Entry is already linked."))
+        if status==0:
+            linked=frappe.get_doc("Journal Entry",doc.journal_entry);linked.check_permission("read");return doc.journal_entry
+        if status==1:frappe.throw(_("A submitted Journal Entry is already linked."))
     je=frappe.new_doc("Journal Entry");je.company=doc.company;je.posting_date=doc.posting_date;je.voucher_type="Journal Entry";je.user_remark=_("Draft accrual entry for {0}").format(doc.name)
+    company_currency=frappe.db.get_value("Company",doc.company,"default_currency")
+    if not company_currency or not doc.currency:frappe.throw(_("Company and accrual currency are required."))
+    rate=1 if doc.currency==company_currency else flt(doc.exchange_rate)
+    if rate<=0:frappe.throw(_("A positive accrual exchange rate is required."))
+    def account_values(account, amount, side):
+        data=frappe.db.get_value("Account",account,["company","account_currency"],as_dict=True)
+        if not data or data.company!=doc.company:frappe.throw(_("Journal account must belong to the accrual Company."))
+        currency=data.account_currency or company_currency
+        if currency not in (doc.currency,company_currency):frappe.throw(_("Account currency is incompatible with the accrual currency."))
+        if currency!=company_currency:je.multi_currency=1
+        return {"account":account,"account_currency":currency,"exchange_rate":rate if currency!=company_currency else 1,side:amount*rate if currency==company_currency else amount}
     meta=frappe.get_meta("Journal Entry")
     if meta.has_field("custom_qorg_source_doctype"): je.custom_qorg_source_doctype="Service Allowance Accrual"
     if meta.has_field("custom_qorg_source_name"): je.custom_qorg_source_name=doc.name
-    if meta.has_field("custom_qorg_source_hash"): je.custom_qorg_source_hash=doc.source_hash
+    if meta.has_field("custom_qorg_source_hash"): je.custom_qorg_source_hash=doc.get_source_hash()
     for row in doc.lines:
         if not row.include: continue
         targets=[x for x in doc.cost_distributions if x.source_row == row.name] if row.allocation_treatment=="Split Distribution" else [row]
         for t in targets:
             amount=flt(t.allocated_amount) if row.allocation_treatment=="Split Distribution" else flt(row.net_payable)
-            je.append("accounts",{"account":row.expense_account,"debit_in_account_currency":amount,"project":t.project,"cost_center":t.cost_center})
+            je.append("accounts",{**account_values(row.expense_account,amount,"debit_in_account_currency"),"project":t.project,"cost_center":t.cost_center})
         party_type="Supplier" if row.supplier else ("Employee" if row.employee else None);party=row.supplier or row.employee
         account_type=frappe.db.get_value("Account",row.payable_account,"account_type")
         if account_type in ("Payable","Receivable") and not party: frappe.throw(_("A Supplier or Employee party is required for payable account {0} at row {1}. Use a non-party accrued liability account for External Person payees.").format(row.payable_account,row.idx))
-        je.append("accounts",{"account":row.payable_account,"credit_in_account_currency":flt(row.net_payable),"party_type":party_type,"party":party})
+        je.append("accounts",{**account_values(row.payable_account,flt(row.net_payable),"credit_in_account_currency"),"party_type":party_type,"party":party})
     je.insert()
     doc.db_set("journal_entry",je.name,update_modified=False);doc.db_set("journal_created_on",now(),update_modified=False);doc.db_set("journal_created_by",frappe.session.user,update_modified=False);doc.db_set("operational_status","Journal Draft Created",update_modified=False)
     return je.name

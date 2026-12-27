@@ -1,6 +1,6 @@
 function task_request_is_locked(frm) {
   return ["Approved", "Rejected", "Applied", "Application Failed"].includes(
-    frm.doc.workflow_state
+    (frm.doc.status || frm.doc.workflow_state)
   );
 }
 
@@ -25,6 +25,18 @@ frappe.ui.form.on("Task Assignment Request", {
     // marks the form as dirty and exposes an invalid Save action.
     if (!locked) {
       calculate_request_schedule(frm, false);
+    }
+    if (!frm.is_new() && !frm.is_dirty() && !frappe.workflow.get_workflow_name(frm.doctype)) {
+      const state = frm.doc.status || frm.doc.workflow_state || "Draft";
+      const actions = state === "Draft" ? [["Submit for Approval", "Pending Approval"]] :
+        state === "Pending Approval" ? [["Approve", "Approved"], ["Reject", "Rejected"]] : [];
+      for (const [label, status] of actions) {
+        if (frm.perm && frm.perm[0] && frm.perm[0].write) frm.add_custom_button(__(label), () => frappe.call({
+          method: "qorg.qorg.doctype.task_assignment_request.task_assignment_request.transition_request",
+          type: "POST", args: {name: frm.doc.name, status}, freeze: true,
+          callback: () => frm.reload_doc()
+        }));
+      }
     }
     if (frm.doc.created_task) frm.add_custom_button(__("Open Created Task"), () => frappe.set_route("Form", "Task", frm.doc.created_task));
   },

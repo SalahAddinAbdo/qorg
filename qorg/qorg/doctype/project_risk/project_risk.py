@@ -27,6 +27,7 @@ class ProjectRisk(Document):
         settings=get_project_cycle_settings()
         if settings.auto_create_issue_when_risk_occurs and self.occurred and not self.related_issue: self._create_issue()
         rebuild_project_summary(self.project)
+        reconcile_document_projects(self)
     def on_trash(self):
         if self.related_issue: frappe.throw(_("A Risk linked to an Issue cannot be deleted."))
     def _create_issue(self):
@@ -42,43 +43,11 @@ class ProjectRisk(Document):
         if score<=settings.high_risk_maximum_score:return "High"
         return "Critical"
 
+    def after_delete(self):
+        reconcile_deleted_document(self)
 
-def _qorg_reconcile_on_update(self):
-    reconcile_document_projects(self)
+    def on_cancel(self):
+        reconcile_document_projects(self)
 
-def _qorg_reconcile_after_delete(self):
-    reconcile_deleted_document(self)
-
-def _qorg_reconcile_on_cancel(self):
-    reconcile_document_projects(self)
-
-def _qorg_reconcile_on_update_after_submit(self):
-    reconcile_document_projects(self)
-
-_qorg_original_on_update = getattr(ProjectRisk, "on_update", None)
-def _qorg_wrapped_on_update(self):
-    if _qorg_original_on_update:
-        _qorg_original_on_update(self)
-    reconcile_document_projects(self)
-ProjectRisk.on_update = _qorg_wrapped_on_update
-
-_qorg_original_after_delete = getattr(ProjectRisk, "after_delete", None)
-def _qorg_wrapped_after_delete(self):
-    if _qorg_original_after_delete:
-        _qorg_original_after_delete(self)
-    reconcile_deleted_document(self)
-ProjectRisk.after_delete = _qorg_wrapped_after_delete
-
-_qorg_original_on_cancel = getattr(ProjectRisk, "on_cancel", None)
-def _qorg_wrapped_on_cancel(self):
-    if _qorg_original_on_cancel:
-        _qorg_original_on_cancel(self)
-    reconcile_document_projects(self)
-ProjectRisk.on_cancel = _qorg_wrapped_on_cancel
-
-_qorg_original_on_update_after_submit = getattr(ProjectRisk, "on_update_after_submit", None)
-def _qorg_wrapped_on_update_after_submit(self):
-    if _qorg_original_on_update_after_submit:
-        _qorg_original_on_update_after_submit(self)
-    reconcile_document_projects(self)
-ProjectRisk.on_update_after_submit = _qorg_wrapped_on_update_after_submit
+    def on_update_after_submit(self):
+        reconcile_document_projects(self)

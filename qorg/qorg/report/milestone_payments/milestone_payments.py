@@ -7,5 +7,5 @@ def execute(filters=None):
  contracts=readable_names("Contract",{"name":filters["parent"]} if filters.get("parent") else None)
  if not contracts:return columns,[]
  selected={k:v for k,v in filters.items() if v and k not in {"parent","parenttype","parentfield"}}
- data=frappe.get_all("Contract Milestone",fields=[c["fieldname"] for c in columns],filters={**selected,"parenttype":"Contract","parentfield":"qorg_milestones","parent":["in",contracts]},order_by="modified desc",limit_page_length=500)
+ data=frappe.get_all("Contract Milestone",fields=[c["fieldname"] for c in columns],filters={**selected,"parenttype":"Contract","parentfield":"qorg_milestones","parent":["in",contracts]},order_by="modified desc",limit_page_length=0)
  return columns,data

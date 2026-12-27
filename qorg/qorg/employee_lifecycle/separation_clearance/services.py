@@ -3,6 +3,7 @@ import json,frappe
 from frappe import _
 from frappe.utils import now_datetime,today,getdate,date_diff
 from qorg.qorg.enterprise_foundation.feature_gates import company_gate_enabled
+from qorg.qorg.employee_lifecycle.separation_clearance.amounts import outstanding_by_currency
 
 def _meta(dt):
  return frappe.get_meta(dt) if frappe.db.exists("DocType",dt) else None
@@ -63,13 +64,13 @@ def _sync_dates(doc):
 def refresh(doc):
  _sync_dates(doc);s=state(doc.employee,bool(doc.get("custom_exit_interview_required")),bool(doc.get("custom_final_settlement_required")),clearance=doc)
  items=doc.get("custom_clearance_items") or [];required=[r for r in items if r.required];completed=[r for r in required if r.status in ("Completed","Exception Approved")];blocked=[r for r in required if r.status=="Blocked"]
- total=sum(float(r.outstanding_amount or 0) for r in items);pct=(len(completed)*100/len(required)) if required else 0
- values={"custom_financial_clearance_status":"Pending" if s["advance"] or s["expense"] or s["benefit"] else "Clear","custom_payroll_clearance_status":"Pending" if s["salary"] or s["ffs"] or s["ffs_missing"] else "Clear","custom_asset_clearance_status":"Pending" if s["custody"] else "Clear","custom_stock_clearance_status":"Pending" if s["stock"] else "Clear","custom_contract_clearance_status":"Pending" if s["contract"] else "Clear","custom_document_clearance_status":"Pending" if s["exit"] or s["exit_missing"] else "Clear","custom_system_access_status":"Pending Closure" if s["user"] else "Closed","custom_required_items":len(required),"custom_completed_items":len(completed),"custom_blocked_items":len(blocked),"custom_completion_percentage":pct,"custom_total_outstanding_amount":total}
- pending=any(v in ("Pending","Pending Closure") for v in values.values()) or len(completed)<len(required)
+ amounts=outstanding_by_currency(items);total=amounts["total"];pct=(len(completed)*100/len(required)) if required else 0
+ values={"custom_financial_clearance_status":"Pending" if s["advance"] or s["expense"] or s["benefit"] else "Clear","custom_payroll_clearance_status":"Pending" if s["salary"] or s["ffs"] or s["ffs_missing"] else "Clear","custom_asset_clearance_status":"Pending" if s["custody"] else "Clear","custom_stock_clearance_status":"Pending" if s["stock"] else "Clear","custom_contract_clearance_status":"Pending" if s["contract"] else "Clear","custom_document_clearance_status":"Pending" if s["exit"] or s["exit_missing"] else "Clear","custom_system_access_status":"Pending Closure" if s["user"] else "Closed","custom_required_items":len(required),"custom_completed_items":len(completed),"custom_blocked_items":len(blocked),"custom_completion_percentage":pct,"custom_total_outstanding_amount":total,"custom_outstanding_currency":amounts["currency"],"custom_outstanding_by_currency":amounts["breakdown"],"custom_has_outstanding":amounts["has_outstanding"],"custom_outstanding_missing_currency":amounts["missing_currency"]}
+ pending=any(v in ("Pending","Pending Closure") for v in values.values()) or len(completed)<len(required) or any(r.get("outstanding_amount") and r.get("status")!="Exception Approved" for r in items) or amounts["missing_currency"]
  values["custom_overall_clearance_status"]="Blocked" if pending else "Ready for Approval"
  for k,v in values.items():
   if doc.meta.has_field(k):doc.set(k,v)
- if doc.meta.has_field("custom_clearance_snapshot"):doc.custom_clearance_snapshot=json.dumps({"generated_on":str(now_datetime()),"state":s,"metrics":{"required":len(required),"completed":len(completed),"blocked":len(blocked),"percentage":pct,"outstanding":total}},default=str,indent=2)
+ if doc.meta.has_field("custom_clearance_snapshot"):doc.custom_clearance_snapshot=json.dumps({"generated_on":str(now_datetime()),"state":s,"metrics":{"required":len(required),"completed":len(completed),"blocked":len(blocked),"percentage":pct,"outstanding_by_currency":amounts["by_currency"],"missing_currency":amounts["missing_currency"]}},default=str,indent=2)
  return s
 def validate_employee_clearance(doc,method=None):
  if not doc.get("employee") or not company_gate_enabled(doc,"enable_extended_employee_lifecycle"):return
@@ -89,6 +90,8 @@ def _validate_clearance_items(doc):
  old_rows={r.name:r for r in (old.get("custom_clearance_items") or [])} if old else {}
  for row in doc.get("custom_clearance_items") or []:
   prev=old_rows.get(row.name)
+  if float(row.get("outstanding_amount") or 0) and not row.get("currency"):
+   frappe.throw(_("Specify the currency for every outstanding clearance amount."))
   if row.get("status") in ("Completed","Exception Approved"):
    changed=not prev or prev.get("status")!=row.get("status")
    if changed:
@@ -110,6 +113,9 @@ def _assert_clear(doc,s):
  blockers=[k for k,v in s.items() if v]
  if not doc.get("custom_last_working_date"):blockers.append("last working date")
  blockers += [r.clearance_area for r in (doc.get("custom_clearance_items") or []) if r.required and (r.status not in ("Completed","Exception Approved") or (r.status=="Exception Approved" and not (r.get("exception_approved") and r.get("exception_reason") and r.get("exception_approval"))))]
+ for row in doc.get("custom_clearance_items") or []:
+  if float(row.get("outstanding_amount") or 0) and (not row.get("currency") or row.get("status")!="Exception Approved" or not (row.get("exception_approved") and row.get("exception_reason") and row.get("exception_approval"))):
+   blockers.append(str(row.get("clearance_area") or _("Outstanding amount")))
  if blockers:frappe.throw(_("Employee clearance cannot be completed. Outstanding: {0}").format(", ".join(blockers)))
 
 @frappe.whitelist(methods=["POST"])
@@ -125,7 +131,7 @@ def complete_employee_clearance(doctype,name):
  s=refresh(doc);_assert_clear(doc,s)
  if already:return "Completed"
  # Only derived clearance fields are written; native boarding state is untouched.
- fields=("custom_financial_clearance_status","custom_payroll_clearance_status","custom_asset_clearance_status","custom_stock_clearance_status","custom_contract_clearance_status","custom_document_clearance_status","custom_system_access_status","custom_required_items","custom_completed_items","custom_blocked_items","custom_completion_percentage","custom_total_outstanding_amount","custom_clearance_snapshot","custom_last_working_date")
+ fields=("custom_financial_clearance_status","custom_payroll_clearance_status","custom_asset_clearance_status","custom_stock_clearance_status","custom_contract_clearance_status","custom_document_clearance_status","custom_system_access_status","custom_required_items","custom_completed_items","custom_blocked_items","custom_completion_percentage","custom_total_outstanding_amount","custom_outstanding_currency","custom_outstanding_by_currency","custom_has_outstanding","custom_outstanding_missing_currency","custom_clearance_snapshot","custom_last_working_date")
  values={k:doc.get(k) for k in fields if doc.meta.has_field(k)}
  values.update(custom_overall_clearance_status="Completed",custom_clearance_completed_on=now_datetime(),custom_clearance_completed_by=frappe.session.user)
  frappe.db.set_value(doctype,name,values)

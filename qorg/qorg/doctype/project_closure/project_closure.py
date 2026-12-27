@@ -44,6 +44,7 @@ class ProjectClosure(Document):
         if not frappe.db.exists("Project Closure", {"project": self.project, "docstatus": 1}):
             if frappe.db.get_value("Project", self.project, "status") == "Completed":
                 frappe.db.set_value("Project", self.project, "status", "Open", update_modified=False)
+        reconcile_document_projects(self)
     def _readiness(self):
         assessment = assess_closure(self.project)
         checklist=self.get("checklist_items") or []; incomplete=[r for r in checklist if not r.get("completed")]
@@ -52,44 +53,12 @@ class ProjectClosure(Document):
         required_docs=(not settings.require_final_technical_report or bool(self.final_technical_report)) and (not settings.require_final_financial_report or bool(self.final_financial_report)) and (not settings.require_archive_reference or bool(self.archive_reference))
         self.overall_closure_status="Ready for Closure" if assessment["ready"] and not incomplete and not open_actions and required_docs else "Not Ready"
 
+    def on_update(self):
+        if int(self.docstatus or 0) != 1:
+            reconcile_document_projects(self)
 
-def _qorg_reconcile_on_update(self):
-    reconcile_document_projects(self)
+    def after_delete(self):
+        reconcile_deleted_document(self)
 
-def _qorg_reconcile_after_delete(self):
-    reconcile_deleted_document(self)
-
-def _qorg_reconcile_on_cancel(self):
-    reconcile_document_projects(self)
-
-def _qorg_reconcile_on_update_after_submit(self):
-    reconcile_document_projects(self)
-
-_qorg_original_on_update = getattr(ProjectClosure, "on_update", None)
-def _qorg_wrapped_on_update(self):
-    if _qorg_original_on_update:
-        _qorg_original_on_update(self)
-    if int(self.docstatus or 0) != 1:
+    def on_update_after_submit(self):
         reconcile_document_projects(self)
-ProjectClosure.on_update = _qorg_wrapped_on_update
-
-_qorg_original_after_delete = getattr(ProjectClosure, "after_delete", None)
-def _qorg_wrapped_after_delete(self):
-    if _qorg_original_after_delete:
-        _qorg_original_after_delete(self)
-    reconcile_deleted_document(self)
-ProjectClosure.after_delete = _qorg_wrapped_after_delete
-
-_qorg_original_on_cancel = getattr(ProjectClosure, "on_cancel", None)
-def _qorg_wrapped_on_cancel(self):
-    if _qorg_original_on_cancel:
-        _qorg_original_on_cancel(self)
-    reconcile_document_projects(self)
-ProjectClosure.on_cancel = _qorg_wrapped_on_cancel
-
-_qorg_original_on_update_after_submit = getattr(ProjectClosure, "on_update_after_submit", None)
-def _qorg_wrapped_on_update_after_submit(self):
-    if _qorg_original_on_update_after_submit:
-        _qorg_original_on_update_after_submit(self)
-    reconcile_document_projects(self)
-ProjectClosure.on_update_after_submit = _qorg_wrapped_on_update_after_submit

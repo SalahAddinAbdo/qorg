@@ -129,7 +129,9 @@
       "default": "Draft",
       "reqd": 1,
       "in_list_view": 1,
-      "in_standard_filter": 1
+      "in_standard_filter": 1,
+      "allow_on_submit": 1,
+      "read_only": 1
     },
     {
       "fieldname": "company",
@@ -306,7 +308,8 @@
       "label": "Completion Status",
       "fieldtype": "Select",
       "options": "Not Due\nPending\nSuccessfully Completed\nPartially Completed\nNot Completed",
-      "default": "Not Due"
+      "default": "Not Due",
+      "allow_on_submit": 1
     },
     {
       "fieldname": "certificate_issued",
@@ -329,18 +332,21 @@
       "fieldname": "renewal_decision",
       "label": "Renewal Decision",
       "fieldtype": "Select",
-      "options": "\nRenew\nDo Not Renew\nNot Applicable"
+      "options": "\nRenew\nDo Not Renew\nNot Applicable",
+      "allow_on_submit": 1
     },
     {
       "fieldname": "exit_reason",
       "label": "Exit Reason",
       "fieldtype": "Select",
-      "options": "\nCompleted\nVoluntary Withdrawal\nPerformance\nMisconduct\nSafeguarding\nHealth or Safety\nProgram Closure\nOther"
+      "options": "\nCompleted\nVoluntary Withdrawal\nPerformance\nMisconduct\nSafeguarding\nHealth or Safety\nProgram Closure\nOther",
+      "allow_on_submit": 1
     },
     {
       "fieldname": "exit_date",
       "label": "Exit Date",
-      "fieldtype": "Date"
+      "fieldtype": "Date",
+      "allow_on_submit": 1
     },
     {
       "fieldname": "exit_cb",
@@ -350,17 +356,20 @@
     {
       "fieldname": "exit_clearance_completed",
       "label": "Exit Clearance Completed",
-      "fieldtype": "Check"
+      "fieldtype": "Check",
+      "allow_on_submit": 1
     },
     {
       "fieldname": "assets_returned",
       "label": "Assets Returned",
-      "fieldtype": "Check"
+      "fieldtype": "Check",
+      "allow_on_submit": 1
     },
     {
       "fieldname": "exit_remarks",
       "label": "Exit Remarks",
-      "fieldtype": "Small Text"
+      "fieldtype": "Small Text",
+      "allow_on_submit": 1
     },
     {
       "fieldname": "learning_section",
@@ -394,7 +403,8 @@
       "fieldname": "clearance_items",
       "label": "Clearance Items",
       "fieldtype": "Table",
-      "options": "Participation Clearance Item"
+      "options": "Participation Clearance Item",
+      "allow_on_submit": 1
     },
     {
       "fieldname": "qorg_layout_section_2",

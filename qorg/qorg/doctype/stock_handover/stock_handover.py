@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from qorg.qorg.inventory_asset_custody.handover_service import populate_from_stock_entry, validate_handover, mark_confirmation
+from qorg.qorg.inventory_asset_custody.handover_service import populate_from_stock_entry, validate_handover, mark_confirmation, sync_handover_link
 
 
 class StockHandover(Document):
@@ -12,6 +12,8 @@ class StockHandover(Document):
         validate_handover(self)
 
     def before_submit(self):
+        frappe.db.get_value("Stock Entry", self.stock_entry, "name", for_update=True)
+        validate_handover(self)
         if self.recipient_type == "Employee":
             return
         method = self.external_confirmation_method
@@ -23,8 +25,10 @@ class StockHandover(Document):
             frappe.throw(_("Confirmation evidence is required for the selected external confirmation method."))
 
     def on_submit(self):
+        sync_handover_link(self, True)
         mark_confirmation(self)
         self.db_set("handover_status", "Acknowledged" if self.fully_acknowledged else "Discrepancy Review")
 
     def on_cancel(self):
+        sync_handover_link(self, False)
         self.db_set("handover_status", "Cancelled")

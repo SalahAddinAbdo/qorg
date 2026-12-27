@@ -166,7 +166,6 @@ doctype_js = {'Website Settings': 'public/js/website_settings_opportunity_portal
                         'public/js/recruitment_communications.js'],
  'Job Applicant': ['public/js/job_applicant_recruitment.js',
                    'public/js/recruitment_communications.js'],
- 'Task Assignment Request': 'public/js/task_assignment_request.js',
  'Task': 'public/js/task.js',
  'Employee': 'public/js/employee_announcement.js',
  'Contract': ['public/js/unified_contract.js'],
@@ -1347,3 +1346,11 @@ for _event in ("on_update", "on_submit", "on_cancel", "on_update_after_submit"):
     _qorg_add_doc_event("Asset Maintenance Log", _event, "qorg.qorg.employee_mobility.asset_events.refresh_from_asset")
 
 _qorg_add_doc_event("Vehicle Log", "on_trash", "qorg.qorg.employee_mobility.fleet_lifecycle.guard_log_cancel")
+
+# Native Asset Movement is the source of truth for custody returns.
+_qorg_add_doc_event("Asset Movement", "validate", "qorg.qorg.inventory_asset_custody.custody_lifecycle.validate_return")
+_qorg_add_doc_event("Asset Movement", "on_submit", "qorg.qorg.inventory_asset_custody.custody_lifecycle.submit_return")
+_qorg_add_doc_event("Asset Movement", "before_cancel", "qorg.qorg.inventory_asset_custody.custody_lifecycle.guard_cancel_movement")
+_qorg_add_doc_event("Asset Movement", "on_cancel", "qorg.qorg.inventory_asset_custody.custody_lifecycle.cancel_return")
+
+_qorg_add_doc_event("Journal Entry", "on_trash", "qorg.qorg.service_allowance.events.on_trash_generated_journal")
