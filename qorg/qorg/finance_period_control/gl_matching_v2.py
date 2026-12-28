@@ -48,7 +48,8 @@ def reconcile(doc,method=None):
     # Serialise reconciliation of the same standard invoice before reading match balances.
     frappe.db.get_value("Purchase Invoice",doc.name,"name",for_update=True)
     gls=_gl_rows(doc)
-    available={g.name:max(flt(g.debit)-flt(g.credit)-_consumed(g.name),0) for g in gls}
+    consumed={g.name:_consumed(g.name) for g in gls if flt(g.debit)>flt(g.credit)}
+    available={g.name:max(flt(g.debit)-flt(g.credit)-consumed.get(g.name,0),0) for g in gls}
     names=frappe.get_all("Commitment Ledger",filters={"company":doc.company,"docstatus":["<",2],"entries.reference_doctype":"Purchase Invoice","entries.reference_name":doc.name},pluck="name",distinct=True,order_by="name")
     from qorg.qorg.finance_period_control.cross_period import resolve_event_period
     for name in names:
@@ -58,19 +59,25 @@ def reconcile(doc,method=None):
         changed=False
         for original in events:
             need=reverse_capacity(ledger,original)
-            for gl in gls:
-                if need<=EPSILON:break
+            # Native provisional expense reversal may post eligible credit in
+            # the same row. Match its NET recognized amount, not gross debit.
+            # The remaining recognition pool is shared across split ledgers.
+            eligible=[g for g in gls if _eligible(g,original,doc.company,g.posting_date)]
+            net_remaining=max(sum(flt(g.debit)-flt(g.credit) for g in eligible)
+                              -sum(consumed.get(g.name,0) for g in eligible),0)
+            for gl in eligible:
+                if need<=EPSILON or net_remaining<=EPSILON:break
                 if available[gl.name]<=EPSILON or gl.get("budget_line")!=original.budget_line:continue
                 actual_period=resolve_event_period(doc.company,gl.posting_date,original.project,"Actual",True,"Purchase Invoice")
-                selection_date=gl.posting_date
-                if not _eligible(gl,original,doc.company,selection_date):continue
-                take=min(need,available[gl.name])
+                take=min(need,available[gl.name],net_remaining)
                 # Include ledger and original identity, not the amount (retry may see a different remainder).
                 key=bounded_key(f"GLMATCH|{gl.name}|{ledger.name}|{original.event_key}")
                 if any(e.get("matching_key")==key for e in ledger.entries):continue
                 ev=ledger.append("entries",{"stage":"Invoiced","posting_date":gl.posting_date,"reference_doctype":"GL Entry","reference_name":gl.name,"source_row":gl.name,"event_key":key,"amount":take,"base_amount":take,"matched_base_amount":take,"company_currency":original.company_currency,"direction":"Decrease","budget_line":original.budget_line,"project":original.project,"funding_agreement":original.funding_agreement,"donor":original.donor,"cost_distribution_row":original.cost_distribution_row,"source_parent_doctype":"Purchase Invoice","source_parent_name":doc.name,"source_parent_row":original.source_row,"reverses_event_key":original.event_key,"original_event_key":original.event_key,"commitment_effect":"Decrease Open Commitment","matching_status":"Fully Matched" if abs(need-take)<=EPSILON else "Partially Matched","matching_key":key,"gl_entry":gl.name,
                     "commitment_period":original.commitment_period,"origin_period":original.origin_period or original.commitment_period,"actual_period":actual_period,"control_policy":original.control_policy,"remarks":"Eligible GL consumed exactly once"})
                 available[gl.name]-=take
+                consumed[gl.name]=consumed.get(gl.name,0)+take
+                net_remaining-=take
                 need-=take
                 changed=True
             matched=sum(reverse_capacity(ledger,e) for e in ledger.entries if e.get("reverses_event_key")==original.event_key and e.reference_doctype=="GL Entry" and e.direction=="Decrease")

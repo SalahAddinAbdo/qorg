@@ -1249,6 +1249,10 @@ _budget_retry_job = _budget_refresh_module + "retry_pending"
 _budget_retry_schedule = scheduler_events.setdefault("cron", {}).setdefault("*/5 * * * *", [])
 if _budget_retry_job not in _budget_retry_schedule:
     _budget_retry_schedule.append(_budget_retry_job)
+_period_control_fields = "qorg.qorg.finance_period_control.setup.provision_active_control_fields"
+for _lifecycle in (after_install, after_migrate):
+    if _period_control_fields not in _lifecycle:
+        _lifecycle.append(_period_control_fields)
 _budget_backfill = _budget_refresh_module + "enqueue_initial_refresh"
 if _budget_backfill not in after_migrate:
     after_migrate.append(_budget_backfill)

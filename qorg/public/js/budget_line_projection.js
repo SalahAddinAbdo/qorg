@@ -18,6 +18,7 @@ function refresh_qorg_budget_position(frm) {
         ["Posted Actual (GL)", "posted_actual"],
         ["Remaining after Actual", "remaining_after_actual"],
         ["Open Commitment", "open_commitment"],
+        ["Receipt GL Coverage of Commitments", "receipt_gl_coverage"],
         ["Pending Expense Claims", "pending_expense_claims"],
         ["Approved Unposted Service Allowances", "pending_service_accruals"],
         ["Expected Additional Spending", "expected_additional"],
@@ -25,7 +26,7 @@ function refresh_qorg_budget_position(frm) {
       ];
       wrapper.html(
         '<p class="text-muted">' + escape(__("All project posting dates; company currency. Forecast covers tracked commitments, saved pending claims and approved unposted service allowances.")) + '</p>' +
-        '<p class="text-warning">' + escape(__("Receipt-based asset and inventory commitments may overlap posted GL until receipt reconciliation is complete.")) + '</p>' +
+        '<p class="text-warning">' + escape(__("Receipt recognition is deducted from open commitments only where exact row and budget dimensions can be verified. Unmatched receipt GL requires review.")) + '</p>' +
         (d.partial ? '<p class="text-warning">' + escape(__("Partial total: some detailed budget lines are not accessible.")) + '</p>' : '') +
         '<table class="table table-bordered"><tbody>' + rows.map(([label,key]) =>
           '<tr><th scope="row">' + escape(__(label)) + '</th><td class="text-right">' +

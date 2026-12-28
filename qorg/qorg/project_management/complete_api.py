@@ -40,6 +40,17 @@ def get_project_finance_workspace(project):
     result["funding_sources"]=_authorized_child_rows("Project Funding Source","Project",[project],["donor","is_primary_donor","funding_status","donor_currency","approved_amount_donor_currency","project_currency","approved_amount_project_currency","contribution_percentage","funding_agreement","funding_start_date","funding_end_date"])
     if _read("Commitment Ledger"):
         result["commitments"]=_rows("Commitment Ledger",{"project":project,"docstatus":["<",2]},["name","budget_line","budget_period","procurement_process","material_request","currency","requested","reserved","ordered","contracted","accepted","invoiced","paid","open_commitment","available_balance","lifecycle_status","last_lifecycle_date","last_reference_doctype","last_reference_name"])
+        if result["commitments"]:
+            from qorg.qorg.finance_period_control.receipt_coverage import receipt_coverage
+            all_ledgers=[frappe.get_doc("Commitment Ledger",name) for name in frappe.get_all(
+                "Commitment Ledger",filters={"project":project,"docstatus":["<",2]},pluck="name")]
+            coverage=defaultdict(float)
+            for (name,_period),amount in receipt_coverage(all_ledgers).items():
+                coverage[name]+=amount
+            for row in result["commitments"]:
+                row.raw_open_commitment=flt(row.open_commitment)
+                row.receipt_gl_coverage=min(row.raw_open_commitment,coverage[row.name])
+                row.open_commitment=max(row.raw_open_commitment-row.receipt_gl_coverage,0)
     if _read("GL Entry"):
         result["actuals"]=_rows("GL Entry",{"project":project,"is_cancelled":0,"docstatus":1},["name","budget_line","posting_date","account","voucher_type","voucher_no","debit","credit","debit_in_account_currency","credit_in_account_currency","account_currency","cost_center","remarks"],"posting_date desc, creation desc",10000)
     # Chart totals follow the same recognition rules and authorized scope as

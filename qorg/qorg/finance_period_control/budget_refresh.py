@@ -134,7 +134,10 @@ def preserve_snapshot(doc, method=None):
 
 def _clear_period(name, status):
     frappe.db.set_value("Budget Line", name, {
-        **dict.fromkeys(PROJECTION_FIELDS, None),
+        # Frappe v16 stores Currency and Percent as NOT NULL columns.
+        # Status and cleared period/date distinguish unavailable from zero.
+        **dict.fromkeys(PROJECTION_FIELDS, 0),
+        "projected_budget_period": None, "projection_as_of": None,
         "projection_status": status,
     }, update_modified=False)
 

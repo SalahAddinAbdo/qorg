@@ -113,7 +113,10 @@ class ReportScopeTests(Base):
         self.assertEqual(self.f.get_list.call_args.kwargs["filters"],{"project":["in",("P1",)]})
 
     def test_period_performance_summary_accepts_rows(self):
-        self.f.get_doc.return_value=Doc(name="BP1",company="C1",from_date="2026-01-01",to_date="2026-12-31")
+        period=Doc(name="BP1",company="C1",from_date="2026-01-01",to_date="2026-12-31")
+        line=Doc(name="BL1",currency="EUR",base_currency="USD",exchange_rate=2,status="Approved",
+                 period_allocations=[Record(budget_period="BP1",allocated_amount=50,currency="EUR")])
+        self.f.get_doc.side_effect=lambda dt,name:period if dt=="Budget Period" else line
         self.f.get_cached_value=Mock(return_value="USD")
         self.f.db.sql.return_value=[Record(budget_line="BL1",budget_line_name="Line",project="P1",is_group=0,budget=100,recognition_basis="Expense Only")]
         m=self.report("budget_period_performance")
@@ -122,7 +125,7 @@ class ReportScopeTests(Base):
         result=m.execute({"company":"C1","budget_period":"BP1"})
         self.assertEqual(result[1][0].available,50)
         self.assertEqual(result[4][0]["value"],100)
-        self.f.get_doc.return_value.check_permission.assert_called_once_with("read")
+        period.check_permission.assert_called_once_with("read")
 
     def test_planned_fixed_amount_remains_without_runs(self):
         self.f.get_list.side_effect=lambda dt,**kw: {"Company":["C1"],"Shared Cost Allocation Rule":["RULE1"],"Shared Cost Allocation Run":[]}[dt]

@@ -208,7 +208,8 @@
       "label": "Open Commitment",
       "fieldtype": "Currency",
       "options": "currency",
-      "read_only": 1
+      "read_only": 1,
+      "description": "Signed commitment ledger balance before receipt GL coverage. Effective open commitments are shown in Budget Line and the Commitment Lifecycle Summary report."
     },
     {
       "fieldname": "last_lifecycle_date",

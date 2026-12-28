@@ -96,6 +96,11 @@ class BudgetRefreshTests(unittest.TestCase):
         self.assertEqual(snapshot["position_expected_additional"],50)
         self.assertEqual(snapshot["position_refresh_status"],"Current")
         self.assertEqual(self.fr.db.set_value.call_args_list[1].args[2]["projection_status"],"Not Calculated")
+        cleared = self.fr.db.set_value.call_args_list[1].args[2]
+        for field in ("projected_budget","projected_actual","projected_commitment","projected_available","projected_utilization"):
+            self.assertEqual(cleared[field], 0)
+        self.assertIsNone(cleared["projected_budget_period"])
+        self.assertIsNone(cleared["projection_as_of"])
         projection.assert_not_called()
         self.fr.publish_realtime.assert_called_once()
 

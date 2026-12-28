@@ -31,7 +31,7 @@ def invoice_return(doc,method=None):
                 for gl in list(credits):
                     if gl.get("budget_line")!=original.budget_line:continue
                     period=resolve_event_period(doc.company,gl.posting_date,original.project,"Actual",True,"Purchase Invoice")
-                    selection_date=frappe.db.get_value("Budget Period",period,"to_date") if period else gl.posting_date
+                    selection_date=gl.posting_date
                     proxy=frappe._dict(original.as_dict());proxy.source_row=row.name
                     if _eligible(gl,proxy,doc.company,selection_date):
                         remaining=max(remaining-(flt(gl.credit)-flt(gl.debit)),0)

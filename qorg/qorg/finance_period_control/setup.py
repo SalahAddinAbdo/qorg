@@ -50,7 +50,7 @@ def _procurement_route_fields():
     common = [
         {"fieldname":"procurement_route_section","label":"Procurement Route and Approval","fieldtype":"Section Break","insert_after":"procurement_control_tab"},
         {"fieldname":"qorg_procurement_method","label":"Approved Procurement Method","fieldtype":"Link","options":"Procurement Method","in_standard_filter":1,"read_only_depends_on":"eval:doc.qorg_route_inherited","insert_after":"procurement_route_section"},
-        {"fieldname":"qorg_route_source","label":"Route Source","fieldtype":"Select","options":"Material Request\nProcurement Process\nAward Decision\nStandalone Document","read_only":1,"insert_after":"qorg_procurement_method"},
+        {"fieldname":"qorg_route_source","label":"Route Source","fieldtype":"Select","options":"Material Request\nProcurement Process\nAward Decision\nPurchase Order\nStandalone Document","read_only":1,"insert_after":"qorg_procurement_method"},
         {"fieldname":"qorg_route_inherited","label":"Route Inherited","fieldtype":"Check","read_only":1,"hidden":1,"insert_after":"qorg_route_source"},
         {"fieldname":"route_source_column","label":"","fieldtype":"Column Break","insert_after":"qorg_route_inherited"},
         {"fieldname":"qorg_procurement_process","label":"Procurement Process","fieldtype":"Link","options":"Procurement Process","read_only":1,"in_standard_filter":1,"insert_after":"route_source_column"},
@@ -121,3 +121,45 @@ def execute():
     _compatibility_cleanup()
     ensure_finance_permissions()
     frappe.clear_cache()
+
+
+def provision_active_control_fields():
+    """Install the current Project and procurement controls on fresh and upgraded sites.
+
+    Historical patches are not run on a fresh install. Do not recreate the
+    retired Company/Accounts Settings configuration or native Budget fields,
+    and do not run the historical destructive compatibility cleanup here.
+    """
+    from qorg.qorg.enterprise_foundation.idempotent_provisioning import create_custom_fields_if_changed
+
+    definitions = _layout_and_control_fields()
+    active = {dt: definitions[dt] for dt in ("Project", "Material Request", "Purchase Order", "Purchase Invoice")}
+    # On sites where the historic route section already exists, retain its
+    # placement; for a new site supply a dedicated tab and anchor the section.
+    for dt in ("Purchase Order", "Purchase Invoice"):
+        meta = frappe.get_meta(dt)
+        if not meta.has_field("procurement_control_tab") and not meta.has_field("procurement_route_section"):
+            active[dt].insert(0, {"fieldname":"procurement_control_tab",
+                "label":"Procurement Control","fieldtype":"Tab Break",
+                "insert_after":meta.fields[-1].fieldname})
+    # Do not reset existing working layouts on every migration. The only
+    # existing field requiring semantic repair is Route Source: invoices have
+    # always emitted "Purchase Order", which the select omitted.
+    pending = {}
+    for dt, rows in active.items():
+        meta = frappe.get_meta(dt)
+        for row in rows:
+            existing = meta.get_field(row["fieldname"])
+            if not existing:
+                if row["fieldname"] == "procurement_route_section" and not any(
+                    r["fieldname"] == "procurement_control_tab" for r in rows
+                ) and not meta.has_field("procurement_control_tab"):
+                    row["insert_after"] = meta.fields[-1].fieldname
+                pending.setdefault(dt, []).append(row)
+            elif row["fieldname"] == "qorg_route_source" and "Purchase Order" not in (existing.options or "").splitlines():
+                field = frappe.db.get_value("Custom Field", {"dt":dt,"fieldname":row["fieldname"]}, "name")
+                if field:
+                    current = frappe.get_doc("Custom Field", field)
+                    current.options = "\n".join([*(current.options or "").splitlines(), "Purchase Order"])
+                    current.save(ignore_permissions=True)
+    return create_custom_fields_if_changed(pending, update=True)

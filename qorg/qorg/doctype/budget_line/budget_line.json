@@ -1379,6 +1379,15 @@
       "no_copy": 1
     },
     {
+      "fieldname": "position_receipt_gl_coverage",
+      "fieldtype": "Currency",
+      "label": "Receipt GL Coverage of Commitments",
+      "options": "base_currency",
+      "read_only": 1,
+      "no_copy": 1,
+      "description": "Receipt actual already included in GL and deducted from open commitment; not an extra cost."
+    },
+    {
       "fieldname": "position_pending_claims",
       "fieldtype": "Currency",
       "label": "Pending Expense Claims",
@@ -1785,6 +1794,7 @@
     "position_posted_actual",
     "position_remaining_actual",
     "position_open_commitment",
+    "position_receipt_gl_coverage",
     "position_pending_claims",
     "position_pending_accruals",
     "position_expected_additional",

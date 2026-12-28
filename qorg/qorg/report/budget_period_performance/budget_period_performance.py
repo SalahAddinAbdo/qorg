@@ -19,10 +19,12 @@ def execute(filters=None):
     if f.budget_line:conditions.append("bl.name=%s");values.append(f.budget_line)
     lines=frappe.db.sql("select bl.name budget_line,bl.name1 budget_line_name,bl.project,bl.parent_budget_line,bl.is_group,bl.lft,sum(pa.allocated_amount) budget,bl.recognition_basis from `tabBudget Line` bl inner join `tabProject` p on p.name=bl.project inner join `tabBudget Period Allocation` pa on pa.parent=bl.name where "+" and ".join(conditions)+" group by bl.name order by bl.project,bl.lft",tuple(values),as_dict=True)
     names=[x.budget_line for x in lines];commitments={x.budget_line:flt(x.amount) for x in period_balances(f.company,period.name,names,f.project)} if names else {}
+    from qorg.qorg.finance_period_control.currency_basis import period_allocation_base
+    currency=frappe.get_cached_value("Company",f.company,"default_currency")
     rows=[]
     for line in lines:
         actual=0 if line.is_group else actual_for_line(f.company,line.budget_line,period.from_date,period.to_date,line.recognition_basis)
-        commitment=0 if line.is_group else commitments.get(line.budget_line,0);budget=flt(line.budget);used=actual+commitment;available=budget-used;utilization=used/budget*100 if budget else 0
+        commitment=0 if line.is_group else commitments.get(line.budget_line,0);budget=period_allocation_base(frappe.get_doc("Budget Line",line.budget_line),period.name,currency);used=actual+commitment;available=budget-used;utilization=used/budget*100 if budget else 0
         status="Over Budget" if available < -0.005 else "Warning" if utilization>=90 else "Healthy" if budget else "Review Required"
         rows.append(frappe._dict({**line,"actual":actual,"commitment":commitment,"available":available,"utilization":utilization,"status":status,"currency":frappe.get_cached_value("Company",f.company,"default_currency")}))
     columns=[{"label":_("Budget Line"),"fieldname":"budget_line","fieldtype":"Link","options":"Budget Line","width":260,"sticky":True},{"label":_("Project"),"fieldname":"project","fieldtype":"Link","options":"Project","width":180,"sticky":True},{"label":_("Budget"),"fieldname":"budget","fieldtype":"Currency","options":"currency","width":120},{"label":_("Actual"),"fieldname":"actual","fieldtype":"Currency","options":"currency","width":120},{"label":_("Commitment"),"fieldname":"commitment","fieldtype":"Currency","options":"currency","width":120},{"label":_("Available"),"fieldname":"available","fieldtype":"Currency","options":"currency","width":120},{"label":_("Utilization %"),"fieldname":"utilization","fieldtype":"Percent","width":110},{"label":_("Status"),"fieldname":"status","width":130}]

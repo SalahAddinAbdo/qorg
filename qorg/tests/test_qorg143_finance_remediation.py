@@ -246,6 +246,23 @@ class FinanceTests(unittest.TestCase):
         self.assertEqual(len(one.entries),2)
         self.assertEqual(len(two.entries),2)
 
+    def test_invoice_matches_net_eligible_recognition_not_gross_debit(self):
+        self.actual_module()
+        gl=load(F+"gl_matching_v2","finance_period_control/gl_matching_v2.py")
+        sys.modules[F+"cross_period"]=mod("cross_period",resolve_event_period=lambda *args:None)
+        ledger=Ledger(name="A",entries=[event("A",amount=100)])
+        self.fr.get_all.return_value=["A"]
+        self.fr.get_doc.return_value=ledger
+        gl._gl_rows=lambda doc:[
+            Row(name="GL1",posting_date="2026-06-01",debit=100,credit=0,account="EXP",budget_line="BL",voucher_detail_no="R"),
+            Row(name="GL2",posting_date="2026-06-01",debit=0,credit=40,account="EXP",budget_line="BL",voucher_detail_no="R")]
+        gl._eligible=lambda *args:True
+        gl._consumed=lambda n:sum(e.get("matched_base_amount") or 0 for e in ledger.entries if e.get("gl_entry")==n)
+        doc=Row(name="PI",doctype="Purchase Invoice",company="C")
+        gl.reconcile(doc);gl.reconcile(doc)
+        self.assertEqual(gl._consumed("GL1"),60)
+        self.assertEqual(self.sr.rebuild_open_commitment(ledger),40)
+
     def test_controlled_header_project_does_not_require_line_on_tax_rows(self):
         gs="qorg.qorg.project_management.grant_settings"
         check=Mock()
@@ -275,12 +292,12 @@ class FinanceTests(unittest.TestCase):
 
     def test_snapshot_includes_active_draft_and_pending_invoice(self):
         m=load(G+"commitments","finance_budget_grants/commitments.py")
-        self.fr.get_all.return_value=["L"]
+        self.fr.get_all.side_effect=lambda dt,**kw:["L"] if dt=="Commitment Ledger" else []
         ledger=Ledger(name="L",company="C",project="P",budget_line="BL",currency="USD",entries=[event("I",amount=100),event("GL",amount=40,direction="Decrease")])
         self.fr.get_doc.side_effect=lambda doctype,name:ledger if doctype=="Commitment Ledger" else Row(currency="USD")
         result=m.commitment_snapshot(project="P")
         self.assertEqual(result["open_commitment"],60)
-        self.assertEqual(self.fr.get_all.call_args.kwargs["filters"]["docstatus"],["<",2])
+        self.assertEqual(self.fr.get_all.call_args_list[0].kwargs["filters"]["docstatus"],["<",2])
 
     def test_submit_checks_incremental_amount_and_locks(self):
         self.actual_module()

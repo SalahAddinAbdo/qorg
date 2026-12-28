@@ -52,6 +52,11 @@ class TestRuntimeReadiness(IntegrationTestCase):
             ("Verification Item", "count_confirmed"),
             ("Contract Amendment", "change_contract_value"),
             ("Shared Cost Allocation Rule", "supersession_snapshot"),
+            ("Project", "qorg_budget_control_policy"),
+            ("Project", "qorg_default_budget_period"),
+            ("Material Request", "qorg_route_approval_status"),
+            ("Purchase Order", "qorg_procurement_method"),
+            ("Purchase Invoice", "qorg_route_source"),
         ):
             self.assertTrue(frappe.get_meta(doctype).has_field(field), (doctype, field))
         self.assertFalse(frappe.get_meta("Physical Verification").get_field("items").reqd)
@@ -293,6 +298,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
         project = frappe.get_doc({
             "doctype": "Project", "project_name": "CI Project Budget Tree", "company": company,
             "custom_project_manager": manager, "custom_project_currency": currency,
+            "qorg_budget_control_policy": "Disabled",
         }).insert()
         period = frappe.get_doc({
             "doctype": "Budget Period", "period_code": "CI-PROJECT-BUDGET-PERIOD",
@@ -314,6 +320,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
                 "doctype": "Budget Line", "project": project.name, "name1": title,
                 "parent_budget_line": root_name, "is_group": 0, "currency": currency,
                 "status": "Approved",
+                "recognition_basis": "Expense and Asset Acquisition" if title == "Supplies" else "Expense Only",
                 "period_allocations": [{"budget_period": period.name, "allocated_amount": amount}],
             }).insert()
             self.assertEqual(float(line.line_cost), amount)
@@ -375,6 +382,72 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(float(frappe.db.get_value("Budget Line", leaves[0], "position_available_expected")),100)
         self.assertEqual(get_budget_position(root_name)["posted_actual"], 0)
         self.assertEqual(get_budget_position(root_name)["available_after_expected"], 250)
+        # Native stock procurement, partial receipt, partial invoice and cancellation
+        # on the disposable site. No GL rows or commitment events are fabricated.
+        # Explicitly exercise the native procurement path without requiring an
+        # extended procurement policy. Turn period control on for this phase.
+        settings_name=frappe.db.get_value("Company Feature Settings", {"company":company}, "name")
+        settings=frappe.get_doc("Company Feature Settings",settings_name) if settings_name else frappe.new_doc("Company Feature Settings")
+        settings.update({"company":company,"enabled":1,"enable_procurement_controls":"Disabled"})
+        settings.save()
+        period.status="Open"
+        period.allow_commitments=1
+        period.allow_actuals=1
+        period.save()
+        project.qorg_budget_control_policy="Stop"
+        project.qorg_default_budget_period=period.name
+        project.save()
+        from erpnext.buying.doctype.purchase_order.purchase_order import make_purchase_receipt
+        from erpnext.stock.doctype.purchase_receipt.purchase_receipt import make_purchase_invoice
+        warehouse=frappe.get_doc({"doctype":"Warehouse","warehouse_name":"CI Budget Receipt Warehouse",
+            "company":company,"is_group":0,
+            "parent_warehouse":frappe.db.get_value("Warehouse",{"company":company,"is_group":1},"name")}).insert().name
+        item=frappe.get_doc({"doctype":"Item","item_code":"CI-BUDGET-RECEIPT","item_name":"CI Budget Receipt Item",
+            "item_group":frappe.db.get_value("Item Group",{"is_group":0},"name"),
+            "stock_uom":"Nos","is_stock_item":1}).insert().name
+        supplier_group=frappe.db.get_value("Supplier Group",{"is_group":0},"name")
+        if not supplier_group:
+            supplier_root=frappe.db.get_value("Supplier Group",{"is_group":1},"name")
+            if not supplier_root:
+                supplier_root=frappe.get_doc({"doctype":"Supplier Group","supplier_group_name":"All Supplier Groups","is_group":1}).insert().name
+            supplier_group=frappe.get_doc({"doctype":"Supplier Group","supplier_group_name":"CI Budget Suppliers",
+                "parent_supplier_group":supplier_root,"is_group":0}).insert().name
+        supplier=frappe.get_doc({"doctype":"Supplier","supplier_name":"CI Budget Supplier",
+            "supplier_type":"Company","supplier_group":supplier_group}).insert().name
+        po=frappe.get_doc({"doctype":"Purchase Order","company":company,"supplier":supplier,
+            "transaction_date":today(),"schedule_date":today(),"currency":currency,
+            "items":[{"item_code":item,"warehouse":warehouse,"qty":10,"rate":5,"schedule_date":today(),
+                      "uom":"Nos","conversion_factor":1,"project":project.name,"budget_line":leaves[0],
+                      "cost_center":center}]}).insert()
+        po.submit()
+        self.assertEqual(get_budget_position(leaves[0])["open_commitment"],50)
+        pr=make_purchase_receipt(po.name)
+        pr.items[0].qty=4
+        pr.items[0].received_qty=4
+        pr.items[0].budget_line=leaves[0]
+        pr.items[0].project=project.name
+        pr.insert().submit()
+        pos=get_budget_position(leaves[0])
+        self.assertEqual(pos["posted_actual"],20)
+        self.assertEqual(pos["receipt_gl_coverage"],20)
+        self.assertEqual(pos["open_commitment"],30)
+        pi=make_purchase_invoice(pr.name)
+        pi.items[0].qty=2
+        pi.items[0].budget_line=leaves[0]
+        pi.items[0].project=project.name
+        pi.due_date=today()
+        pi.insert().submit()
+        pos=get_budget_position(leaves[0])
+        self.assertEqual(pos["posted_actual"],20)
+        self.assertEqual(pos["open_commitment"],30)
+        pi.cancel()
+        pr.cancel()
+        pos=get_budget_position(leaves[0])
+        self.assertEqual(pos["posted_actual"],0)
+        self.assertEqual(pos["receipt_gl_coverage"],0)
+        self.assertEqual(pos["open_commitment"],50)
+        po.cancel()
+        self.assertEqual(get_budget_position(leaves[0])["open_commitment"],0)
         with self.assertRaises(frappe.ValidationError):
             sync(project.name, fiscal.name)
         self.assertFalse(frappe.db.exists("Budget", {"project": project.name}))

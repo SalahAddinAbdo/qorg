@@ -114,6 +114,7 @@ POSITION_FIELDS = {
     "approved_budget": "position_approved_budget",
     "posted_actual": "position_posted_actual",
     "open_commitment": "position_open_commitment",
+    "receipt_gl_coverage":"position_receipt_gl_coverage",
     "pending_expense_claims": "position_pending_claims",
     "pending_service_accruals": "position_pending_accruals",
     "expected_additional": "position_expected_additional",
@@ -127,13 +128,13 @@ def calculate_leaf_position(line, company, currency):
     names = {line.name}
     budget = flt(line.line_cost) * line_rate(line, currency) if line.status == "Approved" else 0.0
     actual = actual_for_line(company, line.name, "1900-01-01", "9999-12-31", line.recognition_basis)
-    committed = flt(commitment_snapshot(project=line.project, budget_line=line.name,
-                                         company=company, currency=currency).get("open_commitment"))
+    snapshot = commitment_snapshot(project=line.project, budget_line=line.name, company=company, currency=currency)
+    committed = flt(snapshot.get("open_commitment"))
     claims = _pending_claims(company, names, currency)
     accruals = _pending_accruals(company, names, currency)
     expected = committed + claims + accruals
     return {"currency":currency, "approved_budget":budget, "posted_actual":actual,
-            "open_commitment":committed, "pending_expense_claims":claims, "pending_service_accruals":accruals,
+            "open_commitment":committed, "receipt_gl_coverage":flt(snapshot.get("receipt_gl_coverage")), "pending_expense_claims":claims, "pending_service_accruals":accruals,
             "expected_additional":expected, "remaining_after_actual":budget-actual,
             "available_after_expected":budget-actual-expected, "calculated_on":now()}
 

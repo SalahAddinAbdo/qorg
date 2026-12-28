@@ -18,8 +18,14 @@ def commitment_snapshot(project=None, budget_line=None, company=None, currency=N
     chains = []
     from qorg.qorg.finance_period_control.source_reconciliation import event_amount, COMMITMENT_STAGES
     from qorg.qorg.finance_period_control.currency_basis import line_rate
-    for name in frappe.get_all("Commitment Ledger", filters=filters, pluck="name"):
-        ledger = frappe.get_doc("Commitment Ledger", name)
+    ledgers = [frappe.get_doc("Commitment Ledger", name)
+               for name in frappe.get_all("Commitment Ledger", filters=filters, pluck="name")]
+    from qorg.qorg.finance_period_control.receipt_coverage import receipt_coverage
+    coverage = receipt_coverage(ledgers)
+    by_ledger = defaultdict(float)
+    for (ledger_name, _period), amount in coverage.items():
+        by_ledger[ledger_name] += amount
+    for ledger in ledgers:
         stages = defaultdict(float)
         references = []
         entries=ledger.get("entries") or []
@@ -58,6 +64,11 @@ def commitment_snapshot(project=None, budget_line=None, company=None, currency=N
                             -max(balances.get("Released",0),0),0)
         else:
             open_amount = max(upstream - invoiced - released, 0)
+        raw_open = open_amount
+        recognized = min(open_amount, by_ledger[ledger.name] / rate) if modern else 0
+        open_amount = max(open_amount - recognized, 0)
+        totals["receipt_gl_coverage"] += recognized
+        totals["raw_open_commitment"] += raw_open
         for stage in ALL_STAGES:
             totals[stage.lower()] += stages.get(stage, 0)
         totals["open_commitment"] += open_amount
@@ -68,6 +79,8 @@ def commitment_snapshot(project=None, budget_line=None, company=None, currency=N
             "budget_line": ledger.budget_line,
             "currency": output_currency,
             "open_commitment": flt(open_amount),
+            "raw_open_commitment":flt(raw_open),
+            "receipt_gl_coverage":flt(recognized),
             "stages": dict(stages),
             "references": references,
         })
