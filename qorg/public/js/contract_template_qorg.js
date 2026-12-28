@@ -12,7 +12,7 @@ frappe.ui.form.on('Contract Template', {
   },
   qorg_contract_type(frm) {
     if (!frm.doc.qorg_contract_type) return;
-    frappe.db.get_doc('QOrg Contract Type', frm.doc.qorg_contract_type).then(type => {
+    frappe.db.get_doc('Contract Type', frm.doc.qorg_contract_type).then(type => {
       frm.set_value('qorg_category', type.category);
       set_if_blank(frm, 'qorg_language', type.default_language);
       set_if_blank(frm, 'qorg_default_duration_months', type.default_duration_months);

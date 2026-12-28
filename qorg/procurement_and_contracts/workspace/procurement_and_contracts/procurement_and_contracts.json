@@ -124,9 +124,9 @@
     },
     {
       "type": "Link",
-      "label": "QOrg Contract Type",
+      "label": "Contract Type",
       "link_type": "DocType",
-      "link_to": "QOrg Contract Type"
+      "link_to": "Contract Type"
     },
     {
       "type": "Link",

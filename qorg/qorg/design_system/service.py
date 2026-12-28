@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 
 import frappe
 
-SETTINGS = "Q Org Design System Settings"
+SETTINGS = "Design System Settings"
 HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 FONT_NAME_RE = re.compile(r"^[\w .,'-]{1,120}$", re.UNICODE)
 

@@ -59,7 +59,7 @@ SETTINGS_HELP = [
 
 
 def _ensure_template(key, label, doctype, description):
-    name="QOrg - "+label
+    name="Project - "+label
     if frappe.db.exists("Notification",name):
         return name
     meta=frappe.get_meta("Notification")
@@ -164,7 +164,8 @@ def provision_project_notifications():
         row.trigger_type=trigger
         if not row.delivery_channel: row.delivery_channel="System Notification"
         row.fallback_to_project_manager=1 if row.get("fallback_to_project_manager") is None else row.fallback_to_project_manager
-        if frappe.db.exists("DocType",doctype): row.notification_record=_ensure_template(key,label,doctype,description)
+        if frappe.db.exists("DocType",doctype) and not (row.notification_record and frappe.db.exists("Notification", row.notification_record)):
+            row.notification_record=_ensure_template(key,label,doctype,description)
     settings.save(ignore_permissions=True)
     frappe.clear_cache(doctype="Projects Settings")
     audit_project_notification_configuration()

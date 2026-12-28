@@ -186,7 +186,7 @@
       "fieldname": "source_filters",
       "fieldtype": "Table",
       "label": "Source Filters",
-      "options": "QOrg Widget Filter",
+      "options": "Widget Filter",
       "description": "Choose source fields and dynamic values. Filters apply to Count, Sum, Chart and Table.",
       "depends_on": "eval:doc.data_source_type==\"DocType\""
     },
@@ -199,7 +199,7 @@
     {
       "fieldname": "source_doctypes",
       "fieldtype": "Table",
-      "options": "QOrg Widget Source",
+      "options": "Widget Source",
       "label": "Source DocTypes",
       "depends_on": "eval:doc.data_source_type==\"Multiple DocTypes\""
     },
@@ -212,7 +212,7 @@
     {
       "fieldname": "report_filter_rows",
       "fieldtype": "Table",
-      "options": "QOrg Report Filter",
+      "options": "Managed Report Filter",
       "label": "Report Filters",
       "depends_on": "eval:doc.data_source_type==\"Report\""
     },

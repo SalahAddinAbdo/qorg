@@ -75,7 +75,7 @@ def apply_defaults(doc, ctype, template=None):
 def validate_contract(doc, method=None):
     if not _has(doc, "qorg_contract_type") or not doc.qorg_contract_type:
         return
-    ctype = frappe.get_cached_doc("QOrg Contract Type", doc.qorg_contract_type)
+    ctype = frappe.get_cached_doc("Contract Type", doc.qorg_contract_type)
     if not ctype.is_active:
         frappe.throw(_("Contract Type {0} is inactive.").format(ctype.name))
     # Resolve the type's default template before loading template defaults.
@@ -267,7 +267,7 @@ def validate_template(doc, method=None):
     if doc.qorg_effective_from and doc.qorg_effective_to and getdate(doc.qorg_effective_to) < getdate(doc.qorg_effective_from):
         frappe.throw(_("Template Effective To cannot be before Effective From."))
     if doc.qorg_contract_type:
-        ctype = frappe.get_cached_doc("QOrg Contract Type", doc.qorg_contract_type)
+        ctype = frappe.get_cached_doc("Contract Type", doc.qorg_contract_type)
         if not ctype.is_active:
             frappe.throw(_("Contract Type {0} is inactive.").format(ctype.name))
         doc.qorg_category = ctype.category

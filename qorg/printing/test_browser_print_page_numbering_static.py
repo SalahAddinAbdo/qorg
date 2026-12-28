@@ -71,7 +71,8 @@ def test_versioned_assets_are_used_by_hooks_and_provisioning():
 
 def test_existing_print_format_bootstrap_is_upgraded():
     provisioning=(ROOT/'printing/provisioning.py').read_text()
-    assert 'html.replace(' in provisioning
+    assert 'upgrade_numbering_asset_urls(html or )' in provisioning
+    assert 'value.replace(old, new)' in provisioning
     assert 'browser_print_page_numbering.js' in provisioning
     assert 'browser_print_page_numbering_v3.js' in provisioning
     assert 'browser_print_page_numbering.css' in provisioning

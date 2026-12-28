@@ -35,7 +35,7 @@ def build_my_work(*, company=None, user=None, limit=30):
         selected = configured
     configured_work = []
     configured_rows_present = False
-    if frappe.db.exists('DocType', 'QOrg Work Content'):
+    if frappe.db.exists('DocType', 'Work Content'):
         try:
             presentation = frappe.get_single('Experience Settings')
             rows = presentation.get('my_work_content') or []

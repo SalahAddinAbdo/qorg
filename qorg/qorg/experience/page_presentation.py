@@ -424,7 +424,7 @@ def build_page_presentation(page, company=None):
                       'light_colors': row.get('light_colors'), 'dark_colors': row.get('dark_colors')})
     # Page layout is owned by the page. Legacy section rows are intentionally ignored.
     sections = []
-    theme = frappe.get_cached_doc('Q Org Design System Settings')
+    theme = frappe.get_cached_doc('Design System Settings')
     def color(value):
         value = str(value or '')
         return value if len(value) == 7 and value.startswith('#') and all(c in '0123456789abcdefABCDEF' for c in value[1:]) else None

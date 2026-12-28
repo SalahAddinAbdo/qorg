@@ -10,17 +10,17 @@ def load_json(rel):
 
 
 def test_contract_type_has_two_column_sections_and_policy_table():
-    data = load_json('qorg/qorg/doctype/qorg_contract_type/qorg_contract_type.json')
+    data = load_json('qorg/qorg/doctype/contract_type/contract_type.json')
     fields = {f['fieldname']: f for f in data['fields']}
     for name in ('identity_column','party_column','template_column','financial_column','operations_column','hr_column','lifecycle_column'):
         assert fields[name]['fieldtype'] == 'Column Break'
-    assert fields['allowed_parties']['options'] == 'QOrg Contract Allowed Party'
+    assert fields['allowed_parties']['options'] == 'Allowed Contract Party'
     assert fields['party_model']['reqd'] == 1
 
 
 def test_child_tables_exist_and_dynamic_link_is_valid():
-    allowed = load_json('qorg/qorg/doctype/qorg_contract_allowed_party/qorg_contract_allowed_party.json')
-    parties = load_json('qorg/qorg/doctype/qorg_contract_party/qorg_contract_party.json')
+    allowed = load_json('qorg/qorg/doctype/allowed_contract_party/allowed_contract_party.json')
+    parties = load_json('qorg/qorg/doctype/contract_party/contract_party.json')
     assert allowed['istable'] == 1 and parties['istable'] == 1
     pfields = {f['fieldname']: f for f in parties['fields']}
     assert pfields['party']['fieldtype'] == 'Dynamic Link'

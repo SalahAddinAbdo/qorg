@@ -8,7 +8,7 @@ HR_CATEGORIES = ["Employment", "Volunteer", "Internship", "Consultancy"]
 
 CONTRACT_REFINEMENT_FIELDS = [
     {"fieldname":"qorg_party_model","label":"Party Model","fieldtype":"Data","insert_after":"qorg_contract_type","read_only":1,"fetch_from":"qorg_contract_type.party_model"},
-    {"fieldname":"qorg_contract_parties","label":"Contract Parties","fieldtype":"Table","options":"QOrg Contract Party","insert_after":"qorg_counterparty","depends_on":"eval:doc.qorg_party_model=='Multiple Parties'","mandatory_depends_on":"eval:doc.qorg_party_model=='Multiple Parties'"},
+    {"fieldname":"qorg_contract_parties","label":"Contract Parties","fieldtype":"Table","options":"Contract Party","insert_after":"qorg_counterparty","depends_on":"eval:doc.qorg_party_model=='Multiple Parties'","mandatory_depends_on":"eval:doc.qorg_party_model=='Multiple Parties'"},
     {"fieldname":"qorg_open_ended","label":"Open-ended Contract","fieldtype":"Check","default":"0","insert_after":"end_date"},
     {"fieldname":"qorg_default_values_applied","label":"Default Values Applied","fieldtype":"Check","default":"0","hidden":1,"read_only":1,"insert_after":"qorg_template_copied_on"},
     {"fieldname":"qorg_deliverables","label":"Deliverables","fieldtype":"Table","options":"Deliverable Requirement","insert_after":"qorg_milestones","depends_on":"eval:doc.qorg_category && !doc.qorg_is_zero_value"},
@@ -51,7 +51,7 @@ TEMPLATE_REFINEMENT_FIELDS = [
     {"fieldname":"qorg_scope_of_work","label":"Default Scope of Work","fieldtype":"Text Editor","insert_after":"qorg_required_documents"},
     {"fieldname":"qorg_payment_terms","label":"Default Payment Terms","fieldtype":"Text Editor","insert_after":"qorg_scope_of_work"},
     {"fieldname":"qorg_termination_terms","label":"Default Termination Terms","fieldtype":"Text Editor","insert_after":"qorg_payment_terms"},
-    {"fieldname":"qorg_approval_roles","label":"Required Approval Roles","fieldtype":"Table","options":"QOrg Contract Approval Role","insert_after":"qorg_termination_terms"},
+    {"fieldname":"qorg_approval_roles","label":"Required Approval Roles","fieldtype":"Table","options":"Contract Approval Role","insert_after":"qorg_termination_terms"},
     {"fieldname":"qorg_employment_section","label":"Employment Defaults","fieldtype":"Section Break","insert_after":"qorg_approval_roles","depends_on":"eval:doc.qorg_category=='Employment'","collapsible":1},
     {"fieldname":"qorg_employment_type","label":"Default Employment Type","fieldtype":"Link","options":"Employment Type","insert_after":"qorg_employment_section"},
     {"fieldname":"qorg_probation_months","label":"Default Probation (Months)","fieldtype":"Int","non_negative":1,"insert_after":"qorg_employment_type"},

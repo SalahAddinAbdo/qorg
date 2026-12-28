@@ -1,7 +1,7 @@
 import json,re
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
-SETTINGS=("company_feature_settings","budget_control_settings","travel_settings","fleet_settings","accountability_settings","task_management_settings","feature_control_center","q_org_design_system_settings","employee_signature_configuration")
+SETTINGS=("company_feature_settings","budget_control_settings","travel_settings","fleet_settings","accountability_settings","task_management_settings","feature_control_center","design_system_settings","employee_signature_configuration")
 def test_all_dependencies_reference_existing_fields_and_tables_are_full_width():
  for name in SETTINGS:
   d=json.loads((ROOT/f"doctype/{name}/{name}.json").read_text()); fields=d["fields"]; names={f["fieldname"] for f in fields}

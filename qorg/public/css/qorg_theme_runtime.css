@@ -907,7 +907,7 @@ html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .filter-action-buttons
     border-color: var(--qorg-button-hover, var(--primary-color)) !important;
 }
 
-/* Guaranteed runtime fallbacks. Dynamic values from Q Org Design System Settings override these. */
+/* Guaranteed runtime fallbacks. Dynamic values from Design System Settings override these. */
 :root{
   --qorg-border:#DFE2E5;
   --qorg-brand-primary:#137690;

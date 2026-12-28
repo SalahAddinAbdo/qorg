@@ -6,7 +6,7 @@ TARGETS=(
  ('cost_distribution_row','source_section'),('employee_document_record','identity_section'),
  ('employee_document_record','verification_section'),('employee_document_requirement','scope_section'),
  ('external_person','qorg_external_roles_full_width_section'),
- ('q_org_design_system_settings','navigation_light_section'),('q_org_design_system_settings','navigation_dark_section'),
+ ('design_system_settings','navigation_light_section'),('design_system_settings','navigation_dark_section'),
  ('stock_handover','delivery_section'),('stock_handover_item','item_section'),
 )
 def load(slug):return json.loads((ROOT/'qorg/qorg/doctype'/slug/f'{slug}.json').read_text())

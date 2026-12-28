@@ -173,7 +173,7 @@ def _validate_employee_compatibility(doc, employee_name):
 
 
 def create_or_link_employment_contract(doc, employee_name):
-    if not frappe.db.exists("DocType", "Contract") or not frappe.db.exists("QOrg Contract Type", "Employment Contract"):
+    if not frappe.db.exists("DocType", "Contract") or not frappe.db.exists("Contract Type", "Employment Contract"):
         return None, False
     filters = {"qorg_work_commencement_notice": doc.name, "docstatus": ["<", 2]}
     if frappe.get_meta("Contract").has_field("qorg_work_commencement_notice"):

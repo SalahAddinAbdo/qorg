@@ -36,7 +36,7 @@ def _doctype_label(doctype: str) -> str:
 
 
 def _desktop_shortcuts(settings=None) -> list[dict]:
-    settings = settings or frappe.get_cached_doc("Q Org Design System Settings")
+    settings = settings or frappe.get_cached_doc("Design System Settings")
     limit = _clamp_int(settings.get("desktop_home_quick_action_limit"), 6, 1, 12)
     items = []
     for row in settings.get("desktop_home_shortcuts") or []:
@@ -101,7 +101,7 @@ def _desktop_shortcut_payload(row, action: str) -> dict | None:
 
 
 def _desktop_home_settings(doc=None) -> dict:
-    doc = doc or frappe.get_cached_doc("Q Org Design System Settings")
+    doc = doc or frappe.get_cached_doc("Design System Settings")
     keys = (
         "desktop_home_enabled", "desktop_home_layout", "desktop_home_backdrop",
         "desktop_home_color_strength", "desktop_home_show_photo", "desktop_home_show_company",
@@ -114,7 +114,7 @@ def _desktop_home_settings(doc=None) -> dict:
 
 def get_home_payload(company=None, language=None, device_class=None) -> dict:
     experience = get_effective_experience(company=company, user=frappe.session.user, language=language, device_class=device_class)
-    settings = frappe.get_cached_doc("Q Org Design System Settings")
+    settings = frappe.get_cached_doc("Design System Settings")
     desktop_home = _desktop_home_settings(settings)
     desktop_metrics = build_metric_rows(settings.get("desktop_home_metrics") or [], settings=settings, limit=desktop_home.get("desktop_home_metric_limit") or 4, log_title="Desktop Home metric failed")
     base = {"companies": [], "quick_actions": [], "open_items": [], "attention": {"total": 0, "visible": 0, "counts": {}, "items": [], "diagnostics": []}, "desktop_metrics": desktop_metrics, "module_counters": {}, "role_snapshot": [], "desktop_home": desktop_home}

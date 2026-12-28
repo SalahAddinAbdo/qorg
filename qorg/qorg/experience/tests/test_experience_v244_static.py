@@ -5,10 +5,10 @@ DJS=(ROOT/'public/js/qorg_smart_desktop_v249.js').read_text()
 DCSS=(ROOT/'public/css/qorg_smart_desktop_v249.css').read_text()
 WJS=(ROOT/'public/js/workspace_presentation_v239.js').read_text()
 SERVICE=(ROOT/'qorg/experience/home_service.py').read_text()
-SETTINGS_JS=(ROOT/'qorg/doctype/q_org_design_system_settings/q_org_design_system_settings.js').read_text()
+SETTINGS_JS=(ROOT/'qorg/doctype/design_system_settings/design_system_settings.js').read_text()
 HOOKS=(ROOT/'hooks.py').read_text()
-SETTINGS=json.loads((ROOT/'qorg/doctype/q_org_design_system_settings/q_org_design_system_settings.json').read_text())
-SHORTCUT=json.loads((ROOT/'qorg/doctype/q_org_desktop_shortcut/q_org_desktop_shortcut.json').read_text())
+SETTINGS=json.loads((ROOT/'qorg/doctype/design_system_settings/design_system_settings.json').read_text())
+SHORTCUT=json.loads((ROOT/'qorg/doctype/desktop_shortcut/desktop_shortcut.json').read_text())
 def test_assets_are_unique_and_versioned():
  for name in ('qorg_smart_desktop_v249.js','qorg_smart_desktop_v249.css','workspace_presentation_v239.js','workspace_presentation_v239.css'): assert name in HOOKS
  for name in ('qorg_smart_desktop_v244.js','workspace_presentation_v237.js'): assert name not in HOOKS
@@ -40,6 +40,6 @@ def test_settings_cache_is_invalidated_after_save():
  assert 'sessionStorage.removeItem("qorg.desktop.home.v244")' in SETTINGS_JS
 def test_settings_table_and_dependencies_are_correct():
  f={x['fieldname']:x for x in SETTINGS['fields']}
- assert f['desktop_home_shortcuts']['options']=='Q Org Desktop Shortcut'
+ assert f['desktop_home_shortcuts']['options']=='Desktop Shortcut'
  assert f['desktop_home_shortcuts']['depends_on']=='eval:doc.desktop_home_enabled && doc.desktop_home_show_quick_actions'
  assert f['desktop_home_quick_action_limit']['depends_on']=='eval:doc.desktop_home_enabled && doc.desktop_home_show_quick_actions'

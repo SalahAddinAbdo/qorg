@@ -77,7 +77,7 @@
    "fieldname": "ownership_type",
    "label": "Ownership",
    "fieldtype": "Select",
-   "options": "Framework Standard\nERPNext Standard\nHRMS Standard\nQOrg Standard\nOther App Standard\nCustom from UI",
+   "options": "Framework Standard\nERPNext Standard\nHRMS Standard\nExtension Standard\nOther App Standard\nCustom from UI",
    "read_only": 1,
    "in_list_view": 1,
    "columns": 2

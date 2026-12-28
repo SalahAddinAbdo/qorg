@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[4]
 
 
 def test_contract_doctypes_parse_and_have_controllers():
-    for name in ("qorg_contract_type", "contract_amendment"):
+    for name in ("contract_type", "contract_amendment"):
         base = ROOT / "qorg" / "qorg" / "doctype" / name
         data = json.loads((base / f"{name}.json").read_text())
         assert data["doctype"] == "DocType"

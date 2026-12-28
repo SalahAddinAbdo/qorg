@@ -1,4 +1,4 @@
-frappe.ui.form.on('QOrg Contract Type', {
+frappe.ui.form.on('Contract Type', {
   setup(frm) {
     frm.set_query('default_party_type', () => ({ filters: { name: ['in', ['Customer', 'Supplier', 'Employee']] } }));
     frm.set_query('default_extended_party_doctype', () => ({ filters: { name: ['not in', ['Customer', 'Supplier', 'Employee']] } }));
@@ -16,7 +16,7 @@ frappe.ui.form.on('QOrg Contract Type', {
   category: refresh_policy
 });
 
-frappe.ui.form.on('QOrg Contract Allowed Party', {
+frappe.ui.form.on('Allowed Contract Party', {
   party_mode(frm, cdt, cdn) {
     frappe.model.set_value(cdt, cdn, 'party_doctype', '');
   },

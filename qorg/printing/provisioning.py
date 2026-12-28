@@ -57,28 +57,28 @@ def _browser_numbering_bootstrap(doctype, print_format):
         '<script src="/assets/qorg/js/browser_print_page_numbering_v3.js" data-qorg-browser-print-numbering="js"></script>'
     )
 
+LEGACY_NUMBERING_ASSETS = {
+    "/assets/qorg/js/browser_print_page_numbering.js": "/assets/qorg/js/browser_print_page_numbering_v3.js",
+    "/assets/qorg/js/browser_print_page_numbering_v2.js": "/assets/qorg/js/browser_print_page_numbering_v3.js",
+    "/assets/qorg/css/browser_print_page_numbering.css": "/assets/qorg/css/browser_print_page_numbering_v3.css",
+    "/assets/qorg/css/browser_print_page_numbering_v2.css": "/assets/qorg/css/browser_print_page_numbering_v3.css",
+}
+
+
+def upgrade_numbering_asset_urls(value):
+    if not value:
+        return value
+    for old, new in LEGACY_NUMBERING_ASSETS.items():
+        value = value.replace(old, new)
+    return value
+
+
 def _with_browser_numbering(html, doctype, print_format):
-    html = html or ""
+    html = upgrade_numbering_asset_urls(html or "")
     if _BROWSER_NUMBERING_MARKER in html:
-        # Existing managed/custom formats keep their injected bootstrap in the
-        # database. Upgrade its asset URLs so Frappe does not continue loading
-        # a browser-cached legacy runtime after an application deployment.
-        return (
-            html.replace(
-                "/assets/qorg/js/browser_print_page_numbering.js",
-                "/assets/qorg/js/browser_print_page_numbering_v3.js",
-            ).replace(
-                "/assets/qorg/js/browser_print_page_numbering_v2.js",
-                "/assets/qorg/js/browser_print_page_numbering_v3.js",
-            ).replace(
-                "/assets/qorg/css/browser_print_page_numbering.css",
-                "/assets/qorg/css/browser_print_page_numbering_v3.css",
-            ).replace(
-                "/assets/qorg/css/browser_print_page_numbering_v2.css",
-                "/assets/qorg/css/browser_print_page_numbering_v3.css",
-            )
-        )
+        return html
     return f"{_browser_numbering_bootstrap(doctype, print_format)}\n{html}"
+
 
 def _integrate_target_print_format(rule):
     name = rule.get("target_print_format")

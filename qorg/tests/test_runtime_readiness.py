@@ -78,8 +78,13 @@ class TestRuntimeReadiness(IntegrationTestCase):
         ):
             self.assertEqual(frappe._(source, lang="en"), english)
             self.assertEqual(frappe._(source, lang="ar"), arabic)
-        self.assertTrue(frappe.db.exists("DocType", "Q Org Design System Settings"))
-        self.assertTrue(frappe.db.exists("DocType", "QOrg Contract Type"))
+        from qorg.qorg.patches.v6_16.rename_professional_models import MODEL_RENAMES
+        for old, new in MODEL_RENAMES:
+            self.assertFalse(frappe.db.exists("DocType", old), old)
+            self.assertTrue(frappe.db.exists("DocType", new), new)
+        self.assertEqual(frappe.get_meta("Widget Definition").get_field("report_filter_rows").options,
+                         "Managed Report Filter")
+        self.assertEqual(frappe.get_meta("Contract").get_field("qorg_contract_type").options, "Contract Type")
 
     def test_verification_native_draft_and_submit_guard(self):
         # No production data is copied. Only test records in the disposable site.

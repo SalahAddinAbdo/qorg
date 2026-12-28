@@ -6,7 +6,7 @@ from qorg.qorg.enterprise_foundation.idempotent_provisioning import create_custo
 CONTRACT_FIELDS = [
     {"fieldname":"qorg_contract_identity_section","label":"Contract Classification","fieldtype":"Section Break","insert_after":"party_user"},
     {"fieldname":"qorg_contract_title","label":"Contract Title","fieldtype":"Data","insert_after":"qorg_contract_identity_section","in_list_view":1,"in_standard_filter":1,"translatable":1},
-    {"fieldname":"qorg_contract_type","label":"Contract Type","fieldtype":"Link","options":"QOrg Contract Type","insert_after":"qorg_contract_title","in_list_view":1,"in_standard_filter":1},
+    {"fieldname":"qorg_contract_type","label":"Contract Type","fieldtype":"Link","options":"Contract Type","insert_after":"qorg_contract_title","in_list_view":1,"in_standard_filter":1},
     {"fieldname":"qorg_category","label":"Contract Category","fieldtype":"Data","insert_after":"qorg_contract_type","read_only":1,"fetch_from":"qorg_contract_type.category","in_standard_filter":1},
     {"fieldname":"qorg_lifecycle_status","label":"Lifecycle Status","fieldtype":"Select","options":"Draft\nUnder Review\nPending Approval\nApproved\nPending Signature\nActive\nSuspended\nExpiring\nExpired\nCompleted\nTerminated\nCancelled\nSuperseded","default":"Draft","insert_after":"qorg_category","in_list_view":1,"in_standard_filter":1,"allow_on_submit":1},
     {"fieldname":"qorg_identity_column","fieldtype":"Column Break","insert_after":"qorg_lifecycle_status"},
@@ -101,7 +101,7 @@ CONTRACT_FIELDS = [
 
 TEMPLATE_FIELDS = [
     {"fieldname":"qorg_governance_section","label":"Template Governance","fieldtype":"Section Break","insert_after":"title"},
-    {"fieldname":"qorg_contract_type","label":"Contract Type","fieldtype":"Link","options":"QOrg Contract Type","insert_after":"qorg_governance_section","in_standard_filter":1},
+    {"fieldname":"qorg_contract_type","label":"Contract Type","fieldtype":"Link","options":"Contract Type","insert_after":"qorg_governance_section","in_standard_filter":1},
     {"fieldname":"qorg_language","label":"Language","fieldtype":"Select","options":"English\nArabic\nBilingual","default":"Bilingual","insert_after":"qorg_contract_type"},
     {"fieldname":"qorg_version","label":"Version","fieldtype":"Int","default":"1","insert_after":"qorg_language","reqd":1},
     {"fieldname":"qorg_is_active","label":"Active","fieldtype":"Check","default":"1","insert_after":"qorg_version"},
@@ -167,7 +167,7 @@ def provision_contract_permissions():
             update_permission_property("Contract", role, 0, prop, value)
 
 def provision_contract_types():
-    if not frappe.db.exists("DocType", "QOrg Contract Type"):
+    if not frappe.db.exists("DocType", "Contract Type"):
         return
     rows = [
         ("Employment Contract","Employment","Employee",1,0,0,1,0),
@@ -184,9 +184,9 @@ def provision_contract_types():
         ("Memorandum of Understanding","Memorandum of Understanding","",0,0,0,0,0),
     ]
     for name, category, party_types, value, funding, milestones, payroll, procurement in rows:
-        if frappe.db.exists("QOrg Contract Type", name):
+        if frappe.db.exists("Contract Type", name):
             continue
-        doc = frappe.get_doc({"doctype":"QOrg Contract Type","type_name":name,"category":category,"allowed_party_types":party_types,"default_party_type":party_types.split("\n")[0] if party_types in {"Customer","Supplier","Employee"} else "","requires_value":value,"requires_funding_context":funding,"requires_milestones":milestones,"requires_payroll_activation":payroll,"requires_procurement_source":procurement,"is_active":1})
+        doc = frappe.get_doc({"doctype":"Contract Type","type_name":name,"category":category,"allowed_party_types":party_types,"default_party_type":party_types.split("\n")[0] if party_types in {"Customer","Supplier","Employee"} else "","requires_value":value,"requires_funding_context":funding,"requires_milestones":milestones,"requires_payroll_activation":payroll,"requires_procurement_source":procurement,"is_active":1})
         doc.flags.ignore_validate = True
         doc.insert(ignore_permissions=True)
 
@@ -194,7 +194,7 @@ def provision_contract_types():
 
 def reconcile_contract_type_policies():
     """Backfill the structured party policy without overwriting configured rows."""
-    if not frappe.db.exists("DocType", "QOrg Contract Allowed Party"):
+    if not frappe.db.exists("DocType", "Allowed Contract Party"):
         return
     defaults = {
         "Employment Contract": ("Standard Party", [("Standard","Employee")]),
@@ -211,9 +211,9 @@ def reconcile_contract_type_policies():
         "Memorandum of Understanding": ("Either Standard or Extended", [("Extended","Partner")]),
     }
     for name, (model, rows) in defaults.items():
-        if not frappe.db.exists("QOrg Contract Type", name):
+        if not frappe.db.exists("Contract Type", name):
             continue
-        doc = frappe.get_doc("QOrg Contract Type", name)
+        doc = frappe.get_doc("Contract Type", name)
         changed = False
         if not doc.allowed_parties and doc.party_model != model:
             doc.party_model = model; changed = True

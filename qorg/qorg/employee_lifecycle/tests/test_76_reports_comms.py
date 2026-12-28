@@ -16,7 +16,7 @@ def test_reports_are_permission_scoped_and_not_excessive():
   assert {x['role'] for x in meta['roles']}=={'HR User','HR Manager','System Manager'}
 def test_bilingual_managed_templates_and_notifications():
  source=(ROOT/'qorg/qorg/employee_lifecycle/comms.py').read_text();ast.parse(source)
- for token in ('QORG-LEARNING-COMM-v1.0','QOrg Training Action','QOrg Training Result','QOrg Evaluation Assignment','QOrg Appraisal Result','عرض السجل | View Record','direction:rtl','direction:ltr'):
+ for token in ('QORG-LEARNING-COMM-v1.0','Training Follow-up Action','Training Result Notice','Evaluation Assignment Notice','Appraisal Result Notice','عرض السجل | View Record','direction:rtl','direction:ltr'):
   assert token in source
  assert 'reference_doctype=doctype' in source and 'reference_name=name' in source
  assert "doc.save(ignore_permissions=True)" in source

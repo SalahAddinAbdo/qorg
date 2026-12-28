@@ -2,7 +2,7 @@
 
 import frappe
 
-SETTINGS = "Q Org Design System Settings"
+SETTINGS = "Design System Settings"
 DEFAULTS_VERSION = 3
 DESKTOP_HOME_DEFAULTS = {
     "desktop_home_enabled": 1,

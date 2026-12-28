@@ -257,7 +257,7 @@ frappe.ui.form.on('Widget Definition', {
 });
 
 // The value editor is shared with Experience Settings. One typed control per filter row.
-frappe.ui.form.on('QOrg Widget Filter', {
+frappe.ui.form.on('Widget Filter', {
     form_render(frm, cdt, cdn) { qorg_dynamic_filter_value.widget_refresh(frm, cdt, cdn); },
     fieldname(frm, cdt, cdn) { qorg_dynamic_filter_value.widget_field_changed(frm, cdt, cdn); },
     operator(frm, cdt, cdn) { qorg_dynamic_filter_value.widget_refresh(frm, cdt, cdn); },

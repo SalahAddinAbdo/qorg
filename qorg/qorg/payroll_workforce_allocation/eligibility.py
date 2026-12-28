@@ -83,7 +83,7 @@ def available_budget(budget_line, exclude_run=None, posting_date=None, *, refere
         committed=get_open_commitments(project=doc.project,budget_line=budget_line,company=company,currency=currency).get("open_commitment",0)
         period_name=None
     # Both figures are company currency; payroll commitments are already included.
-    return {"source":"QOrg Commitment Ledger","approved":approved,"actual":actual,"other_commitments":committed,
+    return {"source":"Commitment Ledger","approved":approved,"actual":actual,"other_commitments":committed,
             "payroll_reserved":None,"available":approved-actual-committed,"period":period_name,"policy":policy}
 
 def eligible_amount(amount,rule,precision):

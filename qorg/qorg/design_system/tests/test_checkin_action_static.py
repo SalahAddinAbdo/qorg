@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parents[4]
 
 
 def test_checkin_setting_is_next_to_language_setting():
-    path = ROOT / "qorg/qorg/doctype/q_org_design_system_settings/q_org_design_system_settings.json"
+    path = ROOT / "qorg/qorg/doctype/design_system_settings/design_system_settings.json"
     data = json.loads(path.read_text())
     order = data["field_order"]
     assert order.index("show_checkin_action") == order.index("show_language_action") + 1

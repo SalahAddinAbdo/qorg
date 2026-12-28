@@ -14,7 +14,7 @@ concurrency:
 jobs:
   isolated-v16:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     services:
       mariadb:
         image: mariadb:11.8
@@ -31,6 +31,8 @@ jobs:
         options: --health-cmd="redis-cli ping" --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14'
@@ -55,6 +57,7 @@ jobs:
           bench get-app --skip-assets --branch version-16 https://github.com/frappe/hrms.git
           bench get-app --skip-assets qorg "$GITHUB_WORKSPACE"
           bench setup requirements --dev
+          bench build
           printf '[client]\nskip-ssl\n' > ~/.my.cnf
           mariadb --host 127.0.0.1 -u root -pci_only_db_root -e "SET GLOBAL character_set_server = 'utf8mb4'; SET GLOBAL collation_server = 'utf8mb4_unicode_ci';"
           bench new-site qorg-ci.localhost --db-host 127.0.0.1 --db-root-username root --db-root-password ci_only_db_root --admin-password ci_only_admin --mariadb-user-host-login-scope='%'
@@ -71,6 +74,28 @@ jobs:
         run: |
           bench --site qorg-ci.localhost run-tests --app qorg --test-category all --module qorg.tests.test_runtime_readiness
           bench --site qorg-ci.localhost run-tests --app qorg --test-category all --module qorg.qorg.employee_mobility.tests.test_runtime_transactions
+      - name: Upgrade previous QOrg schema with stored data
+        working-directory: ${{ runner.temp }}/bench-qorg-ci
+        run: |
+          set -euo pipefail
+          app="apps/qorg"
+          current="$(git -C "$app" rev-parse HEAD)"
+          baseline=a01b5bf4da4b2a0cb65241ebd9835756120149ad
+          git -C "$app" fetch "$GITHUB_WORKSPACE" "$baseline"
+          trap 'git -C "$app" checkout --detach "$current"' EXIT
+          git -C "$app" checkout --detach "$baseline"
+          bench new-site qorg-upgrade-ci.localhost --db-host 127.0.0.1 --db-root-username root --db-root-password ci_only_db_root --admin-password ci_only_admin --mariadb-user-host-login-scope='%'
+          bench --site qorg-upgrade-ci.localhost install-app erpnext
+          bench --site qorg-upgrade-ci.localhost install-app hrms
+          bench --site qorg-upgrade-ci.localhost install-app qorg
+          bench --site qorg-upgrade-ci.localhost execute frappe.client.insert --kwargs '{"doc":{"doctype":"Q Org Design Preset","preset_title":"Identity Migration Probe","enabled":1}}'
+          bench --site qorg-upgrade-ci.localhost execute frappe.db.set_single_value --args '["Q Org Design System Settings","login_form_title","Identity migration probe"]'
+          bench --site qorg-upgrade-ci.localhost execute frappe.client.insert --kwargs '{"doc":{"doctype":"Q Org Login Slide","parenttype":"Q Org Design System Settings","parent":"Q Org Design System Settings","parentfield":"login_slides","enabled":1,"image":"/assets/qorg/images/qorg_project_cycle.png","title":"Identity upgrade child probe"}}'
+          git -C "$app" checkout --detach "$current"
+          bench --site qorg-upgrade-ci.localhost migrate
+          bench --site qorg-upgrade-ci.localhost execute qorg.tests.identity_upgrade_probe.verify
+          bench --site qorg-upgrade-ci.localhost migrate
+          bench --site qorg-upgrade-ci.localhost execute qorg.tests.identity_upgrade_probe.verify
       - name: Show runtime logs on failure
         if: failure()
         working-directory: ${{ runner.temp }}

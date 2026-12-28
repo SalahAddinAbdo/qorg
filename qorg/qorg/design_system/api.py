@@ -47,7 +47,7 @@ def set_login_language(language):
 
 @frappe.whitelist()
 def get_available_languages():
-    settings = frappe.get_single("Q Org Design System Settings")
+    settings = frappe.get_single("Design System Settings")
     return {
         "current": frappe.local.lang,
         "show_language_action": bool(settings.show_language_action),
@@ -72,7 +72,7 @@ def set_current_user_language(language):
 
 @frappe.whitelist()
 def get_quick_create_menu():
-    settings = frappe.get_single("Q Org Design System Settings")
+    settings = frappe.get_single("Design System Settings")
     items = []
     seen = set()
 
@@ -124,7 +124,7 @@ def _get_permitted_report(report_name):
 
 @frappe.whitelist()
 def get_open_menu():
-    settings = frappe.get_single("Q Org Design System Settings")
+    settings = frappe.get_single("Design System Settings")
     items = []
     seen = set()
 

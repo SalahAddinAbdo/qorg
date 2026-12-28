@@ -24,9 +24,9 @@ FIELDS = {
 
 def reconcile_employee_contract_type():
     """Align Employment Contract with HR ownership of salary and open/fixed terms."""
-    if not frappe.db.exists("QOrg Contract Type", "Employment Contract"):
+    if not frappe.db.exists("Contract Type", "Employment Contract"):
         return
-    doc = frappe.get_doc("QOrg Contract Type", "Employment Contract")
+    doc = frappe.get_doc("Contract Type", "Employment Contract")
     changed = False
     values = {
         "requires_value": 0,

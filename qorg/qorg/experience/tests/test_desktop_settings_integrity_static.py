@@ -2,9 +2,9 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-SETTINGS = json.loads((ROOT / "qorg/doctype/q_org_design_system_settings/q_org_design_system_settings.json").read_text())
-SETTINGS_JS = (ROOT / "qorg/doctype/q_org_design_system_settings/q_org_design_system_settings.js").read_text()
-SETTINGS_PY = (ROOT / "qorg/doctype/q_org_design_system_settings/q_org_design_system_settings.py").read_text()
+SETTINGS = json.loads((ROOT / "qorg/doctype/design_system_settings/design_system_settings.json").read_text())
+SETTINGS_JS = (ROOT / "qorg/doctype/design_system_settings/design_system_settings.js").read_text()
+SETTINGS_PY = (ROOT / "qorg/doctype/design_system_settings/design_system_settings.py").read_text()
 DESKTOP = (ROOT / "public/js/qorg_smart_desktop_v249.js").read_text()
 
 

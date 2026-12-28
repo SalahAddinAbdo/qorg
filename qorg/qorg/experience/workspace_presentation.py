@@ -90,7 +90,7 @@ def _allowed(item):
     return False
 
 def build_metric_rows(rows, settings=None, limit=4, log_title="Metric card failed"):
- settings=settings or frappe.get_cached_doc('Q Org Design System Settings')
+ settings=settings or frappe.get_cached_doc('Design System Settings')
  light=[settings.get(f'desk_light_number_widget_{i}_bg') for i in range(1,5)]
  dark=[settings.get(f'desk_dark_number_widget_{i}_bg') for i in range(1,5)]
  metrics=[]
@@ -122,7 +122,7 @@ def get_workspace_presentation(route_key=None,workspace=None):
  if not frappe.has_permission('Workspace','read',doc=workspace):return None
  name=frappe.db.get_value('Workspace Presentation',{'workspace':workspace,'enabled':1},'name')
  if not name:return None
- doc=frappe.get_doc('Workspace Presentation',name);settings=frappe.get_cached_doc('Q Org Design System Settings')
+ doc=frappe.get_doc('Workspace Presentation',name);settings=frappe.get_cached_doc('Design System Settings')
  actions=[_action(r) for r in doc.actions if r.enabled and _allowed(r)][:3]; light=[settings.get(f'desk_light_number_widget_{i}_bg') for i in range(1,5)];dark=[settings.get(f'desk_dark_number_widget_{i}_bg') for i in range(1,5)];metrics=[]
  for i,row in enumerate(r for r in doc.metrics if r.enabled):
   if not frappe.has_permission(row.doctype_name,'read'):continue

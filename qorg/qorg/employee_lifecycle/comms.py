@@ -6,10 +6,10 @@ from frappe.utils.jinja import render_template
 
 VERSION='QORG-LEARNING-COMM-v1.0'; PRIMARY='#176B87'; ACCENT='#D7A83E'
 TEMPLATES={
- 'QOrg Training Action':('Training Follow-up','Training Action Required | إجراء تدريبي مطلوب','Action required for {{ doc.employee_name or doc.employee }}','Please review the training follow-up and complete the required action by {{ doc.due_date or "-" }}.','يرجى مراجعة متابعة التدريب واستكمال الإجراء المطلوب قبل {{ doc.due_date or "-" }}.'),
- 'QOrg Training Result':('Training Result','Training Result | نتيجة التدريب','Training result is available','The training result is available. Open the record to review scores, completion and certificate eligibility.','نتيجة التدريب متاحة. افتح السجل لمراجعة الدرجات والاكتمال وأهلية الشهادة.'),
- 'QOrg Evaluation Assignment':('Evaluation Assignment','Evaluation Assignment | تكليف تقييم','Evaluation assignment for {{ doc.employee_name or doc.employee }}','You have been assigned an evaluation. Please complete it by {{ doc.due_date or "-" }}.','تم تكليفك بإجراء تقييم. يرجى استكماله قبل {{ doc.due_date or "-" }}.'),
- 'QOrg Appraisal Result':('Appraisal','Appraisal Result | نتيجة تقييم الأداء','Appraisal result for {{ doc.employee_name or doc.employee }}','The appraisal has been finalized. Review the rating, outcome and any development actions.','تم اعتماد تقييم الأداء. راجع التقدير والنتيجة وإجراءات التطوير.'),
+ 'Training Follow-up Action':('Training Follow-up','Training Action Required | إجراء تدريبي مطلوب','Action required for {{ doc.employee_name or doc.employee }}','Please review the training follow-up and complete the required action by {{ doc.due_date or "-" }}.','يرجى مراجعة متابعة التدريب واستكمال الإجراء المطلوب قبل {{ doc.due_date or "-" }}.'),
+ 'Training Result Notice':('Training Result','Training Result | نتيجة التدريب','Training result is available','The training result is available. Open the record to review scores, completion and certificate eligibility.','نتيجة التدريب متاحة. افتح السجل لمراجعة الدرجات والاكتمال وأهلية الشهادة.'),
+ 'Evaluation Assignment Notice':('Evaluation Assignment','Evaluation Assignment | تكليف تقييم','Evaluation assignment for {{ doc.employee_name or doc.employee }}','You have been assigned an evaluation. Please complete it by {{ doc.due_date or "-" }}.','تم تكليفك بإجراء تقييم. يرجى استكماله قبل {{ doc.due_date or "-" }}.'),
+ 'Appraisal Result Notice':('Appraisal','Appraisal Result | نتيجة تقييم الأداء','Appraisal result for {{ doc.employee_name or doc.employee }}','The appraisal has been finalized. Review the rating, outcome and any development actions.','تم اعتماد تقييم الأداء. راجع التقدير والنتيجة وإجراءات التطوير.'),
 }
 
 def _html(title_en,body_en,body_ar):
@@ -27,9 +27,9 @@ def provision_communications():
 def _provision_notifications():
  if not frappe.db.exists('DocType','Notification'):return
  specs=[
-  ('QOrg Training Follow-up Due','Training Follow-up','doc.status in ["Open", "In Progress", "Overdue"]','status','QOrg Training Action','responsible_user'),
-  ('QOrg Evaluation Assignment Due','Evaluation Assignment','doc.status in ["Assigned", "In Progress"]','status','QOrg Evaluation Assignment','reviewer_user'),
-  ('QOrg Appraisal Finalized','Appraisal','doc.qorg_stage == "Finalized"','qorg_stage','QOrg Appraisal Result',''),
+  ('Training Follow-up Due','Training Follow-up','doc.status in ["Open", "In Progress", "Overdue"]','status','Training Follow-up Action','responsible_user'),
+  ('Evaluation Assignment Due','Evaluation Assignment','doc.status in ["Assigned", "In Progress"]','status','Evaluation Assignment Notice','reviewer_user'),
+  ('Appraisal Finalized','Appraisal','doc.qorg_stage == "Finalized"','qorg_stage','Appraisal Result Notice',''),
  ]
  for name,dt,condition,value_field,template,recipient_field in specs:
   subject=TEMPLATES[template][1]

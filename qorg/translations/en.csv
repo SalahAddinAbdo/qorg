@@ -52,7 +52,7 @@ QOrg - Critical Project Risk,Critical Project Risk
 QOrg - Project Progress Update Overdue,Project Progress Update Overdue
 QOrg - Risk Review Overdue,Risk Review Overdue
 QOrg Appraisal Finalized,Appraisal Finalized
-QOrg Appraisal Result,Appraisal Result
+QOrg Appraisal Result,Appraisal Result Notice
 QOrg Commitment Ledger,Commitment Ledger
 QOrg Contract Allowed Party,Allowed Contract Party
 QOrg Contract Approval Role,Contract Approval Role
@@ -96,11 +96,11 @@ QOrg Procurement Defaults Version,Procurement Defaults Version
 QOrg Procurement Routing,Procurement Routing
 QOrg Recruitment,Recruitment
 QOrg Recruitment settings layout repaired.,Recruitment settings layout repaired.
-QOrg Report Filter,Report Filter
+QOrg Report Filter,Managed Report Filter
 QOrg Source,Managed Source
 QOrg Standard,Extension Standard
 QOrg Template Governance,Template Governance
-QOrg Training Action,Training Action
+QOrg Training Action,Training Follow-up Action
 QOrg Training Follow-up Due,Training Follow-up Due
 QOrg Training Result,Training Result Notice
 QOrg Web Form Presentation,Web Form Presentation

@@ -567,7 +567,7 @@
       "fieldname": "my_work_content",
       "fieldtype": "Table",
       "label": "My Work Content",
-      "options": "QOrg Work Content",
+      "options": "Work Content",
       "description": "Optional. When empty, My Work retains its existing provider configuration. Rows select approved work sources and their display sections."
     },
     {

@@ -1,4 +1,5 @@
 [pre_model_sync]
+qorg.qorg.patches.v6_16.rename_professional_models
 qorg.qorg.patches.v6_0.remove_procurement_contract_doctype
 
 qorg.qorg.patches.v6_1.remove_legacy_volunteer_doctypes
@@ -62,3 +63,7 @@ qorg.qorg.patches.v6_13.sync_short_workspace_card_titles
 qorg.qorg.patches.v6_14.remove_standard_workspace_integrations
 
 qorg.qorg.patches.v6_15_document_journey_platform
+
+qorg.qorg.patches.v6_16.retire_duplicate_numbering_assets
+
+qorg.qorg.patches.v6_16.normalize_legacy_preset_records

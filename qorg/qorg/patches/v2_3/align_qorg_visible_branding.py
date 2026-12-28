@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import frappe
 
-PRESET_DOCTYPE = "Q Org Design Preset"  # Existing technical identifier.
-SETTINGS_DOCTYPE = "Q Org Design System Settings"  # Existing technical identifier.
+PRESET_DOCTYPE = "Design Preset"  # Canonical model identity.
+SETTINGS_DOCTYPE = "Design System Settings"  # Canonical model identity.
 PRESET_RENAMES = {
     "Q Org Comfortable": "QOrg Comfortable",
     "Q Org Compact": "QOrg Compact",
@@ -30,6 +30,11 @@ VALUE_RENAMES = {
 
 def execute() -> None:
     if not frappe.db.exists("DocType", PRESET_DOCTYPE):
+        return
+    # This historical patch operated on retired fields (preset_name,
+    # active_preset). The current schema has preset_title instead and the
+    # v6.16 migration handles the actual legacy record names.
+    if not frappe.get_meta(PRESET_DOCTYPE).has_field("preset_name"):
         return
 
     # Normalize legacy values before touching linked presets.

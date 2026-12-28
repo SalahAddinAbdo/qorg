@@ -4,7 +4,7 @@ class Obj(dict):
     def get(self,k,default=None):return super().get(k,default)
 class FakeDB:
     def __init__(self,rows,defs):self.rows=rows;self.defs=defs
-    def exists(self,dt,name):return dt=='DocType' and name=='QOrg Work Content' or (dt=='Widget Definition' and name in self.defs)
+    def exists(self,dt,name):return dt=='DocType' and name=='Work Content' or (dt=='Widget Definition' and name in self.defs)
 def run(rows=None,defs=None,settings=None,profile=None,user='alice',requested=None):
     rows=rows or [];defs=defs or {};settings=settings or {};profile=profile or {}
     calls=[];db=FakeDB(rows,defs)

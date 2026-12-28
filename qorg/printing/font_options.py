@@ -9,7 +9,7 @@ def get_print_font_options():
     """Read the same configured and packaged font families used by QOrg design settings."""
     if not frappe.has_permission("Print Settings", "read"):
         frappe.throw("Not permitted", frappe.PermissionError)
-    settings = frappe.get_single("Q Org Design System Settings")
+    settings = frappe.get_single("Design System Settings")
     families = {"ar": {"Almarai", "Noto Sans Arabic", "Arial"},
                 "en": {"Inter", "Arial"}}
     for face in get_local_font_faces():

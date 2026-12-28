@@ -11,7 +11,7 @@ CUSTOM_FIELDS={"Company":[
  {"fieldname":"custom_rollback_reason","label":"Rollback Reason","fieldtype":"Small Text","insert_after":"custom_rollback_method","read_only":1,"allow_on_submit":1,"is_system_generated":1,"module":"QOrg"},
  {"fieldname":"custom_rollback_by","label":"Rollback By","fieldtype":"Link","options":"User","insert_after":"custom_rollback_reason","read_only":1,"allow_on_submit":1,"is_system_generated":1,"module":"QOrg"},
  {"fieldname":"custom_rollback_on","label":"Rollback On","fieldtype":"Datetime","insert_after":"custom_rollback_by","read_only":1,"allow_on_submit":1,"is_system_generated":1,"module":"QOrg"}],"Journal Entry":[
- {"fieldname":"custom_qorg_source_section","label":"QOrg Source","fieldtype":"Section Break","insert_after":"user_remark","read_only":1,"is_system_generated":1,"module":"QOrg"},
+ {"fieldname":"custom_qorg_source_section","label":"Managed Source","fieldtype":"Section Break","insert_after":"user_remark","read_only":1,"is_system_generated":1,"module":"QOrg"},
  {"fieldname":"custom_qorg_source_doctype","label":"Source Document Type","fieldtype":"Link","options":"DocType","insert_after":"custom_qorg_source_section","read_only":1,"is_system_generated":1,"module":"QOrg"},
  {"fieldname":"custom_qorg_source_name","label":"Source Document","fieldtype":"Dynamic Link","options":"custom_qorg_source_doctype","insert_after":"custom_qorg_source_doctype","read_only":1,"is_system_generated":1,"module":"QOrg"},
  {"fieldname":"custom_qorg_source_hash","label":"Source Hash","fieldtype":"Data","insert_after":"custom_qorg_source_name","hidden":1,"read_only":1,"is_system_generated":1,"module":"QOrg"},

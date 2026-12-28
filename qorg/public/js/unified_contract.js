@@ -42,7 +42,7 @@ function is_procurement(category) { return ['Procurement','Supply','Service','Wo
 
 function apply_type_defaults(frm) {
   if (!frm.doc.qorg_contract_type) return;
-  frappe.db.get_doc('QOrg Contract Type', frm.doc.qorg_contract_type).then(type => {
+  frappe.db.get_doc('Contract Type', frm.doc.qorg_contract_type).then(type => {
     frm.set_value('qorg_category', type.category); frm.set_value('qorg_party_model', type.party_model);
     set_if_blank(frm,'contract_template',type.default_contract_template);
     set_if_blank(frm,'party_type',type.default_party_type);

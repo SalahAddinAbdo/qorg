@@ -46,7 +46,7 @@ def _ownership(app: str, custom: int) -> str:
         "frappe": "Framework Standard",
         "erpnext": "ERPNext Standard",
         "hrms": "HRMS Standard",
-        "qorg": "QOrg Standard",
+        "qorg": "Extension Standard",
     }.get(app, "Other App Standard")
 
 

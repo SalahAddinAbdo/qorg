@@ -1,8 +1,8 @@
 import frappe
 
-SETTINGS = "Q Org Design System Settings"
-OLD_CHILD = "Q Org Quick Create Item"
-NEW_CHILD = "Q Org Desktop Shortcut"
+SETTINGS = "Design System Settings"
+OLD_CHILD = "Quick Create Item"
+NEW_CHILD = "Desktop Shortcut"
 FIELD = "desktop_home_shortcuts"
 
 

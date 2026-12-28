@@ -120,7 +120,7 @@
       "fieldname": "contract_type",
       "label": "Contract Type",
       "fieldtype": "Link",
-      "options": "QOrg Contract Type"
+      "options": "Contract Type"
     },
     {
       "fieldname": "qorg_scope_section_more_1",
