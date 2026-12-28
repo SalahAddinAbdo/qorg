@@ -59,6 +59,12 @@ def validate_framework_call_off(doc, method=None):
         frappe.throw(_("Call-off project must match the agreement."))
     if getdate(doc.call_off_date) < getdate(agreement.valid_from) or getdate(doc.call_off_date) > getdate(agreement.valid_to):
         frappe.throw(_("Call-off date is outside the Framework Agreement validity period."))
+    if doc.get("material_request"):
+        request = frappe.get_doc("Material Request", doc.material_request)
+        if request.company != doc.company or request.material_request_type != "Purchase":
+            frappe.throw(_("The linked Material Request must be a purchase request for the call-off company."))
+        if request.docstatus == 2 or request.status == "Stopped" or (doc.docstatus == 1 and request.docstatus != 1):
+            frappe.throw(_("A submitted call-off requires a submitted, non-stopped Material Request."))
     supplier_rows = {r.supplier: r for r in agreement.suppliers if r.active}
     if doc.supplier not in supplier_rows:
         frappe.throw(_("Supplier is not active in the selected Framework Agreement."))

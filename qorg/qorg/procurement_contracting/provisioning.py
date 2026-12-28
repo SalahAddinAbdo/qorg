@@ -269,15 +269,8 @@ def _provision_procurement_contracting_workflow_base():
  provision_procurement_contracting(); _provision_workflow_states()
 
 def _provision_budget_line_dimension():
- if not frappe.db.exists("DocType","Accounting Dimension") or not frappe.db.exists("DocType","Budget Line"): return
- meta=frappe.get_meta("Accounting Dimension")
- reference_field=next((f.fieldname for f in meta.fields if f.fieldname in ("document_type","reference_document_type")),None)
- if not reference_field: return
- if frappe.db.exists("Accounting Dimension",{reference_field:"Budget Line"}): return
- values={"doctype":"Accounting Dimension",reference_field:"Budget Line"}
- for field,value in (("label","Budget Line"),("fieldname","budget_line"),("disabled",0)):
-  if meta.has_field(field): values[field]=value
- frappe.get_doc(values).insert(ignore_permissions=True)
+ from qorg.qorg.accounting_dimensions.provisioning import provision_budget_line_dimension
+ return provision_budget_line_dimension()
 
 def provision_procurement_contracting_full():
  provision_procurement_contracting(); _provision_workflow_states(); _provision_budget_line_dimension()

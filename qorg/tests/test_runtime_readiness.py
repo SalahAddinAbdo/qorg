@@ -56,6 +56,24 @@ class TestRuntimeReadiness(IntegrationTestCase):
             self.assertTrue(frappe.get_meta(doctype).has_field(field), (doctype, field))
         self.assertFalse(frappe.get_meta("Physical Verification").get_field("items").reqd)
 
+    def test_budget_line_dimension_is_ready_before_posting(self):
+        from qorg.qorg.accounting_dimensions.provisioning import provision_budget_line_dimension
+        from erpnext.accounts.doctype.accounting_dimension.accounting_dimension import get_doctypes_with_dimensions
+
+        name = frappe.db.get_value("Accounting Dimension", {"document_type": "Budget Line"}, "name")
+        self.assertTrue(name)
+        for doctype in get_doctypes_with_dimensions():
+            if not frappe.db.exists("DocType", doctype):
+                continue
+            meta = frappe.get_meta(doctype, cached=False)
+            field = meta.get_field("budget_line")
+            self.assertIsNotNone(field, doctype)
+            self.assertEqual((field.fieldtype, field.options), ("Link", "Budget Line"))
+            if not (meta.issingle or meta.is_virtual or field.is_virtual):
+                self.assertTrue(frappe.db.has_column(doctype, "budget_line"), doctype)
+        self.assertIn("Budget Line", frappe.get_meta("Budget").get_field("budget_against").options.splitlines())
+        self.assertEqual(provision_budget_line_dimension(), name)
+
     def test_optional_print_break_compatibility_after_migrate(self):
         from qorg.qorg.printing.page_break_provisioning import page_break_compatibility_issue
 

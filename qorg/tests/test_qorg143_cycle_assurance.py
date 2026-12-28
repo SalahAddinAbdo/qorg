@@ -43,6 +43,31 @@ class FrameworkTests(Base):
         with self.assertRaises(Denied):
             self.m.validate_framework_call_off(self.doc)
 
+    def test_call_off_rejects_unrelated_or_stopped_material_request(self):
+        self.doc.material_request = "MR-1"
+        self.doc.docstatus = 1
+        request = Doc(company="Other", material_request_type="Purchase", docstatus=1, status="Pending")
+        self.f.get_doc.side_effect = lambda dt, name: request if dt == "Material Request" else self.agreement
+        with self.assertRaises(Denied):
+            self.m.validate_framework_call_off(self.doc)
+        request.company = "C"
+        request.material_request_type = "Material Transfer"
+        with self.assertRaises(Denied):
+            self.m.validate_framework_call_off(self.doc)
+        request.material_request_type = "Purchase"
+        request.status = "Stopped"
+        with self.assertRaises(Denied):
+            self.m.validate_framework_call_off(self.doc)
+        request.status = "Pending"
+        request.docstatus = 0
+        with self.assertRaises(Denied):
+            self.m.validate_framework_call_off(self.doc)
+        self.doc.docstatus = 0
+        self.m.validate_framework_call_off(self.doc)
+        request.docstatus = 1
+        self.doc.docstatus = 1
+        self.m.validate_framework_call_off(self.doc)
+
     def test_refresh_uses_actual_submitted_amount(self):
         self.m.refresh_framework_consumption(self.doc)
         self.f.db.set_value.assert_any_call("Framework Agreement", "F1", "consumed_amount", 20)
