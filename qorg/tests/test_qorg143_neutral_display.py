@@ -68,3 +68,59 @@ class NeutralDisplayTests(TestCase):
         ownership = next(x for x in control["fields"] if x["fieldname"] == "ownership_type")
         self.assertIn("Extension Standard", ownership["options"].splitlines())
         self.assertNotIn("QOrg Standard", ownership["options"].splitlines())
+
+    def test_field_labels_are_neutral_in_source(self):
+        """Check literal field/report labels without renaming technical identifiers."""
+        violations = []
+
+        def check(path, label):
+            if isinstance(label, str) and BRAND.search(label):
+                violations.append(f"{path.relative_to(ROOT)}: {label}")
+
+        def visit(path, value):
+            if isinstance(value, dict):
+                for key, item in value.items():
+                    if key in ("label", "field_label"):
+                        check(path, item)
+                    visit(path, item)
+                if value.get("property") == "label":
+                    check(path, value.get("value"))
+            elif isinstance(value, list):
+                for item in value:
+                    visit(path, item)
+
+        for path in ROOT.rglob("*.json"):
+            if "tests" not in path.parts:
+                visit(path, json.loads(path.read_text(encoding="utf-8")))
+
+        def literal_label(node):
+            if isinstance(node, ast.Constant):
+                return node.value
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                if node.func.id == "_" and node.args:
+                    return literal_label(node.args[0])
+            return None
+
+        for path in ROOT.rglob("*.py"):
+            if "tests" in path.parts:
+                continue
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.Dict):
+                    for key, item in zip(node.keys, node.values):
+                        if isinstance(key, ast.Constant) and key.value in ("label", "field_label"):
+                            check(path, literal_label(item))
+                elif isinstance(node, ast.keyword) and node.arg in ("label", "field_label"):
+                    check(path, literal_label(node.value))
+
+        pattern = re.compile(r'''(?:\b(?:label|field_label)|["'](?:label|field_label)["'])\s*:\s*(?:__\s*\(\s*)?(["'`])([^\r\n]*?)\1''')
+        for path in ROOT.rglob("*.js"):
+            if "tests" not in path.parts:
+                for match in pattern.finditer(path.read_text(encoding="utf-8")):
+                    check(path, match.group(2))
+        self.assertEqual(violations, [])
+
+    def test_opportunity_defaults_field_label_and_translation(self):
+        fields = json.loads((ROOT / "qorg/people_and_opportunities/data/website_settings_custom_fields.json").read_text())["Website Settings"]
+        field = next(row for row in fields if row["fieldname"] == "qorg_opportunity_defaults_version")
+        self.assertEqual(field["label"], "Opportunity Defaults Version")
+        self.assertEqual(catalog("ar")[field["label"]], "إصدار القيم الافتراضية للفرص")
