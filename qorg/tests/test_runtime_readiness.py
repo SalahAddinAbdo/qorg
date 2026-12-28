@@ -36,6 +36,25 @@ class TestRuntimeReadiness(IntegrationTestCase):
             self.assertTrue(frappe.get_meta(doctype).has_field(field), (doctype, field))
         self.assertFalse(frappe.get_meta("Physical Verification").get_field("items").reqd)
 
+    def test_optional_print_break_compatibility_after_migrate(self):
+        from qorg.qorg.printing.page_break_provisioning import page_break_compatibility_issue
+
+        for doctype in ("Sales Invoice Item", "Purchase Order Item"):
+            field = frappe.get_meta(doctype).get_field("page_break")
+            self.assertIsNotNone(field, doctype)
+            self.assertEqual(field.fieldtype, "Check")
+        doctype = "Bank Transaction Rule Accounts"
+        # The test must also be valid if ERPNext removes or repairs the model.
+        if not frappe.db.exists("DocType", doctype):
+            return
+        meta = frappe.get_meta(doctype, cached=False)
+        if page_break_compatibility_issue(doctype, meta):
+            self.assertEqual(meta.get_field("party_type").options, "Party Type")
+            self.assertEqual(meta.get_field("party").options, "party_type")
+            self.assertFalse(frappe.db.exists("Custom Field", f"{doctype}-page_break"))
+        else:
+            self.assertTrue(meta.has_field("page_break"))
+
     def test_verification_native_draft_and_submit_guard(self):
         # No production data is copied. Only test records in the disposable site.
         company = self._prepare_stock_company()

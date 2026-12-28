@@ -9,6 +9,29 @@ def _eligible_child_doctypes():
     rows=frappe.get_all("DocType",filters={"istable":1,"custom":0},fields=["name","module"])
     return sorted(row.name for row in rows if row.name not in EXCLUDED_NAMES and row.module not in EXCLUDED_MODULES)
 
+def page_break_compatibility_issue(doctype, meta):
+    """Known ERPNext v16 metadata conflict; do not customize the upstream schema.
+
+    The optional print field triggers validation of every field on the child
+    DocType. Report this exact incompatibility before attempting any write.
+    The exception automatically expires when ERPNext corrects its metadata.
+    """
+    if doctype != "Bank Transaction Rule Accounts":
+        return None
+    party = meta.get_field("party")
+    pointer = meta.get_field("party_type")
+    if (party and party.fieldtype == "Dynamic Link" and party.options == "party_type"
+            and pointer and pointer.fieldtype == "Link" and pointer.options == "Party Type"):
+        return {
+            "doctype": doctype,
+            "field": "party",
+            "pointer": "party_type",
+            "pointer_options": "Party Type",
+            "reason": "upstream_dynamic_link_pointer",
+        }
+    return None
+
+
 def provision_printable_child_row_page_breaks():
     result={"created_or_updated":[],"adopted":[],"excluded":[],"conflicts":[]}
     definition={"fieldname":"page_break","label":"Page Break After This Row","fieldtype":"Check","default":"0","allow_on_submit":1,"print_hide":1,"in_list_view":0,"in_standard_filter":0,"is_system_generated":1,"module":"QOrg","description":"Starts a new printed page after this row when supported by the selected print format."}
@@ -19,6 +42,17 @@ def provision_printable_child_row_page_breaks():
             result["conflicts"].append({"doctype":doctype,"fieldtype":existing.fieldtype}); continue
         if existing and not frappe.db.exists("Custom Field",f"{doctype}-page_break"):
             result["adopted"].append(doctype); continue
+        issue = page_break_compatibility_issue(doctype, meta)
+        if issue:
+            # Preserve any existing page_break value/field; only defer the
+            # optional customization on this incompatible upstream model.
+            result["excluded"].append(doctype)
+            result["conflicts"].append(issue)
+            frappe.logger("qorg").warning(
+                "Deferred optional page_break for %s: Dynamic Link party uses "
+                "party_type (Link to Party Type), not DocType.", doctype
+            )
+            continue
         create_custom_fields_if_changed({doctype:[definition]},update=True)
         result["created_or_updated"].append(doctype)
     return result
