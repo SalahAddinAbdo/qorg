@@ -1,4 +1,4 @@
-"""Source-level tests for native v16 Budget draft synchronization."""
+"""Regression checks for Budget Line authority and read-only legacy projection."""
 import sqlite3
 from unittest.mock import Mock, patch
 
@@ -99,30 +99,13 @@ class BudgetSyncV16Tests(Base):
         self.f.db.set_value.assert_not_called()
         self.assertFalse(any(call.kwargs.get("for_update") for call in self.f.db.get_value.call_args_list))
 
-    def test_native_drafts_written_without_bypassing_permissions(self):
-        first, second = Doc(name="B-A"), Doc(name="B-B")
-        first.insert, second.insert = Mock(), Mock()
-        self.f.new_doc = Mock(side_effect=[first, second])
-        sources = [Record(budget_line="BL-A", account="Expense A"),
-                   Record(budget_line="BL-B", account="Expense B")]
-        with patch.object(self.m, "_require_v16_schema"), patch.object(
-                self.m, "collect_project_budget", return_value=("C", [
-                    self.account, {"account": "Expense B", "budget_amount": 50}], sources)) as collect:
-            result = self.m.sync_project_budget("P", "2026")
-        collect.assert_called_once_with("P", "2026", permission_type="write")
-        self.assertEqual(result["status"], "Synced")
-        self.assertEqual(first.account, "Expense A")
-        self.assertEqual(second.account, "Expense B")
-        self.assertEqual(first.from_fiscal_year, "2026")
-        self.assertEqual(first.to_fiscal_year, "2026")
-        self.assertEqual(first.budget_amount, 100)
-        self.assertEqual(first.distribution_frequency, "Yearly")
-        self.assertNotIn("accounts", first)
-        self.assertNotIn("fiscal_year", first)
-        first.insert.assert_called_once_with()
-        second.insert.assert_called_once_with()
-        self.assertEqual([call.args[2]["erpnext_budget"] for call in self.f.db.set_value.call_args_list],
-                         ["B-A", "B-B"])
+    def test_native_drafts_cannot_be_created_from_project_budget(self):
+        with self.assertRaisesRegex(Denied, "Budget Line tree"):
+            self.m.sync_project_budget("P", "2026")
+        with self.assertRaisesRegex(Denied, "Budget Line tree"):
+            self.m.sync("P", "2026")
+        self.f.db.set_value.assert_not_called()
+        self.f.db.get_value.assert_not_called()
 
     def test_permissions_checked_before_source_details(self):
         self.f.db.get_value.side_effect = None
@@ -165,3 +148,26 @@ class BudgetSyncV16Tests(Base):
         """)
         with self.assertRaisesRegex(Denied, "cross the selected Fiscal Year"):
             self.m.collect_project_budget("P", "2026", permission_type="read")
+
+    def test_readiness_never_requires_a_native_budget_or_sync_status(self):
+        acceptance=load("qorg.qorg.finance_period_control.acceptance", "finance_period_control/acceptance.py")
+        self.f.only_for=Mock()
+        self.f.db.exists.side_effect=lambda dt,name: name!="Budget"
+        self.f.db.sql.return_value=[]
+        self.f.db.count.return_value=0
+        self.f.get_meta.return_value=Doc(fields=acceptance.REQUIRED_ENTRY_FIELDS).meta
+        result=acceptance.readiness_check()
+        self.assertTrue(result["ready"])
+        self.assertFalse(any("sync queue" in row["check"] for row in result["checks"]))
+        self.assertFalse(any(call.args[0]=="Budget" for call in self.f.db.count.call_args_list))
+
+    def test_legacy_submitted_budget_is_advisory_not_required(self):
+        acceptance=load("qorg.qorg.finance_period_control.acceptance", "finance_period_control/acceptance.py")
+        self.f.only_for=Mock()
+        self.f.db.exists.return_value=True
+        self.f.db.sql.return_value=[]
+        self.f.db.count.side_effect=lambda dt,*a,**kw: 2 if dt=="Budget" else 0
+        self.f.get_meta.return_value=Doc(fields=(*acceptance.REQUIRED_ENTRY_FIELDS,"qorg_managed_budget")).meta
+        result=acceptance.readiness_check()
+        self.assertTrue(result["ready"])
+        self.assertEqual(result["advisories"][0]["details"]["submitted_legacy_budgets"],2)

@@ -273,25 +273,30 @@ class TestRuntimeReadiness(IntegrationTestCase):
         verification.cancel()
         self.assertEqual(verification.approval_status, "Cancelled")
 
-    def test_native_project_budget_sync_roundtrip(self):
-        from qorg.qorg.finance_period_control.budget_sync import preview_project_budget, sync
-
+    def test_project_budget_tree_independent_of_native_budget(self):
+        from qorg.qorg.finance_period_control.budget_sync import sync
         company = self._prepare_stock_company()
         currency = frappe.db.get_value("Company", company, "default_currency")
         fiscal = frappe.db.get_value("Fiscal Year", {
             "year_start_date": ["<=", today()], "year_end_date": [">=", today()],
         }, ["name", "year_start_date", "year_end_date"], as_dict=True)
-        accounts = frappe.get_all("Account", filters={
-            "company": company, "is_group": 0, "report_type": "Profit and Loss",
-            "root_type": "Expense",
-        }, pluck="name", order_by="name", limit=2)
-        self.assertEqual(len(accounts), 2)
+        manager = frappe.db.get_value("Employee", {"company": company, "status": "Active"}, "name")
+        if not manager:
+            gender = frappe.db.get_value("Gender", {}, "name")
+            if not gender:
+                gender = frappe.get_doc({"doctype": "Gender", "gender": "Not Specified"}).insert().name
+            manager = frappe.get_doc({
+                "doctype": "Employee", "first_name": "CI Budget Manager", "company": company,
+                "gender": gender, "date_of_birth": "1985-01-01",
+                "date_of_joining": "2020-01-01", "status": "Active",
+            }).insert().name
         project = frappe.get_doc({
-            "doctype": "Project", "project_name": "CI Native Budget Projection", "company": company,
+            "doctype": "Project", "project_name": "CI Project Budget Tree", "company": company,
+            "custom_project_manager": manager, "custom_project_currency": currency,
         }).insert()
         period = frappe.get_doc({
-            "doctype": "Budget Period", "period_code": "CI-NATIVE-BUDGET-PERIOD",
-            "period_name": "CI Native Budget Period", "company": company,
+            "doctype": "Budget Period", "period_code": "CI-PROJECT-BUDGET-PERIOD",
+            "period_name": "CI Project Budget Period", "company": company,
             "fiscal_year": fiscal.name, "from_date": fiscal.year_start_date,
             "to_date": fiscal.year_end_date, "status": "Draft",
         }).insert()
@@ -303,40 +308,39 @@ class TestRuntimeReadiness(IntegrationTestCase):
                 "doctype": "Budget Line", "project": project.name, "name1": "Budget Root",
                 "currency": currency, "is_group": 1, "status": "Draft",
             }).insert().name
-        lines = []
-        for account, amount in zip(accounts, (100, 150)):
+        leaves=[]
+        for title, amount in (("Supplies", 100), ("Services", 150)):
             line = frappe.get_doc({
-                "doctype": "Budget Line", "project": project.name, "name1": account,
+                "doctype": "Budget Line", "project": project.name, "name1": title,
                 "parent_budget_line": root_name, "is_group": 0, "currency": currency,
-                "status": "Approved", "erpnext_account": account,
+                "status": "Approved",
                 "period_allocations": [{"budget_period": period.name, "allocated_amount": amount}],
             }).insert()
-            lines.append(line)
-        preview = preview_project_budget(project.name, fiscal.name)
-        self.assertEqual(len(preview["budgets"]), 2)
-        self.assertTrue(all(row["action"] == "Create Draft" for row in preview["budgets"]))
+            self.assertEqual(float(line.line_cost), amount)
+            self.assertFalse(line.erpnext_budget)
+            leaves.append(line.name)
+        self.assertEqual(float(frappe.db.get_value("Budget Line", root_name, "line_cost")), 250)
+        root = frappe.get_doc("Budget Line", root_name)
+        for name in leaves:
+            line = frappe.get_doc("Budget Line", name)
+            self.assertTrue(root.lft < line.lft < line.rgt < root.rgt)
+            self.assertIn(root_name, line.get_ancestors())
+        # Reproduce pre-fix zero indexes only in the disposable database.
+        from qorg.qorg.patches.v6_16.repair_budget_line_nested_set import execute
+        for name in [root_name, *leaves]:
+            frappe.db.set_value("Budget Line", name, {"lft":0,"rgt":0}, update_modified=False)
+        execute()
+        root.reload()
+        self.assertEqual(float(root.line_cost), 250)
+        for name in leaves:
+            line=frappe.get_doc("Budget Line", name)
+            self.assertTrue(root.lft < line.lft < line.rgt < root.rgt)
         self.assertFalse(frappe.db.exists("Budget", {"project": project.name}))
-        first = sync(project.name, fiscal.name)["budgets"]
-        self.assertEqual(len(first), 2)
-        self.assertEqual({row["account"]: row["budget_amount"] for row in first},
-                         dict(zip(accounts, (100, 150))))
-        for line in lines:
-            line.reload()
-            budget = frappe.get_doc("Budget", line.erpnext_budget)
-            self.assertEqual(budget.docstatus, 0)
-            self.assertEqual(budget.account, line.erpnext_account)
-            self.assertEqual(budget.from_fiscal_year, fiscal.name)
-            self.assertEqual(budget.to_fiscal_year, fiscal.name)
-        again = sync(project.name, fiscal.name)["budgets"]
-        self.assertEqual([row["budget"] for row in first], [row["budget"] for row in again])
-        self.assertTrue(all(row["action"] == "Unchanged" for row in again))
-        budget = frappe.get_doc("Budget", first[0]["budget"])
-        budget.submit()
-        after_submit = sync(project.name, fiscal.name)["budgets"]
-        self.assertEqual(after_submit[0]["docstatus"], 1)
-        self.assertEqual(after_submit[0]["action"], "Unchanged")
-        budget.reload()
-        budget.cancel()
-        replacement = sync(project.name, fiscal.name)["budgets"]
-        self.assertNotEqual(replacement[0]["budget"], budget.name)
-        self.assertEqual(frappe.db.get_value("Budget", budget.name, "docstatus"), 2)
+        with self.assertRaises(frappe.ValidationError):
+            sync(project.name, fiscal.name)
+        self.assertFalse(frappe.db.exists("Budget", {"project": project.name}))
+        meta = frappe.get_meta("Budget Line")
+        for fieldname in ("erpnext_budget", "erpnext_account", "erpnext_sync_status"):
+            self.assertTrue(meta.get_field(fieldname).hidden)
+        for fieldname in ("recognition_basis", "commitment_amount_basis", "charge_allocation_basis"):
+            self.assertFalse(meta.get_field(fieldname).hidden)

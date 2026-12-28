@@ -66,15 +66,27 @@ def validate_document(doc,method=None):
         for part in parts:
             target=part["target"]
             line=target.budget_line if target else bl
-            scope=target.project if target else project or frappe.db.get_value("Budget Line",line,"project")
-            if not scope or frappe.db.get_value("Budget Line",line,"project")!=scope or frappe.db.get_value("Project",scope,"company")!=doc.company:
+            if not line:
+                scope=target.project if target else project
+                if scope and policy(doc.company,scope)!="Disabled":
+                    frappe.throw(_("A Budget Line is required for period-controlled Project {0}.").format(scope))
+                continue
+            details=frappe.db.get_value("Budget Line",line,["project","is_group","status"],as_dict=True)
+            scope=target.project if target else project or (details and details.project)
+            if not details or not scope or details.project!=scope or frappe.db.get_value("Project",scope,"company")!=doc.company:
                 frappe.throw(_("Budget Line and Project Company must match the transaction."))
+            if details.is_group:
+                frappe.throw(_("Select a detailed Budget Line, not a group."))
+            if doc.docstatus==1 and details.status!="Approved":
+                frappe.throw(_("Budget Line must be approved before submitting the transaction."))
             if policy(doc.company,scope)=="Disabled":continue
             work.append((row,scope,line,part["snapshot"]["base_amount"]))
     if doc.docstatus==1:
         # Serialise competing controlled documents per budget line before reading balances.
         for line in sorted({item[2] for item in work}):
-            frappe.db.get_value("Budget Line",line,"name",for_update=True)
+            details=frappe.db.get_value("Budget Line",line,["is_group","status"],as_dict=True,for_update=True)
+            if not details or details.is_group or details.status!="Approved":
+                frappe.throw(_("Budget Line must be an approved detailed line before submitting the transaction."))
     reserved={}
     by_row={}
     for row,scope,line,amount in work:
@@ -89,7 +101,7 @@ def validate_document(doc,method=None):
             check_period_flags(actual_period,"Actual")
             if actual_period.name!=period.name:
                 frappe.throw(_("Invoice actual and commitment rules resolve to different periods. Review the Budget Period Resolution Rules."))
-    for (_,scope,line),(row,amount) in by_row.items():
+    for (_row_name,scope,line),(row,amount) in by_row.items():
         # Same-period conversion is a decrease, not fresh budget consumption.
         for ledger,original,take in conversion_plan(doc,row,amount,reserved,dimension=(scope,line)):
             key=(original.project,original.budget_line,original.commitment_period)

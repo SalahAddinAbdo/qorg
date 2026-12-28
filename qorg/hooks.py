@@ -886,14 +886,7 @@ elif isinstance(_current_projection_js, list):
 elif _current_projection_js != _projection_js:
     doctype_js["Budget Line"] = [_current_projection_js, _projection_js]
 _qorg_add_doc_event("Budget Line", "on_update", "qorg.qorg.finance_period_control.budget_sync.mark_unsynced")
-_sync_js = "public/js/budget_line_sync.js"
-_current_sync_js = doctype_js.get("Budget Line")
-if not _current_sync_js:
-    doctype_js["Budget Line"] = _sync_js
-elif isinstance(_current_sync_js, list):
-    if _sync_js not in _current_sync_js: _current_sync_js.append(_sync_js)
-elif _current_sync_js != _sync_js:
-    doctype_js["Budget Line"] = [_current_sync_js, _sync_js]
+# Project budgets are controlled by the Budget Line tree, not native Budget synchronization.
 for _dt in ("Budget Period", "Budget Period Resolution Rule", "Commitment Ledger"):
     _asset = "public/js/finance_period_control.js"
     _current = doctype_js.get(_dt)

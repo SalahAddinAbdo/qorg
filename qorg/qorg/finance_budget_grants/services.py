@@ -126,9 +126,16 @@ def validate_accounting_document(doc,method=None):
         row_company=row.get("company") or company
         validate_controlled_budget_line(line,row_company,project,"Accounting")
         if not line:continue
-        data=frappe.db.get_value("Budget Line",line,["project","status","funding_agreement","eligibility_start_date","eligibility_end_date"],as_dict=True)
+        data=frappe.db.get_value("Budget Line",line,["project","status","is_group","funding_agreement","eligibility_start_date","eligibility_end_date"],as_dict=True)
         if not data:frappe.throw(_("Budget Line {0} does not exist.").format(line))
         if project and data.project!=project:frappe.throw(_("Budget Line {0} belongs to another project.").format(line))
+        # A new posting must target an approved leaf, rather than an aggregate
+        # or a draft line. Reversals continue through their existing checks.
+        if not doc.get("is_return") and doc.doctype!="Payment Entry":
+            if data.is_group:
+                frappe.throw(_("Select a detailed Budget Line, not a group."))
+            if doc.get("docstatus")==1 and data.status!="Approved":
+                frappe.throw(_("Budget Line {0} must be approved before submitting the transaction.").format(line))
         if data.status=="Inactive":frappe.throw(_("Inactive Budget Line {0} cannot be used.").format(line))
         if grant_cfg.enabled and grant_cfg.require_funding_agreement and not data.funding_agreement:
             frappe.throw(_("Budget Line {0} requires a Funding Agreement.").format(line))

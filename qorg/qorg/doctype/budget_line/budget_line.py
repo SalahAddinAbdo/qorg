@@ -93,13 +93,18 @@ class BudgetLine(NestedSet):
         self.line_cost = total
 
     def on_update(self):
+        # Preserve native nested-set indexes and prevent conversion of a
+        # parent into a leaf while children exist.
+        super().on_update()
         self._rollup_project_groups()
-        frappe.db.set_value(self.doctype, self.name, "old_parent", self.parent_budget_line or "", update_modified=False)
+        if self.is_group:
+            self.line_cost = flt(frappe.db.get_value(self.doctype, self.name, "line_cost"))
         reconcile_document_projects(self)
 
     def on_trash(self):
         if self.is_group and frappe.db.exists(self.doctype, {"parent_budget_line": self.name}):
             frappe.throw(_("A group Budget Line cannot be deleted while it has child Budget Lines."))
+        super().on_trash()
 
     def after_delete(self):
         self._rollup_project_groups()

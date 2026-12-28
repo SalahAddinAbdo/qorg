@@ -1,10 +1,10 @@
-"""Prepare native ERPNext v16 project Budgets (one draft per account/year)."""
+"""Legacy read-only native Budget projection; Budget Line is authoritative."""
 import hashlib
 import json
 
 import frappe
 from frappe import _
-from frappe.utils import flt, now_datetime
+from frappe.utils import flt
 
 
 def _digest(rows):
@@ -139,92 +139,40 @@ def _prepare_plan(company, project, fiscal_year, accounts):
 
 
 def sync_project_budget(project, fiscal_year, dry_run=False):
-    _require_v16_schema()
-    project_doc = frappe.get_doc("Project", project)
-    project_doc.check_permission("read")
-    # Serialize QOrg synchronization requests for the same project before
-    # reading allocations and planning native records. No manual commit.
+    # Retain the old diagnostic projection for compatibility, but never create
+    # a parallel ERPNext Budget for a project managed by the Budget Line tree.
     if not dry_run:
-        frappe.db.get_value("Project", project, "name", for_update=True)
-    company, accounts, source_rows = collect_project_budget(
-        project, fiscal_year, permission_type="read" if dry_run else "write")
-
+        frappe.throw(_("Project budgets are managed directly in the Budget Line tree. Native Budget synchronization is no longer used for projects."))
+    _require_v16_schema()
+    frappe.get_doc("Project", project).check_permission("read")
+    company, accounts, _rows = collect_project_budget(project, fiscal_year, permission_type="read")
     plan = _prepare_plan(company, project, fiscal_year, accounts)
-    signature = _digest(accounts)
-    result = {"status": "Preview" if dry_run else "Synced", "company": company,
-              "project": project, "fiscal_year": fiscal_year, "accounts": accounts,
-              "currency": frappe.get_cached_value("Company", company, "default_currency"),
-              "budgets": plan, "budget": None, "sync_hash": signature}
-    if dry_run:
-        return result
-
-    # All conflicts are checked before writes. Native validation still runs
-    # on every draft, and errors roll back the entire request.
-    for row in plan:
-        if row["action"] == "Unchanged":
-            continue
-        if row["action"] == "Create Draft":
-            doc = frappe.new_doc("Budget")
-            doc.update({
-                "company": company, "project": project, "budget_against": "Project",
-                "from_fiscal_year": fiscal_year, "to_fiscal_year": fiscal_year,
-                "account": row["account"], "budget_amount": row["budget_amount"],
-                "distribution_frequency": "Yearly", "distribute_equally": 1,
-                "qorg_managed_budget": 1, "qorg_sync_key": row["sync_key"],
-                "qorg_last_synced_on": now_datetime(),
-            })
-            doc.insert()
-        else:
-            doc = frappe.get_doc("Budget", row["budget"])
-            doc.check_permission("write")
-            if doc.docstatus != 0:
-                frappe.throw(_("Only a draft Budget can be updated by synchronization."))
-            doc.budget_amount = row["budget_amount"]
-            doc.qorg_last_synced_on = now_datetime()
-            doc.save()
-        row["budget"] = doc.name
-
-    by_account = {row["account"]: row for row in plan}
-    stamp = now_datetime()
-    updated_lines = set()
-    for row in source_rows:
-        if row.budget_line in updated_lines:
-            continue
-        target = by_account.get(row.account)
-        if target:
-            budget = target["budget"]
-            updated_lines.add(row.budget_line)
-            frappe.db.set_value("Budget Line", row.budget_line, {
-                "erpnext_budget": budget, "erpnext_sync_status": "Synced",
-                "erpnext_sync_hash": signature, "erpnext_synced_on": stamp,
-                "erpnext_sync_message": _("Synchronized to {0} ({1}) for {2}").format(
-                    budget, _("Submitted") if target["docstatus"] == 1 else _("Draft"), fiscal_year),
-            }, update_modified=False)
-    if len(plan) == 1:
-        result["budget"] = plan[0]["budget"]
-    if not plan:
-        result["status"] = "Skipped"
-        result["message"] = _("No positive approved period allocations to synchronize.")
-    return result
+    return {"status": "Preview", "company": company, "project": project,
+            "fiscal_year": fiscal_year, "accounts": accounts,
+            "currency": frappe.get_cached_value("Company", company, "default_currency"),
+            "budgets": plan, "budget": None, "sync_hash": _digest(accounts),
+            "read_only": True,
+            "message": _("Legacy diagnostic only. Project budgets are managed in the Budget Line tree.")}
 
 
 @frappe.whitelist()
 def preview_project_budget(project, fiscal_year):
+    # Kept only for old administrative diagnostic callers. No write path.
     frappe.has_permission("Budget", "read", throw=True)
     return sync_project_budget(project, fiscal_year, True)
 
 
 @frappe.whitelist(methods=["POST"])
 def sync(project, fiscal_year):
-    frappe.has_permission("Budget", "write", throw=True)
+    # Compatibility for cached clients; an old button must never create a Budget.
     return sync_project_budget(project, fiscal_year, False)
 
 
 def mark_unsynced(doc, method=None):
     if doc.is_group:
         return
-    if doc.get("erpnext_sync_status") == "Synced":
+    if doc.get("erpnext_budget") and doc.get("erpnext_sync_status") == "Synced":
         frappe.db.set_value("Budget Line", doc.name, {
             "erpnext_sync_status": "Not Synced",
-            "erpnext_sync_message": "Budget Line changed after last sync",
+            "erpnext_sync_message": _("Legacy Budget reference may differ from the current Budget Line. Review the historical record separately."),
         }, update_modified=False)

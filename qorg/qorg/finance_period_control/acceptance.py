@@ -1,7 +1,6 @@
 import frappe
 
 REQUIRED_DOCTYPES=("Budget Period","Budget Period Allocation","Budget Period Resolution Rule","Budget Line","Commitment Ledger","Commitment Entry")
-REQUIRED_BUDGET_FIELDS=("qorg_managed_budget","qorg_sync_key","qorg_last_synced_on")
 REQUIRED_ENTRY_FIELDS=("event_key","budget_line","base_amount","commitment_period","matching_status","cost_distribution_row","origin_period")
 
 @frappe.whitelist()
@@ -9,8 +8,6 @@ def readiness_check():
     frappe.only_for(("System Manager","Accounts Manager"))
     checks=[]
     for doctype in REQUIRED_DOCTYPES:checks.append({"check":f"DocType: {doctype}","ok":bool(frappe.db.exists("DocType",doctype))})
-    budget_meta=frappe.get_meta("Budget")
-    for field in REQUIRED_BUDGET_FIELDS:checks.append({"check":f"Budget field: {field}","ok":bool(budget_meta.has_field(field))})
     entry_meta=frappe.get_meta("Commitment Entry")
     for field in REQUIRED_ENTRY_FIELDS:checks.append({"check":f"Commitment Entry field: {field}","ok":bool(entry_meta.has_field(field))})
     duplicate_periods=frappe.db.sql("select company,from_date,to_date,count(*) qty from `tabBudget Period` where status in ('Open','Closed') group by company,from_date,to_date having count(*)>1",as_dict=True)
@@ -25,8 +22,14 @@ def readiness_check():
     checks.append({"check":"All financial commitment events have periods","ok":missing_period==0,"details":{"missing":missing_period}})
     ambiguous=frappe.db.count("Budget Line",{"migration_status":"Review Required"})
     checks.append({"check":"Legacy migration review queue is empty","ok":ambiguous==0,"details":{"review_required":ambiguous}})
-    unsynced=frappe.db.count("Budget Line",{"erpnext_sync_status":["in",["Not Synced","Review Required","Error"]]})
-    checks.append({"check":"ERPNext Budget sync queue is clear","ok":unsynced==0,"details":{"pending_or_error":unsynced}})
+    # New Budget Lines do not require native Budget records. Only flag a
+    # historic submitted projection which may still enforce a second limit.
+    advisories=[]
+    if frappe.db.exists("DocType","Budget") and frappe.get_meta("Budget").has_field("qorg_managed_budget"):
+        legacy=frappe.db.count("Budget",{"qorg_managed_budget":1,"docstatus":1,"budget_against":"Project"})
+        if legacy:
+            advisories.append({"check":"Review submitted legacy project Budgets separately","details":{"submitted_legacy_budgets":legacy}})
+
     over=frappe.db.count("Budget Line",{"projection_status":"Over Budget"})
     checks.append({"check":"No over-budget projection exceptions","ok":over==0,"details":{"over_budget":over}})
-    return {"ready":all(x["ok"] for x in checks),"checks":checks}
+    return {"ready":all(x["ok"] for x in checks),"checks":checks,"advisories":advisories}

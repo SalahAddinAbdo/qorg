@@ -68,6 +68,34 @@ class FrameworkTests(Base):
         self.doc.docstatus = 1
         self.m.validate_framework_call_off(self.doc)
 
+    def test_project_scoped_calloff_cannot_use_unrelated_material_request(self):
+        self.doc.project = "P"
+        self.doc.material_request = "MR-1"
+        self.doc.docstatus = 1
+        self.f.db.get_value.side_effect = lambda dt,*a,**kw: "C" if dt=="Project" else "F1"
+        request = Doc(company="C", material_request_type="Purchase", docstatus=1,
+                      status="Pending", items=[Record(project="Other")])
+        self.f.get_doc.side_effect = lambda dt,name: request if dt=="Material Request" else self.agreement
+        with self.assertRaisesRegex(Denied,"no items for the call-off Project"):
+            self.m.validate_framework_call_off(self.doc)
+        request.items = [Record(project="Other"),Record(project="P")]
+        self.m.validate_framework_call_off(self.doc)
+        self.f.db.get_value.side_effect = lambda dt,*a,**kw: "Other Company" if dt=="Project" else "F1"
+        with self.assertRaisesRegex(Denied,"selected Company"):
+            self.m.validate_framework_call_off(self.doc)
+
+    def test_calloff_cancellation_preserves_active_linked_purchase_order(self):
+        with patch.dict(sys.modules, {"frappe.model.document": mod("document", Document=Doc)}):
+            controller=load("qorg.qorg.doctype.framework_call_off.framework_call_off",
+                            "doctype/framework_call_off/framework_call_off.py")
+        calloff=controller.FrameworkCallOff(framework_agreement="F1",purchase_order="PO-1")
+        self.f.db.get_value.side_effect=lambda dt,*a,**kw: 1 if dt=="Purchase Order" else "F1"
+        with self.assertRaisesRegex(Denied,"linked Purchase Order"):
+            calloff.before_cancel()
+        self.f.db.get_value.side_effect=lambda dt,*a,**kw: 2 if dt=="Purchase Order" else "F1"
+        calloff.before_cancel()
+        self.assertEqual(calloff.status,"Cancelled")
+
     def test_refresh_uses_actual_submitted_amount(self):
         self.m.refresh_framework_consumption(self.doc)
         self.f.db.set_value.assert_any_call("Framework Agreement", "F1", "consumed_amount", 20)

@@ -1418,7 +1418,7 @@
     },
     {
       "fieldname": "erpnext_sync_section",
-      "label": "ERPNext Budget Sync",
+      "label": "Cost Recognition and Commitment Settings",
       "fieldtype": "Section Break"
     },
     {
@@ -1427,7 +1427,9 @@
       "fieldtype": "Link",
       "options": "Account",
       "depends_on": "eval:!doc.is_group",
-      "in_standard_filter": 1
+      "in_standard_filter": 0,
+      "hidden": 1,
+      "read_only": 1
     },
     {
       "fieldname": "erpnext_budget",
@@ -1435,17 +1437,20 @@
       "fieldtype": "Link",
       "options": "Budget",
       "read_only": 1,
-      "depends_on": "eval:!doc.is_group"
+      "depends_on": "eval:!doc.is_group",
+      "hidden": 1,
+      "in_standard_filter": 0
     },
     {
       "fieldname": "erpnext_sync_status",
       "label": "ERPNext Sync Status",
       "fieldtype": "Select",
       "options": "Not Synced\nSynced\nSkipped\nReview Required\nError",
-      "default": "Not Synced",
+      "default": "Skipped",
       "read_only": 1,
       "depends_on": "eval:!doc.is_group",
-      "in_standard_filter": 1
+      "in_standard_filter": 0,
+      "hidden": 1
     },
     {
       "fieldname": "qorg_erpnext_sync_section_0_column",
@@ -1498,24 +1503,33 @@
       "fieldname": "erpnext_sync_hash",
       "label": "Sync Hash",
       "fieldtype": "Data",
-      "read_only": 1
+      "read_only": 1,
+      "hidden": 1,
+      "in_standard_filter": 0
     },
     {
       "fieldname": "erpnext_synced_on",
       "label": "Synced On",
       "fieldtype": "Datetime",
-      "read_only": 1
+      "read_only": 1,
+      "hidden": 1,
+      "in_standard_filter": 0
     },
     {
       "fieldname": "qorg_erpnext_sync_message_full_width_section",
       "label": "Sync Message",
-      "fieldtype": "Section Break"
+      "fieldtype": "Section Break",
+      "hidden": 1,
+      "in_standard_filter": 0,
+      "read_only": 1
     },
     {
       "fieldname": "erpnext_sync_message",
       "label": "Sync Message",
       "fieldtype": "Small Text",
-      "read_only": 1
+      "read_only": 1,
+      "hidden": 1,
+      "in_standard_filter": 0
     }
   ],
   "permissions": [

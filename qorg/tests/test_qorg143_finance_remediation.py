@@ -292,10 +292,20 @@ class FinanceTests(unittest.TestCase):
         policy.evaluate=Mock()
         self.bridge.split_snapshot=lambda *a:[{"target":None,"snapshot":{"base_amount":100}}]
         self.routing.conversion_plan=lambda *a,**kw:[(None,event("E"),70)]
-        self.fr.db.get_value.side_effect=lambda dt,*a,**k:"C" if dt=="Project" else "P"
+        self.fr.db.get_value.side_effect=lambda dt,*a,**k:"C" if dt=="Project" else Row(project="P",is_group=0,status="Approved") if k.get("as_dict") else "P"
         doc=Row(doctype="Purchase Order",company="C",name="PO",docstatus=1,items=[Row(name="R",budget_line="BL",project="P")])
         policy.validate_document(doc)
         self.assertEqual(policy.evaluate.call_args.args[4],30)
         self.assertTrue(any(c.kwargs.get("for_update") for c in self.fr.db.get_value.call_args_list))
+        for field,value in (("is_group",1),("status","Draft")):
+            data=Row(project="P",is_group=0,status="Approved")
+            data[field]=value
+            self.fr.db.get_value.side_effect=lambda dt,*a,**k:"C" if dt=="Project" else data
+            with self.assertRaises(ValueError):
+                policy.validate_document(doc)
+        # Returns/cancellations are not treated as new commitments.
+        doc.is_return=1
+        doc["is_return"]=1
+        policy.validate_document(doc)
 
 if __name__=="__main__":unittest.main()

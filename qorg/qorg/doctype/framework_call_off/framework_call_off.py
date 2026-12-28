@@ -1,3 +1,5 @@
+import frappe
+from frappe import _
 from frappe.model.document import Document
 from qorg.qorg.procurement_contracting.contract_engine import (
     validate_framework_call_off, refresh_framework_consumption, lock_framework,
@@ -18,6 +20,10 @@ class FrameworkCallOff(Document):
 
     def before_cancel(self):
         lock_framework(self.framework_agreement)
+        if self.purchase_order:
+            status = frappe.db.get_value("Purchase Order", self.purchase_order, "docstatus", for_update=True)
+            if status is not None and status != 2:
+                frappe.throw(_("Cancel or remove the linked Purchase Order before cancelling this call-off."))
         self.status = "Cancelled"
 
     def on_cancel(self):
