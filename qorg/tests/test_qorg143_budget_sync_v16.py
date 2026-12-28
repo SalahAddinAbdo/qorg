@@ -1,4 +1,5 @@
 """Source-level tests for native v16 Budget draft synchronization."""
+import sqlite3
 from unittest.mock import Mock, patch
 
 from qorg.tests.test_qorg143_remediation import Record, load
@@ -129,4 +130,38 @@ class BudgetSyncV16Tests(Base):
         self.f.db.sql.return_value = [Record(budget_line="BL", account=None, amount=100)]
         self.f.get_doc.return_value.check_permission.side_effect = Denied("no access")
         with self.assertRaisesRegex(Denied, "no access"):
+            self.m.collect_project_budget("P", "2026", permission_type="read")
+
+    def test_calendar_month_without_fiscal_year_is_included_and_cross_year_blocked(self):
+        conn = sqlite3.connect(":memory:")
+        self.addCleanup(conn.close)
+        conn.row_factory = sqlite3.Row
+        conn.executescript("""
+            create table `tabBudget Line` (name, erpnext_account, project, is_group, status);
+            create table `tabBudget Period Allocation` (parent, parenttype, parentfield, budget_period, currency, allocated_amount);
+            create table `tabBudget Period` (name, company, fiscal_year, from_date, to_date);
+            create table `tabFiscal Year` (name, year_start_date, year_end_date);
+            insert into `tabFiscal Year` values ('2026','2026-01-01','2026-12-31');
+            insert into `tabBudget Line` values ('BL','EXP','P',0,'Approved');
+            insert into `tabBudget Period` values ('JAN','C',NULL,'2026-01-01','2026-01-31');
+            insert into `tabBudget Period` values ('FEB','C','2026','2026-02-01','2026-02-28');
+            insert into `tabBudget Period` values ('OLD','C',NULL,'2025-01-01','2025-12-31');
+            insert into `tabBudget Period Allocation` values ('BL','Budget Line','period_allocations','JAN','USD',100);
+            insert into `tabBudget Period Allocation` values ('BL','Budget Line','period_allocations','FEB','USD',50);
+            insert into `tabBudget Period Allocation` values ('BL','Budget Line','period_allocations','OLD','USD',500);
+        """)
+        self.f.db.get_value.side_effect = None
+        self.f.db.get_value.return_value = "C"
+        self.f.db.sql.side_effect = lambda query, params, **kw: [
+            Record(dict(row)) for row in conn.execute(query.replace("%s", "?"), params)
+        ]
+        self.f.get_doc.return_value = Doc(currency="USD")
+        _, accounts, rows = self.m.collect_project_budget("P", "2026", permission_type="read")
+        self.assertEqual(accounts, [{"account":"EXP", "budget_amount":150}])
+        self.assertEqual(len(rows), 2)
+        conn.executescript("""
+            insert into `tabBudget Period` values ('CROSS','C',NULL,'2025-12-01','2026-01-31');
+            insert into `tabBudget Period Allocation` values ('BL','Budget Line','period_allocations','CROSS','USD',100);
+        """)
+        with self.assertRaisesRegex(Denied, "cross the selected Fiscal Year"):
             self.m.collect_project_budget("P", "2026", permission_type="read")

@@ -272,3 +272,71 @@ class TestRuntimeReadiness(IntegrationTestCase):
         verification.reload()
         verification.cancel()
         self.assertEqual(verification.approval_status, "Cancelled")
+
+    def test_native_project_budget_sync_roundtrip(self):
+        from qorg.qorg.finance_period_control.budget_sync import preview_project_budget, sync
+
+        company = self._prepare_stock_company()
+        currency = frappe.db.get_value("Company", company, "default_currency")
+        fiscal = frappe.db.get_value("Fiscal Year", {
+            "year_start_date": ["<=", today()], "year_end_date": [">=", today()],
+        }, ["name", "year_start_date", "year_end_date"], as_dict=True)
+        accounts = frappe.get_all("Account", filters={
+            "company": company, "is_group": 0, "report_type": "Profit and Loss",
+            "root_type": "Expense",
+        }, pluck="name", order_by="name", limit=2)
+        self.assertEqual(len(accounts), 2)
+        project = frappe.get_doc({
+            "doctype": "Project", "project_name": "CI Native Budget Projection", "company": company,
+        }).insert()
+        period = frappe.get_doc({
+            "doctype": "Budget Period", "period_code": "CI-NATIVE-BUDGET-PERIOD",
+            "period_name": "CI Native Budget Period", "company": company,
+            "fiscal_year": fiscal.name, "from_date": fiscal.year_start_date,
+            "to_date": fiscal.year_end_date, "status": "Draft",
+        }).insert()
+        root_name = frappe.db.get_value("Budget Line", {
+            "project": project.name, "is_group": 1, "parent_budget_line": ["is", "not set"],
+        }, "name")
+        if not root_name:
+            root_name = frappe.get_doc({
+                "doctype": "Budget Line", "project": project.name, "name1": "Budget Root",
+                "currency": currency, "is_group": 1, "status": "Draft",
+            }).insert().name
+        lines = []
+        for account, amount in zip(accounts, (100, 150)):
+            line = frappe.get_doc({
+                "doctype": "Budget Line", "project": project.name, "name1": account,
+                "parent_budget_line": root_name, "is_group": 0, "currency": currency,
+                "status": "Approved", "erpnext_account": account,
+                "period_allocations": [{"budget_period": period.name, "allocated_amount": amount}],
+            }).insert()
+            lines.append(line)
+        preview = preview_project_budget(project.name, fiscal.name)
+        self.assertEqual(len(preview["budgets"]), 2)
+        self.assertTrue(all(row["action"] == "Create Draft" for row in preview["budgets"]))
+        self.assertFalse(frappe.db.exists("Budget", {"project": project.name}))
+        first = sync(project.name, fiscal.name)["budgets"]
+        self.assertEqual(len(first), 2)
+        self.assertEqual({row["account"]: row["budget_amount"] for row in first},
+                         dict(zip(accounts, (100, 150))))
+        for line in lines:
+            line.reload()
+            budget = frappe.get_doc("Budget", line.erpnext_budget)
+            self.assertEqual(budget.docstatus, 0)
+            self.assertEqual(budget.account, line.erpnext_account)
+            self.assertEqual(budget.from_fiscal_year, fiscal.name)
+            self.assertEqual(budget.to_fiscal_year, fiscal.name)
+        again = sync(project.name, fiscal.name)["budgets"]
+        self.assertEqual([row["budget"] for row in first], [row["budget"] for row in again])
+        self.assertTrue(all(row["action"] == "Unchanged" for row in again))
+        budget = frappe.get_doc("Budget", first[0]["budget"])
+        budget.submit()
+        after_submit = sync(project.name, fiscal.name)["budgets"]
+        self.assertEqual(after_submit[0]["docstatus"], 1)
+        self.assertEqual(after_submit[0]["action"], "Unchanged")
+        budget.reload()
+        budget.cancel()
+        replacement = sync(project.name, fiscal.name)["budgets"]
+        self.assertNotEqual(replacement[0]["budget"], budget.name)
+        self.assertEqual(frappe.db.get_value("Budget", budget.name, "docstatus"), 2)

@@ -24,15 +24,21 @@ def collect_project_budget(project, fiscal_year, permission_type=None):
         frappe.throw(_("Project must have a Company"))
     rows = frappe.db.sql(
         """select bl.name budget_line, bl.erpnext_account account,
-                  pa.currency allocation_currency, sum(pa.allocated_amount) amount
+                  pa.currency allocation_currency, bp.name budget_period,
+                  case when bp.from_date < fy.year_start_date or bp.to_date > fy.year_end_date
+                       or (bp.fiscal_year is not null and bp.fiscal_year != '' and bp.fiscal_year != fy.name)
+                       then 1 else 0 end incompatible_period,
+                  sum(pa.allocated_amount) amount
            from `tabBudget Line` bl
            inner join `tabBudget Period Allocation` pa on pa.parent=bl.name
                and pa.parenttype='Budget Line' and pa.parentfield='period_allocations'
            inner join `tabBudget Period` bp on bp.name=pa.budget_period
-           where bl.project=%s and bp.company=%s and bp.fiscal_year=%s
+           inner join `tabFiscal Year` fy on fy.name=%s
+           where bl.project=%s and bp.company=%s
+               and bp.from_date<=fy.year_end_date and bp.to_date>=fy.year_start_date
                and bl.is_group=0 and bl.status='Approved'
-           group by bl.name, bl.erpnext_account, pa.currency order by bl.name""",
-        (project, company, fiscal_year), as_dict=True,
+           group by bl.name, bl.erpnext_account, pa.currency, bp.name, incompatible_period order by bl.name, bp.name""",
+        (fiscal_year, project, company), as_dict=True,
     )
     if permission_type:
         for line in sorted({row.budget_line for row in rows}):
@@ -40,6 +46,9 @@ def collect_project_budget(project, fiscal_year, permission_type=None):
             doc.check_permission("read")
             if permission_type != "read":
                 doc.check_permission(permission_type)
+    incompatible = sorted({r.budget_period for r in rows if r.incompatible_period and flt(r.amount)})
+    if incompatible:
+        frappe.throw(_("Budget Periods cross the selected Fiscal Year or have an inconsistent Fiscal Year: {0}. Split or correct the allocations before synchronization.").format(", ".join(incompatible)))
     missing = [r.budget_line for r in rows if not r.account and flt(r.amount)]
     if missing:
         frappe.throw(_("ERPNext Account is required for Budget Lines: {0}").format(", ".join(sorted(set(missing)))))
@@ -177,10 +186,14 @@ def sync_project_budget(project, fiscal_year, dry_run=False):
 
     by_account = {row["account"]: row for row in plan}
     stamp = now_datetime()
+    updated_lines = set()
     for row in source_rows:
+        if row.budget_line in updated_lines:
+            continue
         target = by_account.get(row.account)
         if target:
             budget = target["budget"]
+            updated_lines.add(row.budget_line)
             frappe.db.set_value("Budget Line", row.budget_line, {
                 "erpnext_budget": budget, "erpnext_sync_status": "Synced",
                 "erpnext_sync_hash": signature, "erpnext_synced_on": stamp,
