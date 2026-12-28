@@ -45,7 +45,7 @@ def before_cancel_employee_movement(doc, method=None):
     for dt in MOVEMENT_DOCTYPES:
         if not frappe.db.exists("DocType", dt):
             continue
-        for row in frappe.get_all(dt, filters={"employee": employee, "docstatus": 1, "name": ["!=", doc.name]}, fields=["name", "*"], order_by="modified desc"):
+        for row in frappe.get_all(dt, filters={"employee": employee, "docstatus": 1, "name": ["!=", doc.name]}, fields=["name"], order_by="modified desc"):
             other = frappe.get_doc(dt, row.name)
             other_date = _effective_date(other)
             if other_date and getdate(other_date) > getdate(date) and changed.intersection(_changed_properties(other)):
@@ -97,23 +97,29 @@ def validate_contract_amendment_movement(doc, method=None):
         frappe.throw(_("Another Contract Amendment exists for this contract on the same effective date: {0}").format(duplicate))
 
 
+def _readable_documents(doctype, filters):
+    """Respect native list restrictions and per-document permission hooks."""
+    if not frappe.db.exists("DocType", doctype) or not frappe.has_permission(doctype, "read"):
+        return
+    for name in frappe.get_list(doctype, filters=filters, pluck="name", limit_page_length=0):
+        doc = frappe.get_doc(doctype, name)
+        if doc.has_permission("read"):
+            yield doc
+
+
 def employee_movement_timeline(employee):
+    # Employee read access alone does not grant access to payroll or contracts.
+    frappe.get_doc("Employee", employee).check_permission("read")
     rows = []
     for dt in MOVEMENT_DOCTYPES + ("Salary Structure Assignment", "Workforce Funding Plan"):
-        if not frappe.db.exists("DocType", dt):
+        if not frappe.db.exists("DocType", dt) or not frappe.get_meta(dt).has_field("employee"):
             continue
-        meta = frappe.get_meta(dt)
-        if not meta.has_field("employee"):
-            continue
-        for name in frappe.get_all(dt, filters={"employee": employee, "docstatus": ["<", 2]}, pluck="name"):
-            doc = frappe.get_doc(dt, name)
-            rows.append({"doctype": dt, "name": name, "effective_date": str(_effective_date(doc) or ""), "docstatus": doc.docstatus, "reason": doc.get("qorg_movement_reason") or doc.get("reason"), "payroll_impact": doc.get("qorg_payroll_impact"), "funding_impact": doc.get("qorg_funding_impact"), "contract_impact": doc.get("qorg_contract_impact")})
-    if frappe.db.exists("DocType", "Contract"):
-        contracts = frappe.get_all("Contract", filters={"qorg_employee": employee}, pluck="name")
-        for contract in contracts:
-            for name in frappe.get_all("Contract Amendment", filters={"contract": contract, "docstatus": ["<", 2]}, pluck="name"):
-                doc = frappe.get_doc("Contract Amendment", name)
-                rows.append({"doctype": "Contract Amendment", "name": name, "effective_date": str(doc.effective_date or ""), "docstatus": doc.docstatus, "reason": doc.reason, "contract_impact": 1})
+        for doc in _readable_documents(dt, {"employee": employee, "docstatus": ["<", 2]}):
+            rows.append({"doctype": dt, "name": doc.name, "effective_date": str(_effective_date(doc) or ""), "docstatus": doc.docstatus, "reason": doc.get("qorg_movement_reason") or doc.get("reason"), "payroll_impact": doc.get("qorg_payroll_impact"), "funding_impact": doc.get("qorg_funding_impact"), "contract_impact": doc.get("qorg_contract_impact")})
+    if frappe.db.exists("DocType", "Contract") and frappe.get_meta("Contract").has_field("qorg_employee"):
+        for contract in _readable_documents("Contract", {"qorg_employee": employee, "docstatus": ["<", 2]}):
+            for doc in _readable_documents("Contract Amendment", {"contract": contract.name, "docstatus": ["<", 2]}):
+                rows.append({"doctype": "Contract Amendment", "name": doc.name, "effective_date": str(doc.effective_date or ""), "docstatus": doc.docstatus, "reason": doc.reason, "contract_impact": 1})
     return sorted(rows, key=lambda row: (row["effective_date"], row["doctype"], row["name"]), reverse=True)
 
 
@@ -153,9 +159,29 @@ def _prevent_same_day_conflict(doc, employee, effective_date, changed):
 
 def _validate_impact_links(doc):
     checks = (("qorg_payroll_impact", "qorg_salary_structure_assignment", "Salary Structure Assignment"), ("qorg_funding_impact", "qorg_workforce_funding_plan", "Workforce Funding Plan"), ("qorg_contract_impact", "qorg_contract_amendment", "Contract Amendment"))
-    for flag, link, label in checks:
-        if doc.meta.has_field(flag) and doc.get(flag) and (not doc.meta.has_field(link) or not doc.get(link)):
-            frappe.throw(_("{0} is required when {1} is selected.").format(label, doc.meta.get_label(flag)))
+    for flag, link, doctype in checks:
+        selected = doc.meta.has_field(link) and doc.get(link)
+        if doc.meta.has_field(flag) and doc.get(flag) and not selected:
+            frappe.throw(_("{0} is required when {1} is selected.").format(_(doctype), doc.meta.get_label(flag)))
+        if not selected:
+            continue
+        target = frappe.get_doc(doctype, selected)
+        if target.docstatus == 2:
+            frappe.throw(_("The linked {0} is cancelled. Select a valid document.").format(_(doctype)))
+        if doctype == "Contract Amendment":
+            contract = frappe.get_doc("Contract", target.contract)
+            if contract.docstatus == 2:
+                frappe.throw(_("The linked Contract is cancelled. Select a valid document."))
+            employee = contract.get("qorg_employee")
+            if contract.get("party_type") == "Employee":
+                party = contract.get("party_name")
+                if employee and party != employee:
+                    frappe.throw(_("The linked Contract has inconsistent employee references."))
+                employee = employee or party
+        else:
+            employee = target.get("employee")
+        if employee != doc.get("employee"):
+            frappe.throw(_("The linked {0} must belong to the same Employee.").format(_(doctype)))
 
 
 def _validate_service_period(employee, effective_date, label, contract=None):

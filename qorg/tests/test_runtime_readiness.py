@@ -117,6 +117,25 @@ class TestRuntimeReadiness(IntegrationTestCase):
             self.assertEqual(meta.get_field(reference).options, pointer)
         self.assertEqual(frappe.get_meta("Payroll Allocation Result").get_field("evidence_reference").fieldtype, "Data")
 
+    def test_employee_movement_custom_fields_after_migrate(self):
+        from qorg.qorg.employee_lifecycle.movement_provisioning import provision_employee_movements
+
+        for doctype in ("Employee Promotion", "Employee Transfer"):
+            meta = frappe.get_meta(doctype, cached=False)
+            pointer = meta.get_field("qorg_approved_reference_doctype")
+            reference = meta.get_field("qorg_approved_reference")
+            self.assertEqual((pointer.fieldtype, pointer.options), ("Link", "DocType"))
+            self.assertEqual((reference.fieldtype, reference.options),
+                             ("Dynamic Link", pointer.fieldname))
+            names = [field.fieldname for field in meta.fields]
+            self.assertLess(names.index(pointer.fieldname), names.index(reference.fieldname))
+        # Reconciliation can be safely repeated on the migrated schema.
+        provision_employee_movements()
+        for doctype in ("Employee Promotion", "Employee Transfer"):
+            meta = frappe.get_meta(doctype, cached=False)
+            self.assertEqual(meta.get_field("qorg_approved_reference").options,
+                             "qorg_approved_reference_doctype")
+
     def test_notification_value_change_fields_exist(self):
         from qorg.qorg.project_management.notifications import DEFAULTS
         expected = [("Supervisor Remark on Employee Task", "Task", "custom_supervisor_remarks")]
