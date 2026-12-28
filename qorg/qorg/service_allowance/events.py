@@ -14,6 +14,34 @@ def validate_generated_journal(doc, method=None):
         frappe.throw(_("Only the linked generated Journal Entry may be submitted for this accrual."))
     current=source.get_source_hash()
     if source_hash != current: frappe.throw(_("The source accrual changed after this Journal Entry was generated. Regenerate the draft entry before submission."))
+    # Old drafts generated before budget dimensions were propagated must not
+    # silently post without those dimensions. Validate submitted debit coverage.
+    if int(doc.docstatus) == 1:
+        from collections import defaultdict
+        from frappe.utils import flt
+        currency = frappe.get_cached_value("Company", source.company, "default_currency")
+        rate = 1 if source.currency == currency else flt(source.exchange_rate)
+        expected = defaultdict(float)
+        actual = defaultdict(float)
+        for row in source.lines:
+            if not row.include:
+                continue
+            targets = [t for t in source.cost_distributions if t.source_row == row.name] if row.allocation_treatment == "Split Distribution" else [row]
+            for target in targets:
+                if target.budget_line:
+                    amount = target.allocated_amount if row.allocation_treatment == "Split Distribution" else row.net_payable
+                    expected[(row.expense_account, target.project, target.cost_center, target.budget_line)] += flt(amount) * rate
+        if expected:
+            for row in doc.accounts:
+                if row.get("budget_line"):
+                    actual[(row.account, row.project, row.cost_center, row.budget_line)] += flt(row.debit) - flt(row.credit)
+            # Use native company-currency precision; accumulated rounding may
+            # differ by a minor currency unit across individual JE rows.
+            precision = doc.accounts[0].precision("debit") if doc.accounts else 2
+            tolerance = max(1, len(doc.accounts)) * 10 ** -(precision if precision is not None else 2)
+            if set(expected) != set(actual) or any(abs(amount - actual[key]) > tolerance for key, amount in expected.items()):
+                frappe.throw(_("Budget Line allocation on the Journal Entry differs from the source accrual. Delete and regenerate the draft before submission."))
+
 
 def on_submit_generated_journal(doc, method=None):
     if doc.get("custom_qorg_source_doctype") == "Service Allowance Accrual" and doc.get("custom_qorg_source_name"):

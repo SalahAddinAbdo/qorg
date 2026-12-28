@@ -336,6 +336,31 @@ class TestRuntimeReadiness(IntegrationTestCase):
             line=frappe.get_doc("Budget Line", name)
             self.assertTrue(root.lft < line.lft < line.rgt < root.rgt)
         self.assertFalse(frappe.db.exists("Budget", {"project": project.name}))
+        from qorg.qorg.finance_period_control.budget_position import get_budget_position
+        position = get_budget_position(root_name)
+        self.assertEqual(position["approved_budget"], 250)
+        self.assertEqual(position["posted_actual"], 0)
+        self.assertEqual(position["expected_additional"], 0)
+        self.assertEqual(position["available_after_expected"], 250)
+        self.assertFalse(position["partial"])
+        expense = frappe.db.get_value("Account", {"company":company, "root_type":"Expense",
+            "is_group":0, "account_type":["not in", ["Tax", "Depreciation", "Round Off"]]}, "name")
+        bank = frappe.db.get_value("Account", {"company":company, "is_group":0, "account_type":"Cash"}, "name")
+        center = frappe.db.get_value("Cost Center", {"company":company, "is_group":0}, "name")
+        self.assertTrue(expense and bank and center)
+        journal = frappe.get_doc({"doctype":"Journal Entry", "company":company, "posting_date":today(),
+            "voucher_type":"Journal Entry", "accounts":[
+                {"account":expense,"debit_in_account_currency":25,"project":project.name,
+                 "budget_line":leaves[0],"cost_center":center},
+                {"account":bank,"credit_in_account_currency":25,"cost_center":center},
+            ]}).insert()
+        self.assertEqual(get_budget_position(leaves[0])["posted_actual"], 0)
+        journal.submit()
+        self.assertEqual(get_budget_position(leaves[0])["posted_actual"], 25)
+        self.assertEqual(get_budget_position(root_name)["available_after_expected"], 225)
+        journal.cancel()
+        self.assertEqual(get_budget_position(root_name)["posted_actual"], 0)
+        self.assertEqual(get_budget_position(root_name)["available_after_expected"], 250)
         with self.assertRaises(frappe.ValidationError):
             sync(project.name, fiscal.name)
         self.assertFalse(frappe.db.exists("Budget", {"project": project.name}))

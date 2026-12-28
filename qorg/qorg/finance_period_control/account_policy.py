@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 import frappe
 from frappe.utils import getdate
 from .actuals import account_clause
@@ -28,7 +30,7 @@ def _account_names(company, rule):
         if bounds:
             names = frappe.get_all(
                 "Account",
-                filters={"company": company, "lft": [">=", bounds.lft], "rgt": ["<=", bounds.rgt], "disabled": 0},
+                filters={"company": company, "lft": [">=", bounds.lft], "rgt": ["<=", bounds.rgt]},
                 pluck="name",
                 limit_page_length=0,
             )
@@ -66,3 +68,28 @@ def account_selection(company, posting_date, basis):
         "included": sorted(included),
         "excluded": sorted(excluded),
     }
+
+
+def recognition_windows(company, from_date, to_date, basis):
+    """Partition a GL date range at effective rule boundaries.
+
+    Rules apply to each GL posting date, not the end of a report period.
+    Disabled historical Accounts remain eligible for configured descendants.
+    """
+    start, end = getdate(from_date), getdate(to_date)
+    if start > end:
+        return []
+    edges = {start}
+    if frappe.db.exists("DocType", "Budget Control Settings"):
+        settings = frappe.get_single("Budget Control Settings")
+        if settings.use_account_rules:
+            for rule in settings.account_rules:
+                if not rule.enabled or rule.company != company or not _rule_applies_to_basis(rule, basis):
+                    continue
+                if rule.effective_from and start < getdate(rule.effective_from) <= end:
+                    edges.add(getdate(rule.effective_from))
+                if rule.effective_to and start <= getdate(rule.effective_to) < end:
+                    edges.add(getdate(rule.effective_to) + timedelta(days=1))
+    starts = sorted(edges)
+    return [(day, starts[i+1] - timedelta(days=1) if i+1 < len(starts) else end)
+            for i, day in enumerate(starts)]

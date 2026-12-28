@@ -122,7 +122,12 @@ def create_draft_journal_entry(accrual):
         targets=[x for x in doc.cost_distributions if x.source_row == row.name] if row.allocation_treatment=="Split Distribution" else [row]
         for t in targets:
             amount=flt(t.allocated_amount) if row.allocation_treatment=="Split Distribution" else flt(row.net_payable)
-            je.append("accounts",{**account_values(row.expense_account,amount,"debit_in_account_currency"),"project":t.project,"cost_center":t.cost_center})
+            dimensions={"project":t.project,"cost_center":t.cost_center}
+            if t.budget_line:
+                if not frappe.get_meta("Journal Entry Account").has_field("budget_line"):
+                    frappe.throw(_("Budget Line accounting dimension is missing on Journal Entry Account. Run migration before generating this entry."))
+                dimensions["budget_line"]=t.budget_line
+            je.append("accounts",{**account_values(row.expense_account,amount,"debit_in_account_currency"),**dimensions})
         party_type="Supplier" if row.supplier else ("Employee" if row.employee else None);party=row.supplier or row.employee
         account_type=frappe.db.get_value("Account",row.payable_account,"account_type")
         if account_type in ("Payable","Receivable") and not party: frappe.throw(_("A Supplier or Employee party is required for payable account {0} at row {1}. Use a non-party accrued liability account for External Person payees.").format(row.payable_account,row.idx))

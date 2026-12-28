@@ -1331,8 +1331,17 @@
       "doctype": "DocField"
     },
     {
+      "fieldname": "budget_position_section",
+      "label": "Project Budget Position",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "budget_position_html",
+      "fieldtype": "HTML"
+    },
+    {
       "fieldname": "projection_section",
-      "label": "Budget Projection",
+      "label": "Current Period Projection",
       "fieldtype": "Section Break"
     },
     {
@@ -1347,21 +1356,21 @@
       "fieldname": "projected_budget",
       "label": "Period Budget",
       "fieldtype": "Currency",
-      "options": "currency",
+      "options": "base_currency",
       "read_only": 1
     },
     {
       "fieldname": "projected_actual",
       "label": "Posted Actual",
       "fieldtype": "Currency",
-      "options": "currency",
+      "options": "base_currency",
       "read_only": 1
     },
     {
       "fieldname": "projected_commitment",
       "label": "Open Commitment",
       "fieldtype": "Currency",
-      "options": "currency",
+      "options": "base_currency",
       "read_only": 1
     },
     {
@@ -1373,7 +1382,7 @@
       "fieldname": "projected_available",
       "label": "Projected Available",
       "fieldtype": "Currency",
-      "options": "currency",
+      "options": "base_currency",
       "read_only": 1
     },
     {
@@ -1664,6 +1673,8 @@
     "lft",
     "rgt",
     "amended_from",
+    "budget_position_section",
+    "budget_position_html",
     "projection_section",
     "projected_budget_period",
     "projected_budget",

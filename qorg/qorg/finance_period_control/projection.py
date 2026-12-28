@@ -28,7 +28,7 @@ def calculate_budget_line_projection(budget_line, posting_date=None, budget_peri
     from qorg.qorg.finance_period_control.budget_alerts import classify
     available=budget-actual-commitment;utilization,status=classify(budget,actual,commitment)
     result={"budget_line":line.name,"budget_period":period.name,"period_source":source,"budget":budget,"actual":actual,"commitment":commitment,"available":available,"utilization":utilization,"status":status,"as_of":now_datetime()}
-    if persist:
+    if persist and getdate(period.from_date) <= getdate(frappe.utils.today()) <= getdate(period.to_date):
         previous_status=line.get("projection_status") or "Not Calculated"
         frappe.db.set_value("Budget Line",line.name,{"projected_budget_period":period.name,"projected_budget":budget,"projected_actual":actual,"projected_commitment":commitment,"projected_available":available,"projected_utilization":utilization,"projection_status":status,"projection_as_of":result["as_of"]},update_modified=False)
         from qorg.qorg.finance_period_control.budget_alerts import notify_transition

@@ -16,11 +16,11 @@ def refresh_from_gl(doc, method=None):
         PROJECTION_METHOD,
         queue="short",
         budget_line=doc.budget_line,
-        posting_date=getattr(doc, "posting_date", None),
-        budget_period=getattr(doc, "budget_period", None),
+        # The stored snapshot represents the current period, irrespective of
+        # the voucher's posting date. Historical periods are queried live.
         persist=True,
         enqueue_after_commit=True,
-        job_id=_job_id(doc.budget_line, getattr(doc, "budget_period", None), getattr(doc, "posting_date", None)),
+        job_id=_job_id(doc.budget_line),
     )
 
 

@@ -1,0 +1,145 @@
+"""Read-only life-to-date budget position; independent of enforcement policy.
+
+The commitment ledger remains the source of submitted reservations. Saved draft
+claims and approved unposted service accruals are estimates, not reservations.
+"""
+from collections import defaultdict
+
+import frappe
+from frappe import _
+from frappe.utils import flt, now
+
+from .actuals import actual_for_line
+from .currency_basis import line_rate
+from qorg.qorg.finance_budget_grants.commitments import commitment_snapshot
+from qorg.qorg.enterprise_foundation.feature_gates import company_gate_enabled
+
+
+def _candidate_parents(doctype, parenttype, parentfield, names, fields):
+    if not frappe.db.exists("DocType", doctype):
+        return set()
+    meta = frappe.get_meta(doctype)
+    result = set()
+    for field in fields:
+        if meta.has_field(field):
+            result.update(frappe.get_all(doctype, filters={
+                "parenttype": parenttype, "parentfield": parentfield,
+                field: ["in", sorted(names)],
+            }, pluck="parent"))
+    return result
+
+
+def _claim_amounts(doc, company_currency):
+    """Use the same allocation proportions as the Expense Claim GL adapter."""
+    distributed = defaultdict(list)
+    if company_gate_enabled(doc, "enable_transaction_cost_distribution"):
+        for target in doc.get("custom_cost_distributions") or []:
+            distributed[target.source_row].append(target)
+    rate = 1 if doc.get("currency") in (None, "", company_currency) else flt(doc.get("exchange_rate"))
+    if rate <= 0:
+        frappe.throw(_("Expense Claim requires a positive exchange rate."))
+    approved = doc.get("approval_status") == "Approved"
+    for row in doc.get("expenses") or []:
+        field = "base_sanctioned_amount" if approved else "base_amount"
+        amount = row.get(field)
+        if amount is None:
+            amount = flt(row.get("sanctioned_amount" if approved else "amount")) * rate
+        targets = distributed.get(row.name)
+        if targets:
+            total = sum(flt(t.allocated_amount) for t in targets)
+            if total <= 0:
+                frappe.throw(_("Expense Claim distribution requires a positive allocation total."))
+            for target in targets:
+                yield target.budget_line, flt(amount) * flt(target.allocated_amount) / total
+        else:
+            yield (row.get("budget_line") or row.get("custom_budget_line")
+                   or doc.get("budget_line") or doc.get("custom_budget_line")), flt(amount)
+
+
+def _pending_claims(company, names, currency):
+    if not frappe.db.exists("DocType", "Expense Claim"):
+        return 0
+    candidates = _candidate_parents("Expense Claim Detail", "Expense Claim", "expenses", names,
+                                    ("budget_line", "custom_budget_line"))
+    candidates |= _candidate_parents("Cost Distribution Row", "Expense Claim", "custom_cost_distributions",
+                                     names, ("budget_line",))
+    for field in ("budget_line", "custom_budget_line"):
+        if frappe.get_meta("Expense Claim").has_field(field):
+            candidates.update(frappe.get_all("Expense Claim", filters={"company":company,
+                "docstatus":0, field:["in", sorted(names)]}, pluck="name"))
+    if not candidates:
+        return 0
+    claims = frappe.get_all("Expense Claim", filters={"name":["in", sorted(candidates)],
+        "company":company, "docstatus":0, "approval_status":["not in", ["Rejected", "Cancelled"]]},
+        pluck="name")
+    return sum(amount for name in claims for line, amount in _claim_amounts(
+        frappe.get_doc("Expense Claim", name), currency) if line in names)
+
+
+def _accrual_amounts(doc, currency):
+    rate = 1 if doc.currency == currency else flt(doc.exchange_rate)
+    if rate <= 0:
+        frappe.throw(_("Service Allowance requires a positive exchange rate."))
+    for row in doc.lines:
+        if not row.include:
+            continue
+        if row.allocation_treatment == "Split Distribution":
+            for target in doc.cost_distributions:
+                if target.source_row == row.name:
+                    yield target.budget_line, flt(target.allocated_amount) * rate
+        else:
+            yield row.budget_line, flt(row.net_payable) * rate
+
+
+def _pending_accruals(company, names, currency):
+    if not frappe.db.exists("DocType", "Service Allowance Accrual"):
+        return 0
+    candidates = _candidate_parents("Service Allowance Line", "Service Allowance Accrual", "lines",
+                                    names, ("budget_line",))
+    candidates |= _candidate_parents("Cost Distribution Row", "Service Allowance Accrual", "cost_distributions",
+                                     names, ("budget_line",))
+    if not candidates:
+        return 0
+    total = 0
+    for name in frappe.get_all("Service Allowance Accrual", filters={"company":company,
+                  "docstatus":1, "name":["in", sorted(candidates)]}, pluck="name"):
+        doc = frappe.get_doc("Service Allowance Accrual", name)
+        if doc.journal_entry and frappe.db.get_value("Journal Entry", doc.journal_entry, "docstatus") == 1:
+            continue
+        total += sum(amount for line, amount in _accrual_amounts(doc, currency) if line in names)
+    return total
+
+
+@frappe.whitelist(methods=["GET", "POST"])
+def get_budget_position(budget_line):
+    root = frappe.get_doc("Budget Line", budget_line)
+    root.check_permission("read")
+    company = frappe.db.get_value("Project", root.project, "company")
+    currency = frappe.get_cached_value("Company", company, "default_currency")
+    if not company or not currency:
+        frappe.throw(_("Project Company and company currency are required."))
+    names = {root.name}
+    partial = False
+    if root.is_group:
+        filters = {"project":root.project, "is_group":0, "lft":[">", root.lft], "rgt":["<",root.rgt]}
+        names = set(frappe.get_list("Budget Line", filters=filters, pluck="name", limit_page_length=0))
+        partial = len(names) != frappe.db.count("Budget Line", filters)
+    budget = actual = committed = 0.0
+    for name in sorted(names):
+        line = frappe.get_doc("Budget Line", name)
+        if not line.has_permission("read"):
+            partial = True
+            names.discard(name)
+            continue
+        if line.status == "Approved":
+            budget += flt(line.line_cost) * line_rate(line, currency)
+        actual += actual_for_line(company, name, "1900-01-01", "9999-12-31", line.recognition_basis)
+        committed += flt(commitment_snapshot(project=root.project, budget_line=name,
+                                              company=company, currency=currency).get("open_commitment"))
+    claims = _pending_claims(company, names, currency) if names else 0
+    accruals = _pending_accruals(company, names, currency) if names else 0
+    expected = committed + claims + accruals
+    return {"currency":currency, "approved_budget":budget, "posted_actual":actual,
+            "open_commitment":committed, "pending_expense_claims":claims, "pending_service_accruals":accruals,
+            "expected_additional":expected, "remaining_after_actual":budget-actual,
+            "available_after_expected":budget-actual-expected, "partial":partial, "calculated_on":now()}

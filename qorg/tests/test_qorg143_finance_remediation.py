@@ -197,7 +197,7 @@ class FinanceTests(unittest.TestCase):
     def actual_module(self):
         m=load(F+"actuals","finance_period_control/actuals.py")
         self.selection=Mock(return_value={"enabled":False,"mode":"Extend Recognition Basis","basis_clause":m.account_clause("Expense Only"),"included":[],"excluded":[]})
-        sys.modules[F+"account_policy"]=mod("account_policy",account_selection=self.selection)
+        sys.modules[F+"account_policy"]=mod("account_policy",account_selection=self.selection,recognition_windows=lambda c,a,b,basis:[(a,b)])
         return m
 
     def test_actual_sql_executes_against_real_local_sqlite(self):

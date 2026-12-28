@@ -20,12 +20,16 @@ def _in_clause(field, values, params):
 
 def actual_for_line(company,budget_line,from_date,to_date,basis=None):
     basis=basis or frappe.db.get_value("Budget Line",budget_line,"recognition_basis") or "Expense Only"
-    from qorg.qorg.finance_period_control.account_policy import account_selection
-    selection=account_selection(company,to_date,basis)
+    from qorg.qorg.finance_period_control.account_policy import account_selection, recognition_windows
+    return sum(_actual_for_window(company,budget_line,start,end,account_selection(company,start,basis))
+               for start,end in recognition_windows(company,from_date,to_date,basis))
+
+
+def _actual_for_window(company,budget_line,from_date,to_date,selection):
     params=[company,budget_line,from_date,to_date]
     conditions=[]
-    include_clause=_in_clause("gl.account",selection["included"],params)
-    exclude_clause=_in_clause("gl.account",selection["excluded"],params)
+    include_clause=_in_clause("gl.account",selection["included"],params) if selection["enabled"] else None
+    exclude_clause=_in_clause("gl.account",selection["excluded"],params) if selection["enabled"] else None
     if not selection["enabled"]:
         conditions.append(f"({selection['basis_clause']})")
     elif selection["mode"]=="Replace Recognition Basis":

@@ -62,7 +62,7 @@ def reconcile(doc,method=None):
                 if need<=EPSILON:break
                 if available[gl.name]<=EPSILON or gl.get("budget_line")!=original.budget_line:continue
                 actual_period=resolve_event_period(doc.company,gl.posting_date,original.project,"Actual",True,"Purchase Invoice")
-                selection_date=frappe.db.get_value("Budget Period",actual_period,"to_date") if actual_period else gl.posting_date
+                selection_date=gl.posting_date
                 if not _eligible(gl,original,doc.company,selection_date):continue
                 take=min(need,available[gl.name])
                 # Include ledger and original identity, not the amount (retry may see a different remainder).
