@@ -173,7 +173,7 @@
     },
     {
       "fieldname": "qorg_opportunity_defaults_version",
-      "label": "QOrg Opportunity Defaults Version",
+      "label": "Opportunity Defaults Version",
       "fieldtype": "Int",
       "default": "0",
       "hidden": 1,
