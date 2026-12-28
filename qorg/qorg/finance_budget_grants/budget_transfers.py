@@ -201,8 +201,7 @@ def apply_approved_budget_transfer(doc):
     require_donor_authorization(doc)
     # Keep the existing approved FX rate; no implicit revaluation during a transfer.
     from qorg.qorg.finance_period_control.budget_sync import mark_unsynced
-    from qorg.qorg.finance_period_control.projection import calculate_budget_line_projection
-    from qorg.qorg.finance_period_control.service import get_control_policy
+    from qorg.qorg.finance_period_control.budget_refresh import mark_lines
     for (name, period), delta in sorted(deltas.items()):
         row = allocations[name][period]
         row.db_set("allocated_amount", quantize(flt(row.allocated_amount) + delta, currency_precision(lines[name].currency, company)))
@@ -221,13 +220,7 @@ def apply_approved_budget_transfer(doc):
                      "base_amount": base_amount, "donor_amount": donor_amount, "donor_currency": donor_currency})
         mark_unsynced(line)
     next(iter(lines.values()))._rollup_project_groups()
-    if get_control_policy(company, doc.project) != "Disabled":
-        today = frappe.utils.today()
-        covering = frappe.get_all("Budget Period", filters={"company": company, "from_date": ["<=", today], "to_date": [">=", today]}, pluck="name")
-        if len(covering) == 1:
-            for name in lines:
-                if (name, covering[0]) in deltas:
-                    calculate_budget_line_projection(name, budget_period=covering[0], persist=True)
+    mark_lines(lines)
     rows = [{**{field: item.get(field) for field in (
         "source_budget_line", "target_budget_line", "budget_period", "transfer_amount", "currency",
         "source_previous_amount", "source_new_amount", "target_previous_amount", "target_new_amount",

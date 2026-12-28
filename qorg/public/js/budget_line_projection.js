@@ -52,3 +52,15 @@ frappe.ui.form.on("Budget Line", {
     }
   }
 });
+
+// The worker updates stored fields even if no form is open. A subscribed form
+// can reload safely when clean; never discard edits on a dirty form.
+frappe.realtime.on("qorg_budget_position_updated", (data) => {
+  const frm = cur_frm;
+  if (!frm || frm.doctype !== "Budget Line" || frm.doc.name !== data.budget_line) return;
+  if (frm.is_dirty()) {
+    refresh_qorg_budget_position(frm);
+  } else {
+    frm.reload_doc();
+  }
+});

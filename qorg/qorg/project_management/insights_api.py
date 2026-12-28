@@ -136,29 +136,56 @@ def get_project_finance_summary(project: str):
 
     lines = []
     if access["budget_lines"]:
+        from qorg.qorg.finance_period_control.budget_position import POSITION_FIELDS, calculate_leaf_position
+        company = frappe.db.get_value("Project", project, "company")
+        company_currency = frappe.get_cached_value("Company", company, "default_currency") if company else None
         lines = frappe.get_list(
             "Budget Line",
-            filters={"project": project, "is_group": 0, "status": ["!=", "Inactive"]},
+            filters={"project": project, "is_group": 0},
             fields=[
                 "name", "budget_line", "name1", "status", "currency", "line_cost",
                 "base_currency", "base_amount", "original_approved_amount", "allocation_total",
                 "projected_budget_period", "projected_budget", "projected_actual",
                 "projected_commitment", "projected_available", "projected_utilization",
                 "projection_status", "erpnext_account", "erpnext_budget",
+                *POSITION_FIELDS.values(), "position_refresh_status", "position_as_of",
             ],
-            order_by="sequence asc, name asc", limit_page_length=5000,
+            order_by="sequence asc, name asc", limit_page_length=0,
         )
-        result["budget_lines"] = lines
+        visible = []
+        stage_totals = {}
+        result["position_pending_count"] = 0
         for row in lines:
-            currency = row.base_currency or row.currency or ""
-            group = groups.setdefault(currency, {"currency": currency, "kpis": {}})
+            line = frappe.get_doc("Budget Line", row.name)
+            if not line.has_permission("read"):
+                continue
+            visible.append(row)
+            if not company_currency:
+                continue
+            group = groups.setdefault(company_currency, {"currency":company_currency, "kpis":{}})
             kpis = group["kpis"]
-            approved = flt(row.base_amount) if row.base_currency else flt(row.line_cost)
-            kpis["approved_budget"] = flt(kpis.get("approved_budget")) + approved
+            if row.position_refresh_status == "Current":
+                position = {key:flt(row[field]) for key,field in POSITION_FIELDS.items()}
+            else:
+                # While a job is pending, show the same live figures as the
+                # Budget Line instead of stale persisted values. No writes here.
+                result["position_pending_count"] += 1
+                position = calculate_leaf_position(line, company, company_currency)
+            for key in POSITION_FIELDS:
+                kpis[key] = flt(kpis.get(key)) + flt(position[key])
+            if access["commitments"]:
+                snapshot = commitment_snapshot(project=project,budget_line=row.name,company=company,currency=company_currency)
+                for key,value in snapshot.items():
+                    if key != "chains":
+                        stage_totals[key] = flt(stage_totals.get(key)) + flt(value)
+        result["budget_lines"] = visible
+        result["position_partial"] = len(visible) != frappe.db.count("Budget Line", {"project":project,"is_group":0})
+        if company_currency and company_currency in groups and access["commitments"]:
+            groups[company_currency]["commitment_stages"] = stage_totals
 
-    if access["commitments"]:
+    if access["commitments"] and not access["budget_lines"]:
         currencies = frappe.get_list(
-            "Commitment Ledger", filters={"project": project, "docstatus": 1},
+            "Commitment Ledger", filters={"project": project, "docstatus": ["<", 2]},
             pluck="currency", limit_page_length=5000,
         )
         for currency in dict.fromkeys(value for value in currencies if value):
@@ -167,7 +194,7 @@ def get_project_finance_summary(project: str):
             group["kpis"]["open_commitment"] = flt(snapshot.get("open_commitment"))
             group["commitment_stages"] = {key: value for key, value in snapshot.items() if key != "chains"}
 
-    if access["actuals"]:
+    if access["actuals"] and not access["budget_lines"]:
         project_company = frappe.db.get_value("Project", project, "company")
         company_currency = frappe.get_cached_value("Company", project_company, "default_currency") if project_company else None
         if company_currency:
@@ -179,8 +206,9 @@ def get_project_finance_summary(project: str):
         required = ("approved_budget", "open_commitment", "posted_actual")
         if all(key in kpis for key in required):
             approved = flt(kpis["approved_budget"]); actual = flt(kpis["posted_actual"]); committed = flt(kpis["open_commitment"])
-            kpis["available_balance"] = approved - actual - committed
-            kpis["utilization_percent"] = ((actual + committed) / approved * 100) if approved else 0
+            expected = flt(kpis.get("expected_additional", committed))
+            kpis["available_balance"] = approved - actual - expected
+            kpis["utilization_percent"] = ((actual + expected) / approved * 100) if approved else 0
     result["currency_groups"] = sorted(groups.values(), key=lambda item: item["currency"] or "")
     if len(result["currency_groups"]) == 1:
         result["currency"] = result["currency_groups"][0]["currency"]

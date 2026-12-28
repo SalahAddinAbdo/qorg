@@ -105,7 +105,7 @@ class TransferTests(Base):
         sync=Mock()
         with patch.dict("sys.modules", {
             PER+"budget_sync":mod(PER+"budget_sync",mark_unsynced=sync),
-            PER+"projection":mod(PER+"projection",calculate_budget_line_projection=Mock()),
+            PER+"budget_refresh":mod(PER+"budget_refresh",mark_lines=Mock()),
             PER+"service":mod(PER+"service",get_control_policy=lambda *a:"Disabled"),
         }):
             self.t.apply_approved_budget_transfer(doc)

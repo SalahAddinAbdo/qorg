@@ -45,17 +45,7 @@ def refresh_projection(budget_line,posting_date=None,budget_period=None):
     frappe.has_permission("Budget Line","write",doc=budget_line,throw=True)
     return calculate_budget_line_projection(budget_line,posting_date,budget_period,True)
 
-def refresh_for_ledger(doc,method=None):
-    if frappe.flags.in_migrate or not doc.budget_line:return
-    periods={row.get("commitment_period") for row in doc.get("entries") or [] if row.get("commitment_period")}
-    if doc.budget_period:periods.add(doc.budget_period)
-    # A single stored projection is current-period only; historical periods
-    # remain queryable without overwriting the current screen value.
-    if periods:
-        date=frappe.utils.today()
-        company=doc.company
-        current=get_control_policy(company,doc.project)
-        if current!="Disabled":
-            covering=frappe.get_all("Budget Period",filters={"company":company,"from_date":["<=",date],"to_date":[">=",date]},pluck="name")
-            if len(covering)==1 and covering[0] in periods:
-                calculate_budget_line_projection(doc.budget_line,budget_period=covering[0],persist=True)
+def refresh_for_ledger(doc, method=None):
+    # Compatibility for integrations that still call the old hook path.
+    from qorg.qorg.finance_period_control.budget_refresh import refresh_from_source
+    return refresh_from_source(doc, method)

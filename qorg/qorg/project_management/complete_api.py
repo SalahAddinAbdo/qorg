@@ -39,16 +39,17 @@ def get_project_finance_workspace(project):
         result["funding_agreements"]=_rows("Funding Agreement",{"project":project},["name","agreement_title","donor","status","agreement_currency","agreement_amount","base_amount","start_date","end_date"])
     result["funding_sources"]=_authorized_child_rows("Project Funding Source","Project",[project],["donor","is_primary_donor","funding_status","donor_currency","approved_amount_donor_currency","project_currency","approved_amount_project_currency","contribution_percentage","funding_agreement","funding_start_date","funding_end_date"])
     if _read("Commitment Ledger"):
-        result["commitments"]=_rows("Commitment Ledger",{"project":project,"docstatus":1},["name","budget_line","budget_period","procurement_process","material_request","currency","requested","reserved","ordered","contracted","accepted","invoiced","paid","open_commitment","available_balance","lifecycle_status","last_lifecycle_date","last_reference_doctype","last_reference_name"])
+        result["commitments"]=_rows("Commitment Ledger",{"project":project,"docstatus":["<",2]},["name","budget_line","budget_period","procurement_process","material_request","currency","requested","reserved","ordered","contracted","accepted","invoiced","paid","open_commitment","available_balance","lifecycle_status","last_lifecycle_date","last_reference_doctype","last_reference_name"])
     if _read("GL Entry"):
-        result["actuals"]=_rows("GL Entry",{"project":project,"is_cancelled":0},["name","posting_date","account","voucher_type","voucher_no","debit","credit","debit_in_account_currency","credit_in_account_currency","account_currency","cost_center","remarks"],"posting_date desc, creation desc",10000)
-    charts=defaultdict(lambda:{"budget":0.0,"commitment":0.0,"actual":0.0})
-    for x in lines:
-        c=x.get("base_currency") or x.get("currency") or ""; charts[c]["budget"]+=flt(x.get("base_amount") if x.get("base_currency") else x.get("line_cost"))
-    for x in result["commitments"]: charts[x.get("currency") or ""]["commitment"]+=flt(x.get("open_commitment"))
-    company=frappe.db.get_value("Project",project,"company"); company_currency=frappe.get_cached_value("Company",company,"default_currency") if company else ""
-    for x in result["actuals"]: charts[company_currency]["actual"]+=flt(x.get("debit"))-flt(x.get("credit"))
-    result["charts"]["by_currency"]=[{"currency":c,**values} for c,values in sorted(charts.items())]
+        result["actuals"]=_rows("GL Entry",{"project":project,"is_cancelled":0,"docstatus":1},["name","budget_line","posting_date","account","voucher_type","voucher_no","debit","credit","debit_in_account_currency","credit_in_account_currency","account_currency","cost_center","remarks"],"posting_date desc, creation desc",10000)
+    # Chart totals follow the same recognition rules and authorized scope as
+    # the KPI payload, rather than summing both debit and credit of all GL rows.
+    result["charts"]["by_currency"]=[
+        {"currency":g["currency"],"budget":flt(g["kpis"].get("approved_budget")),
+         "commitment":flt(g["kpis"].get("open_commitment")),"actual":flt(g["kpis"].get("posted_actual")),
+         "expected":flt(g["kpis"].get("expected_additional",g["kpis"].get("open_commitment")))}
+        for g in result["currency_groups"]
+    ]
     return result
 
 @frappe.whitelist()

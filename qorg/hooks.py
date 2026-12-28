@@ -875,8 +875,6 @@ if _learning_comms_setup not in after_migrate:
 # Multi-period budget control
 _qorg_add_doc_event("Budget Line", "validate", "qorg.qorg.finance_period_control.service.validate_budget_line")
 _qorg_add_doc_event("Commitment Ledger", "validate", "qorg.qorg.finance_period_control.service.validate_commitment_ledger")
-_qorg_add_doc_event("Commitment Ledger", "on_update", "qorg.qorg.finance_period_control.projection.refresh_for_ledger")
-_qorg_add_doc_event("Commitment Ledger", "on_cancel", "qorg.qorg.finance_period_control.projection.refresh_for_ledger")
 _projection_js = "public/js/budget_line_projection.js"
 _current_projection_js = doctype_js.get("Budget Line")
 if not _current_projection_js:
@@ -1229,14 +1227,33 @@ for _doctype in ("Asset Maintenance", "Asset Repair"):
         if _handler not in _handlers: _handlers.append(_handler)
         _events[_event] = _handlers
 
-# Budget actual balances refresh from posted/cancelled/reposted GL activity.
-_qorg_add_doc_event("GL Entry", "after_insert", "qorg.qorg.finance_period_control.budget_refresh.refresh_from_gl")
-_qorg_add_doc_event("GL Entry", "on_trash", "qorg.qorg.finance_period_control.budget_refresh.refresh_from_gl")
+# Durable Budget Line snapshots: invalidate transactionally and refresh after commit.
+_budget_refresh_module = "qorg.qorg.finance_period_control.budget_refresh."
+for _event in ("after_insert", "on_update", "on_change", "on_trash"):
+    _qorg_add_doc_event("GL Entry", _event, _budget_refresh_module + "refresh_from_gl")
+for _doctype in ("Budget Line", "Commitment Ledger", "Expense Claim", "Service Allowance Accrual", "Journal Entry"):
+    for _event in ("on_update", "on_submit", "on_cancel", "on_update_after_submit", "on_trash", "on_change"):
+        _qorg_add_doc_event(_doctype, _event, _budget_refresh_module + "refresh_from_source")
+_qorg_add_doc_event("Budget Line", "before_save", _budget_refresh_module + "preserve_snapshot")
+for _event in ("on_submit", "on_cancel", "on_update_after_submit"):
+    _qorg_add_doc_event("*", _event, _budget_refresh_module + "refresh_from_voucher")
+for _doctype in ("Company Feature Settings", "Budget Period", "Budget Period Resolution Rule", "Account", "Project"):
+    for _event in ("on_update", "on_trash"):
+        _qorg_add_doc_event(_doctype, _event, _budget_refresh_module + "refresh_scope")
 scheduler_events = globals().get("scheduler_events", {})
 _budget_refresh_job = "qorg.qorg.finance_period_control.budget_refresh.refresh_all"
 scheduler_events.setdefault("daily", [])
 if _budget_refresh_job not in scheduler_events["daily"]:
     scheduler_events["daily"].append(_budget_refresh_job)
+_budget_retry_job = _budget_refresh_module + "retry_pending"
+_budget_retry_schedule = scheduler_events.setdefault("cron", {}).setdefault("*/5 * * * *", [])
+if _budget_retry_job not in _budget_retry_schedule:
+    _budget_retry_schedule.append(_budget_retry_job)
+_budget_backfill = _budget_refresh_module + "enqueue_initial_refresh"
+if _budget_backfill not in after_migrate:
+    after_migrate.append(_budget_backfill)
+if _budget_backfill not in after_install:
+    after_install.append(_budget_backfill)
 
 # Company-scoped mobility and grant controls; preserve existing handlers.
 for _doctype in ("Vehicle Request", "Vehicle Trip", "Vehicle Inspection", "Trip Feedback"):

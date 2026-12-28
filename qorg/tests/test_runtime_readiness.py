@@ -356,9 +356,23 @@ class TestRuntimeReadiness(IntegrationTestCase):
             ]}).insert()
         self.assertEqual(get_budget_position(leaves[0])["posted_actual"], 0)
         journal.submit()
+        # The hook collector receives this line even if its form has never
+        # been opened. IntegrationTestCase keeps the outer transaction open,
+        # so execute the worker explicitly here instead of committing fixtures.
+        from qorg.qorg.finance_period_control.budget_refresh import refresh_line, _PENDING_KEY
+        self.assertIn(leaves[0], getattr(frappe.local, _PENDING_KEY))
+        refresh_line(leaves[0], force=True)
+        stored = frappe.db.get_value("Budget Line", leaves[0],
+            ["position_posted_actual","position_available_expected","position_refresh_status"], as_dict=True)
+        self.assertEqual(float(stored.position_posted_actual),25)
+        self.assertEqual(float(stored.position_available_expected),75)
+        self.assertEqual(stored.position_refresh_status,"Current")
         self.assertEqual(get_budget_position(leaves[0])["posted_actual"], 25)
         self.assertEqual(get_budget_position(root_name)["available_after_expected"], 225)
         journal.cancel()
+        refresh_line(leaves[0], force=True)
+        self.assertEqual(float(frappe.db.get_value("Budget Line", leaves[0], "position_posted_actual")),0)
+        self.assertEqual(float(frappe.db.get_value("Budget Line", leaves[0], "position_available_expected")),100)
         self.assertEqual(get_budget_position(root_name)["posted_actual"], 0)
         self.assertEqual(get_budget_position(root_name)["available_after_expected"], 250)
         with self.assertRaises(frappe.ValidationError):

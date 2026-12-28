@@ -46,4 +46,8 @@ class BudgetControlSettings(Document):
     def on_update(self):
         previous=self.get_doc_before_save()
         if not previous or any(self.get(f)!=previous.get(f) for f in MATERIAL_FIELDS):
-            frappe.enqueue("qorg.qorg.finance_period_control.budget_refresh.refresh_all",queue="short",enqueue_after_commit=True,job_id="budget-projection:settings-refresh")
+            # Mark the affected lines Pending in the settings transaction.
+            # budget_refresh.refresh_all remains the daily recovery path.
+            from qorg.qorg.finance_period_control.budget_refresh import mark_lines, _ready
+            if _ready():
+                mark_lines(frappe.get_all("Budget Line",filters={"is_group":0},pluck="name"))

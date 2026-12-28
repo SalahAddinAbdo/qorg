@@ -1340,6 +1340,111 @@
       "fieldtype": "HTML"
     },
     {
+      "fieldname": "position_snapshot_section",
+      "fieldtype": "Section Break",
+      "label": "Stored Budget Position",
+      "depends_on": "eval:!doc.is_group",
+      "collapsible": 1
+    },
+    {
+      "fieldname": "position_approved_budget",
+      "fieldtype": "Currency",
+      "label": "Approved Budget (Company Currency)",
+      "options": "base_currency",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "position_posted_actual",
+      "fieldtype": "Currency",
+      "label": "Posted Actual (GL)",
+      "options": "base_currency",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "position_remaining_actual",
+      "fieldtype": "Currency",
+      "label": "Remaining after Actual",
+      "options": "base_currency",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "position_open_commitment",
+      "fieldtype": "Currency",
+      "label": "Open Commitment",
+      "options": "base_currency",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "position_pending_claims",
+      "fieldtype": "Currency",
+      "label": "Pending Expense Claims",
+      "options": "base_currency",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "position_pending_accruals",
+      "fieldtype": "Currency",
+      "label": "Approved Unposted Service Allowances",
+      "options": "base_currency",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "position_expected_additional",
+      "fieldtype": "Currency",
+      "label": "Expected Additional Spending",
+      "options": "base_currency",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "position_available_expected",
+      "fieldtype": "Currency",
+      "label": "Available after Expected Spending",
+      "options": "base_currency",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "position_refresh_status",
+      "fieldtype": "Select",
+      "label": "Budget Position Refresh Status",
+      "options": "Pending\nCurrent\nError\nNot Applicable",
+      "default": "Pending",
+      "read_only": 1,
+      "no_copy": 1,
+      "in_standard_filter": 1,
+      "search_index": 1
+    },
+    {
+      "fieldname": "position_refresh_token",
+      "fieldtype": "Data",
+      "label": "Budget Refresh Generation",
+      "read_only": 1,
+      "hidden": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "position_as_of",
+      "fieldtype": "Datetime",
+      "label": "Budget Position As Of",
+      "read_only": 1,
+      "no_copy": 1
+    },
+    {
+      "fieldname": "position_error",
+      "fieldtype": "Small Text",
+      "label": "Budget Position Refresh Error",
+      "read_only": 1,
+      "no_copy": 1,
+      "depends_on": "eval:doc.position_refresh_status==\"Error\""
+    },
+    {
       "fieldname": "projection_section",
       "label": "Current Period Projection",
       "fieldtype": "Section Break"
@@ -1675,6 +1780,19 @@
     "amended_from",
     "budget_position_section",
     "budget_position_html",
+    "position_snapshot_section",
+    "position_approved_budget",
+    "position_posted_actual",
+    "position_remaining_actual",
+    "position_open_commitment",
+    "position_pending_claims",
+    "position_pending_accruals",
+    "position_expected_additional",
+    "position_available_expected",
+    "position_refresh_status",
+    "position_refresh_token",
+    "position_as_of",
+    "position_error",
     "projection_section",
     "projected_budget_period",
     "projected_budget",

@@ -110,6 +110,34 @@ def _pending_accruals(company, names, currency):
     return total
 
 
+POSITION_FIELDS = {
+    "approved_budget": "position_approved_budget",
+    "posted_actual": "position_posted_actual",
+    "open_commitment": "position_open_commitment",
+    "pending_expense_claims": "position_pending_claims",
+    "pending_service_accruals": "position_pending_accruals",
+    "expected_additional": "position_expected_additional",
+    "remaining_after_actual": "position_remaining_actual",
+    "available_after_expected": "position_available_expected",
+}
+
+
+def calculate_leaf_position(line, company, currency):
+    """Canonical calculation for both the persisted snapshot and authorized API."""
+    names = {line.name}
+    budget = flt(line.line_cost) * line_rate(line, currency) if line.status == "Approved" else 0.0
+    actual = actual_for_line(company, line.name, "1900-01-01", "9999-12-31", line.recognition_basis)
+    committed = flt(commitment_snapshot(project=line.project, budget_line=line.name,
+                                         company=company, currency=currency).get("open_commitment"))
+    claims = _pending_claims(company, names, currency)
+    accruals = _pending_accruals(company, names, currency)
+    expected = committed + claims + accruals
+    return {"currency":currency, "approved_budget":budget, "posted_actual":actual,
+            "open_commitment":committed, "pending_expense_claims":claims, "pending_service_accruals":accruals,
+            "expected_additional":expected, "remaining_after_actual":budget-actual,
+            "available_after_expected":budget-actual-expected, "calculated_on":now()}
+
+
 @frappe.whitelist(methods=["GET", "POST"])
 def get_budget_position(budget_line):
     root = frappe.get_doc("Budget Line", budget_line)
@@ -121,25 +149,18 @@ def get_budget_position(budget_line):
     names = {root.name}
     partial = False
     if root.is_group:
-        filters = {"project":root.project, "is_group":0, "lft":[">", root.lft], "rgt":["<",root.rgt]}
+        filters = {"project": root.project, "is_group":0, "lft":[">", root.lft], "rgt":["<",root.rgt]}
         names = set(frappe.get_list("Budget Line", filters=filters, pluck="name", limit_page_length=0))
         partial = len(names) != frappe.db.count("Budget Line", filters)
-    budget = actual = committed = 0.0
+    result = dict.fromkeys(POSITION_FIELDS, 0.0)
     for name in sorted(names):
-        line = frappe.get_doc("Budget Line", name)
+        line = root if name == root.name else frappe.get_doc("Budget Line", name)
         if not line.has_permission("read"):
             partial = True
-            names.discard(name)
             continue
-        if line.status == "Approved":
-            budget += flt(line.line_cost) * line_rate(line, currency)
-        actual += actual_for_line(company, name, "1900-01-01", "9999-12-31", line.recognition_basis)
-        committed += flt(commitment_snapshot(project=root.project, budget_line=name,
-                                              company=company, currency=currency).get("open_commitment"))
-    claims = _pending_claims(company, names, currency) if names else 0
-    accruals = _pending_accruals(company, names, currency) if names else 0
-    expected = committed + claims + accruals
-    return {"currency":currency, "approved_budget":budget, "posted_actual":actual,
-            "open_commitment":committed, "pending_expense_claims":claims, "pending_service_accruals":accruals,
-            "expected_additional":expected, "remaining_after_actual":budget-actual,
-            "available_after_expected":budget-actual-expected, "partial":partial, "calculated_on":now()}
+        # Keep a live read as the permission-aware verification path, including
+        # within uncommitted transactions and while a refresh job is pending.
+        position = calculate_leaf_position(line, company, currency)
+        for key in POSITION_FIELDS:
+            result[key] += flt(position[key])
+    return {**result, "currency":currency, "partial":partial, "calculated_on":now()}
