@@ -1,0 +1,132 @@
+"""Source-level tests for native v16 Budget draft synchronization."""
+from unittest.mock import Mock, patch
+
+from qorg.tests.test_qorg143_remediation import Record, load
+from qorg.tests.test_qorg143_security_remediation import Base, Denied, Doc
+
+
+class BudgetSyncV16Tests(Base):
+    def setUp(self):
+        super().setUp()
+        self.u.flt = lambda value, precision=None: round(float(value or 0), precision) if precision is not None else float(value or 0)
+        self.m = load("qorg.qorg.finance_period_control.budget_sync", "finance_period_control/budget_sync.py")
+        self.f.db.exists.return_value = False
+        self.f.get_all.return_value = []
+        self.f.db.get_value.side_effect = lambda dt, *args, **kwargs: (
+            Record(year_start_date="2026-01-01", year_end_date="2026-12-31") if dt == "Fiscal Year" else Record(is_group=0, company="C", report_type="Profit and Loss") if dt == "Account" else None
+        )
+        self.f.get_doc.return_value = Doc(precision=lambda field: 2)
+        self.f.get_cached_value = Mock(return_value="USD")
+        self.account = {"account": "Expense A", "budget_amount": 100}
+        self.key = self.m._sync_key("C", "2026", "P", "Expense A")
+
+    def record(self, **kwargs):
+        values = dict(name="B1", account="Expense A", docstatus=0,
+                      qorg_sync_key=self.key, qorg_managed_budget=1,
+                      from_fiscal_year="2026", to_fiscal_year="2026", budget_amount=80)
+        values.update(kwargs)
+        return Record(values)
+
+    def plan(self, accounts=None):
+        return self.m._prepare_plan("C", "P", "2026", [self.account] if accounts is None else accounts)
+
+    def test_native_one_budget_per_account_key(self):
+        rows = self.plan([self.account, {"account": "Expense B", "budget_amount": 50}])
+        self.assertEqual([r["action"] for r in rows], ["Create Draft", "Create Draft"])
+        self.assertNotEqual(rows[0]["sync_key"], rows[1]["sync_key"])
+        self.assertLess(len(self.key), 140)
+
+    def test_balance_sheet_or_group_account_rejected_during_preview(self):
+        self.f.db.get_value.side_effect = lambda dt, *a, **kw: (
+            Record(year_start_date="2026-01-01", year_end_date="2026-12-31") if dt == "Fiscal Year"
+            else Record(is_group=0, company="C", report_type="Balance Sheet")
+        )
+        with self.assertRaisesRegex(Denied, "Profit and Loss"):
+            self.plan()
+
+    def test_native_draft_can_be_updated(self):
+        self.f.get_all.return_value = [self.record()]
+        self.assertEqual(self.plan()[0]["action"], "Update Draft")
+
+    def test_submitted_budget_never_overwritten(self):
+        self.f.get_all.return_value = [self.record(docstatus=1)]
+        with self.assertRaisesRegex(Denied, "submitted Budget"):
+            self.plan()
+        self.f.get_all.return_value = [self.record(docstatus=1, budget_amount=100)]
+        self.assertEqual(self.plan()[0]["action"], "Unchanged")
+
+    def test_currency_precision_avoids_spurious_update(self):
+        self.f.get_all.return_value = [self.record(docstatus=1, budget_amount=100.0)]
+        self.account["budget_amount"] = 100.00000001
+        self.assertEqual(self.plan()[0]["action"], "Unchanged")
+
+    def test_unmanaged_overlapping_budget_rejected(self):
+        self.f.get_all.return_value = [self.record(qorg_managed_budget=0)]
+        with self.assertRaisesRegex(Denied, "not managed"):
+            self.plan()
+
+    def test_legacy_key_rejected_without_creating_duplicates(self):
+        self.f.db.exists.return_value = True
+        with self.assertRaisesRegex(Denied, "legacy project Budget"):
+            self.plan()
+
+    def test_cancelled_key_remains_unchanged_and_new_revision_is_distinct(self):
+        self.f.db.get_value.side_effect = lambda dt, filters, *args, **kwargs: (
+            Record(year_start_date="2026-01-01", year_end_date="2026-12-31") if dt == "Fiscal Year"
+            else Record(is_group=0, company="C", report_type="Profit and Loss") if dt == "Account"
+            else Record(name="B-OLD", docstatus=2) if filters["qorg_sync_key"] == self.key else None
+        )
+        self.assertEqual(self.plan()[0]["sync_key"], self.key + "|1")
+        self.f.db.set_value.assert_not_called()
+
+    def test_removed_account_requires_explicit_review(self):
+        self.f.get_all.return_value = [self.record()]
+        with self.assertRaisesRegex(Denied, "no positive source allocation"):
+            self.plan([])
+        with self.assertRaises(Denied):
+            self.plan([{"account": "Expense A", "budget_amount": 0}])
+
+    def test_zero_does_not_create_invalid_budget(self):
+        self.assertEqual(self.plan([{"account": "Expense A", "budget_amount": 0}]), [])
+
+    def test_preview_does_not_lock_or_write(self):
+        with patch.object(self.m, "_require_v16_schema"), patch.object(
+                self.m, "collect_project_budget", return_value=("C", [self.account], [])):
+            result = self.m.sync_project_budget("P", "2026", dry_run=True)
+        self.assertEqual(result["status"], "Preview")
+        self.f.get_doc.return_value.check_permission.assert_called_once_with("read")
+        self.f.db.set_value.assert_not_called()
+        self.assertFalse(any(call.kwargs.get("for_update") for call in self.f.db.get_value.call_args_list))
+
+    def test_native_drafts_written_without_bypassing_permissions(self):
+        first, second = Doc(name="B-A"), Doc(name="B-B")
+        first.insert, second.insert = Mock(), Mock()
+        self.f.new_doc = Mock(side_effect=[first, second])
+        sources = [Record(budget_line="BL-A", account="Expense A"),
+                   Record(budget_line="BL-B", account="Expense B")]
+        with patch.object(self.m, "_require_v16_schema"), patch.object(
+                self.m, "collect_project_budget", return_value=("C", [
+                    self.account, {"account": "Expense B", "budget_amount": 50}], sources)) as collect:
+            result = self.m.sync_project_budget("P", "2026")
+        collect.assert_called_once_with("P", "2026", permission_type="write")
+        self.assertEqual(result["status"], "Synced")
+        self.assertEqual(first.account, "Expense A")
+        self.assertEqual(second.account, "Expense B")
+        self.assertEqual(first.from_fiscal_year, "2026")
+        self.assertEqual(first.to_fiscal_year, "2026")
+        self.assertEqual(first.budget_amount, 100)
+        self.assertEqual(first.distribution_frequency, "Yearly")
+        self.assertNotIn("accounts", first)
+        self.assertNotIn("fiscal_year", first)
+        first.insert.assert_called_once_with()
+        second.insert.assert_called_once_with()
+        self.assertEqual([call.args[2]["erpnext_budget"] for call in self.f.db.set_value.call_args_list],
+                         ["B-A", "B-B"])
+
+    def test_permissions_checked_before_source_details(self):
+        self.f.db.get_value.side_effect = None
+        self.f.db.get_value.return_value = "C"
+        self.f.db.sql.return_value = [Record(budget_line="BL", account=None, amount=100)]
+        self.f.get_doc.return_value.check_permission.side_effect = Denied("no access")
+        with self.assertRaisesRegex(Denied, "no access"):
+            self.m.collect_project_budget("P", "2026", permission_type="read")
