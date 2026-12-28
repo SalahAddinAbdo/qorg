@@ -11,7 +11,7 @@ CUSTOM_FIELDS = {
     "Print Settings": [
         {
             "fieldname": "qorg_managed_formats_section",
-            "label": "Q Org Print Configuration",
+            "label": "Print Configuration",
             "fieldtype": "Section Break",
             "insert_after": "print_style",
             "is_system_generated": 1,

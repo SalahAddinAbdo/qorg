@@ -1,0 +1,122 @@
+Built-in advisory route provisioned by QOrg. It monitors expected records and never blocks normal navigation.,Built-in advisory route provisioned by the system. It monitors expected records and never blocks normal navigation.
+Categorize by requires clearing QFap analytical filters. Clear them and continue?,Categorize by requires clearing analytical filters. Clear them and continue?
+"Choose DocType, Report, Multiple DocTypes or an approved QOrg source. No Python path needed.","Choose DocType, Report, Multiple DocTypes or an approved managed source. No Python path needed."
+"Enables QOrg custody, movement, repair-status, disposal approval, and employee-separation custody checks. Disabled leaves standard ERPNext asset behavior unchanged.","Enables custody, movement, repair-status, disposal approval, and employee-separation custody checks. Disabled leaves standard ERPNext asset behavior unchanged."
+Enables QOrg procurement analysis and related UI/reporting behavior. It must not block standard ERPNext transactions when disabled.,Enables procurement analysis and related UI/reporting behavior. It must not block standard ERPNext transactions when disabled.
+"Enables QOrg receipt reconciliation, quarantine, inspection release/return actions, warehouse-role restrictions, and Material Issue controls. Disabled leaves standard ERPNext stock behavior unchanged.","Enables receipt reconciliation, quarantine, inspection release/return actions, warehouse-role restrictions, and Material Issue controls. Disabled leaves standard ERPNext stock behavior unchanged."
+"Enables QOrg recruitment context, scoring, appointment, commencement, onboarding, and employee lifecycle extensions. Disabled leaves standard HRMS validation paths unchanged.","Enables recruitment context, scoring, appointment, commencement, onboarding, and employee lifecycle extensions. Disabled leaves standard HRMS validation paths unchanged."
+"Enables QOrg results, indicators, workplan, activity-link, hierarchy, and date-integrity checks. Disabled does not constrain standard ERPNext Project or Material Request.","Enables results, indicators, workplan, activity-link, hierarchy, and date-integrity checks. Disabled does not constrain standard ERPNext Project or Material Request."
+"Enables QOrg transaction distribution rows, lifecycle ledgers, and GL splitting on supported ERPNext transactions. Disabled makes all QOrg distribution handlers no-op.","Enables transaction distribution rows, lifecycle ledgers, and GL splitting on supported ERPNext transactions. Disabled makes all extended distribution handlers no-op."
+Enables the QOrg enhanced experience. Disable it to keep the standard Frappe Desk experience.,Enables the enhanced experience. Disable it to keep the standard Frappe Desk experience.
+"Enforces QOrg procurement routing and policy checks on Material Request, RFQ, and Purchase Order only when the effective master procurement gate is enabled.","Enforces procurement routing and policy checks on Material Request, RFQ, and Purchase Order only when the effective master procurement gate is enabled."
+Expense Claim is missing the managed Cost Distribution table. Run the QOrg foundation migration first.,Expense Claim is missing the managed Cost Distribution table. Run the foundation migration first.
+Field {0} exists but is not owned by QOrg.,Field {0} exists but is not managed by this application.
+Frappe Sidebar DocType is required before installing QOrg navigation.,Frappe Sidebar DocType is required before installing extended navigation.
+Internal migration marker for QOrg-managed opportunity portal defaults.,Internal migration marker for managed opportunity portal defaults.
+Managed Configuration State is maintained internally by Q Org and cannot be changed manually.,Managed Configuration State is maintained by the system and cannot be changed manually.
+No compatible QOrg Commitment Entry/Ledger mapping is installed. Run the payroll capability audit and complete the finance module first.,No compatible Commitment Entry/Ledger mapping is installed. Run the payroll capability audit and complete the finance module first.
+Q Org,Enterprise Management
+Q Org - Assurance Reports,Assurance Reports
+Q Org - Control Forms,Control Forms
+Q Org - Documents & Printing,Documents & Printing
+Q Org - Finance Forms,Finance Forms
+Q Org - Finance Reports,Finance Reports
+"Q Org - Finance, Budgets and Grants","Finance, Budgets and Grants"
+Q Org - People & Opportunities,People & Opportunities
+Q Org - Performance Reports,Performance Reports
+Q Org - Planning Forms,Planning Forms
+Q Org - Task Forms,Task Forms
+Q Org - Task Reports,Task Reports
+Q Org - Volunteer & Internship,Volunteer & Internship
+Q Org - Workflow,Workflow
+Q Org Design Preset,Design Preset
+Q Org Design System Settings,Design System Settings
+Q Org Desktop Shortcut,Desktop Shortcut
+Q Org Enterprise Platform,Enterprise Management Platform
+Q Org Login Slide,Login Slide
+Q Org Open Item,Open Item
+Q Org Print Configuration,Print Configuration
+Q Org Quick Create Item,Quick Create Item
+QFap Layouts,Report Layouts
+"QFap analytical filters cannot be combined with Categorize by. Clear Categorize by, then run the audit subset.","Analytical filters cannot be combined with Categorize by. Clear Categorize by, then run the audit subset."
+"QFap audit flags are review indicators only. They do not change GL values or assert that a project, cost center, or budget dimension is mandatory.","Audit flags are review indicators only. They do not change GL values or assert that a project, cost center, or budget dimension is mandatory."
+QOrg,Enterprise Management
+QOrg - Approved Change Pending Implementation,Approved Change Pending Implementation
+QOrg - Approved Purchase Request Assigned,Approved Purchase Request Assigned
+QOrg - Award Decision Required,Award Decision Required
+QOrg - Closure Action Overdue,Closure Action Overdue
+QOrg - Compliance Deliverable Due Soon,Compliance Deliverable Due Soon
+QOrg - Compliance Deliverable Overdue,Compliance Deliverable Overdue
+QOrg - Contract Expiry Reminder,Contract Expiry Reminder
+QOrg - Critical Project Risk,Critical Project Risk
+QOrg - Project Progress Update Overdue,Project Progress Update Overdue
+QOrg - Risk Review Overdue,Risk Review Overdue
+QOrg Appraisal Finalized,Appraisal Finalized
+QOrg Appraisal Result,Appraisal Result
+QOrg Commitment Ledger,Commitment Ledger
+QOrg Contract Allowed Party,Allowed Contract Party
+QOrg Contract Approval Role,Contract Approval Role
+QOrg Contract Classification,Contract Classification
+QOrg Contract Party,Contract Party
+QOrg Contract Type,Contract Type
+QOrg Design System,Design System
+QOrg Disabled Component,Disabled Component
+QOrg Employee Lifecycle,Employee Lifecycle
+QOrg Evaluation Assignment,Evaluation Assignment Notice
+QOrg Evaluation Assignment Due,Evaluation Assignment Due
+QOrg Experience Platform,Enterprise Management Platform
+QOrg Lifecycle Source,Lifecycle Source
+QOrg Login Experience,Login Experience
+QOrg Movement Governance,Movement Governance
+QOrg Opportunity Defaults Version,Opportunity Defaults Version
+QOrg Portal,Opportunity Portal
+QOrg Procurement,Procurement Management
+QOrg Procurement - Approved Purchase Request,Procurement - Approved Purchase Request
+QOrg Procurement - Award Approved,Procurement - Award Approved
+QOrg Procurement - Award Decision Required,Procurement - Award Decision Required
+QOrg Procurement - Awarded,Procurement - Awarded
+QOrg Procurement - Bid Submission Received,Procurement - Bid Submission Received
+QOrg Procurement - Committee Assignment,Procurement - Committee Assignment
+QOrg Procurement - Contract Active,Procurement - Contract Active
+QOrg Procurement - Contract Approval,Procurement - Contract Approval
+QOrg Procurement - Financial Evaluation Opened,Procurement - Financial Evaluation Opened
+QOrg Procurement - Not Selected,Procurement - Not Selected
+QOrg Procurement - Process Assignment,Procurement - Process Assignment
+QOrg Procurement - Process Setup Approved,Procurement - Process Setup Approved
+QOrg Procurement - Receipt or Acceptance Required,Procurement - Receipt or Acceptance Required
+QOrg Procurement - Recommendation Ready,Procurement - Recommendation Ready
+QOrg Procurement - Submission Received,Procurement - Submission Received
+QOrg Procurement - Supplier Approved,Procurement - Supplier Approved
+QOrg Procurement - Supplier Information Required,Procurement - Supplier Information Required
+QOrg Procurement - Supplier Registration Received,Procurement - Supplier Registration Received
+QOrg Procurement - Supplier Rejected,Procurement - Supplier Rejected
+QOrg Procurement - Technical Approved,Procurement - Technical Approved
+QOrg Procurement - Technical Evaluation Due,Procurement - Technical Evaluation Due
+QOrg Procurement Defaults Version,Procurement Defaults Version
+QOrg Procurement Routing,Procurement Routing
+QOrg Recruitment,Recruitment
+QOrg Recruitment settings layout repaired.,Recruitment settings layout repaired.
+QOrg Report Filter,Report Filter
+QOrg Source,Managed Source
+QOrg Standard,Extension Standard
+QOrg Template Governance,Template Governance
+QOrg Training Action,Training Action
+QOrg Training Follow-up Due,Training Follow-up Due
+QOrg Training Result,Training Result Notice
+QOrg Web Form Presentation,Web Form Presentation
+QOrg Widget Filter,Widget Filter
+QOrg Widget Source,Widget Source
+QOrg Work Content,Work Content
+Refusing to overwrite an ERPNext Budget not managed by QOrg,Refusing to overwrite an ERPNext Budget not managed by this application
+Requires QOrg goods receipt or approved service/works acceptance before Purchase Invoice when configured in Buying Settings.,Requires goods receipt or approved service/works acceptance before Purchase Invoice when configured in Buying Settings.
+Reset QFap Filters,Reset Analytical Filters
+Role permissions for {0} changed outside QOrg. Review the existing policy and permission snapshot before applying or restoring.,Role permissions for {0} changed outside the managed policy. Review the existing policy and permission snapshot before applying or restoring.
+"Standard uses borders, Compact reduces card space, and Elevated adds the managed QOrg shadow.","Standard uses borders, Compact reduces card space, and Elevated adds a managed shadow."
+Standard uses standard application documents. Extended includes optional QOrg stages. Custom is customer-owned.,Standard uses standard application documents. Extended includes optional managed stages. Custom is customer-owned.
+System-managed dependency for an optional QOrg feature.,System-managed dependency for an optional feature.
+The standard and QOrg Job Applicant links must match.,The standard and extended Job Applicant links must match.
+Transform the native Apps launcher into the Q Org home experience.,Transform the native Apps launcher into the enhanced home experience.
+Use an approved QOrg attention provider. The current user and record permissions are applied by the provider.,Use an approved attention provider. The current user and record permissions are applied by the provider.
+"Use the central QOrg Design System, force enhanced presentation, or use standard Frappe presentation.","Use the central design system, force enhanced presentation, or use standard Frappe presentation."
+Validates an optional linked QOrg procurement contract. It does not make the Contract field mandatory unless another active policy requires it.,Validates an optional linked procurement contract. It does not make the Contract field mandatory unless another active policy requires it.
+"When enabled, QOrg hides the Private control in the upload dialog and forces new uploads to be public. Existing files are not changed.","When enabled, the attachment policy hides the Private control in the upload dialog and forces new uploads to be public. Existing files are not changed."

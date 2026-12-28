@@ -30,7 +30,7 @@ def sync_project_budget(project,fiscal_year,dry_run=False):
     existing=frappe.db.get_value("Budget",{"qorg_sync_key":key},"name")
     if existing:
         doc=frappe.get_doc("Budget",existing)
-        if not doc.qorg_managed_budget: frappe.throw("Refusing to overwrite an ERPNext Budget not managed by QOrg")
+        if not doc.qorg_managed_budget: frappe.throw(frappe._("Refusing to overwrite an ERPNext Budget not managed by this application"))
     else:
         # Never adopt a manually-created Budget merely because dimensions match.
         doc=frappe.new_doc("Budget");doc.company=company;doc.fiscal_year=fiscal_year;doc.budget_against="Project";doc.project=project;doc.qorg_managed_budget=1;doc.qorg_sync_key=key

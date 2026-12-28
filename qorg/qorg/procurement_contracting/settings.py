@@ -13,7 +13,7 @@ def _f(fieldname, label, fieldtype, insert_after, **kwargs):
     return {"fieldname": PREFIX + fieldname, "label": label, "fieldtype": fieldtype, "insert_after": insert_after, "module": "QOrg", "is_system_generated": 1, **kwargs}
 
 FIELDS = {"Buying Settings": [
-    _f("procurement_tab", "QOrg Procurement", "Tab Break", "document_naming_tab"),
+    _f("procurement_tab", "Procurement Management", "Tab Break", "document_naming_tab"),
     _f("controls_section", "Cycle Controls", "Section Break", "qorg_procurement_tab"),
     _f("enable_extended_procurement", "Enable Extended Procurement", "Check", "qorg_controls_section", default="1"),
     _f("enable_procurement_portal", "Enable Procurement Portal", "Check", "qorg_enable_extended_procurement", default="1"),
@@ -64,7 +64,7 @@ FIELDS = {"Buying Settings": [
     _f("guarantee_expiry_alert_days", "Guarantee Expiry Alert Days", "Int", "qorg_notifications_column", default="30"),
     _f("notification_sender", "Notification Sender", "Link", "qorg_guarantee_expiry_alert_days", options="Email Account"),
     _f("default_cc_recipients", "Default CC Recipients", "Small Text", "qorg_notification_sender"),
-    _f("settings_defaults_version", "QOrg Procurement Defaults Version", "Int", "qorg_default_cc_recipients", default="0", hidden=1),
+    _f("settings_defaults_version", "Procurement Defaults Version", "Int", "qorg_default_cc_recipients", default="0", hidden=1),
 ]}
 
 def provision_buying_settings_extension():

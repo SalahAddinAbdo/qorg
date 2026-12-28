@@ -40,7 +40,7 @@ def _validate_analytical_filters(filters):
         "qorg_ledger_search", "qorg_min_amount", "qorg_max_amount", "qorg_exceptions_only"
     ))
     if active and filters.get("categorize_by"):
-        frappe.throw(_("QFap analytical filters cannot be combined with Categorize by. Clear Categorize by, then run the audit subset."))
+        frappe.throw(_("Analytical filters cannot be combined with Categorize by. Clear Categorize by, then run the audit subset."))
 
 
 def _get_active_dimensions():
@@ -223,7 +223,7 @@ def _build_audit_summary(data, existing, dimensions):
 
 def _build_message(existing, subset_active):
     messages = [str(existing)] if existing else []
-    messages.append(_("QFap audit flags are review indicators only. They do not change GL values or assert that a project, cost center, or budget dimension is mandatory."))
+    messages.append(_("Audit flags are review indicators only. They do not change GL values or assert that a project, cost center, or budget dimension is mandatory."))
     if subset_active:
         messages.append(_("An analytical subset is active. Opening, Total, and Closing rows are omitted; displayed row balances retain their original GL context."))
     return "<br>".join(messages)

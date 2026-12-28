@@ -1,7 +1,7 @@
 [
   {
     "fieldname": "qorg_recruitment_defaults_tab",
-    "label": "QOrg Recruitment",
+    "label": "Recruitment",
     "fieldtype": "Tab Break",
     "module": "QOrg",
     "is_system_generated": 1

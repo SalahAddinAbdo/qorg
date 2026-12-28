@@ -37,7 +37,7 @@ def apply_job_offer_defaults(doc, method=None):
     native_applicant = doc.get("job_applicant")
     custom_applicant = doc.get("qorg_job_applicant")
     if native_applicant and custom_applicant and native_applicant != custom_applicant:
-        frappe.throw(_("The standard and QOrg Job Applicant links must match."))
+        frappe.throw(_("The standard and extended Job Applicant links must match."))
     if native_applicant and doc.meta.has_field("qorg_job_applicant"):
         doc.qorg_job_applicant = native_applicant
     if custom_applicant and doc.meta.has_field("job_applicant") and not native_applicant:

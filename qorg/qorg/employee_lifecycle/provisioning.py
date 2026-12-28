@@ -5,7 +5,7 @@ from qorg.qorg.enterprise_foundation.idempotent_provisioning import create_custo
 
 FIELDS = {
     "Employee": [
-        {"fieldname":"qorg_lifecycle_section","label":"QOrg Employee Lifecycle","fieldtype":"Section Break","insert_after":"qorg_recruitment_source_cb","collapsible":1},
+        {"fieldname":"qorg_lifecycle_section","label":"Employee Lifecycle","fieldtype":"Section Break","insert_after":"qorg_recruitment_source_cb","collapsible":1},
         {"fieldname":"qorg_employment_contract","label":"Current Employment Contract","fieldtype":"Link","options":"Contract","insert_after":"qorg_lifecycle_section","read_only":1},
         {"fieldname":"qorg_service_activation_status","label":"Service Activation Status","fieldtype":"Select","options":"Not Evaluated\nBlocked\nPartially Ready\nReady\nActivated","default":"Not Evaluated","insert_after":"qorg_employment_contract","read_only":1,"in_standard_filter":1},
         {"fieldname":"qorg_lifecycle_column","fieldtype":"Column Break","insert_after":"qorg_service_activation_status"},
@@ -15,7 +15,7 @@ FIELDS = {
         {"fieldname":"qorg_leave_effective_date","label":"Leave Effective Date","fieldtype":"Date","insert_after":"qorg_attendance_effective_date","read_only":1},
     ],
     "Employee Onboarding": [
-        {"fieldname":"qorg_lifecycle_section","label":"QOrg Lifecycle Source","fieldtype":"Section Break","insert_after":"qorg_onboarding_context_cb","collapsible":1},
+        {"fieldname":"qorg_lifecycle_section","label":"Lifecycle Source","fieldtype":"Section Break","insert_after":"qorg_onboarding_context_cb","collapsible":1},
         {"fieldname":"qorg_work_commencement_notice","label":"Work Commencement Notice","fieldtype":"Link","options":"Work Commencement Notice","insert_after":"qorg_lifecycle_section","read_only":1},
         {"fieldname":"qorg_employment_contract","label":"Employment Contract","fieldtype":"Link","options":"Contract","insert_after":"qorg_work_commencement_notice","read_only":1},
     ],

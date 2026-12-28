@@ -626,7 +626,7 @@
     "fieldtype": "HTML",
     "module": "QOrg",
     "is_system_generated": 1,
-    "options": "<div class=\"alert alert-info\">Optional visual rating. It is not used in QOrg calculated recruitment scores.</div>"
+    "options": "<div class=\"alert alert-info\">Optional visual rating. It is not used in calculated recruitment scores.</div>"
   },
   {
     "dt": "Job Offer",

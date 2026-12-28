@@ -17,7 +17,7 @@ def get_data(data=None):
     qorg_items = ["Procurement Process"]
 
     existing_group = next(
-        (row for row in transactions if row.get("label") == _("QOrg Procurement")),
+        (row for row in transactions if row.get("label") == _("Procurement Management")),
         None,
     )
 
@@ -29,7 +29,7 @@ def get_data(data=None):
     else:
         transactions.append(
             {
-                "label": _("QOrg Procurement"),
+                "label": _("Procurement Management"),
                 "items": qorg_items,
             }
         )

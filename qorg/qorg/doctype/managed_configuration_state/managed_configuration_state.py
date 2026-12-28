@@ -39,7 +39,7 @@ class ManagedConfigurationState(Document):
         if not is_internal_managed_state_write():
             frappe.throw(
                 _(
-                    "Managed Configuration State is maintained internally by Q Org and cannot be changed manually."
+                    "Managed Configuration State is maintained by the system and cannot be changed manually."
                 ),
                 frappe.PermissionError,
             )

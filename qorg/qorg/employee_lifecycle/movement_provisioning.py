@@ -3,7 +3,7 @@ import frappe
 from qorg.qorg.enterprise_foundation.idempotent_provisioning import create_custom_fields_if_changed
 
 COMMON = [
-    {"fieldname":"qorg_movement_section","label":"QOrg Movement Governance","fieldtype":"Section Break","collapsible":1},
+    {"fieldname":"qorg_movement_section","label":"Movement Governance","fieldtype":"Section Break","collapsible":1},
     {"fieldname":"qorg_movement_reason","label":"Movement Reason","fieldtype":"Small Text","reqd":1,"insert_after":"qorg_movement_section"},
     {"fieldname":"qorg_approved_reference","label":"Approved Reference","fieldtype":"Dynamic Link","options":"qorg_approved_reference_doctype","insert_after":"qorg_movement_reason"},
     {"fieldname":"qorg_approved_reference_doctype","label":"Approved Reference Type","fieldtype":"Link","options":"DocType","insert_after":"qorg_approved_reference"},

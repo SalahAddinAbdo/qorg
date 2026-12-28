@@ -1583,7 +1583,7 @@
       "fieldtype": "Check",
       "label": "Enable Enhanced Desktop Home",
       "default": "1",
-      "description": "Transform the native Apps launcher into the Q Org home experience."
+      "description": "Transform the native Apps launcher into the enhanced home experience."
     },
     {
       "fieldname": "desktop_home_layout",
@@ -2289,7 +2289,7 @@
       "fieldname": "login_visual_title",
       "fieldtype": "Data",
       "label": "Visual Title",
-      "default": "Q Org",
+      "default": "Enterprise Management",
       "hidden": 1,
       "read_only": 1,
       "description": "Legacy value retained for automatic migration to Login Slides."
@@ -2338,7 +2338,7 @@
       "fieldname": "login_footer_text",
       "fieldtype": "Small Text",
       "label": "Footer Text",
-      "default": "Q Org Enterprise Platform"
+      "default": "Enterprise Management Platform"
     },
     {
       "fieldname": "login_slides_section",

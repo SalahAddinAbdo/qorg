@@ -104,7 +104,7 @@
       "fieldtype": "Check",
       "label": "Enable Enhanced Experience",
       "default": "1",
-      "description": "Enables the QOrg enhanced experience. Disable it to keep the standard Frappe Desk experience."
+      "description": "Enables the enhanced experience. Disable it to keep the standard Frappe Desk experience."
     },
     {
       "fieldname": "general_column",

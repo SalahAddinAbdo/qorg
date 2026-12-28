@@ -467,7 +467,6 @@ after_migrate = ['qorg.qorg.unified_contracts.provisioning.provision_unified_con
  'qorg.qorg.project_management.notification_provisioning.provision_project_notifications',
  'qorg.qorg.enterprise_foundation.provisioning.provision_enterprise_foundation',
  'qorg.qorg.design_system.migration.migrate_login_experience',
- 'qorg.qorg.design_system.provisioning.provision_login_experience',
  'qorg.qorg.procurement_contracting.provisioning.provision_procurement_contracting_v13_final',
  'qorg.qorg.inventory_asset_custody.custom_fields.provision_custom_fields',
  'qorg.qorg.inventory_asset_custody.communications.provision_communications',

@@ -78,7 +78,7 @@
       "reqd": 1,
       "in_list_view": 1,
       "in_standard_filter": 1,
-      "description": "Standard uses standard application documents. Extended includes optional QOrg stages. Custom is customer-owned."
+      "description": "Standard uses standard application documents. Extended includes optional managed stages. Custom is customer-owned."
     },
     {
       "fieldname": "basic_column",

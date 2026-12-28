@@ -69,7 +69,7 @@ def _assert_not_drifted(dt, details):
         candidates = [{"source": "Custom DocPerm", "rows": _policy_rows(original, policy, p, e, legacy=True)}
                       for p in (0, 1) for e in (0, 1)] if original and policy in READ_ONLY | {"Restricted"} else []
     if not any(_canonical(candidate) == current for candidate in candidates):
-        frappe.throw(_("Role permissions for {0} changed outside QOrg. Review the existing policy and permission snapshot before applying or restoring.").format(dt))
+        frappe.throw(_("Role permissions for {0} changed outside the managed policy. Review the existing policy and permission snapshot before applying or restoring.").format(dt))
 
 
 def _validate_target(dt):

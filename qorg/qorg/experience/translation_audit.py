@@ -7,7 +7,9 @@ TEXT_EXTENSIONS={'.py','.js','.html','.jinja','.j2'}
 JSON_LABEL_KEYS={'label','title','description','help','placeholder','empty_message','message','header','subject'}
 IGNORE_DIRS={'node_modules','__pycache__','.git','dist','build'}
 BILINGUAL_TEMPLATE_PATHS={'qorg/recruitment_extensions/templates/candidate_reference_check_questionnaire.html'}
-BRAND_ALLOWED={'QOrg','QOrg Login Experience','QOrg Experience Platform'}
+BRAND_PATTERN=re.compile(r'(?i)(?<![\w.-])q\s*(?:org|fap)(?![\w.-])')
+# The namespace in developer-only help is intentional, not a user-facing name.
+TECHNICAL_HELP={'Developer-only public Python method inside the qorg namespace, for example qorg.qorg.experience.providers.resolve_example.'}
 PRIMARY_SURFACES=('journey_experience.js','executive_brief.js','experience_preview.js','qorg_smart_desktop_v223.js')
 JS_CALL=re.compile(r"(?:__|frappe\._)\(\s*([\"'`])(.+?)\1\s*(?:,|\))",re.S)
 VISIBLE_CALL=JS_CALL
@@ -46,8 +48,9 @@ def _metadata(path,source):
   elif isinstance(v,str) and key in JSON_LABEL_KEYS and v.strip():out.append((v.strip(),1,'metadata'))
  walk(data);return out,[]
 
-def _catalog():
- p=ROOT/'translations/ar.csv';result={}
+def _catalog(lang='ar'):
+ # Native translations/ar.csv and translations/en.csv share the same source keys.
+ p=ROOT/'translations'/f'{lang}.csv';result={}
  if not p.exists():return result
  with p.open(encoding='utf-8-sig',newline='') as h:
   for row in csv.reader(h):
@@ -75,10 +78,14 @@ def run():
      raw.append({'path':str(path.relative_to(ROOT)),'line':source.count('\n',0,m.start())+1,'text':m.group(1).strip(),'kind':'html_text'})
   for text,line,origin in found:
    if text and '${' not in text:extracted.setdefault(text,[]).append({'path':str(path.relative_to(ROOT)),'line':line,'origin':origin})
- catalog=_catalog();missing=[]
+ catalog=_catalog();english=_catalog('en');missing=[]
  for message,locations in sorted(extracted.items()):
   if any('A'<=c<='z' for c in message) and (not catalog.get(message) or catalog.get(message)==message):missing.append({'message':message,'locations':locations[:5]})
- brand=[{'message':m,'locations':loc[:5]} for m,loc in extracted.items() if 'QOrg' in m and m not in BRAND_ALLOWED]
+ def visible_brand(text):
+  return bool(BRAND_PATTERN.search(re.sub(r"<!--.*?-->", "", text, flags=re.S))) and text not in TECHNICAL_HELP
+ brand=[{'message':m,'locations':loc[:5]} for m,loc in extracted.items()
+        if visible_brand(m) and (not english.get(m) or visible_brand(english[m])
+                                  or not catalog.get(m) or visible_brand(catalog[m]))]
  origins={o:sum(1 for refs in extracted.values() for x in refs if x['origin']==o) for o in ('python','javascript','template','metadata')}
  return {'contract_version':'translation-audit-v2','files_scanned':files,'message_count':len(extracted),'messages':sorted(extracted),'origins':origins,'arabic_catalog_entries':len(catalog),'missing_arabic':missing,'missing_arabic_count':len(missing),'raw_visible_strings':raw,'raw_visible_count':len(raw),'duplicate_message_count':sum(len(v)>1 for v in extracted.values()),'application_name_review':brand,'issues':issues,'ok':not issues and not brand}
 

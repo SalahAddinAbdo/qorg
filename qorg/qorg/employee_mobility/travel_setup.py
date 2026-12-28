@@ -24,4 +24,4 @@ def _validate_conflicts():
             if existing.fieldtype != field["fieldtype"] or (existing.options or "") != expected_options:
                 frappe.throw(_("Conflicting interface field {0}; remove or migrate it before provisioning.").format(name))
             if existing.module not in (None, "", "QOrg") or not existing.is_system_generated:
-                frappe.throw(_("Field {0} exists but is not owned by QOrg.").format(name))
+                frappe.throw(_("Field {0} exists but is not managed by this application.").format(name))

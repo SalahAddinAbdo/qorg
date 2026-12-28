@@ -13,7 +13,7 @@ HIDE = "Hide"
 
 FEATURE_REGISTRY = {
     "design_system": {
-        "label": "QOrg Design System",
+        "label": "Design System",
         "source": {"type": "feature_row", "key": "design_system"},
         "scope": "Site/Company",
         "surfaces": ("desk", "web", "login", "portal"),

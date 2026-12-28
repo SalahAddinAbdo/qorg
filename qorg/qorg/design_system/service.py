@@ -186,6 +186,18 @@ def tokens_to_css(tokens=None):
     return ";".join(f"{key}:{value}" for key, value in values.items())
 
 
+def _login_display_text(value):
+    # Existing exact factory values may be stored before this release.
+    # Do not translate or rewrite custom organization names/text.
+    if value == "Q Org":
+        return frappe._("Enterprise Management")
+    if value == "Q Org Enterprise Platform":
+        return frappe._("Enterprise Management Platform")
+    if value in ("Enterprise Management", "Enterprise Management Platform"):
+        return frappe._(value)
+    return value
+
+
 def get_login_configuration():
     doc = frappe.get_single(SETTINGS)
     names = (
@@ -195,6 +207,8 @@ def get_login_configuration():
         "login_return_url",
     )
     config = {name: _value(doc, name) for name in names if doc.meta.has_field(name)}
+    if "login_footer_text" in config:
+        config["login_footer_text"] = _login_display_text(config["login_footer_text"])
     slides = []
     if doc.meta.has_field("login_slides"):
         for row in doc.get("login_slides") or []:
@@ -202,7 +216,7 @@ def get_login_configuration():
                 slides.append({
                     "image": row.image,
                     "mobile_image": row.mobile_image,
-                    "title": row.title,
+                    "title": _login_display_text(row.title),
                     "subtitle": row.subtitle,
                     "image_position": row.image_position or "Center",
                     "overlay_opacity": max(0, min(100, int(row.overlay_opacity or 38))),
@@ -212,7 +226,7 @@ def get_login_configuration():
         slides.append({
             "image": doc.login_background_image,
             "mobile_image": None,
-            "title": _value(doc, "login_visual_title"),
+            "title": _login_display_text(_value(doc, "login_visual_title")),
             "subtitle": _value(doc, "login_visual_subtitle"),
             "image_position": _value(doc, "login_background_position") or "Center",
             "overlay_opacity": 38,

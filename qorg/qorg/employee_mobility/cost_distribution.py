@@ -7,7 +7,7 @@ from .travel_finance import employee_costs
 
 def sync_claim(claim,request):
     if not claim.meta.has_field("custom_cost_distributions"):
-        frappe.throw(_("Expense Claim is missing the managed Cost Distribution table. Run the QOrg foundation migration first."))
+        frappe.throw(_("Expense Claim is missing the managed Cost Distribution table. Run the foundation migration first."))
     by_cost={row.name:(row,amount) for row,amount in employee_costs(request)}
     expenses={}
     for row in claim.expenses or []:

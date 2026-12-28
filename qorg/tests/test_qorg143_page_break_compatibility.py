@@ -85,6 +85,27 @@ class PageBreakCompatibilityTests(TestCase):
         self.frappe.db.set_value.assert_not_called()
         self.frappe.db.delete.assert_not_called()
 
+    def test_hrms_optional_lending_is_deferred_and_resumes_when_installed(self):
+        doctype = "Salary Slip Loan"
+        self.frappe.get_all.return_value = [SimpleNamespace(name=doctype, module="Payroll")]
+        self.frappe.get_meta.side_effect = None
+        self.frappe.get_meta.return_value = meta(loan=field("Link", "Loan"),
+            loan_repayment_entry=field("Link", "Loan Repayment"))
+        result = self.module.provision_printable_child_row_page_breaks()
+        self.assertEqual(result["excluded"], [doctype])
+        self.assertEqual(result["conflicts"][0]["target"], "Loan")
+        self.writer.assert_not_called()
+        self.frappe.db.exists.side_effect = lambda dt, name: dt == "DocType"
+        result = self.module.provision_printable_child_row_page_breaks()
+        self.assertEqual(result["created_or_updated"], [doctype])
+        self.writer.assert_called_once()
+
+    def test_lending_guard_does_not_hide_unrelated_missing_link(self):
+        self.assertIsNone(self.module.page_break_compatibility_issue(
+            "Salary Slip Loan", meta(other=field("Link", "Other"))))
+        self.assertIsNone(self.module.page_break_compatibility_issue(
+            NORMAL, meta(loan=field("Link", "Loan"))))
+
     def test_other_validation_errors_are_not_swallowed(self):
         self.writer.side_effect = ValueError("unrelated validation error")
         with self.assertRaisesRegex(ValueError, "unrelated validation error"):

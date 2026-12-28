@@ -4,7 +4,7 @@ import frappe
 from qorg.qorg.enterprise_foundation.idempotent_provisioning import create_custom_fields_if_changed
 
 CONTRACT_FIELDS = [
-    {"fieldname":"qorg_contract_identity_section","label":"QOrg Contract Classification","fieldtype":"Section Break","insert_after":"party_user"},
+    {"fieldname":"qorg_contract_identity_section","label":"Contract Classification","fieldtype":"Section Break","insert_after":"party_user"},
     {"fieldname":"qorg_contract_title","label":"Contract Title","fieldtype":"Data","insert_after":"qorg_contract_identity_section","in_list_view":1,"in_standard_filter":1,"translatable":1},
     {"fieldname":"qorg_contract_type","label":"Contract Type","fieldtype":"Link","options":"QOrg Contract Type","insert_after":"qorg_contract_title","in_list_view":1,"in_standard_filter":1},
     {"fieldname":"qorg_category","label":"Contract Category","fieldtype":"Data","insert_after":"qorg_contract_type","read_only":1,"fetch_from":"qorg_contract_type.category","in_standard_filter":1},
@@ -100,7 +100,7 @@ CONTRACT_FIELDS = [
 ]
 
 TEMPLATE_FIELDS = [
-    {"fieldname":"qorg_governance_section","label":"QOrg Template Governance","fieldtype":"Section Break","insert_after":"title"},
+    {"fieldname":"qorg_governance_section","label":"Template Governance","fieldtype":"Section Break","insert_after":"title"},
     {"fieldname":"qorg_contract_type","label":"Contract Type","fieldtype":"Link","options":"QOrg Contract Type","insert_after":"qorg_governance_section","in_standard_filter":1},
     {"fieldname":"qorg_language","label":"Language","fieldtype":"Select","options":"English\nArabic\nBilingual","default":"Bilingual","insert_after":"qorg_contract_type"},
     {"fieldname":"qorg_version","label":"Version","fieldtype":"Int","default":"1","insert_after":"qorg_language","reqd":1},

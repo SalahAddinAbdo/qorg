@@ -10,12 +10,24 @@ def _eligible_child_doctypes():
     return sorted(row.name for row in rows if row.name not in EXCLUDED_NAMES and row.module not in EXCLUDED_MODULES)
 
 def page_break_compatibility_issue(doctype, meta):
-    """Known ERPNext v16 metadata conflict; do not customize the upstream schema.
+    """Known optional integration metadata conflicts; do not customize upstream schema.
 
     The optional print field triggers validation of every field on the child
     DocType. Report this exact incompatibility before attempting any write.
-    The exception automatically expires when ERPNext corrects its metadata.
+    Exceptions expire when the upstream metadata or optional dependency is fixed.
     """
+    if doctype == "Salary Slip Loan":
+        # HRMS ships this child table even without the optional Lending app.
+        # Adding an unrelated Custom Field validates its Link options, which
+        # may point to DocTypes not installed on this site.
+        for fieldname, target in (("loan", "Loan"), ("loan_repayment_entry", "Loan Repayment"),
+                                  ("loan_product", "Loan Product")):
+            field = meta.get_field(fieldname)
+            if field and field.fieldtype == "Link" and field.options == target:
+                if not frappe.db.exists("DocType", target):
+                    return {"doctype": doctype, "field": fieldname, "target": target,
+                            "reason": "optional_lending_doctype_missing"}
+        return None
     if doctype != "Bank Transaction Rule Accounts":
         return None
     party = meta.get_field("party")
@@ -49,8 +61,8 @@ def provision_printable_child_row_page_breaks():
             result["excluded"].append(doctype)
             result["conflicts"].append(issue)
             frappe.logger("qorg").warning(
-                "Deferred optional page_break for %s: Dynamic Link party uses "
-                "party_type (Link to Party Type), not DocType.", doctype
+                "Deferred optional page_break for %s: %s (%s).",
+                doctype, issue["reason"], issue["field"]
             )
             continue
         create_custom_fields_if_changed({doctype:[definition]},update=True)

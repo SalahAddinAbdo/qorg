@@ -448,7 +448,7 @@ Preview Email,معاينة البريد الإلكتروني
 Preview or Send Communication,معاينة المراسلة أو إرسالها
 Procurement,المشتريات
 Project Workplans,خطط عمل المشاريع
-QOrg Portal,بوابة QOrg
+QOrg Portal,بوابة الفرص
 Record Return,تسجيل الإرجاع
 Reopen Travel,إعادة فتح السفر
 Replace Reviewer,استبدال المراجع
@@ -18149,7 +18149,7 @@ Catalogue,الدليل
 Categories,الفئات
 Categorize by,التصنيف حسب
 Categorize by Account,التصنيف حسب الحساب
-Categorize by requires clearing QFap analytical filters. Clear them and continue?,يتطلب التصنيف حسب مسح عوامل التصفية التحليلية في QFap. هل تريد مسحها والمتابعة؟
+Categorize by requires clearing QFap analytical filters. Clear them and continue?,يتطلب التصنيف حسب مسح عوامل التصفية التحليلية. هل تريد مسحها والمتابعة؟
 Cause,السبب
 Cause and Effect,السبب والنتيجة
 Causes,الأسباب
@@ -19612,7 +19612,7 @@ Expected Return Date cannot be before the Handover Date.,لا يجوز أن يك
 Expected Return Date is required when a return is expected.,تاريخ الإعادة المتوقع مطلوب عند توقع الإعادة.
 Expected Total Hours,إجمالي الساعات المتوقعة
 Expense and Asset Acquisition,المصروف واقتناء الأصول
-Expense Claim is missing the managed Cost Distribution table. Run the QOrg foundation migration first.,تفتقد مطالبة المصروفات جدول توزيع التكلفة المُدار. شغّل ترحيل أساس QOrg أولًا.
+Expense Claim is missing the managed Cost Distribution table. Run the QOrg foundation migration first.,تفتقد مطالبة المصروفات جدول توزيع التكاليف المُدار. شغّل ترحيل الإعدادات الأساسية أولًا.
 Expense Only,المصروفات فقط
 Expense Reimbursement,تعويض المصروفات
 Experience,الخبرة
@@ -19753,7 +19753,7 @@ Feedback Item,بند التغذية الراجعة
 Feedback Required,التغذية الراجعة مطلوبة
 Feedback weights must equal 100%. Current total: {0}; difference: {1}.,يجب أن يساوي مجموع أوزان التغذية الراجعة 100%. الإجمالي الحالي: {0}؛ الفرق: {1}.
 Fetched automatically from the selected Project Output.,يُجلب تلقائيًا من مخرج المشروع المحدد.
-Field {0} exists but is not owned by QOrg.,الحقل {0} موجود، لكنه غير مملوك لتطبيق QOrg.
+Field {0} exists but is not owned by QOrg.,الحقل {0} موجود، لكنه ليس من الحقول التي يديرها التطبيق.
 Field {0} is missing or has an incompatible type.,الحقل {0} مفقود أو نوعه غير متوافق.
 Field {0} must link to {1}.,يجب أن يرتبط الحقل {0} بـ{1}.
 Field {0}.{1} is not allowed for automated change application.,لا يُسمح باستخدام الحقل {0}.{1} في التطبيق الآلي للتغييرات.
@@ -20453,7 +20453,7 @@ Internal Context,سياق داخلي
 Internal Contract Type Code,رمز نوع العقد الداخلي
 Internal Distribution,توزيع داخلي
 Internal duplicate-prevention key.,مفتاح داخلي لمنع التكرار.
-Internal migration marker for QOrg-managed opportunity portal defaults.,علامة ترحيل داخلية للإعدادات الافتراضية لبوابة الفرص التي يديرها QOrg.
+Internal migration marker for QOrg-managed opportunity portal defaults.,علامة ترحيل داخلية للقيم الافتراضية المُدارة لبوابة الفرص.
 Internal Notification Message,رسالة إشعار داخلية
 Internal Only,داخلي فقط
 Internal Operating Budget,موازنة تشغيلية داخلية
@@ -20828,7 +20828,7 @@ Managed,مُدار
 Managed Automatically,مُدار تلقائيًا
 Managed Component,مكوّن مُدار
 Managed Configuration State,حالة الإعداد المُدار
-Managed Configuration State is maintained internally by Q Org and cannot be changed manually.,تحتفظ QOrg بحالة الإعداد المُدار داخليًا، ولا يمكن تغييرها يدويًا.
+Managed Configuration State is maintained internally by Q Org and cannot be changed manually.,يدير النظام حالة التهيئة داخليًا ولا يمكن تغييرها يدويًا.
 Managed CSS Hash,بصمة CSS المُدارة
 Managed CSS Update Available,يتوفر تحديث لملف CSS المُدار
 Managed CSS Version,إصدار CSS المُدار
@@ -21389,7 +21389,7 @@ No authorized attendance location is within range. Nearest is {0} at {1} m (allo
 No Available Main Task,لا توجد مهمة رئيسية متاحة
 No Budget Lines match the selected filters.,لا توجد بنود موازنة تطابق المرشحات المحددة.
 No clarifications found,لم يتم العثور على استفسارات
-No compatible QOrg Commitment Entry/Ledger mapping is installed. Run the payroll capability audit and complete the finance module first.,لا يوجد ربط متوافق مثبت لقيود الالتزامات أو دفتر الالتزامات في QOrg. شغل تدقيق إمكانات الرواتب وأكمل الوحدة المالية أولا.
+No compatible QOrg Commitment Entry/Ledger mapping is installed. Run the payroll capability audit and complete the finance module first.,لا يوجد ربط متوافق لقيود الالتزامات أو دفتر الالتزامات. شغّل تدقيق إمكانات الرواتب وأكمل الوحدة المالية أولًا.
 No component account is configured for Salary Component {0}.,لم تتم تهيئة حساب للمكون الخاص بمكون الراتب {0}.
 No Conflict of Interest Declaration,لا يوجد إقرار بتضارب المصالح
 No contracts found,لم يتم العثور على عقود
@@ -22611,47 +22611,47 @@ Purchase Receipt Item was not found.,لم يعثر على بند إيصال اس
 Purchase Receipt must be submitted.,يجب اعتماد إيصال استلام المشتريات.
 Purchase Receipt Status,حالة إيصال الشراء
 Q Management Hub,مركز إدارة Q
-Q Org - Assurance Reports,Q Org - تقارير الضمان
-Q Org - Control Forms,Q Org - نماذج الرقابة
-Q Org - Documents & Printing,Q Org - المستندات والطباعة
-Q Org - Finance Forms,Q Org - النماذج المالية
-Q Org - Finance Reports,Q Org - التقارير المالية
-"Q Org - Finance, Budgets and Grants",Q Org - المالية والموازنات والمنح
-Q Org - People & Opportunities,Q Org - الأشخاص والفرص
-Q Org - Performance Reports,Q Org - تقارير الأداء
-Q Org - Planning Forms,Q Org - نماذج التخطيط
-Q Org - Task Forms,Q Org - نماذج المهام
-Q Org - Task Reports,Q Org - تقارير المهام
-Q Org - Volunteer & Internship,Q Org - التطوع والتدريب العملي
-Q Org - Workflow,Q Org - سير العمل
-Q Org Design Preset,إعداد تصميم Q Org المسبق
-Q Org Design System Settings,إعدادات نظام تصميم Q Org
-Q Org Login Slide,شريحة تسجيل الدخول في Q Org
-Q Org Open Item,عنصر الفتح في Q Org
-Q Org Print Configuration,إعدادات الطباعة في Q Org
-Q Org Quick Create Item,عنصر الإنشاء السريع في Q Org
+Q Org - Assurance Reports,تقارير الضمان
+Q Org - Control Forms,نماذج الرقابة
+Q Org - Documents & Printing,المستندات والطباعة
+Q Org - Finance Forms,النماذج المالية
+Q Org - Finance Reports,التقارير المالية
+"Q Org - Finance, Budgets and Grants",المالية والموازنات والمنح
+Q Org - People & Opportunities,الأشخاص والفرص
+Q Org - Performance Reports,تقارير الأداء
+Q Org - Planning Forms,نماذج التخطيط
+Q Org - Task Forms,نماذج المهام
+Q Org - Task Reports,تقارير المهام
+Q Org - Volunteer & Internship,التطوع والتدريب العملي
+Q Org - Workflow,سير العمل
+Q Org Design Preset,إعداد تصميم مسبق
+Q Org Design System Settings,إعدادات نظام التصميم
+Q Org Login Slide,شريحة تسجيل الدخول
+Q Org Open Item,عنصر الفتح
+Q Org Print Configuration,تهيئة الطباعة
+Q Org Quick Create Item,عنصر الإنشاء السريع
 Q Universal,Q Universal
-"QFap analytical filters cannot be combined with Categorize by. Clear Categorize by, then run the audit subset.",لا يمكن الجمع بين عوامل التصفية التحليلية في QFap وخيار «التصنيف حسب». امسح خيار «التصنيف حسب»، ثم شغّل مجموعة التدقيق الفرعية.
-"QFap audit flags are review indicators only. They do not change GL values or assert that a project, cost center, or budget dimension is mandatory.",علامات تدقيق QFap مؤشرات للمراجعة فقط؛ ولا تغير قيم دفتر الأستاذ العام أو تفرض إلزامية المشروع أو مركز التكلفة أو بُعد الموازنة.
-QFap Layouts,تخطيطات QFap
-QOrg,QOrg
-QOrg Contract Allowed Party,طرف عقد مسموح به في QOrg
-QOrg Contract Approval Role,دور الموافقة على العقد في QOrg
-QOrg Contract Classification,تصنيف العقود في QOrg
-QOrg Contract Party,طرف العقد في QOrg
-QOrg Contract Type,نوع العقد في QOrg
-QOrg Design System,نظام تصميم QOrg
-QOrg Employee Lifecycle,دورة حياة الموظف في QOrg
-QOrg Lifecycle Source,مصدر دورة الحياة في QOrg
-QOrg Movement Governance,حوكمة التنقلات في QOrg
-QOrg Opportunity Defaults Version,إصدار الإعدادات الافتراضية للفرص في QOrg
-QOrg Procurement,المشتريات في QOrg
-QOrg Recruitment,التوظيف في QOrg
-QOrg Recruitment settings layout repaired.,تم إصلاح تخطيط إعدادات التوظيف في QOrg.
-QOrg Source,مصدر QOrg
-QOrg Standard,معيار QOrg
-QOrg Template Governance,حوكمة القوالب في QOrg
-QOrg Web Form Presentation,عرض نماذج الويب في QOrg
+"QFap analytical filters cannot be combined with Categorize by. Clear Categorize by, then run the audit subset.",لا يمكن الجمع بين عوامل التصفية التحليلية وخيار التصنيف حسب. امسح خيار التصنيف حسب ثم شغّل مجموعة التدقيق الفرعية.
+"QFap audit flags are review indicators only. They do not change GL values or assert that a project, cost center, or budget dimension is mandatory.",علامات التدقيق مؤشرات للمراجعة فقط؛ ولا تغير قيم دفتر الأستاذ العام أو تفرض إلزامية المشروع أو مركز التكلفة أو بُعد الموازنة.
+QFap Layouts,تخطيطات التقرير
+QOrg,الإدارة المؤسسية
+QOrg Contract Allowed Party,طرف عقد مسموح به
+QOrg Contract Approval Role,دور اعتماد العقد
+QOrg Contract Classification,تصنيف العقود
+QOrg Contract Party,طرف العقد
+QOrg Contract Type,نوع العقد
+QOrg Design System,نظام التصميم
+QOrg Employee Lifecycle,دورة حياة الموظف
+QOrg Lifecycle Source,مصدر دورة حياة الموظف
+QOrg Movement Governance,حوكمة التنقلات
+QOrg Opportunity Defaults Version,إصدار القيم الافتراضية للفرص
+QOrg Procurement,إدارة المشتريات
+QOrg Recruitment,التوظيف
+QOrg Recruitment settings layout repaired.,تم إصلاح تخطيط إعدادات التوظيف.
+QOrg Source,المصدر المُدار
+QOrg Standard,معيار الإضافة
+QOrg Template Governance,حوكمة القوالب
+QOrg Web Form Presentation,عرض نماذج الويب
 Qualification Name,اسم المؤهل
 Qualifications,المؤهلات
 Qualifications and Requirements,المؤهلات والمتطلبات
@@ -23212,7 +23212,7 @@ Reserved,محجوز
 Reserved height for a fixed Letter Head footer when numbering is anchored Above Footer.,ارتفاع محجوز لتذييل الترويسة الثابتة عندما يكون ترقيم الصفحات مثبتا فوق التذييل.
 Reset,إعادة تعيين
 Reset Frequency,وتيرة إعادة التعيين
-Reset QFap Filters,إعادة تعيين عوامل تصفية QFap
+Reset QFap Filters,إعادة تعيين عوامل التصفية التحليلية
 Reset the filters or check again later for newly published opportunities.,أعد تعيين عوامل التصفية أو تحقق لاحقا من الفرص المنشورة حديثا.
 Residual Assessment Date,تاريخ تقييم المخاطر المتبقية
 Residual Impact,الأثر المتبقي
@@ -24785,7 +24785,7 @@ Use Sole Eligible Agreement,استخدام الاتفاقية المؤهلة ا�
 Use Standard mode for {0}.,استخدم الوضع القياسي لـ{0}.
 Use Sticky Form Actions,تثبيت أزرار إجراءات النموذج
 Use the assessment actions to change Status.,استخدم إجراءات التقييم لتغيير الحالة.
-"Use the central QOrg Design System, force enhanced presentation, or use standard Frappe presentation.",استخدم نظام تصميم QOrg المركزي أو افرض العرض المحسن أو استخدم عرض Frappe القياسي.
+"Use the central QOrg Design System, force enhanced presentation, or use standard Frappe presentation.",استخدم نظام التصميم المركزي أو افرض العرض المحسن أو استخدم عرض Frappe القياسي.
 Use the Contract Parties table for this multi-party contract.,استخدم جدول أطراف العقد لهذا العقد متعدد الأطراف.
 Use the lifecycle actions to change Status.,استخدم إجراءات دورة الحياة لتغيير الحالة.
 Use the reopen action to reopen a closed Corrective Action.,استخدم إجراء إعادة الفتح لإعادة فتح إجراء تصحيحي مغلق.
@@ -30702,7 +30702,7 @@ Budget Reports,تقارير الموازنة
 Budget and Donors,الموازنة والمانحون
 "Budget control {0}: Budget Line {1}, Period {2}, available {3}, requested {4}, shortage {5}",ضبط الموازنة {0}: بند الموازنة {1}، الفترة {2}، المتاح {3}، المطلوب {4}، العجز {5}
 Built-in,مدمج
-Built-in advisory route provisioned by QOrg. It monitors expected records and never blocks normal navigation.,مسار إرشادي مدمج يجهزه QOrg. يراقب السجلات المتوقعة ولا يمنع التنقل المعتاد.
+Built-in advisory route provisioned by QOrg. It monitors expected records and never blocks normal navigation.,مسار إرشادي مدمج يجهزه النظام. يراقب السجلات المتوقعة ولا يمنع التنقل المعتاد.
 Built-in definitions set this automatically.,تضبط التعريفات المدمجة هذه القيمة تلقائيا.
 Built-in journeys are protected. Use Duplicate as Custom Route to make customer changes.,مسارات المستندات المدمجة محمية. استخدم «تكرار كمسار مخصص» لإجراء تعديلات خاصة.
 Built-in widget placement must match the approved definition.,يجب أن يتطابق موضع الأداة المدمجة مع التعريف المعتمد.
@@ -30733,7 +30733,7 @@ Checks needing review,عمليات تحقق تحتاج إلى مراجعة
 Child DocType {0} cannot be used in Desktop Metric row {1}.,لا يمكن استخدام نوع المستند الفرعي {0} في صف مؤشر سطح المكتب {1}.
 Child DocType {0} cannot be used in Desktop Shortcut row {1}.,لا يمكن استخدام نوع المستند الفرعي {0} في صف اختصار سطح المكتب {1}.
 Choose Approved Widget,اختيار أداة معتمدة
-"Choose DocType, Report, Multiple DocTypes or an approved QOrg source. No Python path needed.",اختر نوع مستند أو تقريرا أو عدة أنواع مستندات أو مصدرا معتمدا في QOrg. لا حاجة إلى مسار Python.
+"Choose DocType, Report, Multiple DocTypes or an approved QOrg source. No Python path needed.",اختر نوع مستند أو تقريرًا أو عدة أنواع مستندات أو مصدرًا مُدارًا معتمدًا. لا يلزم مسار Python.
 "Choose Metric, List, Chart, Table or an approved operational widget.",اختر مؤشرا أو قائمة أو رسما بيانيا أو جدولا أو أداة تشغيلية معتمدة.
 Choose a Frappe system icon. The list is loaded from the active icon sprite.,اختر أيقونة من نظام Frappe. تحمل القائمة من مجموعة الأيقونات النشطة.
 "Choose a data source and widget type, configure its fields, then link it from Experience Settings. Page rows control its title, icon, filters and placement.",اختر مصدر بيانات ونوع أداة، ثم اضبط حقولها واربطها من إعدادات تجربة الاستخدام. تتحكم صفوف الصفحة في العنوان والأيقونة وعوامل التصفية والموضع.
@@ -30877,16 +30877,16 @@ Enable Transaction Cost Distribution,تفعيل توزيع تكاليف المع
 Enabled Company Feature Settings,إعدادات خصائص الشركة المفعلة
 Enabled optional extensions: {0},الامتدادات الاختيارية المفعلة: {0}
 Enabled pages,الصفحات المفعلة
-"Enables QOrg custody, movement, repair-status, disposal approval, and employee-separation custody checks. Disabled leaves standard ERPNext asset behavior unchanged.",يفعل ضوابط QOrg لعهد الأصول ونقلها وحالة إصلاحها والموافقة على التخلص منها والتحقق من العهد عند انفصال الموظف. عند تعطيله يبقى سلوك الأصول القياسي في ERPNext دون تغيير.
-Enables QOrg procurement analysis and related UI/reporting behavior. It must not block standard ERPNext transactions when disabled.,يفعل تحليل المشتريات في QOrg وسلوك الواجهة والتقارير المرتبط به. ويجب ألا يمنع معاملات ERPNext القياسية عند تعطيله.
-"Enables QOrg receipt reconciliation, quarantine, inspection release/return actions, warehouse-role restrictions, and Material Issue controls. Disabled leaves standard ERPNext stock behavior unchanged.",يفعل مطابقة استلام المخزون والحجر والفحص وإجراءات الإفراج أو الإرجاع وقيود أدوار المستودعات وضوابط صرف المواد في QOrg. عند تعطيله يبقى سلوك المخزون القياسي في ERPNext دون تغيير.
-"Enables QOrg recruitment context, scoring, appointment, commencement, onboarding, and employee lifecycle extensions. Disabled leaves standard HRMS validation paths unchanged.",يفعل امتدادات QOrg لسياق التوظيف والتقييم والتعيين ومباشرة العمل والتهيئة ودورة الموظف. عند تعطيله تبقى مسارات التحقق القياسية في HRMS دون تغيير.
-"Enables QOrg results, indicators, workplan, activity-link, hierarchy, and date-integrity checks. Disabled does not constrain standard ERPNext Project or Material Request.",يفعل ضوابط QOrg للنتائج والمؤشرات وخطط العمل وربط الأنشطة والتسلسل الهرمي وسلامة التواريخ. عند تعطيله لا يقيد نماذج Project أو Material Request القياسية في ERPNext.
-"Enables QOrg transaction distribution rows, lifecycle ledgers, and GL splitting on supported ERPNext transactions. Disabled makes all QOrg distribution handlers no-op.",يفعل صفوف توزيع تكاليف المعاملات وسجلات دورة التوزيع وتقسيم قيود الأستاذ العام في معاملات ERPNext المدعومة. عند تعطيله تصبح جميع معالجات توزيع QOrg بلا تأثير.
-Enables the QOrg enhanced experience. Disable it to keep the standard Frappe Desk experience.,يفعل تجربة QOrg المحسنة. عطله للإبقاء على تجربة سطح المكتب القياسية في Frappe.
+"Enables QOrg custody, movement, repair-status, disposal approval, and employee-separation custody checks. Disabled leaves standard ERPNext asset behavior unchanged.",يفعل ضوابط عهد الأصول ونقلها وحالة إصلاحها واعتماد التخلص منها والتحقق من العهد عند انتهاء خدمة الموظف. عند تعطيله يبقى سلوك الأصول القياسي في ERPNext دون تغيير.
+Enables QOrg procurement analysis and related UI/reporting behavior. It must not block standard ERPNext transactions when disabled.,يفعل تحليل المشتريات والواجهات والتقارير المرتبطة به. لا يمنع معاملات ERPNext القياسية عند تعطيله.
+"Enables QOrg receipt reconciliation, quarantine, inspection release/return actions, warehouse-role restrictions, and Material Issue controls. Disabled leaves standard ERPNext stock behavior unchanged.",يفعل مطابقة الاستلام والحجر وإجراءات الإفراج أو الإرجاع بعد الفحص وقيود أدوار المستودعات وضوابط صرف المواد. عند تعطيله يبقى سلوك المخزون القياسي في ERPNext دون تغيير.
+"Enables QOrg recruitment context, scoring, appointment, commencement, onboarding, and employee lifecycle extensions. Disabled leaves standard HRMS validation paths unchanged.",يفعل امتدادات سياق التوظيف والتقييم والتعيين ومباشرة العمل والتهيئة ودورة حياة الموظف. عند تعطيله تبقى مسارات التحقق القياسية في HRMS دون تغيير.
+"Enables QOrg results, indicators, workplan, activity-link, hierarchy, and date-integrity checks. Disabled does not constrain standard ERPNext Project or Material Request.",يفعل ضوابط النتائج والمؤشرات وخطط العمل وربط الأنشطة والتسلسل الهرمي وسلامة التواريخ. عند تعطيله لا يقيد المشروع أو طلب المواد القياسي في ERPNext.
+"Enables QOrg transaction distribution rows, lifecycle ledgers, and GL splitting on supported ERPNext transactions. Disabled makes all QOrg distribution handlers no-op.",يفعل صفوف توزيع التكاليف وسجلات دورة التوزيع وتقسيم قيود الأستاذ العام في معاملات ERPNext المدعومة. عند تعطيله لا تعمل معالجات التوزيع الموسعة.
+Enables the QOrg enhanced experience. Disable it to keep the standard Frappe Desk experience.,يفعل تجربة الاستخدام المحسنة. عطّله للإبقاء على سطح مكتب Frappe القياسي.
 Enforce Procurement Policy,فرض سياسة المشتريات
 Enforce Receipt and Acceptance Controls,فرض ضوابط الاستلام والقبول
-"Enforces QOrg procurement routing and policy checks on Material Request, RFQ, and Purchase Order only when the effective master procurement gate is enabled.",يفرض توجيه المشتريات والتحقق من السياسات في QOrg على طلب المواد وطلب عرض الأسعار وأمر الشراء، فقط عندما يكون الإعداد الرئيسي الفعال للمشتريات مفعلا.
+"Enforces QOrg procurement routing and policy checks on Material Request, RFQ, and Purchase Order only when the effective master procurement gate is enabled.",يفرض توجيه المشتريات والتحقق من السياسات على طلب المواد وطلب عرض الأسعار وأمر الشراء فقط عند تفعيل الإعداد الرئيسي الفعال للمشتريات.
 Enter an expected value for {0}.,أدخل القيمة المتوقعة لـ{0}.
 Equals,يساوي
 Not Equals,لا يساوي
@@ -31246,11 +31246,11 @@ Provider Name,اسم مزود البيانات
 Provider Purpose,الغرض من مزود البيانات
 Provider evaluation and summary order. Lower values appear first; value cannot be negative.,ترتيب تقييم مزودي البيانات وعرض الملخصات. تظهر القيم الأصغر أولا، ولا يجوز أن تكون القيمة سالبة.
 Python,Python
-Q Org Desktop Shortcut,اختصار سطح المكتب في Q Org
-QOrg Report Filter,مرشح تقارير QOrg
-QOrg Widget Filter,مرشح عناصر واجهة QOrg
-QOrg Widget Source,مصدر عناصر واجهة QOrg
-QOrg Work Content,محتوى أعمال QOrg
+Q Org Desktop Shortcut,اختصار سطح المكتب
+QOrg Report Filter,عامل تصفية التقرير
+QOrg Widget Filter,عامل تصفية عنصر واجهة
+QOrg Widget Source,مصدر عنصر واجهة
+QOrg Work Content,محتوى العمل
 Retry Scheduled,جدولت إعادة المحاولة
 Quick action preview,معاينة الإجراء السريع
 "Radius for native Workspaces, forms, lists and journey surfaces.",نصف قطر زوايا مساحات العمل والنماذج والقوائم وواجهات مسارات المستندات الأصلية.
@@ -31291,7 +31291,7 @@ Reports must use the approved report adapter.,يجب أن تستخدم التق�
 Require Contract Linkage,اشتراط الربط بالعقد
 Required for direct cards. Automatically populated when the linked Widget has a DocType source.,مطلوب للبطاقات المباشرة. يعبأ تلقائيا عندما يكون لعنصر الواجهة المرتبط مصدر من نوع DocType.
 Required when an active profile configuration changes. Record the operational reason for the change.,مطلوب عند تغيير إعدادات ملف تعريف نشط. سجل السبب التشغيلي للتغيير.
-Requires QOrg goods receipt or approved service/works acceptance before Purchase Invoice when configured in Buying Settings.,يشترط تسجيل استلام البضائع في QOrg أو اعتماد قبول الخدمات أو الأعمال قبل فاتورة الشراء، عند تفعيل ذلك في إعدادات الشراء.
+Requires QOrg goods receipt or approved service/works acceptance before Purchase Invoice when configured in Buying Settings.,يشترط استلام البضائع أو اعتماد قبول الخدمات والأعمال قبل فاتورة الشراء عند تفعيله في إعدادات الشراء.
 Reserved for a future implementation. This setting is not active.,مخصص لتنفيذ مستقبلي. هذا الإعداد غير مفعل.
 Resolution Source,مصدر تحديد المسار
 Responsive Grid,شبكة متجاوبة
@@ -31394,8 +31394,8 @@ Elevated,بارز
 Extension,امتداد
 Standard Card,بطاقة قياسية
 Summary Card,بطاقة ملخص
-"Standard uses borders, Compact reduces card space, and Elevated adds the managed QOrg shadow.",يستخدم النمط القياسي الحدود، ويقلل النمط المدمج مساحة البطاقة، ويضيف النمط البارز ظل QOrg المدار.
-Standard uses standard application documents. Extended includes optional QOrg stages. Custom is customer-owned.,يستخدم النمط القياسي مستندات التطبيق القياسية. ويشمل النمط الموسع مراحل QOrg الاختيارية. أما النمط المخصص فيملكه العميل.
+"Standard uses borders, Compact reduces card space, and Elevated adds the managed QOrg shadow.",يستخدم النمط القياسي الحدود، ويقلل النمط المدمج مساحة البطاقة، ويضيف النمط البارز ظلًا مُدارًا.
+Standard uses standard application documents. Extended includes optional QOrg stages. Custom is customer-owned.,يستخدم النمط القياسي مستندات النظام القياسية. ويشمل النمط الموسع مراحل مُدارة اختيارية. أما النمط المخصص فيملكه العميل.
 Starting Document Type,نوع مستند البداية
 State Explanation,تفسير الحالة
 State Reason,سبب الحالة
@@ -31426,7 +31426,7 @@ Surface Shadow Strength (%),شدة ظل سطح الواجهة (%)
 System Entry Points,نقاط الدخول إلى النظام
 System Information,معلومات النظام
 System-maintained advisory snapshot. Values are read-only and do not control source documents.,لقطة إرشادية يديرها النظام. القيم للقراءة فقط ولا تتحكم في المستندات المصدر.
-System-managed dependency for an optional QOrg feature.,اعتمادية يديرها النظام لميزة اختيارية في QOrg.
+System-managed dependency for an optional QOrg feature.,اعتمادية يديرها النظام لميزة اختيارية.
 Tablet Application Columns,أعمدة التطبيقات على الأجهزة اللوحية
 Target fieldname used by the generated signature mapping. Enter a valid fieldname when automatic field creation is disabled.,اسم الحقل المستهدف المستخدم في ربط التوقيع المنشأ. أدخل اسم حقل صالحا عند تعطيل الإنشاء التلقائي للحقول.
 Task Assigned to Employee,المهمة المسندة إلى الموظف
@@ -31458,7 +31458,7 @@ Timestamp of the latest explicitly recorded validation. Preview alone does not w
 Training Reports,تقارير التدريب
 Transaction Cost Distribution,توزيع تكاليف المعاملة
 Transaction Date is not configured on Material Request.,حقل تاريخ المعاملة غير مهيأ في طلب المواد.
-Transform the native Apps launcher into the Q Org home experience.,تحويل مشغل التطبيقات الأصلي إلى الواجهة الرئيسية لتطبيق Q Org.
+Transform the native Apps launcher into the Q Org home experience.,حوّل مشغل التطبيقات الأصلي إلى الواجهة الرئيسية المحسنة.
 Travel Approval,الموافقة على السفر
 Travel Approved,تمت الموافقة على السفر
 Travel Management,إدارة السفر
@@ -31487,7 +31487,7 @@ Use Theme Colors,استخدام ألوان السمة
 Use This Widget,استخدام هذا الويدجت
 "Use a clear business name, for example Standard Purchase or Stock Issue.",استخدم اسما وظيفيا واضحا، مثل الشراء القياسي أو صرف المخزون.
 "Use a short business label, or select an existing branch label in this journey.",استخدم تسمية وظيفية مختصرة، أو اختر تسمية فرع موجودة في هذا المسار.
-Use an approved QOrg attention provider. The current user and record permissions are applied by the provider.,استخدم مزود تنبيهات معتمدا في QOrg. يطبق المزود صلاحيات المستخدم الحالي والسجلات.
+Use an approved QOrg attention provider. The current user and record permissions are applied by the provider.,استخدم مزود تنبيهات معتمدًا. يطبق المزود صلاحيات المستخدم الحالي والسجلات.
 Use only as fallback for this starting document type and company. Only one enabled default is allowed.,استخدمه كخيار احتياطي فقط لنوع مستند البداية والشركة المحددين. يُسمح بإعداد افتراضي مفعل واحد فقط.
 "Use only for Branch, Parallel, Join, Return or Reopen paths.",استخدمه فقط لمسارات التفرع أو التوازي أو الالتقاء أو الرجوع أو إعادة الفتح.
 Used only when Chart Palette is Custom.,يستخدم فقط عندما تكون لوحة ألوان الرسم البياني مخصصة.
@@ -31499,7 +31499,7 @@ Uses installed active workflows and document permissions. Only relevant records 
 Uses the native Frappe v16 Workspaces route.,يستخدم مسار مساحات العمل الأصلي في Frappe v16.
 Valid Record Routes,مسارات السجلات الصالحة
 Validate Route,التحقق من المسار
-Validates an optional linked QOrg procurement contract. It does not make the Contract field mandatory unless another active policy requires it.,يتحقق من عقد مشتريات QOrg المرتبط اختياريا. ولا يجعل حقل العقد إلزاميا ما لم تشترط ذلك سياسة نشطة أخرى.
+Validates an optional linked QOrg procurement contract. It does not make the Contract field mandatory unless another active policy requires it.,يتحقق من عقد المشتريات المرتبط اختياريًا. ولا يجعل حقل العقد إلزاميًا ما لم تشترط ذلك سياسة نشطة أخرى.
 Validation Result,نتيجة التحقق
 Validation and Change Control,التحقق وضبط التغييرات
 Value Source,مصدر القيمة
@@ -31636,7 +31636,7 @@ Invalid breakdown filters,مرشحات التفصيل غير صالحة
 Sign in to preview widgets,سجل الدخول لمعاينة عناصر الواجهة
 Not permitted to preview widget configuration,ليس لديك صلاحية معاينة إعدادات عنصر الواجهة
 Project must have a Company,يجب أن يرتبط المشروع بشركة
-Refusing to overwrite an ERPNext Budget not managed by QOrg,تم رفض استبدال موازنة ERPNext غير المدارة بواسطة QOrg
+Refusing to overwrite an ERPNext Budget not managed by QOrg,تم رفض استبدال موازنة ERPNext غير المُدارة بواسطة التطبيق
 Commitment Entry amount must be greater than zero,يجب أن يكون مبلغ قيد الالتزام أكبر من صفر
 Decrease events must identify Reverses Event Key,يجب أن تحدد أحداث التخفيض مفتاح الحدث المعكوس
 Unsupported commitment stage,مرحلة الالتزام غير مدعومة
@@ -31716,10 +31716,166 @@ Default Experience Profile must be active.,يجب أن يكون ملف تعري�
 Not permitted to create Supplier.,ليس لديك صلاحية إنشاء مورد.
 Only an unused draft Payroll Allocation Run can be deleted.,لا يمكن حذف عملية توزيع تكاليف الرواتب إلا إذا كانت مسودة غير مستخدمة.
 Legacy DocType is closed. Use Service Allowance Accrual.,نوع المستند القديم مغلق. استخدم استحقاق الخدمات والبدلات.
-Frappe Sidebar DocType is required before installing QOrg navigation.,يلزم وجود نوع المستند Frappe Sidebar قبل تثبيت قوائم التنقل في QOrg.
+Frappe Sidebar DocType is required before installing QOrg navigation.,يلزم وجود نوع مستند الشريط الجانبي في Frappe قبل تثبيت التنقل الموسع.
 Job Opening is required for Employment opportunities.,يلزم تحديد شاغر وظيفي لفرص التوظيف.
 Minimum Age cannot exceed Maximum Age.,لا يمكن أن يتجاوز الحد الأدنى للعمر الحد الأقصى.
 An expired opportunity cannot be published.,لا يمكن نشر فرصة انتهت صلاحيتها.
 Only one location can be Primary.,يمكن تعيين موقع رئيسي واحد فقط.
 Full Name is required.,الاسم الكامل مطلوب.
 Person / Engagement Type,نوع الشخص / المشاركة
+Allowed Contract Party,طرف عقد مسموح به
+"Analytical filters cannot be combined with Categorize by. Clear Categorize by, then run the audit subset.",لا يمكن الجمع بين عوامل التصفية التحليلية وخيار التصنيف حسب. امسح خيار التصنيف حسب ثم شغّل مجموعة التدقيق الفرعية.
+Appraisal Finalized,اعتماد تقييم الأداء
+Appraisal Result,نتيجة تقييم الأداء
+Approved Change Pending Implementation,تغيير معتمد بانتظار التنفيذ
+Approved Purchase Request Assigned,إسناد طلب شراء معتمد
+Assurance Reports,تقارير الضمان
+"Audit flags are review indicators only. They do not change GL values or assert that a project, cost center, or budget dimension is mandatory.",علامات التدقيق مؤشرات للمراجعة فقط؛ ولا تغير قيم دفتر الأستاذ العام أو تفرض إلزامية المشروع أو مركز التكلفة أو بُعد الموازنة.
+Award Decision Required,مطلوب قرار الترسية
+Built-in advisory route provisioned by the system. It monitors expected records and never blocks normal navigation.,مسار إرشادي مدمج يجهزه النظام. يراقب السجلات المتوقعة ولا يمنع التنقل المعتاد.
+Categorize by requires clearing analytical filters. Clear them and continue?,يتطلب التصنيف حسب مسح عوامل التصفية التحليلية. هل تريد مسحها والمتابعة؟
+"Choose DocType, Report, Multiple DocTypes or an approved managed source. No Python path needed.",اختر نوع مستند أو تقريرًا أو عدة أنواع مستندات أو مصدرًا مُدارًا معتمدًا. لا يلزم مسار Python.
+Closure Action Overdue,تأخر إجراء الإغلاق
+Compliance Deliverable Due Soon,اقتراب استحقاق متطلب الامتثال
+Compliance Deliverable Overdue,تأخر متطلب الامتثال
+Contract Approval Role,دور اعتماد العقد
+Contract Classification,تصنيف العقود
+Contract Expiry Reminder,تذكير بانتهاء العقد
+Contract Party,طرف العقد
+Control Forms,نماذج الرقابة
+Critical Project Risk,خطر مشروع حرج
+Design Preset,إعداد تصميم مسبق
+Desktop Shortcut,اختصار سطح المكتب
+Disabled Component,المكون المعطل
+Documents & Printing,المستندات والطباعة
+"Enables custody, movement, repair-status, disposal approval, and employee-separation custody checks. Disabled leaves standard ERPNext asset behavior unchanged.",يفعل ضوابط عهد الأصول ونقلها وحالة إصلاحها واعتماد التخلص منها والتحقق من العهد عند انتهاء خدمة الموظف. عند تعطيله يبقى سلوك الأصول القياسي في ERPNext دون تغيير.
+Enables procurement analysis and related UI/reporting behavior. It must not block standard ERPNext transactions when disabled.,يفعل تحليل المشتريات والواجهات والتقارير المرتبطة به. لا يمنع معاملات ERPNext القياسية عند تعطيله.
+"Enables receipt reconciliation, quarantine, inspection release/return actions, warehouse-role restrictions, and Material Issue controls. Disabled leaves standard ERPNext stock behavior unchanged.",يفعل مطابقة الاستلام والحجر وإجراءات الإفراج أو الإرجاع بعد الفحص وقيود أدوار المستودعات وضوابط صرف المواد. عند تعطيله يبقى سلوك المخزون القياسي في ERPNext دون تغيير.
+"Enables recruitment context, scoring, appointment, commencement, onboarding, and employee lifecycle extensions. Disabled leaves standard HRMS validation paths unchanged.",يفعل امتدادات سياق التوظيف والتقييم والتعيين ومباشرة العمل والتهيئة ودورة حياة الموظف. عند تعطيله تبقى مسارات التحقق القياسية في HRMS دون تغيير.
+"Enables results, indicators, workplan, activity-link, hierarchy, and date-integrity checks. Disabled does not constrain standard ERPNext Project or Material Request.",يفعل ضوابط النتائج والمؤشرات وخطط العمل وربط الأنشطة والتسلسل الهرمي وسلامة التواريخ. عند تعطيله لا يقيد المشروع أو طلب المواد القياسي في ERPNext.
+Enables the enhanced experience. Disable it to keep the standard Frappe Desk experience.,يفعل تجربة الاستخدام المحسنة. عطّله للإبقاء على سطح مكتب Frappe القياسي.
+"Enables transaction distribution rows, lifecycle ledgers, and GL splitting on supported ERPNext transactions. Disabled makes all extended distribution handlers no-op.",يفعل صفوف توزيع التكاليف وسجلات دورة التوزيع وتقسيم قيود الأستاذ العام في معاملات ERPNext المدعومة. عند تعطيله لا تعمل معالجات التوزيع الموسعة.
+"Enforces procurement routing and policy checks on Material Request, RFQ, and Purchase Order only when the effective master procurement gate is enabled.",يفرض توجيه المشتريات والتحقق من السياسات على طلب المواد وطلب عرض الأسعار وأمر الشراء فقط عند تفعيل الإعداد الرئيسي الفعال للمشتريات.
+Enterprise Management,الإدارة المؤسسية
+Enterprise Management Platform,منصة الإدارة المؤسسية
+Evaluation Assignment Due,استحقاق تكليف التقييم
+Evaluation Assignment Notice,إشعار تكليف التقييم
+Expense Claim is missing the managed Cost Distribution table. Run the foundation migration first.,تفتقد مطالبة المصروفات جدول توزيع التكاليف المُدار. شغّل ترحيل الإعدادات الأساسية أولًا.
+Extension Standard,معيار الإضافة
+Field {0} exists but is not managed by this application.,الحقل {0} موجود، لكنه ليس من الحقول التي يديرها التطبيق.
+Finance Forms,النماذج المالية
+Finance Reports,التقارير المالية
+Frappe Sidebar DocType is required before installing extended navigation.,يلزم وجود نوع مستند الشريط الجانبي في Frappe قبل تثبيت التنقل الموسع.
+Internal migration marker for managed opportunity portal defaults.,علامة ترحيل داخلية للقيم الافتراضية المُدارة لبوابة الفرص.
+Lifecycle Source,مصدر دورة حياة الموظف
+Login Slide,شريحة تسجيل الدخول
+Managed Configuration State is maintained by the system and cannot be changed manually.,يدير النظام حالة التهيئة داخليًا ولا يمكن تغييرها يدويًا.
+Managed Source,المصدر المُدار
+Movement Governance,حوكمة التنقلات
+No compatible Commitment Entry/Ledger mapping is installed. Run the payroll capability audit and complete the finance module first.,لا يوجد ربط متوافق لقيود الالتزامات أو دفتر الالتزامات. شغّل تدقيق إمكانات الرواتب وأكمل الوحدة المالية أولًا.
+Open Item,عنصر الفتح
+Opportunity Defaults Version,إصدار القيم الافتراضية للفرص
+People & Opportunities,الأشخاص والفرص
+Planning Forms,نماذج التخطيط
+Print Configuration,تهيئة الطباعة
+Procurement - Approved Purchase Request,المشتريات - طلب شراء معتمد
+Procurement - Award Approved,المشتريات - اعتماد الترسية
+Procurement - Award Decision Required,المشتريات - مطلوب قرار الترسية
+Procurement - Awarded,المشتريات - تمت الترسية
+Procurement - Bid Submission Received,المشتريات - استلام العرض
+Procurement - Committee Assignment,المشتريات - تكليف اللجنة
+Procurement - Contract Active,المشتريات - عقد فعال
+Procurement - Contract Approval,المشتريات - اعتماد العقد
+Procurement - Financial Evaluation Opened,المشتريات - فتح التقييم المالي
+Procurement - Not Selected,المشتريات - لم يتم الاختيار
+Procurement - Process Assignment,المشتريات - إسناد عملية الشراء
+Procurement - Process Setup Approved,المشتريات - اعتماد إعداد عملية الشراء
+Procurement - Receipt or Acceptance Required,المشتريات - مطلوب الاستلام أو القبول
+Procurement - Recommendation Ready,المشتريات - التوصية جاهزة
+Procurement - Submission Received,المشتريات - استلام العرض
+Procurement - Supplier Approved,المشتريات - اعتماد المورد
+Procurement - Supplier Information Required,المشتريات - مطلوب بيانات المورد
+Procurement - Supplier Registration Received,المشتريات - استلام تسجيل المورد
+Procurement - Supplier Rejected,المشتريات - رفض المورد
+Procurement - Technical Approved,المشتريات - اعتماد التقييم الفني
+Procurement - Technical Evaluation Due,المشتريات - استحقاق التقييم الفني
+Procurement Defaults Version,إصدار القيم الافتراضية للمشتريات
+Procurement Management,إدارة المشتريات
+Procurement Routing,توجيه المشتريات
+Project Progress Update Overdue,تأخر تحديث تقدم المشروع
+Q Org,الإدارة المؤسسية
+Q Org Enterprise Platform,منصة الإدارة المؤسسية
+QOrg - Approved Change Pending Implementation,تغيير معتمد بانتظار التنفيذ
+QOrg - Approved Purchase Request Assigned,إسناد طلب شراء معتمد
+QOrg - Award Decision Required,مطلوب قرار الترسية
+QOrg - Closure Action Overdue,تأخر إجراء الإغلاق
+QOrg - Compliance Deliverable Due Soon,اقتراب استحقاق متطلب الامتثال
+QOrg - Compliance Deliverable Overdue,تأخر متطلب الامتثال
+QOrg - Contract Expiry Reminder,تذكير بانتهاء العقد
+QOrg - Critical Project Risk,خطر مشروع حرج
+QOrg - Project Progress Update Overdue,تأخر تحديث تقدم المشروع
+QOrg - Risk Review Overdue,تأخر مراجعة المخاطر
+QOrg Appraisal Finalized,اعتماد تقييم الأداء
+QOrg Appraisal Result,نتيجة تقييم الأداء
+QOrg Commitment Ledger,دفتر الالتزامات
+QOrg Disabled Component,المكون المعطل
+QOrg Evaluation Assignment,إشعار تكليف التقييم
+QOrg Evaluation Assignment Due,استحقاق تكليف التقييم
+QOrg Experience Platform,منصة الإدارة المؤسسية
+QOrg Login Experience,تجربة تسجيل الدخول
+QOrg Procurement - Approved Purchase Request,المشتريات - طلب شراء معتمد
+QOrg Procurement - Award Approved,المشتريات - اعتماد الترسية
+QOrg Procurement - Award Decision Required,المشتريات - مطلوب قرار الترسية
+QOrg Procurement - Awarded,المشتريات - تمت الترسية
+QOrg Procurement - Bid Submission Received,المشتريات - استلام العرض
+QOrg Procurement - Committee Assignment,المشتريات - تكليف اللجنة
+QOrg Procurement - Contract Active,المشتريات - عقد فعال
+QOrg Procurement - Contract Approval,المشتريات - اعتماد العقد
+QOrg Procurement - Financial Evaluation Opened,المشتريات - فتح التقييم المالي
+QOrg Procurement - Not Selected,المشتريات - لم يتم الاختيار
+QOrg Procurement - Process Assignment,المشتريات - إسناد عملية الشراء
+QOrg Procurement - Process Setup Approved,المشتريات - اعتماد إعداد عملية الشراء
+QOrg Procurement - Receipt or Acceptance Required,المشتريات - مطلوب الاستلام أو القبول
+QOrg Procurement - Recommendation Ready,المشتريات - التوصية جاهزة
+QOrg Procurement - Submission Received,المشتريات - استلام العرض
+QOrg Procurement - Supplier Approved,المشتريات - اعتماد المورد
+QOrg Procurement - Supplier Information Required,المشتريات - مطلوب بيانات المورد
+QOrg Procurement - Supplier Registration Received,المشتريات - استلام تسجيل المورد
+QOrg Procurement - Supplier Rejected,المشتريات - رفض المورد
+QOrg Procurement - Technical Approved,المشتريات - اعتماد التقييم الفني
+QOrg Procurement - Technical Evaluation Due,المشتريات - استحقاق التقييم الفني
+QOrg Procurement Defaults Version,إصدار القيم الافتراضية للمشتريات
+QOrg Procurement Routing,توجيه المشتريات
+QOrg Training Action,إجراء تدريبي
+QOrg Training Follow-up Due,استحقاق متابعة التدريب
+QOrg Training Result,إشعار نتيجة التدريب
+Quick Create Item,عنصر الإنشاء السريع
+Recruitment settings layout repaired.,تم إصلاح تخطيط إعدادات التوظيف.
+Refusing to overwrite an ERPNext Budget not managed by this application,تم رفض استبدال موازنة ERPNext غير المُدارة بواسطة التطبيق
+Report Layouts,تخطيطات التقرير
+Requires goods receipt or approved service/works acceptance before Purchase Invoice when configured in Buying Settings.,يشترط استلام البضائع أو اعتماد قبول الخدمات والأعمال قبل فاتورة الشراء عند تفعيله في إعدادات الشراء.
+Reset Analytical Filters,إعادة تعيين عوامل التصفية التحليلية
+Risk Review Overdue,تأخر مراجعة المخاطر
+Role permissions for {0} changed outside QOrg. Review the existing policy and permission snapshot before applying or restoring.,تغيرت صلاحيات أدوار {0} خارج السياسة المُدارة. راجع السياسة الحالية ولقطة الصلاحيات قبل التطبيق أو الاستعادة.
+Role permissions for {0} changed outside the managed policy. Review the existing policy and permission snapshot before applying or restoring.,تغيرت صلاحيات أدوار {0} خارج السياسة المُدارة. راجع السياسة الحالية ولقطة الصلاحيات قبل التطبيق أو الاستعادة.
+"Standard uses borders, Compact reduces card space, and Elevated adds a managed shadow.",يستخدم النمط القياسي الحدود، ويقلل النمط المدمج مساحة البطاقة، ويضيف النمط البارز ظلًا مُدارًا.
+Standard uses standard application documents. Extended includes optional managed stages. Custom is customer-owned.,يستخدم النمط القياسي مستندات النظام القياسية. ويشمل النمط الموسع مراحل مُدارة اختيارية. أما النمط المخصص فيملكه العميل.
+System-managed dependency for an optional feature.,اعتمادية يديرها النظام لميزة اختيارية.
+Task Forms,نماذج المهام
+Task Reports,تقارير المهام
+The standard and QOrg Job Applicant links must match.,يجب أن يتطابق رابط المتقدم للوظيفة القياسي مع الرابط الموسع.
+The standard and extended Job Applicant links must match.,يجب أن يتطابق رابط المتقدم للوظيفة القياسي مع الرابط الموسع.
+Training Action,إجراء تدريبي
+Training Follow-up Due,استحقاق متابعة التدريب
+Training Result Notice,إشعار نتيجة التدريب
+Transform the native Apps launcher into the enhanced home experience.,حوّل مشغل التطبيقات الأصلي إلى الواجهة الرئيسية المحسنة.
+Use an approved attention provider. The current user and record permissions are applied by the provider.,استخدم مزود تنبيهات معتمدًا. يطبق المزود صلاحيات المستخدم الحالي والسجلات.
+"Use the central design system, force enhanced presentation, or use standard Frappe presentation.",استخدم نظام التصميم المركزي أو افرض العرض المحسن أو استخدم عرض Frappe القياسي.
+Validates an optional linked procurement contract. It does not make the Contract field mandatory unless another active policy requires it.,يتحقق من عقد المشتريات المرتبط اختياريًا. ولا يجعل حقل العقد إلزاميًا ما لم تشترط ذلك سياسة نشطة أخرى.
+Volunteer & Internship,التطوع والتدريب العملي
+Web Form Presentation,عرض نماذج الويب
+"When enabled, QOrg hides the Private control in the upload dialog and forces new uploads to be public. Existing files are not changed.",عند التفعيل تخفي سياسة المرفقات خيار خاص في نافذة الرفع وتجعل المرفقات الجديدة عامة. لا تتغير الملفات القائمة.
+"When enabled, the attachment policy hides the Private control in the upload dialog and forces new uploads to be public. Existing files are not changed.",عند التفعيل تخفي سياسة المرفقات خيار خاص في نافذة الرفع وتجعل المرفقات الجديدة عامة. لا تتغير الملفات القائمة.
+Widget Filter,عامل تصفية عنصر واجهة
+Widget Source,مصدر عنصر واجهة
+Work Content,محتوى العمل

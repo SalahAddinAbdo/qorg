@@ -68,7 +68,7 @@ def _procurement_projection(doc, definition):
         return {
             "route_key": "extended_procurement",
             "reason_code": "procurement_policy_requires_extended_route",
-            "reason": f"Procurement policy data indicates an extended route ({detail}); optional QOrg procurement stages are included when enabled.",
+            "reason": f"Procurement policy data indicates an extended route ({detail}); optional managed procurement stages are included when enabled.",
             "confidence": "High" if next_action or method else "Medium",
             "included_stage_keys": EXTENDED_PURCHASE,
             "extra_stages": (),

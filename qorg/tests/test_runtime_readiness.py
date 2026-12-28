@@ -55,6 +55,32 @@ class TestRuntimeReadiness(IntegrationTestCase):
         else:
             self.assertTrue(meta.has_field("page_break"))
 
+    def test_optional_lending_print_compatibility(self):
+        from qorg.qorg.printing.page_break_provisioning import page_break_compatibility_issue
+
+        doctype = "Salary Slip Loan"
+        if not frappe.db.exists("DocType", doctype):
+            self.skipTest("Upstream HRMS does not ship this child table.")
+        meta = frappe.get_meta(doctype)
+        issue = page_break_compatibility_issue(doctype, meta)
+        if issue:
+            self.assertEqual(issue["reason"], "optional_lending_doctype_missing")
+            self.assertFalse(frappe.db.exists("DocType", issue["target"]))
+            self.assertFalse(frappe.db.exists("Custom Field", f"{doctype}-page_break"))
+        else:
+            self.assertTrue(meta.has_field("page_break"))
+
+    def test_native_display_aliases(self):
+        for source, english, arabic in (
+            ("Q Org Design System Settings", "Design System Settings", "إعدادات نظام التصميم"),
+            ("QOrg Contract Type", "Contract Type", "نوع العقد"),
+            ("QOrg Standard", "Extension Standard", "معيار الإضافة"),
+        ):
+            self.assertEqual(frappe._(source, lang="en"), english)
+            self.assertEqual(frappe._(source, lang="ar"), arabic)
+        self.assertTrue(frappe.db.exists("DocType", "Q Org Design System Settings"))
+        self.assertTrue(frappe.db.exists("DocType", "QOrg Contract Type"))
+
     def test_verification_native_draft_and_submit_guard(self):
         # No production data is copied. Only test records in the disposable site.
         company = self._prepare_stock_company()

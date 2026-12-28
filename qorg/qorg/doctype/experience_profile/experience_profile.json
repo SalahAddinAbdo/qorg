@@ -271,7 +271,7 @@
       "label": "Card Variant",
       "options": "Standard\nCompact\nElevated",
       "default": "Elevated",
-      "description": "Standard uses borders, Compact reduces card space, and Elevated adds the managed QOrg shadow.",
+      "description": "Standard uses borders, Compact reduces card space, and Elevated adds a managed shadow.",
       "reqd": 1
     },
     {

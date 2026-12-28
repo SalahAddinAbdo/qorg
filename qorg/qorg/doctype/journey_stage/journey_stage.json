@@ -124,7 +124,7 @@
    "fieldtype": "Data",
    "label": "Feature Key",
    "read_only": 1,
-   "description": "System-managed dependency for an optional QOrg feature."
+   "description": "System-managed dependency for an optional feature."
   },
   {
    "fieldname": "condition_section",

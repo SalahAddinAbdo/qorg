@@ -291,11 +291,11 @@ erpnext.utils.add_dimensions("Enhanced General Ledger", 15);
   config.onload = function(report) {
     if (originalOnload) originalOnload.call(this, report);
     initializeDimensions(report);
-    report.page.add_inner_button(__("Standard Layout"),()=>setLayout(report,"Standard"),__("QFap Layouts"));
-    report.page.add_inner_button(__("Compact Layout"),()=>setLayout(report,"Compact"),__("QFap Layouts"));
-    report.page.add_inner_button(__("Audit Layout"),()=>setLayout(report,"Audit"),__("QFap Layouts"));
-    report.page.add_inner_button(__("Project Focus"),()=>setLayout(report,"Project"),__("QFap Layouts"));
-    report.page.add_inner_button(__("Reset QFap Filters"),()=>resetQfap(report));
+    report.page.add_inner_button(__("Standard Layout"),()=>setLayout(report,"Standard"),__("Report Layouts"));
+    report.page.add_inner_button(__("Compact Layout"),()=>setLayout(report,"Compact"),__("Report Layouts"));
+    report.page.add_inner_button(__("Audit Layout"),()=>setLayout(report,"Audit"),__("Report Layouts"));
+    report.page.add_inner_button(__("Project Focus"),()=>setLayout(report,"Project"),__("Report Layouts"));
+    report.page.add_inner_button(__("Reset Analytical Filters"),()=>resetQfap(report));
   };
 
   async function initializeDimensions(report) {
@@ -401,7 +401,7 @@ erpnext.utils.add_dimensions("Enhanced General Ledger", 15);
       if (original) original.apply(this, arguments);
       if (report.get_filter_value("categorize_by") && hasAnalyticalValues(report)) {
         frappe.confirm(
-          __("Categorize by requires clearing QFap analytical filters. Clear them and continue?"),
+          __("Categorize by requires clearing analytical filters. Clear them and continue?"),
           () => { clearAnalytical(report); report.refresh(); },
           () => report.set_filter_value("categorize_by", "")
         );

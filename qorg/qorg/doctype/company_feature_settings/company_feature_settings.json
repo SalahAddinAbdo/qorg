@@ -428,7 +428,7 @@
    "label": "Enforce Procurement Policy",
    "default": "0",
    "depends_on": "eval:doc.enable_procurement_controls != \"Disabled\"",
-   "description": "Enforces QOrg procurement routing and policy checks on Material Request, RFQ, and Purchase Order only when the effective master procurement gate is enabled."
+   "description": "Enforces procurement routing and policy checks on Material Request, RFQ, and Purchase Order only when the effective master procurement gate is enabled."
   },
   {
    "fieldname": "require_contract_linkage",
@@ -436,7 +436,7 @@
    "label": "Require Contract Linkage",
    "default": "0",
    "depends_on": "eval:doc.enable_procurement_controls != \"Disabled\"",
-   "description": "Validates an optional linked QOrg procurement contract. It does not make the Contract field mandatory unless another active policy requires it."
+   "description": "Validates an optional linked procurement contract. It does not make the Contract field mandatory unless another active policy requires it."
   },
   {
    "fieldname": "enforce_receipt_and_acceptance_controls",
@@ -444,7 +444,7 @@
    "label": "Enforce Receipt and Acceptance Controls",
    "default": "0",
    "depends_on": "eval:doc.enable_procurement_controls != \"Disabled\"",
-   "description": "Requires QOrg goods receipt or approved service/works acceptance before Purchase Invoice when configured in Buying Settings."
+   "description": "Requires goods receipt or approved service/works acceptance before Purchase Invoice when configured in Buying Settings."
   },
   {
    "fieldname": "enable_procurement_analysis",
@@ -452,7 +452,7 @@
    "label": "Enable Procurement Analysis",
    "default": "0",
    "depends_on": "eval:doc.enable_procurement_controls != \"Disabled\"",
-   "description": "Enables QOrg procurement analysis and related UI/reporting behavior. It must not block standard ERPNext transactions when disabled."
+   "description": "Enables procurement analysis and related UI/reporting behavior. It must not block standard ERPNext transactions when disabled."
   },
   {
    "fieldname": "operations_enablement_section",
@@ -574,21 +574,21 @@
    "fieldtype": "Check",
    "label": "Enable Inventory Acceptance and Quarantine Controls",
    "default": "0",
-   "description": "Enables QOrg receipt reconciliation, quarantine, inspection release/return actions, warehouse-role restrictions, and Material Issue controls. Disabled leaves standard ERPNext stock behavior unchanged."
+   "description": "Enables receipt reconciliation, quarantine, inspection release/return actions, warehouse-role restrictions, and Material Issue controls. Disabled leaves standard ERPNext stock behavior unchanged."
   },
   {
    "fieldname": "enable_asset_custody_controls",
    "fieldtype": "Check",
    "label": "Enable Asset Custody Controls",
    "default": "0",
-   "description": "Enables QOrg custody, movement, repair-status, disposal approval, and employee-separation custody checks. Disabled leaves standard ERPNext asset behavior unchanged."
+   "description": "Enables custody, movement, repair-status, disposal approval, and employee-separation custody checks. Disabled leaves standard ERPNext asset behavior unchanged."
   },
   {
    "fieldname": "enable_transaction_cost_distribution",
    "fieldtype": "Check",
    "label": "Enable Transaction Cost Distribution",
    "default": "0",
-   "description": "Enables QOrg transaction distribution rows, lifecycle ledgers, and GL splitting on supported ERPNext transactions. Disabled makes all QOrg distribution handlers no-op."
+   "description": "Enables transaction distribution rows, lifecycle ledgers, and GL splitting on supported ERPNext transactions. Disabled makes all extended distribution handlers no-op."
   },
   {
    "fieldname": "integration_controls_column",
@@ -599,14 +599,14 @@
    "fieldtype": "Check",
    "label": "Enable Project Results and Workplan Controls",
    "default": "0",
-   "description": "Enables QOrg results, indicators, workplan, activity-link, hierarchy, and date-integrity checks. Disabled does not constrain standard ERPNext Project or Material Request."
+   "description": "Enables results, indicators, workplan, activity-link, hierarchy, and date-integrity checks. Disabled does not constrain standard ERPNext Project or Material Request."
   },
   {
    "fieldname": "enable_extended_employee_lifecycle",
    "fieldtype": "Check",
    "label": "Enable Extended Employee Lifecycle",
    "default": "0",
-   "description": "Enables QOrg recruitment context, scoring, appointment, commencement, onboarding, and employee lifecycle extensions. Disabled leaves standard HRMS validation paths unchanged."
+   "description": "Enables recruitment context, scoring, appointment, commencement, onboarding, and employee lifecycle extensions. Disabled leaves standard HRMS validation paths unchanged."
   },
   {
    "fieldname": "audit_tab",

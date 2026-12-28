@@ -134,7 +134,7 @@
       "label": "Data Source Type",
       "options": "Registered Provider\nDocType\nReport\nMultiple DocTypes",
       "default": "Registered Provider",
-      "description": "Choose DocType, Report, Multiple DocTypes or an approved QOrg source. No Python path needed."
+      "description": "Choose DocType, Report, Multiple DocTypes or an approved managed source. No Python path needed."
     },
     {
       "fieldname": "metric_source_doctype",
@@ -259,7 +259,7 @@
       "label": "Work Source",
       "options": "\nworkflow\ntodo\ncurrent_responsibility\nworkflow_current_user\nowned_workflow_drafts\nevaluation_assignments\nbudget_alerts\nproject_activities\nproject_deliverables",
       "depends_on": "eval:doc.data_source_type==\"Registered Provider\" && [\"List\",\"Attention\"].includes(doc.widget_type)",
-      "description": "Use an approved QOrg attention provider. The current user and record permissions are applied by the provider."
+      "description": "Use an approved attention provider. The current user and record permissions are applied by the provider."
     },
     {
       "fieldname": "data_allow_empty_report_filters",

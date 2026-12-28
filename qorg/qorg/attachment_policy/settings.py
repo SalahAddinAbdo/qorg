@@ -18,7 +18,7 @@ CUSTOM_FIELDS = {
             "default": "0",
             "insert_after": "allow_guests_to_upload_files",
             "description": (
-                "When enabled, QOrg hides the Private control in the upload dialog "
+                "When enabled, the attachment policy hides the Private control in the upload dialog "
                 "and forces new uploads to be public. Existing files are not changed."
             ),
             "is_system_generated": 1,
