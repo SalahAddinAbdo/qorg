@@ -18,7 +18,7 @@ def execute():
             if frappe.db.exists(doctype, target):
                 frappe.throw(f"Cannot rename Design Preset {legacy}: {target} already exists.")
             frappe.rename_doc(doctype, legacy, target, force=True,
-                              ignore_permissions=True, rebuild_search=False, show_alert=False)
+                              rebuild_search=False, show_alert=False)
     # Replace only the previous factory login strings. Keep organisation-specific values.
     settings = "Design System Settings"
     if frappe.db.exists("DocType", settings):

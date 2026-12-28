@@ -107,7 +107,9 @@ def _preflight_records():
 def _rename_model(old, new):
     meta = frappe.get_meta(old, cached=False)
     single_children = [field.options for field in meta.get_table_fields()] if meta.issingle else []
-    frappe.rename_doc("DocType", old, new, force=True, ignore_permissions=True, rebuild_search=False, show_alert=False)
+    # The public v16 wrapper does not accept ignore_permissions.
+    # migrate runs as Administrator; preserve native rename permission checks.
+    frappe.rename_doc("DocType", old, new, force=True, rebuild_search=False, show_alert=False)
     # Native rename updates child parenttype, but for Single documents the
     # actual parent name is the DocType itself. Preserve their stored rows.
     for child in set(single_children):
@@ -131,7 +133,7 @@ def execute():
         for old, new in pending:
             _rename_model(old, new)
         for doctype, old, new in records:
-            frappe.rename_doc(doctype, old, new, force=True, ignore_permissions=True,
+            frappe.rename_doc(doctype, old, new, force=True,
                               rebuild_search=False, show_alert=False)
         if frappe.db.exists("DocType", "Model Control Entry") and frappe.db.has_column("Model Control Entry", "ownership_type"):
             frappe.db.set_value("Model Control Entry", {"ownership_type": "QOrg Standard"},

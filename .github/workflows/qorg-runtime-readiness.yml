@@ -46,6 +46,7 @@ jobs:
           npm install -g yarn
           python -m pip install frappe-bench uv
       - name: Install clean Frappe, ERPNext, HRMS and QOrg
+        id: clean_install
         working-directory: ${{ runner.temp }}
         run: |
           bench init bench-qorg-ci --frappe-branch version-16 --python "$(command -v python)" --skip-assets --skip-redis-config-generation
@@ -75,6 +76,7 @@ jobs:
           bench --site qorg-ci.localhost run-tests --app qorg --test-category all --module qorg.tests.test_runtime_readiness
           bench --site qorg-ci.localhost run-tests --app qorg --test-category all --module qorg.qorg.employee_mobility.tests.test_runtime_transactions
       - name: Upgrade previous QOrg schema with stored data
+        if: ${{ !cancelled() && steps.clean_install.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/bench-qorg-ci
         run: |
           set -euo pipefail

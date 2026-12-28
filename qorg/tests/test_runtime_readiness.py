@@ -1,7 +1,7 @@
 """Real Frappe/MariaDB tests for the disposable CI site only."""
 import frappe
 from frappe.tests import IntegrationTestCase
-from frappe.utils import now_datetime
+from frappe.utils import getdate, now_datetime, today
 
 
 class TestRuntimeReadiness(IntegrationTestCase):
@@ -12,6 +12,26 @@ class TestRuntimeReadiness(IntegrationTestCase):
         frappe.set_user("Administrator")
 
     def _prepare_stock_company(self):
+        # A bench install without the ERPNext setup wizard does not create
+        # all stock/accounting masters. Seed only the disposable CI fixture.
+        if not frappe.db.exists("Warehouse Type", "Transit"):
+            frappe.get_doc({"doctype": "Warehouse Type"}).insert(set_name="Transit")
+        if not frappe.db.exists("UOM", "Nos"):
+            frappe.get_doc({"doctype": "UOM", "uom_name": "Nos", "must_be_whole_number": 1}).insert()
+        if not frappe.db.exists("Stock Entry Type", "Material Receipt"):
+            frappe.get_doc({"doctype": "Stock Entry Type", "name": "Material Receipt",
+                            "purpose": "Material Receipt", "is_standard": 1}).insert()
+        if not frappe.db.exists("Item Group", {"is_group": 0}):
+            root = frappe.db.get_value("Item Group", {"is_group": 1, "parent_item_group": ["is", "not set"]}, "name")
+            if not root:
+                root = frappe.get_doc({"doctype": "Item Group", "item_group_name": "All Item Groups",
+                                       "is_group": 1}).insert().name
+            frappe.get_doc({"doctype": "Item Group", "item_group_name": "CI Stock Items",
+                            "parent_item_group": root, "is_group": 0}).insert()
+        if not frappe.db.exists("Fiscal Year", {"year_start_date": ["<=", today()], "year_end_date": [">=", today()]}):
+            year = getdate(today()).year
+            frappe.get_doc({"doctype": "Fiscal Year", "year": str(year),
+                            "year_start_date": f"{year}-01-01", "year_end_date": f"{year}-12-31"}).insert()
         company = frappe.db.get_value("Company", {}, "name")
         if not company:
             company = frappe.get_doc({
@@ -136,13 +156,29 @@ class TestRuntimeReadiness(IntegrationTestCase):
             self.assertEqual(meta.get_field("qorg_approved_reference").options,
                              "qorg_approved_reference_doctype")
 
-    def test_notification_value_change_fields_exist(self):
-        from qorg.qorg.project_management.notifications import DEFAULTS
-        expected = [("Supervisor Remark on Employee Task", "Task", "custom_supervisor_remarks")]
-        expected += [(name, doctype, field) for name, doctype, field, _, _ in DEFAULTS]
-        for name, doctype, field in expected:
-            self.assertTrue(frappe.get_meta(doctype).has_field(field), (doctype, field))
-            self.assertEqual(frappe.db.get_value("Notification", name, "value_changed"), field, name)
+    def test_notification_configuration_matches_active_engines(self):
+        from qorg.qorg.project_management.notification_provisioning import (
+            RULES, audit_project_notification_configuration,
+        )
+        # Task uses a native Value Change notification.
+        name, field = "Supervisor Remark on Employee Task", "custom_supervisor_remarks"
+        self.assertTrue(frappe.get_meta("Task").has_field(field))
+        self.assertEqual(frappe.db.get_value("Notification", name, "value_changed"), field, name)
+        # Projects use configured rules and disabled native records as templates;
+        # enabling duplicate Value Change notifications would send twice.
+        self.assertTrue(audit_project_notification_configuration())
+        settings = frappe.get_single("Projects Settings")
+        rows = {row.notification_key: row for row in settings.project_notification_rules}
+        for key, (label, doctype, trigger, _, _) in RULES.items():
+            row = rows[key]
+            self.assertEqual(row.reference_doctype, doctype)
+            self.assertEqual(row.trigger_type, trigger)
+            self.assertEqual(row.notification_record, "Project - " + label)
+            template = frappe.get_doc("Notification", row.notification_record)
+            self.assertEqual(template.document_type, doctype)
+            self.assertFalse(template.enabled)
+            self.assertEqual(template.condition, "False")
+            self.assertTrue(template.subject and template.message)
 
     def test_real_page_modes_and_authorized_read(self):
         from qorg.qorg.experience.page_presentation import PAGES, build_page_presentation
@@ -170,6 +206,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
         warehouse = frappe.get_doc({
             "doctype": "Warehouse", "warehouse_name": "QOrg CI Count Warehouse",
             "company": company, "is_group": 0,
+            "parent_warehouse": frappe.db.get_value("Warehouse", {"company": company, "is_group": 1}, "name"),
         }).insert().name
         item_group = frappe.db.get_value("Item Group", {"is_group": 0}, "name")
         item = frappe.get_doc({

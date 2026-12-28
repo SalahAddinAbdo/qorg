@@ -1,7 +1,7 @@
 """Source-level checks for the guarded identity and asset migration."""
 from pathlib import Path
 from unittest import TestCase
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, patch, create_autospec
 from types import SimpleNamespace
 import importlib.util
 import ast
@@ -23,6 +23,12 @@ class IdentityMigrationTests(TestCase):
     def setUp(self):
         self.frappe = Mock()
         self.frappe.throw.side_effect = ValueError
+        # Match frappe/__init__.py in version-16, not the lower-level
+        # model.rename_doc function. A permissive Mock hid the upgrade error.
+        def native_rename(doctype, old, new, force=False, merge=False, *,
+                          ignore_if_exists=False, show_alert=True, rebuild_search=True):
+            return new
+        self.frappe.rename_doc = create_autospec(native_rename, side_effect=native_rename)
         self.module = load("rename_models", PATCH, self.frappe)
         self.frappe.db.table_exists.return_value = False
         self.frappe.db.get_value.return_value = None
@@ -55,10 +61,31 @@ class IdentityMigrationTests(TestCase):
         self.frappe.db.table_exists.return_value = True
         self.module._rename_model(old, new)
         self.frappe.rename_doc.assert_called_once_with(
-            "DocType", old, new, force=True, ignore_permissions=True,
+            "DocType", old, new, force=True,
             rebuild_search=False, show_alert=False)
         self.frappe.db.set_value.assert_any_call("Login Slide", {"parent": old, "parenttype": new},
                                                 "parent", new, update_modified=False)
+
+    def test_record_rename_uses_public_v16_signature(self):
+        self.frappe.conf = SimpleNamespace(get=lambda key: 0, developer_mode=0)
+        self.frappe.db.exists.return_value = False
+        with patch.object(self.module, "_preflight_models", return_value=[]), patch.object(
+            self.module, "_preflight_records", return_value=[("Notification", "Legacy", "Current")]
+        ):
+            self.module.execute()
+        self.frappe.rename_doc.assert_called_once_with(
+            "Notification", "Legacy", "Current", force=True,
+            rebuild_search=False, show_alert=False)
+
+    def test_legacy_preset_uses_public_v16_signature(self):
+        module = load("normalize_presets", PATCH.with_name("normalize_legacy_preset_records.py"), self.frappe)
+        self.frappe.db.exists.side_effect = lambda dt, name: (
+            (dt, name) in {("DocType", "Design Preset"), ("Design Preset", "QOrg Comfortable")}
+        )
+        module.execute()
+        self.frappe.rename_doc.assert_called_once_with(
+            "Design Preset", "QOrg Comfortable", "Comfortable", force=True,
+            rebuild_search=False, show_alert=False)
 
     def test_older_numbering_assets_have_one_active_implementation(self):
         path = ROOT / "printing/provisioning.py"
