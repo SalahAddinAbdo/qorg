@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
-from frappe.utils import add_days,getdate,now_datetime,nowdate
+from frappe.utils import now_datetime,nowdate
+from qorg.qorg.employee_mobility.notification_dispatch import report_due_date
 from qorg.qorg.employee_mobility import travel_finance, travel_state
 @frappe.whitelist(methods=["POST"])
 def mark_returned(name):
@@ -49,7 +50,7 @@ def make_report(name):
  report=frappe.get_doc({"doctype":"Travel Report","travel_request":name,"employee":request.employee,"company":request.company,
   "project":request.qorg_project,"report_date":nowdate(),"actual_departure":request.qorg_actual_departure or request.qorg_departure,
   "actual_return":request.qorg_actual_return or request.qorg_return,"actual_origin":request.qorg_origin,"actual_destination":request.qorg_destination,
-  "report_due":add_days(getdate(request.qorg_actual_return or nowdate()),settings.report_due_days or 5)})
+  "report_due":report_due_date(request.qorg_actual_return or nowdate(),settings.report_due_days)})
  for row in request.qorg_assignments or []:report.append("results",{"travel_task":row.name,"task_date":row.task_date,"activity":row.activity,"planned_output":row.expected_output,"owner_user":row.responsible_person})
  report.insert();frappe.db.set_value(request.doctype,request.name,{"qorg_travel_report":report.name},update_modified=True);return report.name
 

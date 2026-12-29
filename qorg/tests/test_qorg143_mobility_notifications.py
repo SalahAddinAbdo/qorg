@@ -48,3 +48,97 @@ class NotificationTriggerTests(Base):
         self.assertEqual(specs["Report Due"]["condition"],"doc.docstatus == 0")
         self.assertEqual(specs["Report Due"]["event"],"Days Before")
         self.assertEqual(specs["Travel Ready"]["event"],"Submit")
+
+
+class DispatchTests(Base):
+    def setUp(self):
+        super().setUp()
+        from datetime import date, timedelta
+        self.u.add_days = lambda d,days: d+timedelta(days=days)
+        self.u.getdate = lambda d: d if isinstance(d,date) else date.fromisoformat(str(d)[:10])
+        self.u.nowdate = lambda: "2026-12-29"
+        self.u.cint = lambda v: int(v or 0)
+        self.m = load(M+".notification_dispatch","employee_mobility/notification_dispatch.py")
+        self.f.enqueue = Mock()
+        self.f.log_error = Mock()
+
+    def test_settlement_queues_only_on_new_actionable_state_after_commit(self):
+        from qorg.tests.test_qorg143_security_remediation import Doc
+        doc = Doc(name="T")
+        for old,new in (("Settled","Settled"),("Employee Payable","Employee Payable"),("Employee Payable","Settled")):
+            self.m.queue_settlement_notice(doc,old,new)
+        self.f.db.after_commit.add.assert_not_called()
+        self.m.queue_settlement_notice(doc,"Advance Paid","Employee Payable")
+        self.f.enqueue.assert_not_called()
+        self.f.db.after_commit.add.call_args.args[0]()
+        self.f.enqueue.assert_called_once_with(M+".notification_dispatch.notify_settlement",
+                queue="short",name="T",expected_status="Employee Payable")
+
+    def test_stale_settlement_job_does_not_send(self):
+        from qorg.tests.test_qorg143_security_remediation import Doc
+        self.f.get_doc.return_value=Doc(docstatus=1,qorg_settlement_status="Settled")
+        self.m._custom_notification=Mock()
+        self.m.notify_settlement("T","Employee Payable")
+        self.m._custom_notification.assert_not_called()
+        self.f.get_doc.return_value.qorg_settlement_status="Employee Payable"
+        self.m.notify_settlement("T","Employee Payable")
+        self.m._custom_notification.assert_called_once()
+
+    def test_zero_due_days_is_not_five(self):
+        self.assertEqual(str(self.m.report_due_date("2026-12-29",0)),"2026-12-29")
+        self.assertEqual(str(self.m.report_due_date("2026-12-29",None)),"2027-01-03")
+
+    def test_permission_filter_checks_native_and_user_permissions(self):
+        import sys
+        from unittest.mock import patch
+        from qorg.tests.test_qorg143_security_remediation import Doc, mod
+        self.f.get_all.return_value=[Record(name=u,email=u+"@example.com") for u in ("allowed","denied","other-company")]
+        self.f.has_permission=Mock(side_effect=lambda *a,**k:k["user"]!="denied")
+        with patch.dict(sys.modules,{"frappe.permissions":mod("frappe.permissions",
+                has_user_permission=lambda doc,user,ptype:user!="other-company")}):
+            self.assertEqual(self.m.permitted_email_recipients(Doc(doctype="Travel Request"),
+                ["allowed@example.com","denied@example.com","other-company@example.com","external@example.com"]),
+                ["allowed@example.com"])
+
+    def test_missing_report_respects_existing_report_and_reminder(self):
+        import sys
+        from unittest.mock import patch
+        from qorg.tests.test_qorg143_security_remediation import Doc, mod
+        self.f.get_cached_doc=Mock(return_value=Doc(require_report=1,report_due_days=0))
+        self.f.get_all.return_value=["T"]
+        self.f.get_doc.return_value=Doc(name="T",doctype="Travel Request",docstatus=1,company="C",
+                qorg_returned=1,qorg_actual_return="2026-12-29 08:00:00")
+        self.m._custom_notification=Mock(return_value=True)
+        self.f.db.exists.return_value=True
+        with patch.dict(sys.modules,{M+".settings":mod(M+".settings",travel_settings=lambda c:{"enabled":True})}):
+            self.m.remind_missing_travel_reports()
+            self.m._custom_notification.assert_not_called()
+            self.f.db.exists.return_value=False
+            self.m.remind_missing_travel_reports()
+            self.m._custom_notification.assert_called_once()
+            self.f.db.set_value.assert_called_once()
+            self.f.get_doc.return_value.qorg_missing_report_reminder_on="2026-12-29"
+            self.m.remind_missing_travel_reports()
+            self.m._custom_notification.assert_called_once()
+
+
+class ResultSplitTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.helper = load(M+".notify_setup","employee_mobility/notify_setup.py")
+        self.config = load(M+".notifications","employee_mobility/notifications.py")
+        self.spec = next(s for s in self.config.NOTIFICATIONS if s["name"]=="Time Result")
+        self.doc = Record(module="QOrg", is_standard=0, document_type=self.spec["doctype"],
+            condition_type="Python", channel="Email", subject=self.spec["subject"],
+            message=self.spec["message"], recipients=list(self.spec["recipients"]),
+            **self.config.LEGACY_TRIGGERS["Time Result"])
+
+    def test_stock_result_can_split(self):
+        self.assertTrue(self.config._can_split_result(self.doc,self.spec))
+
+    def test_custom_recipient_or_message_preserved(self):
+        self.doc["message"]="Custom content"
+        self.assertFalse(self.config._can_split_result(self.doc,self.spec))
+        self.doc["message"]=self.spec["message"]
+        self.doc["recipients"]=[{"receiver_by_role":"HR Manager"}]
+        self.assertFalse(self.config._can_split_result(self.doc,self.spec))

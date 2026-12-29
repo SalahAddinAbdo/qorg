@@ -228,7 +228,10 @@ def settlement(travel_request):
 
 def _store_settlement(request):
     values=settlement_values(request)
+    previous = request.get("qorg_settlement_status")
     frappe.db.set_value(request.doctype,request.name,values,update_modified=True)
+    from .notification_dispatch import queue_settlement_notice
+    queue_settlement_notice(request, previous, values["qorg_settlement_status"])
     for report in frappe.get_all("Travel Report",filters={"travel_request":request.name,"docstatus":["<",2]},pluck="name"):
         frappe.get_doc("Travel Report",report).refresh_financials(save=True)
     return values

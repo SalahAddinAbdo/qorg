@@ -84,26 +84,16 @@ def audit_imports():
 
 
 def audit_notifications():
-    expected = {
-        "Time Approval": ("Employee Time Permission", "Value Change", "workflow_state"),
-        "Time Result": ("Employee Time Permission", "Value Change", "workflow_state"),
-        "Fleet Approval": ("Vehicle Request", "Value Change", "workflow_state"),
-        "Trip Overdue": ("Vehicle Trip", "Minutes After", "planned_return"),
-        "Unsafe Vehicle": ("Vehicle Inspection", "Value Change", "result"),
-        "Low Rating": ("Trip Feedback", "Value Change", "follow_up_required"),
-        "Vehicle Assignment": ("Vehicle Request", "Value Change", "vehicle"),
-        "Feedback Request": ("Trip Feedback", "New", None),
-        "Time Exception": ("Employee Time Permission", "Value Change", "reconciliation_status"),
-        "Time Action": ("Employee Time Permission", "Value Change", "workflow_state"),
-        "Travel Approval": ("Travel Request", "Value Change", "workflow_state"),
-        "Travel Ready": ("Travel Request", "Value Change", "workflow_state"),
-        "Report Due": ("Travel Report", "Days Before", "report_due"),
-        "Settlement Due": ("Travel Request", "Value Change", "qorg_settlement_status"),
-    }
+    from .notifications import NOTIFICATIONS
+    from .fleet_notify import NOTICES
+    expected = {spec["name"]: (spec["doctype"], spec["event"],
+                 spec.get("value_changed") or spec.get("date_changed") or spec.get("datetime_changed"))
+                for spec in (*NOTIFICATIONS, *NOTICES)}
     checks = []
     for name, (doctype, event, fieldname) in expected.items():
         row = frappe.db.get_value("Notification", name, ["document_type", "event", "value_changed", "date_changed", "datetime_changed", "enabled"], as_dict=True)
         actual_field = (row.value_changed or row.date_changed or row.datetime_changed) if row else None
-        passed = bool(row and row.document_type == doctype and row.event == event and (fieldname is None or actual_field == fieldname) and row.enabled)
-        checks.append({"name": name, "passed": passed, "actual": dict(row) if row else None})
+        passed = bool(row and row.document_type == doctype and row.event == event and (fieldname is None or actual_field == fieldname))
+        status = ("missing" if not row else "customized" if not passed else "enabled" if row.enabled else "disabled")
+        checks.append({"name": name, "passed": passed, "status": status, "actual": dict(row) if row else None})
     return {"passed": all(row["passed"] for row in checks), "checks": checks}

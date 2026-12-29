@@ -1183,6 +1183,13 @@ has_permission.update({
 scheduler_events = globals().get("scheduler_events", {})
 _qorg_daily_events = scheduler_events.setdefault("daily", [])
 _qorg_time_allocator = "qorg.qorg.employee_mobility.schedule.allocate_balances"
+_qorg_report_reminder = "qorg.qorg.employee_mobility.notification_dispatch.remind_missing_travel_reports"
+_qorg_hourly_events = scheduler_events.setdefault("hourly", [])
+if _qorg_report_reminder not in _qorg_hourly_events:
+    _qorg_hourly_events.append(_qorg_report_reminder)
+_qorg_notification_mixin = "qorg.qorg.employee_mobility.notification_dispatch.MobilityNotificationMixin"
+if _qorg_notification_mixin not in extend_doctype_class.setdefault("Notification", []):
+    extend_doctype_class["Notification"].append(_qorg_notification_mixin)
 if _qorg_time_allocator not in _qorg_daily_events:
     _qorg_daily_events.append(_qorg_time_allocator)
 

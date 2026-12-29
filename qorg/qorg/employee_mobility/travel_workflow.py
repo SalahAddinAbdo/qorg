@@ -116,7 +116,7 @@ def validate_workflow_closure(doc,method=None):
  old=doc.get_doc_before_save()
  from qorg.qorg.workflow.provisioning import has_active_workflow
  if old:
-  protected=("qorg_departed","qorg_actual_departure","qorg_returned","qorg_actual_return","qorg_closed_on","qorg_reopened_on","qorg_reopen_reason","qorg_vehicle_request","qorg_travel_report")
+  protected=("qorg_departed","qorg_actual_departure","qorg_returned","qorg_actual_return","qorg_closed_on","qorg_reopened_on","qorg_reopen_reason","qorg_vehicle_request","qorg_travel_report","qorg_missing_report_reminder_on")
   if any(doc.get(field)!=old.get(field) for field in protected):
    frappe.throw(_("Use the controlled travel actions to change operational evidence or links."))
  active=has_active_workflow(doc.doctype)

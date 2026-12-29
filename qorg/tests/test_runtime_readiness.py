@@ -1099,3 +1099,37 @@ class TestRuntimeReadiness(IntegrationTestCase):
                 "value_changed":original.value_changed, "condition":original.condition})
             frappe.clear_document_cache("Notification", name)
             frappe.client_cache.delete_keys("notifications::")
+
+    def test_mobility_notification_events_and_scoped_controller(self):
+        from qorg.qorg.employee_mobility.notification_dispatch import (
+            MobilityNotificationMixin, report_due_date, permitted_email_recipients)
+        from qorg.qorg.employee_mobility.import_audit import audit_notifications
+        from unittest.mock import patch
+
+        expected = {
+            "Time Submitted":"Submit", "Time Result":"Value Change",
+            "Travel Ready":"Submit", "Settlement Due":"Custom",
+            "Missing Travel Report":"Custom", "Vehicle Assignment":"Submit",
+            "Unsafe Vehicle":"Submit", "Low Rating":"Submit",
+        }
+        for name, event in expected.items():
+            notification = frappe.get_doc("Notification", name)
+            self.assertIsInstance(notification, MobilityNotificationMixin)
+            self.assertEqual(notification.event, event, name)
+        self.assertEqual(frappe.db.get_value("Notification","Time Result","condition"),
+                         "doc.docstatus == 0 and doc.workflow_state == 'Rejected'")
+        self.assertTrue(frappe.get_meta("Travel Request").has_field("qorg_missing_report_reminder_on"))
+        self.assertEqual(getdate(report_due_date(today(), 0)), getdate(today()))
+        self.assertTrue(audit_notifications()["passed"])
+
+        # Exercise permission filtering through the actual Frappe User table.
+        email = "ci-mobility-" + frappe.generate_hash(length=8) + "@example.com"
+        user = frappe.get_doc({"doctype":"User", "email":email, "first_name":"CI Mobility",
+            "send_welcome_email":0, "roles":[{"role":"HR User"}]}).insert().name
+        doc = frappe.new_doc("Employee Time Permission")
+        with patch("frappe.has_permission", return_value=True), patch(
+                "frappe.permissions.has_user_permission", return_value=False):
+            self.assertEqual(permitted_email_recipients(doc, [email]), [])
+        with patch("frappe.has_permission", return_value=True), patch(
+                "frappe.permissions.has_user_permission", return_value=True):
+            self.assertEqual(permitted_email_recipients(doc, [email, "external@example.com"]), [email])

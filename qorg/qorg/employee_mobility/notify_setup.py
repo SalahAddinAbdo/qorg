@@ -101,3 +101,16 @@ def repair_default_trigger(spec, previous):
     frappe.clear_document_cache("Notification", name)
     frappe.client_cache.delete_keys("notifications::")
     return "updated"
+
+
+def default_recipient_route(notification, spec):
+    """True only for the original app-owned recipient routing, not custom rules."""
+    if (notification.module != "QOrg" or notification.is_standard
+            or notification.document_type != spec["doctype"]
+            or notification.condition_type != "Python"
+            or notification.get("send_to_all_assignees")):
+        return False
+    def route(row):
+        return tuple(row.get(key) or "" for key in
+                     ("receiver_by_document_field", "receiver_by_role", "condition", "cc", "bcc"))
+    return sorted(map(route, notification.get("recipients") or [])) == sorted(map(route, spec["recipients"]))

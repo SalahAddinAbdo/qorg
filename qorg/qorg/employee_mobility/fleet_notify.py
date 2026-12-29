@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint
 
-from qorg.qorg.employee_mobility.notify_setup import provision_notifications
+from qorg.qorg.employee_mobility.notify_setup import provision_notifications, repair_default_trigger
 
 NOTICES = (
     {
@@ -54,6 +54,13 @@ NOTICES = (
 )
 
 
+LEGACY_TRIGGERS = {
+    "Unsafe Vehicle": {"event":"Value Change", "value_changed":"result", "condition":"doc.result == 'Unsafe'"},
+    "Low Rating": {"event":"Value Change", "value_changed":"follow_up_required", "condition":"doc.follow_up_required == 1"},
+    "Vehicle Assignment": {"event":"Value Change", "value_changed":"vehicle", "condition":"doc.vehicle and doc.driver"},
+}
+
+
 LEGACY_OVERDUE_MESSAGE = "<p>{{ _('The vehicle trip is at least 10 minutes beyond its planned return time.') }}</p>"
 
 
@@ -101,5 +108,9 @@ def provision():
     result = provision_notifications(tuple(
         dict(spec, minutes_offset=minutes) if spec["name"] == "Trip Overdue" else spec
         for spec in NOTICES))
+    for spec in NOTICES:
+        if spec["name"] in LEGACY_TRIGGERS:
+            result.append({"name": spec["name"] + " trigger",
+                           "status": repair_default_trigger(spec, LEGACY_TRIGGERS[spec["name"]])})
     result.append({"name": "Trip Overdue timing", "status": sync_return_grace(minutes)})
     return result

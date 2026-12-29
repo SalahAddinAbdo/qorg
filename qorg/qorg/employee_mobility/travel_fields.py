@@ -64,6 +64,7 @@ TRAVEL_FIELDS = {
         {"fieldname": "qorg_reopen_reason", "label": "Reopen Reason", "fieldtype": "Small Text", "insert_after": "qorg_reopened_on", "allow_on_submit": 1},
         {"fieldname": "qorg_returned", "label": "Returned", "fieldtype": "Check", "insert_after": "qorg_advance_eligible", "read_only": 1, "allow_on_submit": 1},
         {"fieldname": "qorg_actual_return", "label": "Actual Return", "fieldtype": "Datetime", "insert_after": "qorg_returned", "read_only": 1, "allow_on_submit": 1},
+        {"fieldname": "qorg_missing_report_reminder_on", "label": "Missing Report Reminder On", "fieldtype": "Date", "insert_after": "qorg_actual_return", "read_only": 1, "allow_on_submit": 1, "hidden": 1, "no_copy": 1},
     ],
     "Travel Request Costing": [
         {"fieldname": "qorg_method", "label": "Cost Method", "fieldtype": "Select", "options": "Fixed Amount\nUnit Rate\nDaily Rate\nNightly Rate\nPerson Daily Rate\nDistance Rate\nPercentage\nManual Amount\nNo Cost", "default": "Manual Amount", "reqd": 1, "insert_after": "expense_type", "in_list_view": 1},

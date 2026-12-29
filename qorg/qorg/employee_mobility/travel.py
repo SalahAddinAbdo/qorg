@@ -23,7 +23,7 @@ class TravelRequestMixin:
         if self.docstatus == 0 or (previous and previous.docstatus == 0):
             for field in ("qorg_departed","qorg_returned"):
                 self.set(field,0)
-            for field in ("qorg_actual_departure","qorg_actual_return","qorg_closed_on","qorg_reopened_on","qorg_reopen_reason","qorg_travel_report","qorg_vehicle_request"):
+            for field in ("qorg_actual_departure","qorg_actual_return","qorg_closed_on","qorg_reopened_on","qorg_reopen_reason","qorg_travel_report","qorg_vehicle_request","qorg_missing_report_reminder_on"):
                 self.set(field,None)
         validate_project(self.qorg_project,self.company)
         validate_task(self.qorg_task,self.qorg_project,self.qorg_departure)
