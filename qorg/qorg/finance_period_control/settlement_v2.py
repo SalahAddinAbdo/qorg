@@ -1,6 +1,7 @@
 import frappe
 from frappe.utils import flt
 from qorg.qorg.finance_period_control.source_reconciliation import EPSILON,bounded_key,carry_lineage,reverse_capacity
+REVERSAL_TOKEN = object()
 
 def payment_submit(doc,method=None):
     """Payment is information only. Allocate once over all invoice lines and split targets."""
@@ -62,5 +63,6 @@ def cancel_source(doc,method=None):
                 frappe.throw("Commitment was carried to a later Budget Period. Reopen/reconcile the original period before cancellation.")
             key=bounded_key(f"CANCEL|{doc.doctype}|{doc.name}|{original.event_key}")
             if any(e.event_key==key for e in ledger.entries):continue
-            ledger.append("entries",_copy_reversal(original,doc,key,"Decrease" if original.direction=="Increase" else "Increase"))
+            reversal = ledger.append("entries",_copy_reversal(original,doc,key,"Decrease" if original.direction=="Increase" else "Increase"))
+            reversal._commitment_reversal = REVERSAL_TOKEN
         ledger.save(ignore_permissions=True)

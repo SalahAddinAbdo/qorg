@@ -450,6 +450,19 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(pos["posted_actual"],20)
         self.assertEqual(pos["open_commitment"],30)
         pi.cancel()
+        history = frappe.get_all("Commitment Entry", filters={"reference_doctype":"Purchase Invoice",
+            "reference_name":pi.name}, fields=["parent", "event_key", "reverses_event_key", "adjustment_type"])
+        original = {r.event_key for r in history if r.adjustment_type != "Cancellation"}
+        reversed_keys = [r.reverses_event_key for r in history if r.adjustment_type == "Cancellation"]
+        self.assertTrue(original)
+        self.assertTrue(original.issubset(reversed_keys))
+        self.assertEqual(len(reversed_keys), len(set(reversed_keys)))
+        ledger = frappe.get_doc("Commitment Ledger", history[0].parent)
+        ledger.save()
+        ledger.append("entries", {"reference_doctype":"Purchase Invoice", "reference_name":pi.name,
+            "amount":1, "direction":"Increase", "stage":"Invoiced", "posting_date":today(), "event_key":"CI-INVALID"})
+        with self.assertRaises(frappe.CancelledLinkError):
+            ledger.save()
         pr.cancel()
         pos=get_budget_position(leaves[0])
         self.assertEqual(pos["posted_actual"],0)
