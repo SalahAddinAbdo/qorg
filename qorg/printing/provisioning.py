@@ -32,7 +32,7 @@ def reconcile_printing_after_provisioning():
     return result
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def apply_print_format_settings():
     frappe.only_for("System Manager")
     result = provision_universal_print_formats(force=True)

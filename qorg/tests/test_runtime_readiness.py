@@ -906,3 +906,28 @@ class TestRuntimeReadiness(IntegrationTestCase):
                 self.assertEqual(len(result),6)
                 self.assertTrue(result[0])
                 self.assertEqual(result[1],[])
+
+    def test_print_numbering_preserves_explicit_zero_and_signature_format_scope(self):
+        from qorg.printing.browser_page_numbering import get_effective_settings
+        from qorg.qorg.signatures.provisioning import validate_configuration
+        settings=frappe.get_single("Print Settings")
+        fields=("qorg_default_safe_edge_margin","qorg_default_footer_reserve_height",
+                "qorg_default_page_number_footer_gap")
+        previous={field:settings.get(field) for field in fields}
+        try:
+            for field in fields:
+                frappe.db.set_single_value("Print Settings",field,0)
+            frappe.clear_document_cache("Print Settings","Print Settings")
+            result=get_effective_settings("__CI_NO_PRINT_RULE__")
+            self.assertEqual((result["safe_edge_margin"],result["footer_reserve_height"],result["footer_gap"]),(0,0,0))
+        finally:
+            for field,value in previous.items():
+                frappe.db.set_single_value("Print Settings",field,value)
+            frappe.clear_document_cache("Print Settings","Print Settings")
+        other=frappe.db.get_value("Print Format",{"doc_type":["!=","Task"]},"name")
+        self.assertTrue(other)
+        config=frappe.new_doc("Employee Signature Configuration")
+        config.document_type="Task"
+        config.print_format=other
+        with self.assertRaises(frappe.ValidationError):
+            validate_configuration(config)

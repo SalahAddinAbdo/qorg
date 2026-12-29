@@ -33,6 +33,8 @@ SIGNATURE_SUFFIXES = (
 def validate_configuration(doc):
     if not doc.document_type or not frappe.db.exists("DocType", doc.document_type):
         frappe.throw(_("A valid Document Type is required."))
+    if doc.print_format and frappe.db.get_value("Print Format", doc.print_format, "doc_type") != doc.document_type:
+        frappe.throw(_("The selected Print Format must belong to the configured Document Type."))
     if doc.enabled and not doc.signature_mappings:
         frappe.throw(_("At least one Signature Mapping is required."))
     if doc.effective_from and doc.effective_to and getdate(doc.effective_from) > getdate(doc.effective_to):
@@ -280,6 +282,10 @@ def _apply_visibility(doctype, row, hidden, names=None):
 
 
 def _validate_manual_fields(doctype, row):
+    selected = [row.get(key) for key in MAPPING_FIELDS
+        if row.get(key) and (key != "signature_notes_field" or row.get("include_signature_notes"))]
+    if len(selected) != len(set(selected)):
+        frappe.throw(_("Each signature value must use a different mapped field."))
     expected = {
         row.employee_signature_field: (("Link",), "Employee Signature"),
         row.employee_name_field: (("Data",), None),

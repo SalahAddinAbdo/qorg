@@ -332,7 +332,7 @@ def validate_print_settings(doc, method=None):
         row.print_profile = "Q Universal"
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def apply_print_formats():
     from qorg.printing.provisioning import apply_print_format_settings
 

@@ -16,6 +16,7 @@ def get_signature_dialog_context(doctype, document_name, mapping_key, print_form
 
     target = frappe.get_doc(doctype, document_name)
     _config, mapping = _get_mapping(doctype, mapping_key, target=target, print_format=print_format)
+    _validate_signature_role(mapping, frappe.session.user)
     include_notes = bool(mapping.get("include_signature_notes"))
     notes_field = mapping.get("signature_notes_field") or ""
     show_date = bool(cint(mapping.get("show_signature_date_in_dialog")))
@@ -27,8 +28,12 @@ def get_signature_dialog_context(doctype, document_name, mapping_key, print_form
             )
         )
 
+    existing = target.get(mapping.employee_signature_field)
+    notes_read_only = bool(existing and not mapping.allow_signature_replacement
+        and frappe.db.get_value("Employee Signature", existing, "user_id") != frappe.session.user)
     return {
-        "show_signature_date_in_dialog": show_date,
+        "signature_notes_read_only": notes_read_only,
+        "show_signature_date_in_dialog": show_date and not (existing and not mapping.allow_signature_replacement),
         "include_signature_notes": include_notes,
         "signature_notes": target.get(notes_field) or ""
         if include_notes and notes_field
@@ -36,7 +41,7 @@ def get_signature_dialog_context(doctype, document_name, mapping_key, print_form
     }
 
 
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def apply_current_employee_signature(
     doctype,
     document_name,
@@ -51,7 +56,13 @@ def apply_current_employee_signature(
             frappe.PermissionError,
         )
 
+    # Serialize direct signature operations, just as the workflow handoff does.
+    meta = frappe.get_meta(doctype)
+    if meta.issingle or meta.istable or meta.is_virtual:
+        frappe.throw(_("Only stored parent documents can be signed."))
+    frappe.db.get_value(doctype, document_name, "name", for_update=True)
     target = frappe.get_doc(doctype, document_name)
+    target.check_permission("write")
     _validate_responsible_user(target, frappe.session.user)
     result = apply_signature_values(
         target,
@@ -81,6 +92,8 @@ def apply_signature_values(
 ):
     """Set signature values on an in-memory document without saving it."""
     user = user or frappe.session.user
+    if cint(target.docstatus) == 2:
+        frappe.throw(_("Cancelled documents cannot be signed."))
     _config, mapping = _get_mapping(target.doctype, mapping_key, target=target, print_format=print_format)
     _validate_signature_role(mapping, user)
 
@@ -105,7 +118,13 @@ def apply_signature_values(
         notes_updated = False
         if notes_enabled and fields.get("notes"):
             old_notes = str(target.get(fields["notes"]) or "")
+            # An absent note is not a request to clear existing signed evidence.
+            if signature_notes is None:
+                notes_value = old_notes
             if old_notes != notes_value:
+                original_user = frappe.db.get_value("Employee Signature", existing, "user_id")
+                if not original_user or original_user != user:
+                    frappe.throw(_("Only the original signer may update notes on a signature that cannot be replaced."), frappe.PermissionError)
                 target.set(fields["notes"], notes_value)
                 notes_updated = True
         if notes_updated:
@@ -204,6 +223,9 @@ def _mapping_fields(row):
         fields["date"],
         fields["image"],
     ]
+    selected = [value for value in fields.values() if value]
+    if len(selected) != len(set(selected)):
+        frappe.throw(_("Each signature value must use a different mapped field."))
     if not all(required):
         frappe.throw(
             _(

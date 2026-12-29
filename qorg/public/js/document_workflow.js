@@ -256,7 +256,10 @@ async function wf_open_action_dialog(frm, transition) {
             fieldtype: "Small Text",
             reqd: 0,
             default: signature_context.signature_notes || "",
-            description: __("Optional. The previously saved note is shown here and may be retained or updated.")
+            read_only: signature_context.signature_notes_read_only ? 1 : 0,
+            description: signature_context.signature_notes_read_only
+                ? __("The original signer’s notes are protected.")
+                : __("Optional. The previously saved note is shown here and may be retained or updated.")
         });
     }
 
@@ -284,7 +287,7 @@ async function wf_open_action_dialog(frm, transition) {
         primary_action_label: show_user ? __("Assign & Continue") : __("Continue"),
         primary_action: async values => {
             const selected_user = String(values?.user || "").trim();
-            const signature_notes = String(values?.signature_notes || "").trim();
+            const signature_notes = String(signature_context.signature_notes_read_only ? signature_context.signature_notes : (values?.signature_notes || "")).trim();
             const signature_date = signature_context.show_signature_date_in_dialog ? String(values?.signature_date || "") : "";
             const comment = String(values?.workflow_comment || "").trim();
 
@@ -351,6 +354,7 @@ async function wf_get_signature_dialog_context(frm, transition) {
         return {
             include_signature_notes: wf_checked(result?.include_signature_notes),
             signature_notes: String(result?.signature_notes || ""),
+            signature_notes_read_only: wf_checked(result?.signature_notes_read_only),
             show_signature_date_in_dialog: wf_checked(result?.show_signature_date_in_dialog)
         };
     } catch (error) {

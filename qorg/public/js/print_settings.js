@@ -29,14 +29,25 @@ frappe.ui.form.on("Print Settings", {
         }));
     },
 
-    qorg_apply_formats(frm) {
-        frappe.call({
-            method: "qorg.qorg.project_management.print_settings_integration.apply_print_formats",
-            freeze: true,
-            freeze_message: __("Applying managed print formats..."),
-            callback() {
-                frm.reload_doc();
-            },
-        });
+    async qorg_apply_formats(frm) {
+        if (frm.__applying_managed_formats) return;
+        frm.__applying_managed_formats = true;
+        try {
+            // The server reads the saved Single, not unsaved form values.
+            // Never reload and discard changes when save/validation fails.
+            if (frm.is_dirty()) {
+                await frm.save();
+                if (frm.is_dirty()) return;
+            }
+            await frappe.call({
+                method: "qorg.qorg.project_management.print_settings_integration.apply_print_formats",
+                type: "POST",
+                freeze: true,
+                freeze_message: __("Applying managed print formats..."),
+            });
+            await frm.reload_doc();
+        } finally {
+            frm.__applying_managed_formats = false;
+        }
     },
 });
