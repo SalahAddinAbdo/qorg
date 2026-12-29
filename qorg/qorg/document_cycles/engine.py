@@ -15,6 +15,17 @@ DISPLAY_CANDIDATES = (
     "transaction_date", "posting_date", "schedule_date", "due_date", "valid_till",
     "per_received", "per_billed", "per_paid", "modified", "creation",
 )
+# These registered QOrg models have an explicit operational status under
+# a domain-specific fieldname rather than a generic status field.
+STATUS_FIELDS = {
+    "Asset Custody": "custody_status",
+    "Asset Incident": "incident_status",
+    "Commitment Ledger": "lifecycle_status",
+    "Indicator Result Entry": "data_quality_status",
+    "Physical Verification": "approval_status",
+    "Procurement Submission": "submission_status",
+    "Stock Handover": "handover_status",
+}
 ITEM_PROJECT_PARENTS = (
     ("Material Request", "Material Request Item"), ("Request for Quotation", "Request for Quotation Item"),
     ("Supplier Quotation", "Supplier Quotation Item"), ("Purchase Order", "Purchase Order Item"),
@@ -65,7 +76,20 @@ def _seed_names(project):
     return names
 
 
-def _node(spec, row):
+def _status_context(doctype):
+    meta = frappe.get_meta(doctype)
+    field = frappe.db.get_value("Workflow", {"document_type": doctype, "is_active": 1}, "workflow_state_field")
+    if not isinstance(field, str) or field not in {f.fieldname for f in meta.fields}:
+        field = None
+    return bool(cint(getattr(meta, "is_submittable", 1))), field
+
+
+def _node(spec, row, submittable=True, workflow_field=None):
+    doctype = spec["doctype"]
+    status_field = STATUS_FIELDS.get(doctype, "status")
+    operational_status = row.get(status_field) or row.get("status")
+    state_row = dict(row, status=operational_status, doctype=doctype)
+    workflow_state = row.get(workflow_field) if workflow_field else None
     date = None
     for field in spec.get("date_fields", ()):
         if row.get(field):
@@ -77,9 +101,9 @@ def _node(spec, row):
     return {
         "id": f'{spec["doctype"]}::{row.name}', "doctype": spec["doctype"], "name": row.name,
         "stage": spec["stage"], "title": row.get("title") or row.get("subject") or row.name,
-        "status": row.get("status"), "workflow_state": row.get("workflow_state"),
-        "docstatus": cint(row.get("docstatus")), "normalized_status": normalize_status(row),
-        "overdue": is_overdue(row), "date": date, "supplier": row.get("supplier"),
+        "status": operational_status, "workflow_state": workflow_state,
+        "docstatus": cint(row.get("docstatus")), "normalized_status": normalize_status(state_row, submittable=submittable, active_workflow_state=workflow_state),
+        "overdue": is_overdue(state_row, submittable=submittable, active_workflow_state=workflow_state), "date": date, "supplier": row.get("supplier"),
         "company": row.get("company"), "currency": row.get("currency"), "amount": flt(amount) if amount is not None else None,
         "metrics": completion_metrics(row), "modified": row.get("modified"),
     }
@@ -180,9 +204,10 @@ def build_procurement_graph(project, max_rounds=8):
         doctype = spec["doctype"]
         if not names[doctype] or not can_read_doctype(doctype):
             continue
-        fields = ["name", *DISPLAY_CANDIDATES, *spec.get("date_fields", ())]
+        submittable, workflow_field = _status_context(doctype)
+        fields = list(dict.fromkeys(["name", *DISPLAY_CANDIDATES, STATUS_FIELDS.get(doctype, "status"), *([workflow_field] if workflow_field else []), *spec.get("date_fields", ())]))
         for row in _get_rows(doctype, {"name": ["in", list(names[doctype])]}, fields):
-            nodes.append(_node(spec, row))
+            nodes.append(_node(spec, row, submittable, workflow_field))
     visible = {node["id"] for node in nodes}
     visible_edges = [edge for edge in edges.values() if edge["source"] in visible and edge["target"] in visible]
     nodes.sort(key=lambda item: (PROCUREMENT_STAGES.index(item["stage"]), str(item.get("date") or ""), item["name"]))
@@ -235,8 +260,9 @@ def build_registered_cycle(project, cycle, cycle_spec):
     for spec in node_specs:
         doctype = spec["doctype"]
         if not names[doctype] or not can_read_doctype(doctype): continue
-        fields = ["name", *DISPLAY_CANDIDATES, *spec.get("date_fields", ())]
-        for row in _get_rows(doctype, {"name": ["in", list(names[doctype])]}, fields): nodes.append(_node(spec, row))
+        submittable, workflow_field = _status_context(doctype)
+        fields = list(dict.fromkeys(["name", *DISPLAY_CANDIDATES, STATUS_FIELDS.get(doctype, "status"), *([workflow_field] if workflow_field else []), *spec.get("date_fields", ())]))
+        for row in _get_rows(doctype, {"name": ["in", list(names[doctype])]}, fields): nodes.append(_node(spec, row, submittable, workflow_field))
     visible = {node["id"] for node in nodes}
     visible_edges = [edge for edge in edges.values() if edge["source"] in visible and edge["target"] in visible]
     stages = cycle_spec["stages"]

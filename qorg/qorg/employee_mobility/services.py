@@ -2,6 +2,7 @@ import frappe
 from frappe import _
 from frappe.utils import get_datetime
 from qorg.qorg.employee_mobility.policy import evaluate_policy, resolve_policy, snapshot
+from qorg.qorg.employee_mobility.time_scope import non_rejected_draft_condition
 
 
 def get_balance(employee, permission_type, posting_date, company):
@@ -20,7 +21,7 @@ def reserved_minutes(doc, include_pending):
     value = frappe.db.sql(f"""select coalesce(sum(p.requested_minutes),0)
         from `tabEmployee Time Permission` p
         where p.employee=%s and p.permission_type=%s and p.company=%s and p.permission_date<=%s
-          and p.docstatus in ({marks}) and p.name!=%s and coalesce(p.workflow_state,'')!='Rejected'
+          and p.docstatus in ({marks}) and p.name!=%s and {non_rejected_draft_condition('p') if include_pending else '1=1'}
           and not exists (select 1 from `tabTime Permission Ledger` l
             where l.source_doctype='Employee Time Permission' and l.source_name=p.name
               and l.source_event='reconcile' and l.docstatus=1)

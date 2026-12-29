@@ -4,6 +4,7 @@ from frappe.model.document import Document
 from frappe.utils import get_datetime, getdate, time_diff_in_seconds
 from qorg.qorg.employee_mobility.services import apply_policy, reverse_usage, set_shift_snapshot
 from qorg.qorg.employee_mobility.routing import set_initial_responsibility
+from qorg.qorg.employee_mobility.time_scope import non_rejected_draft_condition
 
 
 class EmployeeTimePermission(Document):
@@ -74,8 +75,8 @@ class EmployeeTimePermission(Document):
             frappe.throw(_("Permission time must remain inside the applicable shift window."))
 
     def _validate_overlap(self):
-        rows = frappe.db.sql("""select name from `tabEmployee Time Permission`
-            where name!=%s and employee=%s and docstatus<2 and coalesce(workflow_state,'')!='Rejected' and permitted_from<%s and permitted_to>%s limit 1""",
+        rows = frappe.db.sql(f"""select name from `tabEmployee Time Permission`
+            where name!=%s and employee=%s and docstatus<2 and {non_rejected_draft_condition()} and permitted_from<%s and permitted_to>%s limit 1""",
             (self.name or "", self.employee, self.permitted_to, self.permitted_from), pluck=True)
         if rows:
             frappe.throw(_("Permission overlaps {0}.").format(frappe.bold(rows[0])))

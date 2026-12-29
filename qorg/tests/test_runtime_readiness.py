@@ -978,3 +978,28 @@ class TestRuntimeReadiness(IntegrationTestCase):
                 require_rule_company("CI-Not-Permitted")
         finally:
             frappe.set_user("Administrator")
+
+    def test_time_permission_reservation_predicate_uses_native_workflow_configuration(self):
+        from qorg.qorg.employee_mobility.time_scope import non_rejected_draft_condition
+        from qorg.qorg.document_cycles.status import normalize_status
+        workflow = frappe.db.get_value("Workflow", {"document_type":"Employee Time Permission",
+            "workflow_state_field":"workflow_state"}, "name")
+        self.assertTrue(workflow)
+        previous = frappe.db.get_value("Workflow", workflow, "is_active")
+        try:
+            frappe.db.set_value("Workflow", workflow, "is_active", 1)
+            predicate = non_rejected_draft_condition("p")
+            self.assertIn("workflow_state", predicate)
+            for docstatus, state, expected in ((0, "Rejected", 0), (1, "Rejected", 1), (0, "Draft", 1)):
+                result = frappe.db.sql(
+                    f"select ({predicate}) from (select %s as docstatus, %s as workflow_state) p",
+                    (docstatus, state), pluck=True)
+                self.assertEqual(int(result[0]), expected)
+            frappe.db.set_value("Workflow", workflow, "is_active", 0)
+            self.assertEqual(non_rejected_draft_condition("p"), "1=1")
+        finally:
+            frappe.db.set_value("Workflow", workflow, "is_active", previous)
+            frappe.clear_cache(doctype="Employee Time Permission")
+        self.assertEqual(normalize_status({"docstatus":1,"status":"Unpaid","workflow_state":"Approved"}), "In Progress")
+        self.assertEqual(normalize_status({"docstatus":0,"status":"Completed"},
+            submittable=bool(frappe.get_meta("Task").is_submittable)), "Completed")

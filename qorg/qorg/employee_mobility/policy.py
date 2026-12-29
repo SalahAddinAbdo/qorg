@@ -5,6 +5,7 @@ import json
 import frappe
 from frappe import _
 from frappe.utils import add_days, get_first_day, get_last_day, getdate
+from qorg.qorg.employee_mobility.time_scope import non_rejected_draft_condition
 
 SCOPE_FIELDS = ("employee", "employment_type", "department", "branch")
 LIMIT_FIELDS = ("max_minutes_request", "max_minutes_day", "max_minutes_week", "max_minutes_month", "max_requests_period")
@@ -80,9 +81,9 @@ def permission_usage(doc, policy):
     pending_count = 0
     if policy.include_pending:
         pending = frappe.db.sql(
-            """select coalesce(sum(requested_minutes), 0), count(name)
+            f"""select coalesce(sum(requested_minutes), 0), count(name)
             from `tabEmployee Time Permission`
-            where employee=%s and permission_type=%s and company=%s and docstatus=0 and coalesce(workflow_state,'')!='Rejected'
+            where employee=%s and permission_type=%s and company=%s and docstatus=0 and {non_rejected_draft_condition()}
               and permission_date between %s and %s and name!=%s""",
             (doc.employee, doc.permission_type, doc.company, period_start, period_end, doc.name or ""),
         )[0]
@@ -108,12 +109,13 @@ def day_week_month_usage(doc, include_pending=True):
     statuses = (0, 1) if include_pending else (1,)
     marks = ",".join(["%s"] * len(statuses))
     totals = {}
+    rejection_condition = non_rejected_draft_condition() if include_pending else "1=1"
     for key, (period_start, period_end) in ranges.items():
         params = (doc.employee, doc.permission_type, doc.company, *statuses, period_start, period_end, doc.name or "")
         totals[key] = int(frappe.db.sql(
             f"""select coalesce(sum(requested_minutes), 0)
             from `tabEmployee Time Permission`
-            where employee=%s and permission_type=%s and company=%s and docstatus in ({marks}) and coalesce(workflow_state,'')!='Rejected'
+            where employee=%s and permission_type=%s and company=%s and docstatus in ({marks}) and {rejection_condition}
               and permission_date between %s and %s and name!=%s""",
             params,
         )[0][0] or 0)

@@ -21,5 +21,6 @@ jobs:
       - run: node qorg/tests/test_qorg143_workspace_preservation.js
       - run: node qorg/tests/test_qorg143_presentation_actions.js
       - run: node qorg/tests/test_qorg143_theme_runtime.js
+      - run: node qorg/tests/test_qorg143_time_actions.js
       - run: python -m compileall -q qorg
       - run: python qorg/tests/check_source_contracts.py
