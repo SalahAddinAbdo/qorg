@@ -1046,7 +1046,56 @@ class TestRuntimeReadiness(IntegrationTestCase):
             self.assertEqual(frappe.db.get_value(doctype,name,"permission_status"),"HR Review")
             self.assertEqual(frappe.db.get_value(doctype,name,"workflow_state"),"Closed")
             self.assertFalse(api.get_lifecycle_actions(name)["can_close"])
+
+            from unittest.mock import patch
+            from frappe.email.doctype.notification.notification import Notification
+            notification = frappe.get_doc("Notification", "Time Action")
+            self.assertEqual(notification.value_changed, "permission_status")
+            self.assertEqual(notification.condition, "doc.docstatus == 1 and doc.permission_status == 'Action Pending'")
+            frappe.db.set_value(doctype, name, {
+                "shift_end": "2020-01-01 17:00:00", "approved_minutes": 30,
+                "policy_snapshot": '{"excess_treatment":"Payroll Deduction"}',
+            })
+            # Exercise the actual API and native Notification evaluator. Stub
+            # the attendance calculation, ledger and outbound channel only.
+            with patch.object(api, "compute", return_value={"reconciliation_status":"Exceeded",
+                    "chargeable_minutes":30,"excess_minutes":10}), patch.object(
+                    api,"post_reconciled_usage",return_value=None), patch.object(
+                    Notification,"send",autospec=True) as send:
+                api.reconcile(name)
+                api.reconcile(name)
+            matches = [call for call in send.call_args_list if call.args[0].name == "Time Action"]
+            self.assertEqual(len(matches), 1)
+            self.assertEqual(frappe.db.get_value(doctype, name, "permission_status"), "Action Pending")
         finally:
             for workflow in active:
                 frappe.db.set_value("Workflow", workflow, "is_active", 1)
             frappe.clear_cache(doctype=doctype)
+
+    def test_mobility_notification_trigger_repair_preserves_configuration(self):
+        from qorg.qorg.employee_mobility.notifications import NOTIFICATIONS, LEGACY_TRIGGERS
+        from qorg.qorg.employee_mobility.notify_setup import repair_default_trigger
+        name = "Time Action"
+        spec = next(s for s in NOTIFICATIONS if s["name"] == name)
+        previous = LEGACY_TRIGGERS[name]
+        original = frappe.get_doc("Notification", name)
+        recipient_values = [(r.receiver_by_role, r.receiver_by_document_field) for r in original.recipients]
+        try:
+            frappe.db.set_value("Notification", name, dict(previous, enabled=0))
+            self.assertEqual(repair_default_trigger(spec, previous), "updated")
+            actual = frappe.get_doc("Notification", name)
+            self.assertEqual(actual.value_changed, "permission_status")
+            self.assertEqual(actual.enabled, 0)
+            self.assertEqual(actual.channel, original.channel)
+            self.assertEqual(actual.message, original.message)
+            self.assertEqual([(r.receiver_by_role, r.receiver_by_document_field) for r in actual.recipients], recipient_values)
+            self.assertEqual(repair_default_trigger(spec, previous), "unchanged")
+            frappe.db.set_value("Notification", name, "condition", "doc.docstatus == 1")
+            self.assertEqual(repair_default_trigger(spec, previous), "customized")
+            self.assertEqual(frappe.db.get_value("Notification", name, "condition"), "doc.docstatus == 1")
+        finally:
+            frappe.db.set_value("Notification", name, {
+                "enabled":original.enabled, "event":original.event,
+                "value_changed":original.value_changed, "condition":original.condition})
+            frappe.clear_document_cache("Notification", name)
+            frappe.client_cache.delete_keys("notifications::")

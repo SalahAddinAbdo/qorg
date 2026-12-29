@@ -55,7 +55,7 @@ def submitted_native(doc,method=None):
     validate_native(doc)
     for source,field in _sources(doc):
         if field!="attendance_request":
-            frappe.db.set_value(source.doctype,source.name,{"processing_status":"Completed","permission_status":"Ready to Close","processed_on":frappe.utils.now_datetime(),"processed_by":frappe.session.user})
+            source.db_set({"processing_status":"Completed","permission_status":"Ready to Close","processed_on":frappe.utils.now_datetime(),"processed_by":frappe.session.user}, notify=True)
 
 
 def guard_native_cancel(doc,method=None):
@@ -70,4 +70,4 @@ def reset_native(doc,method=None):
         values={field:None}
         if field!="attendance_request":values.update(processing_status="Pending",permission_status="Action Pending",processed_on=None,processed_by=None)
         if field=="payroll_reference":values["payroll_doctype"]=None
-        frappe.db.set_value(source.doctype,source.name,values)
+        source.db_set(values, notify=True)

@@ -23,7 +23,7 @@ def provision_notifications(specs):
         doc = frappe.new_doc("Notification")
         doc.update({
             "name": spec["name"],
-            "enabled": 1,
+            "enabled": spec.get("enabled", 1),
             "channel": "Email",
             "document_type": spec["doctype"],
             "event": spec["event"],
@@ -72,3 +72,32 @@ def _validate_spec(spec):
             frappe.throw(_("Notification {0} references missing recipient field {1}.{2}.").format(spec["name"], spec["doctype"], document_field))
         if role and not frappe.db.exists("Role", role):
             frappe.throw(_("Notification {0} references missing role {1}.").format(spec["name"], role))
+
+
+def repair_default_trigger(spec, previous):
+    """Repair only the untouched trigger of an application-owned notification.
+
+    Users may customize recipients, delivery channels, text or enabled status;
+    none of those fields are changed. Custom triggers are preserved.
+    """
+    name = spec["name"]
+    fields = ("module", "is_standard", "document_type", "condition_type",
+              "event", "value_changed", "condition")
+    row = frappe.db.get_value("Notification", name, list(fields), as_dict=True)
+    if not row:
+        return "missing"
+    if (row.module != "QOrg" or row.is_standard
+            or row.document_type != spec["doctype"] or row.condition_type != "Python"):
+        return "customized"
+    new = {key: spec.get(key) or "" for key in ("event", "value_changed", "condition")}
+    current = {key: row.get(key) or "" for key in new}
+    if current == new:
+        return "unchanged"
+    old = {key: previous.get(key) or "" for key in new}
+    if current != old:
+        return "customized"
+    _validate_spec(spec)
+    frappe.db.set_value("Notification", name, new)
+    frappe.clear_document_cache("Notification", name)
+    frappe.client_cache.delete_keys("notifications::")
+    return "updated"

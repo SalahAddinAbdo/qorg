@@ -48,7 +48,7 @@ def reconcile(name):
         values["permission_status"] = "Action Pending" if requires_action else "Ready to Close"
         values["processing_status"] = "Pending" if requires_action else "Not Required"
         values.update(managed_state_values("Action Pending" if requires_action else "No Action"))
-    frappe.db.set_value(doc.doctype,doc.name,values,update_modified=True);return values
+    doc.db_set(values, notify=True);return values
 
 @frappe.whitelist(methods=["POST"])
 def make_attendance(name):
@@ -65,7 +65,7 @@ def make_attendance(name):
     if existing:frappe.throw(_("Attendance Request {0} already covers this employee and date.").format(existing))
     request=frappe.get_doc({"doctype":"Attendance Request","employee":doc.employee,"company":doc.company,"from_date":doc.permission_date,
         "to_date":doc.permission_date,"reason":reason,"explanation":_("Created from time permission {0}: {1}").format(doc.name,doc.reason),"shift":doc.shift_type})
-    request.insert();frappe.db.set_value(doc.doctype,doc.name,"attendance_request",request.name);return request.name
+    request.insert();doc.db_set("attendance_request",request.name, notify=True);return request.name
 
 @frappe.whitelist(methods=["POST"])
 def make_leave(name):
@@ -92,7 +92,7 @@ def reopen_processing(name,reason):
     if doc.docstatus!=1 or not is_closed(doc) or doc.processing_status!="Completed" or not str(reason or "").strip():
         frappe.throw(_("Only closed processed permissions can be reopened with a reason."))
     doc.add_comment("Info",_("Processing reopened: {0}").format(str(reason)))
-    frappe.db.set_value(doc.doctype,doc.name,{"permission_status":"Action Pending", **managed_state_values("Action Pending")})
+    doc.db_set({"permission_status":"Action Pending", **managed_state_values("Action Pending")}, notify=True)
     return doc.name
 
 
@@ -108,7 +108,7 @@ def reopen_reconciliation(name,reason):
     from .services import reverse_usage
     reverse_usage(doc)
     doc.add_comment("Info",_("Reconciliation reopened: {0}").format(str(reason)))
-    frappe.db.set_value(doc.doctype,doc.name,{"permission_status":"HR Review", **managed_state_values("HR Review"),"reconciliation_status":"Pending","processing_status":"Pending","ledger_entry":None,"chargeable_minutes":0,"actual_minutes":0,"excess_minutes":0,"treatment":"Use Permission Balance" if frappe.db.get_value("Time Permission Type",doc.permission_type,"uses_balance") else "No Deduction","reconciled_on":None,"reconciled_by":None,"processed_on":None,"processed_by":None})
+    doc.db_set({"permission_status":"HR Review", **managed_state_values("HR Review"),"reconciliation_status":"Pending","processing_status":"Pending","ledger_entry":None,"chargeable_minutes":0,"actual_minutes":0,"excess_minutes":0,"treatment":"Use Permission Balance" if frappe.db.get_value("Time Permission Type",doc.permission_type,"uses_balance") else "No Deduction","reconciled_on":None,"reconciled_by":None,"processed_on":None,"processed_by":None}, notify=True)
     return doc.name
 
 
@@ -135,6 +135,6 @@ def close_permission(name):
     if workflow_owns_closure(doc):
         frappe.throw(_("Use the configured workflow closing transition."))
     validate_close(doc)
-    frappe.db.set_value(doc.doctype, doc.name, "permission_status", "Closed")
+    doc.db_set("permission_status", "Closed", notify=True)
     doc.add_comment("Info", _("Time permission closed."))
     return doc.name

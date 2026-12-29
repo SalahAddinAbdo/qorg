@@ -298,6 +298,7 @@ class ReconciliationTests(Base):
         self.doc=Doc(name="TP",doctype="Employee Time Permission",docstatus=1,
             approved_minutes=30,timing="Late Arrival",reconciliation_status="Pending",shift_type="SHIFT",shift_end="2026-12-25 17:00",
             policy_snapshot='{"excess_treatment":"Payroll Deduction"}')
+        self.doc.db_set=Mock()
         self.f.get_doc.return_value=self.doc
         self.f.get_roles.return_value=["HR Manager"]
         self.f.db.get_value.return_value=0
@@ -313,6 +314,7 @@ class ReconciliationTests(Base):
         self.assertEqual(result["treatment"],"Payroll Deduction")
         self.assertEqual(result["permission_status"],"Action Pending")
         self.assertNotIn("workflow_state", result)
+        self.doc.db_set.assert_called_once_with(result, notify=True)
 
     def test_other_user_cannot_reconcile(self):
         self.f.get_roles.return_value=[]

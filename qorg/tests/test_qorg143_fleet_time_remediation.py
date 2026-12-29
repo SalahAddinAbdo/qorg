@@ -196,8 +196,10 @@ class TimeActionTests(MobilityBase):
         with self.assertRaises(Denied):self.m.create_leave(self.doc)
         self.f.get_doc.assert_not_called()
     def test_draft_processing_not_completed(self):
+        self.doc.db_set=Mock()
         self.m._mark(self.doc,"Leave Application","L1")
-        values=self.f.db.set_value.call_args.args[2]
+        values=self.doc.db_set.call_args.args[0]
+        self.assertTrue(self.doc.db_set.call_args.kwargs["notify"])
         self.assertEqual(values["processing_status"],"Pending")
     def test_waiver_requires_reason(self):
         with self.assertRaises(Denied):self.m.waive(self.doc)

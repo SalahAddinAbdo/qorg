@@ -69,14 +69,14 @@ def waive(doc, notes=None):
     if any(dt and name and frappe.db.exists(dt,{"name":name,"docstatus":["<",2]}) for dt,name in (("Leave Application",doc.leave_application),(doc.payroll_doctype,doc.payroll_reference))):
         frappe.throw(_("Cancel or remove the pending processing document before waiving."))
     if not notes or not str(notes).strip():frappe.throw(_("Waiver reason is required."))
-    frappe.db.set_value(doc.doctype, doc.name, {
+    doc.db_set({
         "processing_status": "Waived", "permission_status": "Ready to Close", "processing_notes": notes or _("Waived by {0}.").format(frappe.session.user),
         "processed_on": now_datetime(), "processed_by": frappe.session.user,
-    })
+    }, notify=True)
 
 
 def _mark(doc, doctype, name):
     values = {"processing_status": "Pending", "permission_status": "Action Pending"}
     if doctype == "Leave Application": values["leave_application"] = name
     else: values.update(payroll_doctype=doctype, payroll_reference=name)
-    frappe.db.set_value(doc.doctype, doc.name, values)
+    doc.db_set(values, notify=True)
