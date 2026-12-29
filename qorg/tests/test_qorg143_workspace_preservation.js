@@ -35,10 +35,11 @@ async function main() {
     assert.equal(await old,null,'late response cannot repopulate current route cache');
     pending=null;
     assert.notEqual((await api.request(3)).value,999);
-    api.mount(host,{title:'Management Overview',metrics:[
+    api.mount(host,{title:'Management Overview',hover_lift:0,metrics:[
         {value:0,label:'True zero',unavailable:false},
         {value:0,label:'Unavailable count',unavailable:true}
     ]});
+    assert.ok(captured.includes('--qorg-wp-hover-lift:0px'));
     assert.ok(captured.includes('<strong>0</strong><span>True zero</span>'));
     assert.ok(captured.includes('<strong>Unavailable</strong><span>Unavailable count</span>'));
     assert.ok(captured.includes('class="qorg-wp-header"'));

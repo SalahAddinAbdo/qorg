@@ -59,6 +59,9 @@
         Object.entries(map).forEach(([name, value]) => {
             if (value !== null && value !== undefined && value !== "") root.style.setProperty(name, value);
         });
+        if (Object.prototype.hasOwnProperty.call(tokens, "font_family") && !tokens.font_family) {
+            root.style.removeProperty("--qorg-font-family");
+        }
         root.dataset.qorgTokens = "1";
         const oldLink = document.querySelector("link[data-qorg-ui-font]");
         if (!tokens.font_stylesheet_url) {
@@ -92,12 +95,29 @@
 
     try { apply(JSON.parse(localStorage.getItem(cacheKey) || "null") || {}); } catch (_) {}
 
-    const load = () => frappe.call({method: "qorg.qorg.design_system.api.get_ui_configuration", type: "GET"})
-        .then((response) => {
-            const tokens = response.message || {};
-            localStorage.setItem(cacheKey, JSON.stringify(tokens));
+    // Both runtime consumers use the same configuration for this document.
+    // On failure release the promise so subsequent calls can retry.
+    let configurationRequest;
+    function requestConfiguration() {
+        if (!configurationRequest) {
+            configurationRequest = Promise.resolve()
+                .then(() => frappe.call({method: "qorg.qorg.design_system.api.get_ui_configuration", type: "GET"}))
+                .then(response => response.message || {})
+                .catch(error => {
+                    configurationRequest = null;
+                    throw error;
+                });
+        }
+        return configurationRequest;
+    }
+    window.qorgUIConfiguration = {load: requestConfiguration};
+
+    const load = () => requestConfiguration()
+        .then(tokens => {
             apply(tokens);
-        });
+            try { localStorage.setItem(cacheKey, JSON.stringify(tokens)); } catch (_) {}
+        })
+        .catch(error => console.error("Unable to load design tokens.", error));
 
     if (window.frappe?.after_ajax) frappe.after_ajax(load);
     else if (window.frappe?.call) load();

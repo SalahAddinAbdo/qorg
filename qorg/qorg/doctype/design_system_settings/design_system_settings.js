@@ -12,12 +12,14 @@ frappe.ui.form.on("Design System Settings", {
     },
 
     after_save() {
-        localStorage.removeItem("qorg-ui-tokens-v1.2");
-        localStorage.removeItem("qorg-ui-tokens-v1.2.1");
-        localStorage.removeItem("qorg-theme-runtime-v1.3");
-        sessionStorage.removeItem("qorg.desktop.home.v243");
-        sessionStorage.removeItem("qorg.desktop.home.v244");
-        sessionStorage.removeItem("qorg.desktop.home.v249");
+        // Storage may be disabled; saving and reloading must still succeed.
+        for (const key of ["qorg-ui-tokens-v1.2", "qorg-ui-tokens-v1.2.1",
+            "qorg-ui-tokens-v1.2.2", "qorg-theme-runtime-v1.3", "qorg-theme-runtime-v1.5"]) {
+            try { localStorage.removeItem(key); } catch (_) {}
+        }
+        for (const key of ["qorg.desktop.home.v243", "qorg.desktop.home.v244", "qorg.desktop.home.v249"]) {
+            try { sessionStorage.removeItem(key); } catch (_) {}
+        }
         frappe.show_alert({message: __("Design settings saved. Reloading the interface to apply all values."), indicator: "green"});
         window.setTimeout(() => window.location.reload(), 250);
     },

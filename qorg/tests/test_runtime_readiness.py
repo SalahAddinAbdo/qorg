@@ -931,3 +931,25 @@ class TestRuntimeReadiness(IntegrationTestCase):
         config.print_format=other
         with self.assertRaises(frappe.ValidationError):
             validate_configuration(config)
+
+    def test_design_configuration_zero_and_typography_limits(self):
+        from qorg.qorg.design_system.service import get_theme_configuration, get_ui_tokens
+        from qorg.qorg.experience.workspace_presentation import get_workspace_presentation
+        settings = frappe.get_single("Design System Settings")
+        previous = settings.get("workspace_widget_hover_lift")
+        try:
+            frappe.db.set_single_value("Design System Settings", "workspace_widget_hover_lift", 0)
+            frappe.clear_document_cache("Design System Settings", "Design System Settings")
+            self.assertEqual(get_theme_configuration()["sizes"]["workspace_widget_hover_lift"], 0)
+            workspace = frappe.db.get_value("Workspace Presentation", {"enabled": 1}, "workspace")
+            if workspace:
+                presentation = get_workspace_presentation(workspace=workspace)
+                self.assertIsNotNone(presentation)
+                self.assertEqual(presentation["hover_lift"], 0)
+        finally:
+            frappe.db.set_single_value("Design System Settings", "workspace_widget_hover_lift", previous)
+            frappe.clear_document_cache("Design System Settings", "Design System Settings")
+        settings.font_size_base = 25
+        with self.assertRaises(frappe.ValidationError):
+            settings._validate_typography()
+        self.assertLessEqual(get_ui_tokens()["font_size_base"], 24)

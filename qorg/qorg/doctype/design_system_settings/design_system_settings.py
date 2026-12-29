@@ -1,9 +1,9 @@
 import re
-from urllib.parse import urlparse
 
 import frappe
 from frappe import _
 from frappe.model.document import Document
+from qorg.qorg.design_system.service import TYPOGRAPHY_RANGES, validated_font_stylesheet_url
 
 HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
@@ -68,11 +68,13 @@ class DesignSystemSettings(Document):
                     frappe.throw(_("{0} must be between {1} and {2}.").format(field.label, minimum, maximum))
 
     def _validate_typography(self):
-        ordered = ["font_size_xs", "font_size_sm", "font_size_base", "font_size_h6", "font_size_lg", "font_size_h5", "font_size_h4", "font_size_h3", "font_size_h2", "font_size_h1", "font_size_display"]
-        values = [(name, int(self.get(name) or 0)) for name in ordered if self.meta.has_field(name)]
+        values = [(name, int(self.get(name) or 0)) for name in TYPOGRAPHY_RANGES if self.meta.has_field(name)]
         for name, value in values:
-            if not 10 <= value <= 96:
-                frappe.throw(_("{0} must be between 10 and 96 pixels.").format(self.meta.get_label(name)))
+            minimum, maximum = TYPOGRAPHY_RANGES[name]
+            if not minimum <= value <= maximum:
+                frappe.throw(_("{0} must be between {1} and {2} pixels.").format(
+                    self.meta.get_label(name), minimum, maximum
+                ))
         for previous, current in zip(values, values[1:]):
             if current[1] < previous[1]:
                 frappe.throw(_("Typography sizes must be ascending. {0} cannot be smaller than {1}.").format(self.meta.get_label(current[0]), self.meta.get_label(previous[0])))
@@ -102,11 +104,11 @@ class DesignSystemSettings(Document):
         if source in ("Google Fonts", "Custom Web Font"):
             if not url:
                 frappe.throw(_("Font Stylesheet URL is required for the selected font source."))
-            parsed = urlparse(url)
-            if parsed.scheme != "https":
-                frappe.throw(_("Font Stylesheet URL must use HTTPS."))
-            if source == "Google Fonts" and parsed.netloc not in ("fonts.googleapis.com", "fonts.gstatic.com"):
-                frappe.throw(_("Google Fonts must use the official fonts.googleapis.com URL."))
+            if not validated_font_stylesheet_url(source, url):
+                if source == "Google Fonts":
+                    frappe.throw(_("Google Fonts must use the official HTTPS fonts.googleapis.com or fonts.gstatic.com URL."))
+                frappe.throw(_("Font Stylesheet URL must be a valid HTTPS URL without credentials."))
+
 
     def _validate_login_slides(self):
         if self.meta.has_field("login_slides") and len(self.login_slides or []) > 6:

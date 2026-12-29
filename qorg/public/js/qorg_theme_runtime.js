@@ -254,11 +254,15 @@
     }
 
     function load() {
-        return frappe.call({method: "qorg.qorg.design_system.api.get_ui_configuration", type: "GET"})
-            .then((response) => {
-                const config = response.message || {};
-                localStorage.setItem(CACHE_KEY, JSON.stringify(config));
+        const request = window.qorgUIConfiguration?.load
+            ? window.qorgUIConfiguration.load()
+            : Promise.resolve().then(() => frappe.call({
+                method: "qorg.qorg.design_system.api.get_ui_configuration", type: "GET"
+            })).then(response => response.message || {});
+        return request
+            .then(config => {
                 render(config);
+                try { localStorage.setItem(CACHE_KEY, JSON.stringify(config)); } catch (_) {}
             })
             .catch((error) => {
                 console.error("Q Org: unable to load theme configuration.", error);
@@ -270,7 +274,7 @@
         const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
         if (cached?.theme) render(cached);
     } catch (_) {
-        localStorage.removeItem(CACHE_KEY);
+        try { localStorage.removeItem(CACHE_KEY); } catch (_) {}
     }
     scheduleQueryReportCompatibility();
 
@@ -318,6 +322,7 @@
     window.addEventListener("hashchange", syncRouteRuntime);
     window.addEventListener("popstate", syncRouteRuntime);
     window.addEventListener("pageshow", syncRouteRuntime);
+    window.matchMedia?.("(prefers-color-scheme: dark)")?.addEventListener?.("change", syncRouteRuntime);
 
     if (window.frappe?.router?.on) {
         frappe.router.on("change", () => {

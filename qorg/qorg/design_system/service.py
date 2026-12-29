@@ -8,6 +8,20 @@ SETTINGS = "Design System Settings"
 HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 FONT_NAME_RE = re.compile(r"^[\w .,'-]{1,120}$", re.UNICODE)
 
+TYPOGRAPHY_RANGES = {
+    "font_size_xs": (10, 20),
+    "font_size_sm": (10, 22),
+    "font_size_base": (11, 24),
+    "font_size_h6": (12, 32),
+    "font_size_lg": (12, 28),
+    "font_size_h5": (12, 36),
+    "font_size_h4": (14, 42),
+    "font_size_h3": (16, 48),
+    "font_size_h2": (18, 60),
+    "font_size_h1": (20, 72),
+    "font_size_display": (24, 96),
+}
+
 DEFAULTS = {
     "primary_color": "#137690",
     "secondary_color": "#CBAE66",
@@ -117,38 +131,38 @@ def get_ui_tokens(language=None):
         "border_color": _color(doc, "border_color"),
         "border_radius": _int(doc, "border_radius", 0, 32),
         "large_border_radius": _int(doc, "large_border_radius", 0, 48),
-        "font_size_xs": _int(doc, "font_size_xs", 10, 20),
-        "font_size_sm": _int(doc, "font_size_sm", 10, 22),
-        "font_size_base": _int(doc, "font_size_base", 11, 24),
-        "font_size_lg": _int(doc, "font_size_lg", 12, 28),
-        "font_size_h6": _int(doc, "font_size_h6", 12, 32),
-        "font_size_h5": _int(doc, "font_size_h5", 12, 36),
-        "font_size_h4": _int(doc, "font_size_h4", 14, 42),
-        "font_size_h3": _int(doc, "font_size_h3", 16, 48),
-        "font_size_h2": _int(doc, "font_size_h2", 18, 60),
-        "font_size_h1": _int(doc, "font_size_h1", 20, 72),
-        "font_size_display": _int(doc, "font_size_display", 24, 96),
         "body_line_height": _float(doc, "body_line_height", 1.0, 2.0),
         "paragraph_line_height": _float(doc, "paragraph_line_height", 1.0, 2.0),
         "heading_line_height": _float(doc, "heading_line_height", 1.0, 2.0),
     }
+    tokens.update({name: _int(doc, name, *bounds) for name, bounds in TYPOGRAPHY_RANGES.items()})
     tokens["font_family"] = _font_stack(doc, language)
     tokens["font_weights"] = _font_weights(doc)
     return tokens
 
 
-def get_font_stylesheet_url():
-    doc = frappe.get_single(SETTINGS)
-    source = _value(doc, "font_source") or "Frappe Default"
-    url = str(_value(doc, "font_stylesheet_url") or "").strip()
+def validated_font_stylesheet_url(source, value):
+    url = str(value or "").strip()
     if source not in ("Google Fonts", "Custom Web Font") or not url:
         return None
-    parsed = urlparse(url)
-    if parsed.scheme != "https":
+    try:
+        parsed = urlparse(url)
+        # Accessing port also rejects a malformed or out-of-range port.
+        parsed.port
+        if (parsed.scheme != "https" or not parsed.hostname
+                or parsed.username is not None or parsed.password is not None
+                or any(char.isspace() for char in parsed.netloc)):
+            return None
+    except ValueError:
         return None
     if source == "Google Fonts" and parsed.netloc not in ("fonts.googleapis.com", "fonts.gstatic.com"):
         return None
     return url
+
+
+def get_font_stylesheet_url():
+    doc = frappe.get_single(SETTINGS)
+    return validated_font_stylesheet_url(_value(doc, "font_source"), _value(doc, "font_stylesheet_url"))
 
 
 def tokens_to_css(tokens=None):
