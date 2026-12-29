@@ -189,3 +189,45 @@ class FeedbackPrivacyTests(Base):
         self.assertTrue(self.m.has_feedback(self.doc, ptype="cancel"))
         self.assertTrue(self.m.has_feedback(self.doc, ptype="write"))
         self.assertFalse(self.m.has_feedback(self.doc, ptype="submit"))
+
+class CrossReportPresentationTests(Base):
+    """Shared report normalization and optional related-source scope."""
+    def setUp(self):
+        super().setUp()
+        self.f.has_permission = Mock(return_value=True)
+        self.f.get_list = Mock(return_value=[])
+        self.scope = load(HELPER, "enterprise_foundation/report_security.py")
+        self.titles = load("qorg.qorg.project_management.report_link_titles", "project_management/report_link_titles.py")
+        self.f.get_meta.return_value = Record(title_field="title", show_title_field_in_link=1, has_field=lambda _: True)
+
+    def test_optional_source_never_reads_without_role(self):
+        self.f.has_permission.return_value=False
+        self.assertEqual(self.scope.optional_readable_rows("Salary Slip",fields=["name"]),[])
+        self.f.get_list.assert_not_called()
+
+    def test_optional_source_permission_error_does_not_widen_query(self):
+        self.f.get_list.side_effect=Denied
+        self.assertEqual(self.scope.optional_readable_rows("Salary Slip",fields=["name"]),[])
+        self.f.get_all.assert_not_called()
+
+    def test_reports_legacy_positional_signature_is_supported(self):
+        columns=[{"fieldname":"number","fieldtype":"Int"},{"fieldname":"empty","fieldtype":"Data"}]
+        result=self.titles.finalize_report_result(columns,[{"number":0}],None,None,[],1)
+        self.assertEqual(len(result[0]),1)
+        self.assertTrue(result[0][0]["sticky"])
+        self.assertEqual(result[-1],1)
+
+    def test_empty_report_preserves_column_metadata(self):
+        cols=[{"fieldname":"a"},{"fieldname":"b"}]
+        result=self.titles.finalize_report_result((cols,[]))
+        self.assertEqual(len(result[0]),2)
+
+    def test_title_lookup_respects_native_list_permissions(self):
+        columns=[{"fieldname":"ref","fieldtype":"Link","options":"Employee"}]
+        rows=[{"ref":"E1"},{"ref":"E2"}]
+        self.f.get_list.side_effect=None
+        self.f.get_list.return_value=[Record(name="E1",title="Visible")]
+        self.titles.finalize_report_result((columns,rows))
+        self.assertEqual(rows[0]["ref__title"],"Visible")
+        self.assertNotIn("ref__title",rows[1])
+        self.f.get_all.assert_not_called()

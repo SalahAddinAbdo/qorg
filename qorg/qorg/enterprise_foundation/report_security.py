@@ -58,3 +58,17 @@ def company_parent_condition(doctype, alias, params, filters, extra_filters=None
     where = dict(extra_filters or {})
     where["company"] = ["in", companies]
     return parent_condition(doctype, alias, params, where)
+
+
+def optional_readable_rows(doctype, **kwargs):
+    """Read an optional related source using native list permissions.
+
+    This is for cross-DocType reports, not authorization for their primary
+    dataset. Omit inaccessible secondary sources without failing the report.
+    """
+    if not frappe.has_permission(doctype, "read"):
+        return []
+    try:
+        return frappe.get_list(doctype, **kwargs)
+    except frappe.PermissionError:
+        return []

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import frappe
+from qorg.qorg.enterprise_foundation.report_security import optional_readable_rows
 
 
 def _has_report_value(value):
@@ -45,7 +46,7 @@ def _add_link_titles(columns, rows):
                 names.append(name)
         if not names:
             continue
-        title_rows = frappe.get_all(
+        title_rows = optional_readable_rows(
             linked_doctype,
             filters={"name": ["in", names]},
             fields=["name", title_field],
@@ -61,13 +62,15 @@ def _add_link_titles(columns, rows):
                 row[fieldname + "__title"] = title
 
 
-def finalize_report_result(result):
+def finalize_report_result(result, *parts):
     """Apply report-wide presentation rules in one deterministic pass.
 
     1. Add configured Link titles without altering Link values.
     2. Remove a displayed column only when every returned row is empty.
     3. Reapply native Frappe sticky to the first two remaining columns.
     """
+    if parts:
+        result = (result, *parts)
     if not result:
         return result
     values = list(result) if isinstance(result, (tuple, list)) else [result]
@@ -89,7 +92,7 @@ def finalize_report_result(result):
         if not fieldname:
             visible_columns.append(column)
             continue
-        if any(isinstance(row, dict) and _has_report_value(row.get(fieldname)) for row in rows):
+        if not rows or any(isinstance(row, dict) and _has_report_value(row.get(fieldname)) for row in rows):
             visible_columns.append(column)
 
     for index, column in enumerate(visible_columns):

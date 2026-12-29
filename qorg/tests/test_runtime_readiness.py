@@ -868,3 +868,17 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertIn("Non-group Required", [i["reason"] for i in issues if i["fieldname"]=="payroll_allocation_clearing_account"])
         with self.assertRaises(frappe.ValidationError):
             settings._validate_company_scoped_defaults()
+
+    def test_related_report_permission_and_empty_columns(self):
+        from qorg.qorg.enterprise_foundation.report_security import optional_readable_rows
+        from qorg.qorg.project_management.report_link_titles import finalize_report_result
+        user=frappe.get_doc({"doctype":"User","email":"ci-report-"+frappe.generate_hash(length=8)+"@example.com",
+            "first_name":"CI Report","send_welcome_email":0,"roles":[{"role":"Employee"}]}).insert().name
+        try:
+            frappe.set_user(user)
+            self.assertFalse(frappe.has_permission("Managed Configuration State","read"))
+            self.assertEqual(optional_readable_rows("Managed Configuration State",fields=["name"]),[])
+        finally:
+            frappe.set_user("Administrator")
+        columns=[{"fieldname":"name","fieldtype":"Data"}]
+        self.assertEqual(len(finalize_report_result(columns,[],None,None,[],1)[0]),1)

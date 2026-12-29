@@ -50,6 +50,31 @@ class NativeLifecycleTests(unittest.TestCase):
         doc["status"] = "Approved"
         self.assertFalse(engine._matches(rule, doc, date(2026, 6, 15)))
 
+    def test_approved_closure_alert_tracks_active_action_deadlines(self):
+        engine = load(PM+"notification_engine", "project_management/notification_engine.py")
+        rule=Record(notification_key="closure_action_overdue",due_soon_days=7)
+        action=Record(status="Open",due_date="2026-06-10")
+        doc=Record(status="Approved",docstatus=1,outstanding_actions=[action],follow_up_end_date="2026-07-01")
+        doc.meta=SimpleNamespace(has_field=lambda f:f in doc)
+        self.assertTrue(engine._matches(rule,doc,date(2026,6,15)))
+        action["status"]="Completed"
+        self.assertFalse(engine._matches(rule,doc,date(2026,6,15)))
+        action["status"]="In Progress"; action["due_date"]="2026-06-15"
+        self.assertFalse(engine._matches(rule,doc,date(2026,6,15)))
+        action["due_date"]=None
+        self.assertFalse(engine._matches(rule,doc,date(2026,6,15)))
+        doc["follow_up_end_date"]="2026-06-10"
+        self.assertTrue(engine._matches(rule,doc,date(2026,6,15)))
+        doc["docstatus"]=2
+        self.assertFalse(engine._matches(rule,doc,date(2026,6,15)))
+
+    def test_inactive_risk_does_not_generate_overdue_review(self):
+        engine=load(PM+"notification_engine","project_management/notification_engine.py")
+        doc=Record(status="Inactive",docstatus=0,next_review_date="2026-06-10")
+        doc.meta=SimpleNamespace(has_field=lambda f:f in doc)
+        rule=Record(notification_key="risk_review_overdue",due_soon_days=0)
+        self.assertFalse(engine._matches(rule,doc,date(2026,6,15)))
+
     def test_recruitment_strict_mapping_and_send_role(self):
         service = load(RECRUITMENT+"notifications", "recruitment_extensions/notifications.py")
         template = "Recruitment - Reserve Candidate - Bilingual"

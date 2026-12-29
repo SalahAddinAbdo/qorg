@@ -11,7 +11,7 @@ DATE_FIELDS={
  "closure_action_overdue":["follow_up_end_date","closure_due_date"],
  "progress_update_overdue":["period_end_date","next_update_date","update_due_date"],
 }
-CLOSED_VALUES={"Approved","Completed","Closed","Cancelled","Waived","Rejected","Implemented","Finalized"}
+CLOSED_VALUES={"Approved","Completed","Closed","Cancelled","Waived","Rejected","Implemented","Finalized","Inactive"}
 
 
 def _field(meta,candidates):
@@ -120,6 +120,18 @@ def _matches(rule,doc,today):
     if int(doc.get("docstatus") or 0) == 2: return False
     status_field=_field(meta,["status","monitoring_status"])
     status=doc.get(status_field) if status_field else ""
+    if key == "closure_action_overdue":
+        if status in ("Rejected", "Cancelled"):
+            return False
+        # Approved closure may retain actions. Use the action's own due date,
+        # falling back to the documented follow-up deadline when absent.
+        for action in doc.get("outstanding_actions") or []:
+            if action.get("status") in ("Completed", "Cancelled"):
+                continue
+            due = action.get("due_date") or doc.get("follow_up_end_date")
+            if due and getdate(due) < today:
+                return True
+        return False
     if key == "change_pending_implementation":
         if int(doc.get("docstatus") or 0) != 1 or status != "Approved" or doc.get("change_applied"): return False
     elif key == "deliverable_overdue" or key == "deliverable_due_soon":
@@ -151,7 +163,8 @@ def process_project_notification_on_update(doc,method=None):
     if doc.doctype!="Project Risk" or not frappe.db.exists("DocType","Projects Settings"): return
     settings=frappe.get_single("Projects Settings")
     rule=next((r for r in settings.get("project_notification_rules") or [] if r.notification_key=="critical_risk" and r.enabled),None)
-    if not rule: return
+    if not rule or rule.trigger_type != "On Save": return
+    if int(doc.get("docstatus") or 0) == 2 or doc.get("status") in CLOSED_VALUES: return
     field=_field(doc.meta,["risk_level","risk_rating","severity","priority"])
     value=str(doc.get(field) or "") if field else ""
     if value in ("High","Critical"): _send(rule,doc)
