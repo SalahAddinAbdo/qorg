@@ -694,3 +694,90 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(_holiday_list(employee, today()), holidays.name)
         assignment.cancel()
         self.assertEqual(_holiday_list(employee, today()), previous)
+
+    def test_fleet_native_log_and_confirmed_passenger_roundtrip(self):
+        from frappe.utils import add_to_date, add_days
+        from qorg.qorg.employee_mobility import fleet_api
+        company = self._prepare_stock_company()
+        token = frappe.generate_hash(length=8)
+        driver = self._active_employee(company)
+        settings_name = frappe.db.get_value("Company Feature Settings", {"company": company}, "name")
+        settings = frappe.get_doc("Company Feature Settings", settings_name) if settings_name else frappe.new_doc("Company Feature Settings")
+        settings.update({"company": company, "enabled": 1, "enable_fleet_management": 1})
+        settings.save()
+        fleet = frappe.get_single("Fleet Settings")
+        fleet.update({"inspection_required": 0, "require_valid_training": 0, "require_valid_fitness": 0,
+                      "require_driver_profile": 1, "request_feedback": 1, "allocation_buffer": 5})
+        fleet.save()
+        for dt in ("Vehicle Request", "Vehicle Trip", "Trip Feedback"):
+            for wf in frappe.get_all("Workflow", filters={"document_type": dt, "is_active": 1}, pluck="name"):
+                frappe.db.set_value("Workflow", wf, "is_active", 0)
+            frappe.clear_cache(doctype=dt)
+        plate = "CI-" + token
+        vehicle = frappe.get_doc({"doctype": "Vehicle", "license_plate": plate, "make": "CI",
+            "model": "CI", "company": company, "last_odometer": 100, "fuel_type": "Diesel", "uom": "Nos",
+            "qorg_capacity": 2, "qorg_vehicle_type": plate, "qorg_operational_status": "Available"}).insert()
+        frappe.get_doc({"doctype": "Driver Profile", "employee": driver, "company": company,
+            "license_number": plate, "license_expiry": add_days(today(), 30), "active": 1}).insert()
+        frappe.get_doc({"doctype": "Feedback Template", "template_name": plate, "vehicle_type": plate,
+            "active": 1, "items": [{"category": "Driver", "criterion": "Safe service", "weight": 100}]}).insert()
+        people = []
+        for role in ("actual", "absent"):
+            email = f"ci-fleet-{role}-{token}@example.com"
+            frappe.get_doc({"doctype": "User", "email": email, "first_name": role,
+                "send_welcome_email": 0, "roles": [{"role": "Employee"}]}).insert()
+            employee = frappe.get_doc({"doctype": "Employee", "first_name": role, "company": company,
+                "gender": frappe.db.get_value("Employee", driver, "gender"),
+                "date_of_birth": "1985-01-01", "date_of_joining": "2020-01-01", "status": "Active",
+                "user_id": email}).insert()
+            people.append((employee.name, email, employee.employee_name))
+        req = frappe.get_doc({"doctype": "Vehicle Request", "requester": driver, "company": company,
+            "request_date": today(), "request_purpose": "CI fleet roundtrip", "origin": "CI A", "destination": "CI B",
+            "required_from": add_to_date(now_datetime(), minutes=-1, as_datetime=True),
+            "required_until": add_to_date(now_datetime(), hours=1, as_datetime=True),
+            "capacity_required": 2, "vehicle": vehicle.name, "driver": driver,
+            "passengers": [{"passenger_type": "Employee", "employee": e, "full_name": n} for e, _, n in people]}).insert().submit()
+        trip = frappe.get_doc("Vehicle Trip", fleet_api.make_trip(req.name))
+        trip.submit()
+        self.assertEqual(trip.trip_status, "Ready")
+        fleet_api.start_trip(trip.name)
+        # Native HRMS should not update the odometer through an unrelated log during the trip.
+        invalid = frappe.get_doc({"doctype": "Vehicle Log", "license_plate": vehicle.name, "employee": driver,
+                                  "date": today(), "last_odometer": 100, "odometer": 110}).insert()
+        with self.assertRaises(frappe.ValidationError):
+            invalid.submit()
+        self.assertEqual(frappe.db.get_value("Vehicle", vehicle.name, "last_odometer"), 100)
+        invalid.reload()
+        invalid.delete()
+        fleet_api.return_trip(trip.name, 120, 0)
+        log = frappe.get_doc("Vehicle Log", fleet_api.make_log(trip.name))
+        log.submit()
+        self.assertEqual(frappe.db.get_value("Vehicle", vehicle.name, "last_odometer"), 120)
+        self.assertEqual(frappe.db.get_value("Vehicle Trip", trip.name, "vehicle_log"), log.name)
+        fleet_api.close_trip(trip.name)
+        trip.reload()
+        self.assertEqual(trip.trip_status, "Closed")
+        actual_row = next(row for row in trip.passengers if row.employee == people[0][0])
+        fleet_api.confirm_passengers(trip.name, [actual_row.name])
+        self.assertEqual(fleet_api.request_feedback(trip.name)["created"], 1)
+        self.assertEqual(fleet_api.request_feedback(trip.name)["existing"], 1)
+        feedback_name = frappe.db.get_value("Trip Feedback", {"vehicle_trip": trip.name, "reviewer": people[0][0]}, "name")
+        self.assertTrue(feedback_name)
+        self.assertFalse(frappe.db.exists("Trip Feedback", {"vehicle_trip": trip.name, "reviewer": people[1][0]}))
+        try:
+            frappe.set_user(people[1][1])
+            with self.assertRaises(frappe.PermissionError):
+                frappe.get_doc({"doctype": "Trip Feedback", "vehicle_trip": trip.name, "reviewer": people[1][0]}).insert(ignore_permissions=True)
+            frappe.set_user(people[0][1])
+            review = frappe.get_doc("Trip Feedback", feedback_name)
+            for row in review.items:
+                row.rating = 1.0
+            review.submit()
+            self.assertEqual(review.driver_rating, 5)
+        finally:
+            frappe.set_user("Administrator")
+        # A closed trip cannot lose its submitted mileage evidence.
+        log.reload()
+        with self.assertRaises(frappe.ValidationError):
+            log.cancel()
+        self.assertEqual(frappe.db.get_value("Vehicle", vehicle.name, "last_odometer"), 120)

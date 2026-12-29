@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 from frappe.utils import now_datetime, nowdate, get_datetime, getdate, flt
 from .settings import require_fleet_enabled
-from .fleet_lifecycle import has_active_workflow, check_closed, check_ready, linked_inspection, validate_trip_source, guard_log, refresh_request_vehicle
+from .fleet_lifecycle import has_active_workflow, check_closed, check_ready, linked_inspection, validate_trip_source, guard_log, refresh_request_vehicle, validate_departure_window
 from .fleet_engine import lock_resources, has_open_maintenance, _unsafe_vehicle
 from qorg.qorg.employee_mobility.fleet_engine import vehicle_candidates, driver_candidates, calculate_trip
 
@@ -43,11 +43,13 @@ def start_trip(name):
  d=_submitted(name)
  if d.trip_status=="In Progress" and d.actual_departure:return d.name
  if (has_active_workflow(d.doctype) and d.workflow_state!="Ready") or d.trip_status!="Ready":frappe.throw(_("Trip must be Ready before departure."))
- check_ready(d)
+ request=check_ready(d)
+ departure=now_datetime()
+ validate_departure_window(d,request,departure)
  if frappe.db.exists("Vehicle Trip",{"name":["!=",d.name],"vehicle":d.vehicle,"docstatus":1,"trip_status":"In Progress"}) or frappe.db.exists("Vehicle Trip",{"name":["!=",d.name],"driver":d.driver,"docstatus":1,"trip_status":"In Progress"}):
   frappe.throw(_("Vehicle or driver is already on an active trip."))
  if flt(d.opening_odometer)!=flt(frappe.db.get_value("Vehicle",d.vehicle,"last_odometer")):frappe.throw(_("Opening odometer must equal the current vehicle reading."))
- frappe.db.set_value(d.doctype,d.name,{"actual_departure":now_datetime(),"trip_status":"In Progress","released_by":frappe.session.user,"accepted_on":now_datetime()});frappe.db.set_value("Vehicle",d.vehicle,"qorg_operational_status","In Trip");return d.name
+ frappe.db.set_value(d.doctype,d.name,{"actual_departure":departure,"trip_status":"In Progress","released_by":frappe.session.user,"accepted_on":departure});frappe.db.set_value("Vehicle",d.vehicle,"qorg_operational_status","In Trip");return d.name
 @frappe.whitelist(methods=["POST"])
 def return_trip(name,closing_odometer,closing_fuel=None,end_location=None):
  d=_submitted(name)
@@ -90,8 +92,11 @@ def make_inspection(name,inspection_type):
 @frappe.whitelist(methods=["POST"])
 def make_log(name):
  d=_submitted(name)
- if d.vehicle_log and frappe.db.get_value("Vehicle Log",d.vehicle_log,"docstatus")!=2:
-  frappe.get_doc("Vehicle Log",d.vehicle_log).check_permission("read");return d.vehicle_log
+ existing=frappe.db.get_value("Vehicle Log",{"qorg_vehicle_trip":d.name,"docstatus":["<",2]},"name",for_update=True)
+ if existing:
+  log=frappe.get_doc("Vehicle Log",existing);log.check_permission("read")
+  if d.vehicle_log!=existing:frappe.db.set_value(d.doctype,d.name,"vehicle_log",existing)
+  return existing
  if d.trip_status!="Returned":frappe.throw(_("Return the trip first."))
  linked_inspection(d,"Post-trip",required=bool(frappe.db.get_single_value("Fleet Settings","inspection_required")))
  fuel=[row for row in d.fuel_entries or [] if row.payment_method=="Employee Paid"]

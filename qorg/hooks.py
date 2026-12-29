@@ -1365,6 +1365,8 @@ for _travel_source in ("Employee Advance", "Expense Claim", "Travel Report"):
 
 # Batch 08: prevent an independently-created or cancelled native log from invalidating a trip.
 _qorg_add_doc_event("Vehicle Log", "validate", "qorg.qorg.employee_mobility.fleet_lifecycle.guard_log")
+_qorg_add_doc_event("Vehicle Log", "before_submit", "qorg.qorg.employee_mobility.fleet_lifecycle.guard_log")
+_qorg_add_doc_event("Vehicle Log", "on_submit", "qorg.qorg.employee_mobility.fleet_lifecycle.register_log")
 _qorg_add_doc_event("Vehicle Log", "before_cancel", "qorg.qorg.employee_mobility.fleet_lifecycle.guard_log_cancel")
 _qorg_add_doc_event("Employee Time Permission", "before_update_after_submit", "qorg.qorg.employee_mobility.time_lifecycle.guard_permission_update")
 for _dt in ("Leave Application", "Additional Salary", "Attendance Request"):

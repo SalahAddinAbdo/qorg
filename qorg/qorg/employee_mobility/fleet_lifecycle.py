@@ -1,7 +1,7 @@
 """Shared validation of API and standard workflow evidence, without auto-submitting HRMS documents."""
 import frappe
 from frappe import _
-from frappe.utils import get_datetime
+from frappe.utils import add_to_date, flt, get_datetime, getdate
 from .fleet_engine import lock_resources, validate_allocation, has_open_maintenance, _unsafe_vehicle
 
 
@@ -21,6 +21,34 @@ def linked_inspection(trip, kind, required=True):
         frappe.throw(_("Inspection must be submitted and match this trip, vehicle and type."))
     if kind=="Pre-trip" and row.result!="Ready":frappe.throw(_("A submitted Ready pre-trip inspection is required."))
     return row
+
+
+def validate_passengers(doc, capacity):
+    rows = doc.passengers or []
+    if len(rows) > int(capacity or 0):
+        frappe.throw(_("Passenger count exceeds requested capacity."))
+    seen = set()
+    for row in rows:
+        if row.passenger_type == "Employee":
+            if not row.employee or row.external_person or not frappe.db.exists("Employee", {"name": row.employee, "status": "Active"}):
+                frappe.throw(_("Select one active employee for passenger row {0}.").format(row.idx))
+            identity = ("Employee", row.employee)
+        elif row.passenger_type == "External Person":
+            if row.employee:
+                frappe.throw(_("External passenger row {0} cannot reference an employee.").format(row.idx))
+            identity = ("External Person", row.external_person) if row.external_person else None
+        else:
+            frappe.throw(_("Select a valid passenger type in row {0}.").format(row.idx))
+        if identity and identity in seen:
+            frappe.throw(_("Passenger is duplicated in row {0}.").format(row.idx))
+        if identity:
+            seen.add(identity)
+
+
+def validate_departure_window(trip, request, departure):
+    earliest = add_to_date(trip.planned_departure, minutes=-max(0, int(request.allocation_buffer or 0)), as_datetime=True)
+    if get_datetime(departure) < get_datetime(earliest) or get_datetime(departure) >= get_datetime(trip.planned_return):
+        frappe.throw(_("Departure must be within the approved allocation window; cancel and amend the allocation if needed."))
 
 
 def ensure_request(doc):
@@ -69,9 +97,10 @@ def check_closed(trip):
     if not trip.actual_departure or not trip.actual_return or trip.trip_status not in ("Returned","Closed"):
         frappe.throw(_("Record departure and return before closing the trip."))
     linked_inspection(trip,"Post-trip",required=bool(frappe.db.get_single_value("Fleet Settings","inspection_required")))
-    log=frappe.db.get_value("Vehicle Log",trip.vehicle_log,["docstatus","qorg_vehicle_trip","license_plate"],as_dict=True) if trip.vehicle_log else None
+    log=frappe.db.get_value("Vehicle Log",trip.vehicle_log,["docstatus","qorg_vehicle_trip","license_plate","employee","date","last_odometer","odometer"],as_dict=True) if trip.vehicle_log else None
     if not log or log.docstatus!=1 or log.qorg_vehicle_trip!=trip.name or log.license_plate!=trip.vehicle:
         frappe.throw(_("Submit the linked Vehicle Log before closing the trip."))
+    check_log_readings(trip, log)
     if any(row.action_required and not row.task for row in trip.incidents or []):
         frappe.throw(_("Create follow-up Tasks for incidents requiring action before closing."))
 
@@ -99,9 +128,26 @@ def refresh_request_vehicle(doc,method=None):
         refresh_vehicle_status(doc.vehicle)
 
 
+def check_log_readings(trip, log):
+    if log.employee != trip.driver or not log.date or getdate(log.date) != getdate(trip.actual_return):
+        frappe.throw(_("Vehicle Log driver and date must match the returned trip."))
+    if flt(log.last_odometer) != flt(trip.opening_odometer) or flt(log.odometer) != flt(trip.closing_odometer):
+        frappe.throw(_("Vehicle Log opening and closing odometers must match the trip."))
+
+
+def _active_trip(vehicle):
+    return frappe.db.exists("Vehicle Trip", {"vehicle": vehicle, "docstatus": 1,
+        "trip_status": ["in", ["In Progress", "Returned"]]})
+
+
 def guard_log(doc,method=None):
     trip_name=doc.get("qorg_vehicle_trip")
-    if not trip_name:return
+    if not trip_name:
+        if method == "before_submit" and doc.license_plate:
+            lock_resources(doc.license_plate)
+            if _active_trip(doc.license_plate):
+                frappe.throw(_("Use the linked Vehicle Log for the active vehicle trip."))
+        return
     frappe.db.get_value("Vehicle Trip",trip_name,"name",for_update=True)
     trip=frappe.get_doc("Vehicle Trip",trip_name)
     if trip.docstatus!=1 or trip.trip_status!="Returned" or trip.vehicle!=doc.license_plate or trip.driver!=doc.employee:
@@ -109,10 +155,13 @@ def guard_log(doc,method=None):
     if trip.vehicle_log and trip.vehicle_log!=doc.name and frappe.db.get_value("Vehicle Log",trip.vehicle_log,"docstatus") in (0,1):frappe.throw(_("Trip already has a linked Vehicle Log."))
     if frappe.db.exists("Vehicle Log",{"qorg_vehicle_trip":trip_name,"name":["!=",doc.name or ""],"docstatus":["<",2]}):
         frappe.throw(_("An active Vehicle Log already exists for this trip."))
-    if int(doc.odometer)!=int(trip.closing_odometer):frappe.throw(_("Log odometer must match trip return."))
+    check_log_readings(trip, doc)
+    if method == "before_submit":
+        lock_resources(trip.vehicle)
+        if flt(frappe.db.get_value("Vehicle", trip.vehicle, "last_odometer")) != flt(trip.opening_odometer):
+            frappe.throw(_("Vehicle odometer changed since departure; resolve the discrepancy before submitting the log."))
     # The only reimbursable fuel in the native log is a single employee-paid row.
     rows=[r for r in trip.fuel_entries or [] if r.payment_method=="Employee Paid"]
-    from frappe.utils import flt
     if len(rows)>1:frappe.throw(_("Multiple employee-paid fuel rows require separate accounting review."))
     if rows:
         row=rows[0]
@@ -122,11 +171,36 @@ def guard_log(doc,method=None):
     if doc.get("service_detail"):frappe.throw(_("Use independently supported service accounting; trip log does not approve service reimbursement."))
 
 
+def register_log(doc, method=None):
+    if doc.get("qorg_vehicle_trip"):
+        frappe.db.set_value("Vehicle Trip", doc.qorg_vehicle_trip, "vehicle_log", doc.name)
+
+
+def _later_log(doc, linked_only=False):
+    filters = {"license_plate": doc.license_plate, "docstatus": 1, "name": ["!=", doc.name]}
+    if linked_only:
+        filters["qorg_vehicle_trip"] = ["is", "set"]
+    return (frappe.db.exists("Vehicle Log", {**filters, "date": [">", doc.date]})
+        or frappe.db.exists("Vehicle Log", {**filters, "date": doc.date, "creation": [">", doc.creation]}))
+
+
 def guard_log_cancel(doc,method=None):
     trip_name=doc.get("qorg_vehicle_trip")
-    if not trip_name:return
+    if not trip_name:
+        if method == "before_cancel" and doc.license_plate:
+            lock_resources(doc.license_plate)
+            if _active_trip(doc.license_plate) or _later_log(doc, linked_only=True):
+                frappe.throw(_("Resolve later or active managed trips before cancelling this Vehicle Log."))
+        return
     frappe.db.get_value("Vehicle Trip",trip_name,"name",for_update=True)
     trip=frappe.get_doc("Vehicle Trip",trip_name)
     if trip.trip_status=="Closed":
         frappe.throw(_("Reopen or reverse the trip through a controlled correction before cancelling its log."))
+    if method == "before_cancel":
+        lock_resources(trip.vehicle)
+        if (flt(frappe.db.get_value("Vehicle", trip.vehicle, "last_odometer")) != flt(doc.odometer)
+            or _later_log(doc)
+            or frappe.db.exists("Vehicle Trip", {"vehicle": trip.vehicle, "name": ["!=", trip.name],
+                "docstatus": 1, "actual_departure": [">", trip.actual_return]})):
+            frappe.throw(_("Later mileage or trips exist; resolve odometer history before cancelling the log."))
     if trip.vehicle_log==doc.name:frappe.db.set_value("Vehicle Trip",trip_name,"vehicle_log",None)

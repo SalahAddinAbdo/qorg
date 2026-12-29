@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from qorg.qorg.employee_mobility.fleet_engine import validate_allocation
-from qorg.qorg.employee_mobility.fleet_lifecycle import request_transition, ensure_request, refresh_request_vehicle, has_active_workflow
+from qorg.qorg.employee_mobility.fleet_lifecycle import request_transition, ensure_request, refresh_request_vehicle, has_active_workflow, validate_passengers
 from frappe.utils import get_datetime
 from qorg.qorg.employee_mobility.routing import set_initial_responsibility
 class VehicleRequest(Document):
@@ -12,7 +12,7 @@ class VehicleRequest(Document):
   self.requester_user=frappe.db.get_value("Employee",self.requester,"user_id")
   if get_datetime(self.required_until)<=get_datetime(self.required_from):frappe.throw(_("Required Until must be after Required From."))
   if self.capacity_required<1:frappe.throw(_("Capacity Required must be at least one."))
-  if len(self.passengers or [])>self.capacity_required:frappe.throw(_("Passenger count exceeds requested capacity."))
+  validate_passengers(self,self.capacity_required)
   previous=None
   for row in sorted(self.route or [],key=lambda r:r.sequence):
    if get_datetime(row.planned_departure)<get_datetime(self.required_from) or get_datetime(row.planned_arrival)>get_datetime(self.required_until):frappe.throw(_("Route must stay inside the approved request window."))

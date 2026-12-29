@@ -23,12 +23,12 @@ def feedback_query(user=None):
  if _privileged(user):
   return f"({own} or (coalesce(`tabTrip Feedback`.confidential,1)=0 and `tabTrip Feedback`.docstatus=1))"
  return own
-def has_request(doc,user=None,permission_type=None):
+def has_request(doc,user=None,permission_type=None,ptype=None):
  user=user or frappe.session.user
  if _privileged(user):return True
  employee=frappe.db.get_value("Employee",{"user_id":user,"status":"Active"},"name")
  return bool(employee and employee==doc.requester)
-def has_trip(doc,user=None,permission_type=None):
+def has_trip(doc,user=None,permission_type=None,ptype=None):
  user=user or frappe.session.user
  if _privileged(user):return True
  employee=frappe.db.get_value("Employee",{"user_id":user,"status":"Active"},"name")

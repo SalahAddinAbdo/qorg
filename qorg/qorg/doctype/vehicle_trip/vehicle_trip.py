@@ -3,10 +3,11 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 from qorg.qorg.employee_mobility.fleet_engine import calculate_trip
-from qorg.qorg.employee_mobility.fleet_lifecycle import validate_trip_source, trip_transition, check_ready, refresh_request_vehicle
+from qorg.qorg.employee_mobility.fleet_lifecycle import validate_trip_source, trip_transition, check_ready, refresh_request_vehicle, validate_passengers
 class VehicleTrip(Document):
  def validate(self):
-  validate_trip_source(self)
+  request=validate_trip_source(self)
+  validate_passengers(self,request.capacity_required)
   if self.docstatus == 0:
    self.passengers_confirmed = 0
    for row in self.passengers or []: row.attended_trip = 0
@@ -17,6 +18,9 @@ class VehicleTrip(Document):
    if row.severity in ("High","Critical") and not row.action_required:row.action_required=1
   if self.docstatus==0 and (self.actual_departure or self.actual_return or self.trip_status!="Prepared"):frappe.throw(_("Draft trips cannot contain operational state changes."))
  def before_submit(self):
+  if self.actual_departure or self.actual_return or self.trip_status!="Prepared":frappe.throw(_("Submit a prepared trip before recording operational state changes."))
+  self.passengers_confirmed=0
+  for row in self.passengers or []:row.attended_trip=0
   check_ready(self)
   if flt(self.opening_odometer)!=flt(frappe.db.get_value("Vehicle",self.vehicle,"last_odometer")):frappe.throw(_("Opening Odometer must match the Vehicle last odometer."))
   self.trip_status="Ready"

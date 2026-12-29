@@ -27,7 +27,7 @@ class FleetTests(MobilityBase):
         self.engine=load(M+".fleet_engine","employee_mobility/fleet_engine.py")
         self.life=load(M+".fleet_lifecycle","employee_mobility/fleet_lifecycle.py")
         self.trip=Doc(name="TR1",vehicle="V1",driver="E1",company="C1",docstatus=1,trip_status="Returned",
-            actual_departure="2026-01-01 08:00",actual_return="2026-01-01 12:00",pretrip_inspection="PRE",posttrip_inspection="POST",vehicle_log="LOG",fuel_entries=[],incidents=[],closing_odometer=100)
+            actual_departure="2026-01-01 08:00",actual_return="2026-01-01 12:00",pretrip_inspection="PRE",posttrip_inspection="POST",vehicle_log="LOG",fuel_entries=[],incidents=[],opening_odometer=80,closing_odometer=100)
     def test_historical_unsafe_not_permanent_block(self):
         self.f.get_all.return_value=[Record(result="Ready")]
         self.assertFalse(self.engine._unsafe_vehicle("V1"))
@@ -45,27 +45,82 @@ class FleetTests(MobilityBase):
         self.f.db.get_value.return_value=Record(docstatus=1,result="Unsafe",vehicle="V1",vehicle_trip="TR1",inspection_type="Pre-trip")
         with self.assertRaises(Denied):self.life.linked_inspection(self.trip,"Pre-trip")
     def test_draft_log_does_not_close_trip(self):
-        self.f.db.get_value.return_value=Record(docstatus=0,qorg_vehicle_trip="TR1",license_plate="V1")
+        self.f.db.get_value.return_value=Record(docstatus=0,qorg_vehicle_trip="TR1",license_plate="V1",employee="E1",date="2026-01-01",last_odometer=80,odometer=100)
         with patch.object(self.life,"linked_inspection"):
             with self.assertRaises(Denied):self.life.check_closed(self.trip)
     def test_submitted_log_and_evidence_allow_closure(self):
-        self.f.db.get_value.return_value=Record(docstatus=1,qorg_vehicle_trip="TR1",license_plate="V1")
+        self.f.db.get_value.return_value=Record(docstatus=1,qorg_vehicle_trip="TR1",license_plate="V1",employee="E1",date="2026-01-01",last_odometer=80,odometer=100)
         with patch.object(self.life,"linked_inspection"):self.life.check_closed(self.trip)
     def test_incident_action_required_blocks_closure(self):
         self.trip.incidents=[Record(action_required=1,task=None)]
-        self.f.db.get_value.return_value=Record(docstatus=1,qorg_vehicle_trip="TR1",license_plate="V1")
+        self.f.db.get_value.return_value=Record(docstatus=1,qorg_vehicle_trip="TR1",license_plate="V1",employee="E1",date="2026-01-01",last_odometer=80,odometer=100)
         with patch.object(self.life,"linked_inspection"):
             with self.assertRaises(Denied):self.life.check_closed(self.trip)
     def test_company_paid_fuel_not_reimbursed_again(self):
         self.trip.fuel_entries=[Record(payment_method="Purchase Invoice",quantity=10,unit_price=2,currency="USD")]
         self.f.get_doc.return_value=self.trip;self.f.db.exists.return_value=False
-        log=Doc(name="LOG",qorg_vehicle_trip="TR1",license_plate="V1",employee="E1",odometer=100,fuel_qty=10,price=2)
+        log=Doc(name="LOG",qorg_vehicle_trip="TR1",license_plate="V1",employee="E1",date="2026-01-01",last_odometer=80,odometer=100,fuel_qty=10,price=2)
         with self.assertRaises(Denied):self.life.guard_log(log)
     def test_employee_paid_fuel_exact_match(self):
         self.trip.fuel_entries=[Record(payment_method="Employee Paid",quantity=10,unit_price=2,currency="USD")]
         self.f.get_doc.return_value=self.trip;self.f.db.exists.return_value=False
-        log=Doc(name="LOG",qorg_vehicle_trip="TR1",license_plate="V1",employee="E1",odometer=100,fuel_qty=10,price=2)
+        log=Doc(name="LOG",qorg_vehicle_trip="TR1",license_plate="V1",employee="E1",date="2026-01-01",last_odometer=80,odometer=100,fuel_qty=10,price=2)
         self.life.guard_log(log)
+    def test_manual_log_opening_must_match(self):
+        self.f.get_doc.return_value=self.trip;self.f.db.exists.return_value=False
+        log=Doc(name="LOG",qorg_vehicle_trip="TR1",license_plate="V1",employee="E1",date="2026-01-01",last_odometer=99,odometer=100)
+        with self.assertRaises(Denied):self.life.guard_log(log)
+    def test_manual_log_date_must_match(self):
+        self.f.get_doc.return_value=self.trip;self.f.db.exists.return_value=False
+        log=Doc(name="LOG",qorg_vehicle_trip="TR1",license_plate="V1",employee="E1",date="2026-01-02",last_odometer=80,odometer=100)
+        with self.assertRaises(Denied):self.life.guard_log(log)
+    def test_unlinked_log_submission_blocked_during_trip(self):
+        self.f.db.exists.return_value=True
+        log=Doc(name="LOG",license_plate="V1")
+        with self.assertRaises(Denied):self.life.guard_log(log,"before_submit")
+    def test_unlinked_native_log_preserved_without_active_trip(self):
+        self.f.db.exists.return_value=False
+        self.life.guard_log(Doc(name="LOG",license_plate="V1"),"before_submit")
+    def test_linked_log_rejected_after_reading_changes(self):
+        self.f.get_doc.return_value=self.trip;self.f.db.exists.return_value=False
+        self.f.db.get_value.return_value=90
+        log=Doc(name="LOG",qorg_vehicle_trip="TR1",license_plate="V1",employee="E1",date="2026-01-01",last_odometer=80,odometer=100)
+        with self.assertRaises(Denied):self.life.guard_log(log,"before_submit")
+    def test_linked_log_submission_registers_reference(self):
+        self.life.register_log(Doc(name="LOG",qorg_vehicle_trip="TR1"))
+        self.f.db.set_value.assert_called_once_with("Vehicle Trip","TR1","vehicle_log","LOG")
+    def test_log_cancel_blocks_later_reading(self):
+        self.f.get_doc.return_value=self.trip;self.f.db.get_value.return_value=120
+        log=Doc(name="LOG",qorg_vehicle_trip="TR1",license_plate="V1",odometer=100,date="2026-01-01")
+        with self.assertRaises(Denied):self.life.guard_log_cancel(log,"before_cancel")
+        self.f.db.set_value.assert_not_called()
+    def test_log_cancel_blocks_later_same_day(self):
+        self.f.get_doc.return_value=self.trip;self.f.db.get_value.return_value=100
+        self.f.db.exists.side_effect=[False,True]
+        log=Doc(name="LOG",qorg_vehicle_trip="TR1",license_plate="V1",odometer=100,date="2026-01-01",creation="2026-01-01 12:01")
+        with self.assertRaises(Denied):self.life.guard_log_cancel(log,"before_cancel")
+    def test_cancel_latest_log_clears_reference(self):
+        self.f.get_doc.return_value=self.trip;self.f.db.get_value.return_value=100;self.f.db.exists.return_value=False
+        log=Doc(name="LOG",qorg_vehicle_trip="TR1",license_plate="V1",odometer=100,date="2026-01-01",creation="2026-01-01 12:01")
+        self.life.guard_log_cancel(log,"before_cancel")
+        self.f.db.set_value.assert_called_once_with("Vehicle Trip","TR1","vehicle_log",None)
+    def test_departure_approved_window(self):
+        trip=Record(planned_departure="2026-01-01 08:00",planned_return="2026-01-01 12:00")
+        req=Record(allocation_buffer=15)
+        self.life.validate_departure_window(trip,req,"2026-01-01 07:45")
+        for value in ("2026-01-01 07:44","2026-01-01 12:00"):
+            with self.assertRaises(Denied): self.life.validate_departure_window(trip,req,value)
+    def test_duplicate_employee_passengers_denied(self):
+        row=Record(passenger_type="Employee",employee="E2",idx=1)
+        self.f.db.exists.return_value=True
+        with self.assertRaises(Denied):self.life.validate_passengers(Record(passengers=[row,row]),2)
+    def test_external_passenger_cannot_impersonate_employee(self):
+        row=Record(passenger_type="External Person",employee="E2",idx=1)
+        with self.assertRaises(Denied):self.life.validate_passengers(Record(passengers=[row]),2)
+    def test_named_external_passenger_still_allowed(self):
+        self.life.validate_passengers(Record(passengers=[Record(passenger_type="External Person",full_name="Guest",idx=1)]),1)
+    def test_trip_capacity_enforced(self):
+        with self.assertRaises(Denied):self.life.validate_passengers(Record(passengers=[Record(),Record()]),1)
     def test_conflict_query_excludes_own_request_and_completed(self):
         self.f.db.sql.return_value=[]
         self.assertFalse(self.engine._vehicle_conflict("V1","S","E","R1"))
