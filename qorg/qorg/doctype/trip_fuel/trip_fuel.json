@@ -143,13 +143,15 @@
       "fieldname": "purchase_invoice",
       "label": "Purchase Invoice",
       "fieldtype": "Link",
-      "options": "Purchase Invoice"
+      "options": "Purchase Invoice",
+      "search_index": 1
     },
     {
       "fieldname": "payment_entry",
       "label": "Payment Entry",
       "fieldtype": "Link",
-      "options": "Payment Entry"
+      "options": "Payment Entry",
+      "search_index": 1
     },
     {
       "fieldname": "qorg_section_3_column_1",

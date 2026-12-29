@@ -4,6 +4,7 @@ from frappe.utils import now_datetime, nowdate, get_datetime, getdate, flt
 from .settings import require_fleet_enabled
 from .fleet_lifecycle import has_active_workflow, check_closed, check_ready, linked_inspection, validate_trip_source, guard_log, refresh_request_vehicle, validate_departure_window
 from .fleet_engine import lock_resources, has_open_maintenance, _unsafe_vehicle
+from .fleet_finance import employee_paid_log_values
 from qorg.qorg.employee_mobility.fleet_engine import vehicle_candidates, driver_candidates, calculate_trip
 
 def _locked(doctype,name,permission="write"):
@@ -99,13 +100,9 @@ def make_log(name):
   return existing
  if d.trip_status!="Returned":frappe.throw(_("Return the trip first."))
  linked_inspection(d,"Post-trip",required=bool(frappe.db.get_single_value("Fleet Settings","inspection_required")))
- fuel=[row for row in d.fuel_entries or [] if row.payment_method=="Employee Paid"]
- if len(fuel)>1:frappe.throw(_("Multiple employee-paid fuel rows require accounting review. Company-paid rows stay in their original accounting documents."))
+ calculate_trip(d)
  payload={"doctype":"Vehicle Log","license_plate":d.vehicle,"employee":d.driver,"date":getdate(d.actual_return),"odometer":d.closing_odometer,"last_odometer":d.opening_odometer,"qorg_vehicle_trip":d.name,"qorg_project":d.project}
- if fuel:
-  row=fuel[0]
-  if row.currency!=frappe.get_cached_value("Company",d.company,"default_currency"):frappe.throw(_("Employee-paid fuel in a foreign currency requires accounting review."))
-  payload.update({"fuel_qty":row.quantity,"price":row.unit_price,"supplier":row.supplier,"invoice":row.invoice})
+ payload.update(employee_paid_log_values(d))
  log=frappe.get_doc(payload);log.insert();frappe.db.set_value(d.doctype,d.name,"vehicle_log",log.name);return log.name
 
 

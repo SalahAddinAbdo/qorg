@@ -64,7 +64,8 @@
    "fieldname": "return_grace_minutes",
    "label": "Return Grace Minutes",
    "fieldtype": "Int",
-   "default": "30"
+   "default": "30",
+   "description": "Controls the managed Trip Overdue notification. Minimum 10 minutes (native Frappe notification scheduler)."
   },
   {
    "fieldname": "availability_column",
@@ -90,7 +91,8 @@
    "fieldname": "require_driver_profile",
    "label": "Require Driver Profile",
    "fieldtype": "Check",
-   "default": "1"
+   "default": "1",
+   "description": "When disabled, an active employee without a driver profile can be allocated only if no training, fitness or vehicle-class qualification is required. Existing inactive or expired profiles are never bypassed."
   },
   {
    "fieldname": "require_valid_training",

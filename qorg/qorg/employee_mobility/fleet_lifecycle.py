@@ -2,7 +2,8 @@
 import frappe
 from frappe import _
 from frappe.utils import add_to_date, flt, get_datetime, getdate
-from .fleet_engine import lock_resources, validate_allocation, has_open_maintenance, _unsafe_vehicle
+from .fleet_engine import lock_resources, validate_allocation, has_open_maintenance, _unsafe_vehicle, calculate_trip
+from .fleet_finance import employee_paid_log_values
 
 
 def has_active_workflow(doctype):
@@ -97,10 +98,12 @@ def check_closed(trip):
     if not trip.actual_departure or not trip.actual_return or trip.trip_status not in ("Returned","Closed"):
         frappe.throw(_("Record departure and return before closing the trip."))
     linked_inspection(trip,"Post-trip",required=bool(frappe.db.get_single_value("Fleet Settings","inspection_required")))
-    log=frappe.db.get_value("Vehicle Log",trip.vehicle_log,["docstatus","qorg_vehicle_trip","license_plate","employee","date","last_odometer","odometer"],as_dict=True) if trip.vehicle_log else None
+    log=frappe.db.get_value("Vehicle Log",trip.vehicle_log,["docstatus","qorg_vehicle_trip","license_plate","employee","date","last_odometer","odometer","fuel_qty","price","supplier","invoice"],as_dict=True) if trip.vehicle_log else None
     if not log or log.docstatus!=1 or log.qorg_vehicle_trip!=trip.name or log.license_plate!=trip.vehicle:
         frappe.throw(_("Submit the linked Vehicle Log before closing the trip."))
     check_log_readings(trip, log)
+    calculate_trip(trip)
+    check_log_fuel(trip, log)
     if any(row.action_required and not row.task for row in trip.incidents or []):
         frappe.throw(_("Create follow-up Tasks for incidents requiring action before closing."))
 
@@ -135,6 +138,14 @@ def check_log_readings(trip, log):
         frappe.throw(_("Vehicle Log opening and closing odometers must match the trip."))
 
 
+def check_log_fuel(trip, log):
+    expected = employee_paid_log_values(trip)
+    if abs(flt(log.fuel_qty)-flt(expected["fuel_qty"])) > 0.000001 or abs(flt(log.price)-flt(expected["price"])) > 0.000001:
+        frappe.throw(_("Vehicle Log fuel must match the employee-paid company-currency reimbursement; do not duplicate company-paid fuel."))
+    if expected["fuel_qty"] and any((log.get(field) or "") != (expected[field] or "") for field in ("supplier", "invoice")):
+        frappe.throw(_("Vehicle Log supplier and invoice must match the employee-paid fuel evidence."))
+
+
 def _active_trip(vehicle):
     return frappe.db.exists("Vehicle Trip", {"vehicle": vehicle, "docstatus": 1,
         "trip_status": ["in", ["In Progress", "Returned"]]})
@@ -160,14 +171,7 @@ def guard_log(doc,method=None):
         lock_resources(trip.vehicle)
         if flt(frappe.db.get_value("Vehicle", trip.vehicle, "last_odometer")) != flt(trip.opening_odometer):
             frappe.throw(_("Vehicle odometer changed since departure; resolve the discrepancy before submitting the log."))
-    # The only reimbursable fuel in the native log is a single employee-paid row.
-    rows=[r for r in trip.fuel_entries or [] if r.payment_method=="Employee Paid"]
-    if len(rows)>1:frappe.throw(_("Multiple employee-paid fuel rows require separate accounting review."))
-    if rows:
-        row=rows[0]
-        if row.currency!=frappe.get_cached_value("Company",trip.company,"default_currency") or abs(flt(doc.fuel_qty)-flt(row.quantity))>0.000001 or abs(flt(doc.price)-flt(row.unit_price))>0.000001:
-            frappe.throw(_("Vehicle Log fuel must match the employee-paid company-currency fuel row."))
-    elif flt(doc.fuel_qty) or flt(doc.price):frappe.throw(_("Do not duplicate company-paid fuel in the employee Vehicle Log."))
+    check_log_fuel(trip, doc)
     if doc.get("service_detail"):frappe.throw(_("Use independently supported service accounting; trip log does not approve service reimbursement."))
 
 

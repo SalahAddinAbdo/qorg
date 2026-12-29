@@ -2,6 +2,7 @@ from __future__ import annotations
 import frappe
 from frappe import _
 from frappe.utils import add_to_date,get_datetime,getdate,nowdate,flt
+from .fleet_finance import fuel_amounts, validate_fuel_references
 
 
 def lock_resources(vehicle=None, driver=None):
@@ -39,6 +40,18 @@ def driver_candidates(request):
         if settings.require_valid_fitness and (not row.fitness_expiry or getdate(row.fitness_expiry)<until):continue
         if request.required_class and not _has_class(row.name,request.required_class,request.required_until):continue
         if not _driver_conflict(row.employee,start,end,request.name):valid.append(row)
+    if not settings.require_driver_profile and not settings.require_valid_training and not settings.require_valid_fitness and not request.required_class:
+        filters = {"company": request.company, "status": "Active"}
+        if request.branch:
+            filters["branch"] = request.branch
+        employees = frappe.get_all("Employee", filters=filters, fields=["name", "branch"])
+        if employees:
+            # An existing profile (even inactive, expired or assigned to another
+            # company) is evidence that must not be bypassed by the optional mode.
+            profiled = set(frappe.get_all("Driver Profile", filters={"employee": ["in", [row.name for row in employees]]}, pluck="employee"))
+            for row in employees:
+                if row.name not in profiled and not _driver_conflict(row.name, start, end, request.name):
+                    valid.append(frappe._dict(employee=row.name, name=None, branch=row.branch))
     return valid
 
 
@@ -52,15 +65,12 @@ def validate_allocation(request):
 def calculate_trip(trip):
     total_qty=total_cost=0
     settings=frappe.get_single("Fleet Settings")
+    company_currency=frappe.get_cached_value("Company",trip.company,"default_currency")
     for row in trip.fuel_entries or []:
-        if flt(row.quantity)<=0 or flt(row.unit_price)<0 or flt(row.exchange_rate)<=0:frappe.throw(_("Fuel quantity must be positive, price nonnegative and exchange rate positive in row {0}.").format(row.idx))
         if not settings.default_fuel_uom or row.uom!=settings.default_fuel_uom:frappe.throw(_("Fuel entries must use the configured Fleet Settings fuel UOM."))
-        if row.currency==frappe.get_cached_value("Company",trip.company,"default_currency") and abs(flt(row.exchange_rate)-1)>0.000001:frappe.throw(_("Company-currency fuel exchange rate must equal one."))
-        if row.purchase_invoice and row.payment_method=="Employee Paid" or row.payment_entry and row.payment_method=="Employee Paid":frappe.throw(_("Already linked fuel payments cannot be reimbursed through Vehicle Log."))
-        if row.payment_method in ("Purchase Invoice","Payment Entry"):
-            dt,reference=("Purchase Invoice",row.purchase_invoice) if row.payment_method=="Purchase Invoice" else ("Payment Entry",row.payment_entry)
-            if not reference or not frappe.db.exists(dt,{"name":reference,"docstatus":1,"company":trip.company}):frappe.throw(_("Fuel payment reference must be submitted and belong to this company."))
-        row.amount=flt(row.quantity)*flt(row.unit_price);row.base_amount=flt(row.amount)*flt(row.exchange_rate);total_qty+=flt(row.quantity);total_cost+=flt(row.base_amount)
+        row.amount,row.base_amount=fuel_amounts(row,company_currency)
+        total_qty+=flt(row.quantity);total_cost+=flt(row.base_amount)
+    validate_fuel_references(trip,company_currency)
     trip.fuel_added=total_qty
     if trip.actual_return:
         if flt(trip.closing_odometer)<flt(trip.opening_odometer):frappe.throw(_("Closing Odometer cannot be less than Opening Odometer."))

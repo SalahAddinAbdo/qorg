@@ -13,6 +13,7 @@ class MobilityBase(Base):
     def setUp(self):
         super().setUp()
         self.f._dict=lambda *a,**k:Record(*a,**k)
+        self.u.flt=lambda value, precision=None: round(float(value or 0),precision) if precision is not None else float(value or 0)
         self.u.get_datetime=lambda x:x if isinstance(x,datetime) else datetime.fromisoformat(x)
         self.u.getdate=lambda x:x.date() if isinstance(x,datetime) else x if isinstance(x,date) else datetime.fromisoformat(x).date()
         self.u.add_to_date=lambda dt,minutes=0,**kw:self.u.get_datetime(dt)+timedelta(minutes=minutes)
@@ -24,6 +25,9 @@ class MobilityBase(Base):
 class FleetTests(MobilityBase):
     def setUp(self):
         super().setUp()
+        self.finance=load(M+".fleet_finance","employee_mobility/fleet_finance.py")
+        self.finance.currency_precision=Mock(return_value=2)
+        self.f.new_doc=Mock(return_value=Record(precision=lambda field: 3 if field=="fuel_qty" else 2))
         self.engine=load(M+".fleet_engine","employee_mobility/fleet_engine.py")
         self.life=load(M+".fleet_lifecycle","employee_mobility/fleet_lifecycle.py")
         self.trip=Doc(name="TR1",vehicle="V1",driver="E1",company="C1",docstatus=1,trip_status="Returned",
@@ -62,7 +66,7 @@ class FleetTests(MobilityBase):
         log=Doc(name="LOG",qorg_vehicle_trip="TR1",license_plate="V1",employee="E1",date="2026-01-01",last_odometer=80,odometer=100,fuel_qty=10,price=2)
         with self.assertRaises(Denied):self.life.guard_log(log)
     def test_employee_paid_fuel_exact_match(self):
-        self.trip.fuel_entries=[Record(payment_method="Employee Paid",quantity=10,unit_price=2,currency="USD")]
+        self.trip.fuel_entries=[Record(payment_method="Employee Paid",quantity=10,unit_price=2,currency="USD",exchange_rate=1)]
         self.f.get_doc.return_value=self.trip;self.f.db.exists.return_value=False
         log=Doc(name="LOG",qorg_vehicle_trip="TR1",license_plate="V1",employee="E1",date="2026-01-01",last_odometer=80,odometer=100,fuel_qty=10,price=2)
         self.life.guard_log(log)

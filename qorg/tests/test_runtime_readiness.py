@@ -466,6 +466,17 @@ class TestRuntimeReadiness(IntegrationTestCase):
         pi.items[0].project=project.name
         pi.due_date=today()
         pi.insert().submit()
+        # Real submitted native invoice: source validation/cap against actual DB,
+        # without creating a second expense or fabricating GL entries.
+        from qorg.qorg.employee_mobility.fleet_finance import validate_fuel_references
+        evidence=frappe._dict(payment_method="Purchase Invoice",purchase_invoice=pi.name,
+            supplier=pi.supplier,currency=pi.currency,exchange_rate=pi.conversion_rate,
+            base_amount=pi.base_grand_total)
+        probe=frappe._dict(name="CI-FLEET-INVOICE-PROBE",company=company,fuel_entries=[evidence])
+        validate_fuel_references(probe,currency)
+        evidence.base_amount=pi.base_grand_total+1
+        with self.assertRaises(frappe.ValidationError):
+            validate_fuel_references(probe,currency)
         pos=get_budget_position(leaves[0])
         self.assertEqual(pos["posted_actual"],20)
         self.assertEqual(pos["open_commitment"],30)
@@ -707,7 +718,8 @@ class TestRuntimeReadiness(IntegrationTestCase):
         settings.save()
         fleet = frappe.get_single("Fleet Settings")
         fleet.update({"inspection_required": 0, "require_valid_training": 0, "require_valid_fitness": 0,
-                      "require_driver_profile": 1, "request_feedback": 1, "allocation_buffer": 5})
+                      "require_driver_profile": 1, "request_feedback": 1, "allocation_buffer": 5,
+                      "return_grace_minutes": 30, "default_fuel_uom": "Nos"})
         fleet.save()
         for dt in ("Vehicle Request", "Vehicle Trip", "Trip Feedback"):
             for wf in frappe.get_all("Workflow", filters={"document_type": dt, "is_active": 1}, pluck="name"):
@@ -738,6 +750,21 @@ class TestRuntimeReadiness(IntegrationTestCase):
             "capacity_required": 2, "vehicle": vehicle.name, "driver": driver,
             "passengers": [{"passenger_type": "Employee", "employee": e, "full_name": n} for e, _, n in people]}).insert().submit()
         trip = frappe.get_doc("Vehicle Trip", fleet_api.make_trip(req.name))
+        supplier_group=frappe.db.get_value("Supplier Group",{"is_group":0},"name")
+        if not supplier_group:
+            root=frappe.db.get_value("Supplier Group",{"is_group":1},"name")
+            if not root:
+                root=frappe.get_doc({"doctype":"Supplier Group","supplier_group_name":"All Supplier Groups","is_group":1}).insert().name
+            supplier_group=frappe.get_doc({"doctype":"Supplier Group","supplier_group_name":"CI Fleet Suppliers "+token,
+                "parent_supplier_group":root,"is_group":0}).insert().name
+        supplier=frappe.get_doc({"doctype":"Supplier","supplier_name":"CI Fleet Supplier "+token,
+            "supplier_type":"Company","supplier_group":supplier_group}).insert().name
+        currency=frappe.db.get_value("Company",company,"default_currency")
+        foreign="EUR" if currency!="EUR" else "USD"
+        for qty, rate, exchange, curr, invoice in ((2,10,1,currency,"CI1"),(3,5,2,foreign,"CI2")):
+            trip.append("fuel_entries",{"posting_datetime":now_datetime(),"quantity":qty,"unit_price":rate,
+                "uom":"Nos","currency":curr,"exchange_rate":exchange,"supplier":supplier,
+                "invoice":invoice,"payment_method":"Employee Paid"})
         trip.submit()
         self.assertEqual(trip.trip_status, "Ready")
         fleet_api.start_trip(trip.name)
@@ -752,6 +779,10 @@ class TestRuntimeReadiness(IntegrationTestCase):
         fleet_api.return_trip(trip.name, 120, 0)
         log = frappe.get_doc("Vehicle Log", fleet_api.make_log(trip.name))
         log.submit()
+        self.assertEqual((log.fuel_qty,log.price),(5,10))
+        from hrms.hr.doctype.vehicle_log.vehicle_log import make_expense_claim
+        claim=make_expense_claim(log.name)
+        self.assertEqual(claim["expenses"][0]["amount"],50)
         self.assertEqual(frappe.db.get_value("Vehicle", vehicle.name, "last_odometer"), 120)
         self.assertEqual(frappe.db.get_value("Vehicle Trip", trip.name, "vehicle_log"), log.name)
         fleet_api.close_trip(trip.name)
@@ -781,3 +812,16 @@ class TestRuntimeReadiness(IntegrationTestCase):
         with self.assertRaises(frappe.ValidationError):
             log.cancel()
         self.assertEqual(frappe.db.get_value("Vehicle", vehicle.name, "last_odometer"), 120)
+
+    def test_fleet_settings_native_overdue_notification_timing(self):
+        from qorg.qorg.employee_mobility.fleet_notify import provision
+        notification=frappe.get_doc("Notification","Trip Overdue")
+        before=(notification.enabled,notification.condition,[(r.receiver_by_role,r.receiver_by_document_field) for r in notification.recipients])
+        fleet=frappe.get_single("Fleet Settings")
+        fleet.return_grace_minutes=45
+        fleet.save()
+        notification.reload()
+        self.assertEqual(notification.minutes_offset,45)
+        self.assertEqual((notification.enabled,notification.condition,[(r.receiver_by_role,r.receiver_by_document_field) for r in notification.recipients]),before)
+        provision()
+        self.assertEqual(frappe.db.get_value("Notification","Trip Overdue","minutes_offset"),45)

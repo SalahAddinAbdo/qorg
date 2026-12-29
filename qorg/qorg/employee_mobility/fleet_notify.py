@@ -1,3 +1,7 @@
+import frappe
+from frappe import _
+from frappe.utils import cint
+
 from qorg.qorg.employee_mobility.notify_setup import provision_notifications
 
 NOTICES = (
@@ -13,7 +17,7 @@ NOTICES = (
         "datetime_changed": "planned_return", "minutes_offset": 10,
         "condition": "doc.trip_status in ('Ready', 'In Progress')",
         "subject": "{{ _('Vehicle Trip Overdue') }} {{ doc.name }}",
-        "message": "<p>{{ _('The vehicle trip is at least 10 minutes beyond its planned return time.') }}</p>",
+        "message": "<p>{{ _('The vehicle trip has exceeded its configured return grace period.') }}</p>",
         "recipients": ({"receiver_by_role": "Fleet Manager"},),
     },
     {
@@ -50,5 +54,52 @@ NOTICES = (
 )
 
 
+LEGACY_OVERDUE_MESSAGE = "<p>{{ _('The vehicle trip is at least 10 minutes beyond its planned return time.') }}</p>"
+
+
+def return_grace_minutes(value):
+    # Frappe v16's native Minutes After scheduler enforces a minimum of ten.
+    # Older configuration values are tolerated during migration.
+    return max(10, cint(value))
+
+
+def sync_return_grace(value, *, warn=False):
+    name = "Trip Overdue"
+    if not frappe.db.exists("Notification", name):
+        return "missing"
+    notification = frappe.db.get_value("Notification", name,
+        ["module", "is_standard", "document_type", "event", "datetime_changed",
+         "minutes_offset", "message"], as_dict=True)
+    if (not notification or notification.module != "QOrg" or cint(notification.is_standard)
+        or notification.document_type != "Vehicle Trip" or notification.event != "Minutes After"
+        or notification.datetime_changed != "planned_return"):
+        if warn:
+            frappe.msgprint(_("The Trip Overdue notification has been customized outside the managed schedule. Its timing was not changed."))
+        return "customized"
+    changes = {}
+    minutes = return_grace_minutes(value)
+    if cint(notification.minutes_offset) != minutes:
+        changes["minutes_offset"] = minutes
+    if notification.message == LEGACY_OVERDUE_MESSAGE:
+        changes["message"] = next(spec["message"] for spec in NOTICES if spec["name"] == name)
+    if changes:
+        # Restrict the update to schedule and the exact obsolete default text.
+        # Preserve recipients, custom messages, conditions, enabled state,
+        # channel and last scheduler run. Values obey native validation.
+        frappe.db.set_value("Notification", name, changes)
+        frappe.clear_document_cache("Notification", name)
+        return "updated"
+    return "unchanged"
+
+
 def provision():
-    return provision_notifications(NOTICES)
+    configured = frappe.get_single("Fleet Settings").return_grace_minutes
+    minutes = return_grace_minutes(configured)
+    if cint(configured) < 10:
+        frappe.db.set_single_value("Fleet Settings", "return_grace_minutes", minutes)
+        frappe.clear_document_cache("Fleet Settings", "Fleet Settings")
+    result = provision_notifications(tuple(
+        dict(spec, minutes_offset=minutes) if spec["name"] == "Trip Overdue" else spec
+        for spec in NOTICES))
+    result.append({"name": "Trip Overdue timing", "status": sync_return_grace(minutes)})
+    return result
