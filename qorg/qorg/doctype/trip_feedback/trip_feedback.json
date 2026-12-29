@@ -87,6 +87,7 @@
       "fieldtype": "Link",
       "options": "Employee",
       "read_only": 1,
+      "ignore_user_permissions": 1,
       "in_list_view": 1
     },
     {

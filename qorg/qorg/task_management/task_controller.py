@@ -15,6 +15,9 @@ class TaskProjectPeriodPolicyMixin:
     def validate_parent_project_dates(self):
         settings = get_settings()
 
+        if not int(settings.enabled or 0):
+            return super().validate_parent_project_dates()
+
         # Disabling enforcement in Task Management Settings must also bypass
         # ERPNext's standard Project boundary validation.
         if not int(settings.enforce_project_period or 0):

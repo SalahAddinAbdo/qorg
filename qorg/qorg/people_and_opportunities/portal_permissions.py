@@ -16,7 +16,8 @@ def external_person_query(user=None):
     return "`tabExternal Person`.`user` = {0}".format(frappe.db.escape(user))
 
 
-def external_person_permission(doc, user=None, permission_type=None):
+def external_person_permission(doc, user=None, permission_type=None, ptype=None):
+    permission_type = ptype or permission_type
     user = user or frappe.session.user
     if not is_website_user(user):
         return True
@@ -38,7 +39,8 @@ def participation_application_query(user=None):
     )
 
 
-def participation_application_permission(doc, user=None, permission_type=None):
+def participation_application_permission(doc, user=None, permission_type=None, ptype=None):
+    permission_type = ptype or permission_type
     user = user or frappe.session.user
     if not is_website_user(user):
         # Frappe v16 requires an explicit truthy result to continue its standard
@@ -65,7 +67,8 @@ def job_applicant_query(user=None):
     )
 
 
-def job_applicant_permission(doc, user=None, permission_type=None):
+def job_applicant_permission(doc, user=None, permission_type=None, ptype=None):
+    permission_type = ptype or permission_type
     user = user or frappe.session.user
     if not is_website_user(user):
         # Frappe v16 requires an explicit truthy result to continue its standard

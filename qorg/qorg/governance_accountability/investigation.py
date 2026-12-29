@@ -88,7 +88,7 @@ def investigation_query(user=None):
     ).format(user=escaped)
 
 
-def investigation_permission(doc, user=None, permission_type=None):
+def investigation_permission(doc, user=None, permission_type=None, ptype=None):
     user = user or frappe.session.user
     if user == "Administrator" or PRIVILEGED.intersection(frappe.get_roles(user)):
         return True

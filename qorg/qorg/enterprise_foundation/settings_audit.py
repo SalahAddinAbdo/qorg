@@ -3,11 +3,7 @@ from __future__ import annotations
 import frappe
 from frappe.utils import getdate
 
-COMPANY_LINK_FIELDS = (
-    "default_budget_period", "default_budget_period_rule",
-    "default_payroll_cost_policy", "default_cost_distribution_profile",
-"default_shared_cost_rule", "default_procurement_policy",
-)
+from qorg.qorg.enterprise_foundation.company_settings_links import invalid_company_links
 
 @frappe.whitelist()
 def audit_settings_consolidation():
@@ -34,13 +30,7 @@ def audit_settings_consolidation():
         doc = frappe.get_doc("Company Feature Settings", names[0])
         if not doc.enabled:
             result["disabled_company_settings"].append(company)
-        for fieldname in COMPANY_LINK_FIELDS:
-            if not doc.meta.has_field(fieldname) or not doc.get(fieldname):
-                continue
-            field = doc.meta.get_field(fieldname)
-            target_company = frappe.db.get_value(field.options, doc.get(fieldname), "company") if frappe.get_meta(field.options).has_field("company") else None
-            if target_company and target_company != company:
-                result["invalid_company_links"].append({"company": company, "fieldname": fieldname, "value": doc.get(fieldname), "target_company": target_company})
+        result["invalid_company_links"].extend(invalid_company_links(doc))
     legacy_fields=("qorg_enable_period_budget_control","qorg_default_budget_period","qorg_commitment_control_action","custom_enable_payroll_allocation","custom_require_full_payroll_allocation","custom_payroll_allocation_clearing_account","custom_payroll_allocation_rounding_account","custom_indirect_cost_recovery_account")
     meta=frappe.get_meta("Company")
     for company in frappe.get_all("Company",pluck="name"):

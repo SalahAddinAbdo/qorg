@@ -5,7 +5,10 @@ PRIVILEGED_ROLES = {"System Manager", "Accounts Manager", "Financial Manager"}
 READ_ROLES = PRIVILEGED_ROLES | {"Accounts User", "Projects Manager", "Projects User", "Budget User"}
 # These are the actual native permissions of the Commitment Ledger.
 LEDGER_ROLES = {"Procurement Manager", "Procurement Officer"}
-WRITE_TYPES = {"write", "create", "submit", "cancel", "amend", "delete", "share", "import"}
+WRITE_TYPES = {"write", "create", "submit", "cancel", "amend", "delete", "share", "import", "set_user_permissions"}
+# These roles have explicit create/write DocPerm rows on these models.
+# Do not elevate them to unrestricted finance managers.
+SCOPED_EDITOR_ROLES = {"Budget Line": {"Accounts User"}, "Funding Agreement": {"Projects Manager"}}
 
 
 def _roles(user):
@@ -50,24 +53,35 @@ def finance_document_query(doctype, user=None):
     return " and ".join(conditions) or ("" if roles & privileged else "1=0")
 
 
-def finance_document_permission(doc, user=None, permission_type=None):
+def finance_document_permission(doc, user=None, permission_type=None, ptype=None):
+    permission_type = ptype or permission_type
     user = user or frappe.session.user
     if user == "Administrator" or "System Manager" in _roles(user):
         return True
     roles, privileged, companies, projects = _context(doc.doctype, user)
     if permission_type in WRITE_TYPES and not roles & privileged:
-        return False
+        if (permission_type not in {"write", "create"} or
+            not roles & SCOPED_EDITOR_ROLES.get(doc.doctype, set()) or not (companies or projects)):
+            return False
     if not roles & (READ_ROLES | privileged):
         return False
     if not companies and not projects:
         return bool(roles & privileged)
-    project = doc.get("project")
-    if projects and project not in projects:
+    def in_scope(record):
+        project = record.get("project")
+        if projects and project not in projects:
+            return False
+        company = record.get("company") if doc.meta.has_field("company") else (
+            frappe.db.get_value("Project", project, "company") if project else None)
+        return not companies or company in companies
+
+    if not in_scope(doc):
         return False
-    company = doc.get("company") if doc.meta.has_field("company") else (
-        frappe.db.get_value("Project", project, "company") if project else None)
-    if companies and company not in companies:
-        return False
+    if permission_type in WRITE_TYPES and doc.name and not doc.is_new():
+        fields = [field for field in ("project", "company") if doc.meta.has_field(field)]
+        stored = frappe.db.get_value(doc.doctype, doc.name, fields, as_dict=True) if fields else None
+        if not stored or not in_scope(stored):
+            return False
     return True
 
 
@@ -75,7 +89,8 @@ def funding_agreement_query(user=None):
     return finance_document_query("Funding Agreement", user)
 
 
-def funding_agreement_permission(doc, user=None, permission_type=None):
+def funding_agreement_permission(doc, user=None, permission_type=None, ptype=None):
+    permission_type = ptype or permission_type
     return finance_document_permission(doc, user, permission_type)
 
 
@@ -83,7 +98,8 @@ def budget_transfer_audit_query(user=None):
     return finance_document_query("Budget Transfer Audit", user)
 
 
-def budget_transfer_audit_permission(doc, user=None, permission_type=None):
+def budget_transfer_audit_permission(doc, user=None, permission_type=None, ptype=None):
+    permission_type = ptype or permission_type
     if permission_type not in (None, "read", "select", "print", "email", "report", "export"):
         return False
     return finance_document_permission(doc, user, permission_type)

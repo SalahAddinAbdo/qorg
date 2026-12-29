@@ -33,7 +33,7 @@ def query(doctype, user=None):
     return f"(`tab{doctype}`.`owner`={escaped} or `tab{doctype}`.`{field}`={escaped})" + _company_condition(doctype, user)
 
 
-def has_permission(doc, user=None, permission_type=None):
+def has_permission(doc, user=None, permission_type=None, ptype=None):
     user = user or frappe.session.user
     if user == "Administrator" or PRIVILEGED.intersection(frappe.get_roles(user)):
         return True

@@ -1364,6 +1364,9 @@ for _travel_source in ("Employee Advance", "Expense Claim", "Travel Report"):
 
 
 # Batch 08: prevent an independently-created or cancelled native log from invalidating a trip.
+# Preserve native mapping for ordinary logs; managed trip fuel is in company currency.
+override_whitelisted_methods["hrms.hr.doctype.vehicle_log.vehicle_log.make_expense_claim"] = "qorg.qorg.employee_mobility.fleet_finance.make_vehicle_expense_claim"
+_qorg_add_doc_event("Expense Claim", "validate", "qorg.qorg.employee_mobility.fleet_finance.validate_managed_vehicle_claim")
 _qorg_add_doc_event("Vehicle Log", "validate", "qorg.qorg.employee_mobility.fleet_lifecycle.guard_log")
 _qorg_add_doc_event("Vehicle Log", "before_submit", "qorg.qorg.employee_mobility.fleet_lifecycle.guard_log")
 _qorg_add_doc_event("Vehicle Log", "on_submit", "qorg.qorg.employee_mobility.fleet_lifecycle.register_log")

@@ -13,7 +13,7 @@ def query_condition(user=None):
     return f"(`tabEmployee Time Permission`.employee={escaped_employee} or `tabEmployee Time Permission`.owner={escaped_user} or `tabEmployee Time Permission`.custom_current_responsible_user={escaped_user})"
 
 
-def has_permission(doc, user=None, permission_type=None):
+def has_permission(doc, user=None, permission_type=None, ptype=None):
     user = user or frappe.session.user
     if user == "Administrator" or set(frappe.get_roles(user)).intersection({"HR Manager", "HR User", "System Manager"}):
         return True

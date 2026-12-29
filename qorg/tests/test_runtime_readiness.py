@@ -741,7 +741,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
             employee = frappe.get_doc({"doctype": "Employee", "first_name": role, "company": company,
                 "gender": frappe.db.get_value("Employee", driver, "gender"),
                 "date_of_birth": "1985-01-01", "date_of_joining": "2020-01-01", "status": "Active",
-                "user_id": email}).insert()
+                "user_id": email, "create_user_permission": 1}).insert()
             people.append((employee.name, email, employee.employee_name))
         req = frappe.get_doc({"doctype": "Vehicle Request", "requester": driver, "company": company,
             "request_date": today(), "request_purpose": "CI fleet roundtrip", "origin": "CI A", "destination": "CI B",
@@ -780,9 +780,10 @@ class TestRuntimeReadiness(IntegrationTestCase):
         log = frappe.get_doc("Vehicle Log", fleet_api.make_log(trip.name))
         log.submit()
         self.assertEqual((log.fuel_qty,log.price),(5,10))
-        from hrms.hr.doctype.vehicle_log.vehicle_log import make_expense_claim
-        claim=make_expense_claim(log.name)
+        from qorg.qorg.employee_mobility.fleet_finance import make_vehicle_expense_claim
+        claim=make_vehicle_expense_claim(log.name)
         self.assertEqual(claim["expenses"][0]["amount"],50)
+        self.assertEqual((claim["company"],claim["currency"],claim["exchange_rate"]),(company,currency,1))
         self.assertEqual(frappe.db.get_value("Vehicle", vehicle.name, "last_odometer"), 120)
         self.assertEqual(frappe.db.get_value("Vehicle Trip", trip.name, "vehicle_log"), log.name)
         fleet_api.close_trip(trip.name)
@@ -801,6 +802,8 @@ class TestRuntimeReadiness(IntegrationTestCase):
                 frappe.get_doc({"doctype": "Trip Feedback", "vehicle_trip": trip.name, "reviewer": people[1][0]}).insert(ignore_permissions=True)
             frappe.set_user(people[0][1])
             review = frappe.get_doc("Trip Feedback", feedback_name)
+            self.assertTrue(frappe.db.exists("User Permission", {"user":people[0][1],"allow":"Employee","for_value":people[0][0]}))
+            self.assertTrue(frappe.has_permission("Trip Feedback","write",doc=review))
             for row in review.items:
                 row.rating = 1.0
             review.submit()
@@ -825,3 +828,43 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual((notification.enabled,notification.condition,[(r.receiver_by_role,r.receiver_by_document_field) for r in notification.recipients]),before)
         provision()
         self.assertEqual(frappe.db.get_value("Notification","Trip Overdue","minutes_offset"),45)
+
+    def test_native_permission_hook_argument_and_task_feature_switch(self):
+        from frappe.permissions import has_controller_permissions
+        user = frappe.get_doc({"doctype":"User","email":"ci-ptype-"+frappe.generate_hash(length=8)+"@example.com",
+            "first_name":"CI Permission", "send_welcome_email":0, "roles":[{"role":"System Manager"}]}).insert().name
+        state = frappe.new_doc("Managed Configuration State")
+        self.assertTrue(has_controller_permissions(state, "read", user=user))
+        self.assertFalse(has_controller_permissions(state, "write", user=user))
+        settings = frappe.get_single("Task Management Settings")
+        previous_enabled = settings.enabled
+        previous_role = settings.administrative_role
+        try:
+            frappe.db.set_single_value("Task Management Settings", "enabled", 0)
+            frappe.clear_document_cache("Task Management Settings", "Task Management Settings")
+            task = frappe.get_doc({"doctype":"Task","subject":"CI Permission "+frappe.generate_hash(length=8)}).insert()
+            self.assertTrue(has_controller_permissions(task, "write", user=user))
+            frappe.db.set_single_value("Task Management Settings", "enabled", 1)
+            frappe.db.set_single_value("Task Management Settings", "administrative_role", "Task Management Administrator")
+            frappe.clear_document_cache("Task Management Settings", "Task Management Settings")
+            task.owner = user
+            task.custom_user_id = user
+            self.assertFalse(has_controller_permissions(task, "write", user=user))
+        finally:
+            frappe.db.set_single_value("Task Management Settings", "enabled", previous_enabled)
+            frappe.db.set_single_value("Task Management Settings", "administrative_role", previous_role)
+            frappe.clear_document_cache("Task Management Settings", "Task Management Settings")
+
+    def test_company_settings_audit_and_validation_share_account_scope(self):
+        from qorg.qorg.enterprise_foundation.company_settings_links import invalid_company_links
+        company = self._prepare_stock_company()
+        settings_name = frappe.db.get_value("Company Feature Settings", {"company":company}, "name")
+        settings = frappe.get_doc("Company Feature Settings", settings_name) if settings_name else frappe.new_doc("Company Feature Settings")
+        settings.company = company
+        account = frappe.db.get_value("Account", {"company":company,"is_group":1}, "name")
+        self.assertTrue(account)
+        settings.payroll_allocation_clearing_account = account
+        issues = invalid_company_links(settings)
+        self.assertIn("Non-group Required", [i["reason"] for i in issues if i["fieldname"]=="payroll_allocation_clearing_account"])
+        with self.assertRaises(frappe.ValidationError):
+            settings._validate_company_scoped_defaults()

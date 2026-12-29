@@ -1,5 +1,7 @@
 """Fleet accounting and settings branch tests using explicitly mocked Frappe APIs."""
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
+import sys
+from types import ModuleType
 from qorg.tests.test_qorg143_fleet_time_remediation import MobilityBase, M
 from qorg.tests.test_qorg143_security_remediation import Denied, Doc
 from qorg.tests.test_qorg143_remediation import Record, load
@@ -73,6 +75,34 @@ class FuelTests(MobilityBase):
         self.f.db.get_value.return_value=self.pay()
         self.f.db.sql.return_value=[(30,)]
         with self.assertRaises(Denied):self.m.validate_fuel_references(self.trip,"USD")
+
+    def test_managed_claim_native_mapping_preserves_amount_and_sets_context(self):
+        native=ModuleType("hrms.hr.doctype.vehicle_log.vehicle_log")
+        native.make_expense_claim=Mock(return_value=Record(expenses=[Record(amount=50)],currency="INR"))
+        self.f.db.get_value.return_value=Record(qorg_vehicle_trip="T1",qorg_project=None,docstatus=1)
+        self.f.get_doc.return_value=Record(company="C1",project="P1",docstatus=1)
+        with patch.dict(sys.modules,{native.__name__:native}):
+            claim=self.m.make_vehicle_expense_claim("LOG")
+        self.assertEqual((claim.company,claim.currency,claim.exchange_rate,claim.project),("C1","USD",1,"P1"))
+        self.assertEqual(claim.expenses[0].amount,50)
+
+    def test_managed_claim_guard_rejects_wrong_currency_employee_or_duplicate(self):
+        self.f.db.get_value.return_value=Record(qorg_vehicle_trip="T1",docstatus=1,employee="E1")
+        self.f.get_doc.return_value=Record(company="C1",driver="E1",docstatus=1)
+        self.f.db.exists.return_value=False
+        claim=Doc(name="CL1",vehicle_log="LOG",docstatus=0,company="C1",employee="E1",currency="USD",exchange_rate=1)
+        self.m.validate_managed_vehicle_claim(claim)
+        for field,bad,good in (("currency","EUR","USD"),("exchange_rate",2,1),("employee","E2","E1"),("company","C2","C1")):
+            setattr(claim,field,bad)
+            with self.assertRaises(Denied):self.m.validate_managed_vehicle_claim(claim)
+            setattr(claim,field,good)
+        self.f.db.exists.return_value=True
+        with self.assertRaises(Denied):self.m.validate_managed_vehicle_claim(claim)
+
+    def test_ordinary_claim_remains_native(self):
+        self.f.db.get_value.return_value=Record(qorg_vehicle_trip=None)
+        self.m.validate_managed_vehicle_claim(Doc(name="CL1",vehicle_log="LOG",docstatus=0))
+        self.f.get_doc.assert_not_called()
 
 
 class FleetSettingTests(MobilityBase):

@@ -122,3 +122,38 @@ def employee_paid_log_values(trip):
     return {"fuel_qty": qty, "price": price,
             "supplier": next(iter(suppliers)) if len(suppliers) == 1 else None,
             "invoice": next(iter(invoices)) if len(invoices) == 1 and len(suppliers) == 1 else None}
+
+@frappe.whitelist()
+def make_vehicle_expense_claim(docname: str):
+    """Delegate to HRMS, then correct company/currency for managed trip logs."""
+    from hrms.hr.doctype.vehicle_log.vehicle_log import make_expense_claim
+    claim = make_expense_claim(docname)  # native read/duplicate checks and amount mapping
+    log = frappe.db.get_value("Vehicle Log", docname,
+        ["qorg_vehicle_trip", "qorg_project", "docstatus"], as_dict=True)
+    if not log or not log.qorg_vehicle_trip:
+        return claim
+    trip = frappe.get_doc("Vehicle Trip", log.qorg_vehicle_trip)
+    if log.docstatus != 1 or trip.docstatus != 1:
+        frappe.throw(_("Submit the linked Vehicle Log and Vehicle Trip before reimbursement."))
+    # The native amount was computed in company currency from the managed log.
+    # HRMS defaults can otherwise use the site's global currency.
+    claim.update({"company": trip.company, "currency": frappe.get_cached_value("Company", trip.company, "default_currency"),
+                  "exchange_rate": 1, "project": log.qorg_project or trip.project})
+    return claim
+
+
+def validate_managed_vehicle_claim(doc, method=None):
+    if not doc.get("vehicle_log") or doc.docstatus == 2:
+        return
+    log = frappe.db.get_value("Vehicle Log", doc.vehicle_log,
+        ["qorg_vehicle_trip", "docstatus", "employee"], as_dict=True, for_update=True)
+    if not log or not log.qorg_vehicle_trip:
+        return
+    trip = frappe.get_doc("Vehicle Trip", log.qorg_vehicle_trip)
+    currency = frappe.get_cached_value("Company", trip.company, "default_currency")
+    if log.docstatus != 1 or trip.docstatus != 1 or doc.employee != log.employee or doc.employee != trip.driver or doc.company != trip.company:
+        frappe.throw(_("Expense Claim must match the submitted trip, vehicle log, employee and company."))
+    if doc.currency != currency or abs(flt(doc.exchange_rate) - 1) > 0.000001:
+        frappe.throw(_("Use company currency and exchange rate one for managed Vehicle Log reimbursements."))
+    if frappe.db.exists("Expense Claim", {"vehicle_log": doc.vehicle_log, "docstatus": ["<", 2], "name": ["!=", doc.name or ""]}):
+        frappe.throw(_("An active Expense Claim already exists for this Vehicle Log."))

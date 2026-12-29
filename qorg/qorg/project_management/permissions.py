@@ -1,8 +1,8 @@
 from __future__ import annotations
 import frappe
 
-READ_TYPES={"read","select","print","email","report"}
-WRITE_TYPES={"write","create"}
+READ_TYPES={"read","select","print","email","report","export"}
+WRITE_TYPES={"write","create","import"}
 PRIVILEGED_ROLES={"System Manager","Projects Manager"}
 
 def _roles(user): return set(frappe.get_roles(user))
@@ -62,27 +62,42 @@ def _has(doc,user=None,permission_type=None):
     projects=_projects(user)
     in_scope=projects is None or project in projects
     if permission_type in READ_TYPES or not permission_type:return in_scope
-    if permission_type in WRITE_TYPES:return bool(in_scope and _can_write(doc,user))
-    if permission_type in {"submit","cancel","amend","delete","share"}:return bool(in_scope and _is_project_manager(project,user))
-    return None
+    if permission_type in WRITE_TYPES:
+        if not in_scope or not _can_write(doc,user):
+            return False
+        if not doc.is_new():
+            stored=frappe.get_doc(doc.doctype,doc.name)
+            if projects is not None and stored.get("project") not in projects:
+                return False
+            if not _can_write(stored,user):
+                return False
+        return True
+    if permission_type in {"submit","cancel","amend","delete","share","set_user_permissions"}:
+        if not in_scope or not _is_project_manager(project,user):
+            return False
+        if not doc.is_new():
+            stored=frappe.get_doc(doc.doctype,doc.name)
+            return _is_project_manager(stored.get("project"),user)
+        return True
+    return False
 
 def project_result_query(user=None): return _condition("Project Result",user)
-def project_result_has(doc,user=None,permission_type=None): return _has(doc,user,permission_type)
+def project_result_has(doc,user=None,permission_type=None, ptype=None): return _has(doc,user,ptype or permission_type)
 def project_indicator_query(user=None): return _condition("Project Indicator",user)
-def project_indicator_has(doc,user=None,permission_type=None): return _has(doc,user,permission_type)
+def project_indicator_has(doc,user=None,permission_type=None, ptype=None): return _has(doc,user,ptype or permission_type)
 def indicator_target_plan_query(user=None): return _condition("Indicator Target Plan",user)
-def indicator_target_plan_has(doc,user=None,permission_type=None): return _has(doc,user,permission_type)
+def indicator_target_plan_has(doc,user=None,permission_type=None, ptype=None): return _has(doc,user,ptype or permission_type)
 def project_workplan_activity_query(user=None): return _condition("Project Workplan Activity",user)
-def project_workplan_activity_has(doc,user=None,permission_type=None): return _has(doc,user,permission_type)
+def project_workplan_activity_has(doc,user=None,permission_type=None, ptype=None): return _has(doc,user,ptype or permission_type)
 def project_progress_update_query(user=None): return _condition("Project Progress Update",user)
-def project_progress_update_has(doc,user=None,permission_type=None): return _has(doc,user,permission_type)
+def project_progress_update_has(doc,user=None,permission_type=None, ptype=None): return _has(doc,user,ptype or permission_type)
 def project_risk_query(user=None): return _condition("Project Risk",user)
-def project_risk_has(doc,user=None,permission_type=None): return _has(doc,user,permission_type)
+def project_risk_has(doc,user=None,permission_type=None, ptype=None): return _has(doc,user,ptype or permission_type)
 def project_change_request_query(user=None): return _condition("Project Change Request",user)
-def project_change_request_has(doc,user=None,permission_type=None): return _has(doc,user,permission_type)
+def project_change_request_has(doc,user=None,permission_type=None, ptype=None): return _has(doc,user,ptype or permission_type)
 def project_compliance_deliverable_query(user=None): return _condition("Project Compliance Deliverable",user)
-def project_compliance_deliverable_has(doc,user=None,permission_type=None): return _has(doc,user,permission_type)
+def project_compliance_deliverable_has(doc,user=None,permission_type=None, ptype=None): return _has(doc,user,ptype or permission_type)
 def project_beneficiary_plan_query(user=None): return _condition("Project Beneficiary Plan",user)
-def project_beneficiary_plan_has(doc,user=None,permission_type=None): return _has(doc,user,permission_type)
+def project_beneficiary_plan_has(doc,user=None,permission_type=None, ptype=None): return _has(doc,user,ptype or permission_type)
 def project_closure_query(user=None): return _condition("Project Closure",user)
-def project_closure_has(doc,user=None,permission_type=None): return _has(doc,user,permission_type)
+def project_closure_has(doc,user=None,permission_type=None, ptype=None): return _has(doc,user,ptype or permission_type)

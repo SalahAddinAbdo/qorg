@@ -11,7 +11,7 @@ def accountability_case_query(user=None):
     roles=", ".join(frappe.db.escape(x) for x in frappe.get_roles(user)) or "''";u=frappe.db.escape(user)
     base="(`tabAccountability Case`.`owner`={u} or `tabAccountability Case`.`custom_current_responsible_user`={u} or (`tabAccountability Case`.`receiving_role` in ({roles}) and `tabAccountability Case`.`confidentiality` in ('Standard','Restricted')))".format(u=u,roles=roles)
     return base+_company_sql(user,"Accountability Case")
-def accountability_case_permission(doc,user=None,permission_type=None):
+def accountability_case_permission(doc,user=None,permission_type=None, ptype=None):
     user=user or frappe.session.user
     if user=="Administrator" or MANAGER_ROLES.intersection(frappe.get_roles(user)):return True
     cs=_companies(user,"Accountability Case")

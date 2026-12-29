@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt
 
 from qorg.qorg.enterprise_foundation.constants import CONFIGURATION_VERSION
 from qorg.qorg.enterprise_foundation.features import normalize_company_feature_rows
+from qorg.qorg.enterprise_foundation.company_settings_links import invalid_company_links, LEGACY_VALIDATED_FIELDS
 
 
 class CompanyFeatureSettings(Document):
@@ -32,26 +34,14 @@ class CompanyFeatureSettings(Document):
         normalize_company_feature_rows(self)
 
     def _validate_company_scoped_defaults(self):
-        for fieldname in (
-            "default_budget_period",
-            "default_budget_period_rule",
-            "default_payroll_cost_policy",
-            "default_cost_distribution_profile",
-            "default_shared_cost_rule",
-            "default_procurement_policy",
-        ):
-            value = self.get(fieldname)
-            if not value:
-                continue
-            df = self.meta.get_field(fieldname)
-            if not df or not df.options or not frappe.db.exists("DocType", df.options):
-                continue
-            target_meta = frappe.get_meta(df.options)
-            if not target_meta.has_field("company"):
-                continue
-            linked_company = frappe.db.get_value(df.options, value, "company")
-            if linked_company and linked_company != self.company:
-                frappe.throw(f"{df.label} must belong to Company {self.company}.")
+        issues = invalid_company_links(self)
+        if frappe.flags.in_migrate or frappe.flags.in_patch:
+            # Upgrade may encounter previously accepted posting defaults. Do
+            # not destroy or block migration on them; the audit reports them.
+            issues = [issue for issue in issues if issue["fieldname"] in LEGACY_VALIDATED_FIELDS]
+        if issues:
+            issue = issues[0]
+            frappe.throw(_("{0}: {1} ({2}).").format(_(issue["label"]), issue["value"], _(issue["reason"])))
 
     def on_update(self):
         frappe.clear_cache()

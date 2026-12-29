@@ -10,16 +10,16 @@ def _assigned(process_name, fieldname, user):
     if not mandate: return False
     return bool(frappe.db.exists("Committee Member",{"parent":mandate,"parenttype":"Procure Committee","user":user,"active":1,"recused":0}))
 
-def submission_has_permission(doc,user=None,permission_type=None):
+def submission_has_permission(doc,user=None,permission_type=None, ptype=None):
     user=user or frappe.session.user
     if _is_manager(user): return True
     return doc.owner==user
 
-def technical_evaluation_has_permission(doc,user=None,permission_type=None):
+def technical_evaluation_has_permission(doc,user=None,permission_type=None, ptype=None):
     user=user or frappe.session.user
     return _is_manager(user) or _assigned(doc.procurement_process,"technical_committee",user)
 
-def financial_evaluation_has_permission(doc,user=None,permission_type=None):
+def financial_evaluation_has_permission(doc,user=None,permission_type=None, ptype=None):
     user=user or frappe.session.user
     if _is_manager(user): return True
     if not _assigned(doc.procurement_process,"financial_committee",user): return False

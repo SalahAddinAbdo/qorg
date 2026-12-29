@@ -13,12 +13,15 @@ def training_need_query(user=None):
         parts.append(f"exists (select 1 from `tabTraining Need Participant` p where p.parent=`tabTraining Need Request`.name and p.employee={frappe.db.escape(employee)} and p.include=1)")
     return "(" + " or ".join(parts) + ")"
 
-def training_need_has_permission(doc, user=None, permission_type=None):
+def training_need_has_permission(doc, user=None, permission_type=None, ptype=None):
+    permission_type = ptype or permission_type
     user = user or frappe.session.user
     if user == "Administrator" or HR_ROLES.intersection(frappe.get_roles(user)):
         return True
+    if doc.name and not doc.is_new():
+        doc = frappe.get_doc(doc.doctype, doc.name)
     employee = frappe.db.get_value("Employee", {"user_id": user}, "name")
-    own = doc.requested_by == user or (employee and doc.requested_for_employee == employee) or any(row.employee == employee and row.include for row in doc.participants)
+    own = doc.requested_by == user or (employee and doc.requested_for_employee == employee) or (employee and any(row.employee == employee and row.include for row in doc.participants or []))
     if not own:
         return False
     if permission_type in (None, "read", "select", "print", "email"):
@@ -35,11 +38,14 @@ def development_action_query(user=None):
         conditions.append(f"`tabDevelopment Action`.`employee`={frappe.db.escape(employee)}")
     return "(" + " or ".join(conditions) + ")"
 
-def development_action_has_permission(doc, user=None, permission_type=None):
+def development_action_has_permission(doc, user=None, permission_type=None, ptype=None):
+    permission_type = ptype or permission_type
     user = user or frappe.session.user
     if user == "Administrator" or HR_ROLES.intersection(frappe.get_roles(user)):
         return True
+    if doc.name and not doc.is_new():
+        doc = frappe.get_doc(doc.doctype, doc.name)
     employee = frappe.db.get_value("Employee", {"user_id": user}, "name")
-    if doc.employee != employee and doc.responsible_person != user:
+    if (not employee or doc.employee != employee) and doc.responsible_person != user:
         return False
     return permission_type in (None, "read", "select", "print", "email") or (doc.responsible_person == user and doc.status not in {"Completed", "Cancelled"})
