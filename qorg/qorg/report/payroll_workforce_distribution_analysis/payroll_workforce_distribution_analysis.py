@@ -37,7 +37,8 @@ def execute(filters=None):
     rows = apply_view(source_rows, filters, access)
     columns = get_columns(filters, components, access)
     chart = get_chart(rows, filters)
-    summary = get_summary(source_rows, filters)
+    summary_source = [row for row in source_rows if row.row_kind == "Project Detail"] if access.get("aggregate_only") else source_rows
+    summary = get_summary(summary_source, filters)
     message = get_message(filters, access)
     return columns, rows, message, chart, summary, 1
 
@@ -124,7 +125,8 @@ def get_allocations(filters, slip_names):
         run_filters["status"] = status_map[status]
     elif status != "All Active":
         run_filters["status"] = status
-    run_names = frappe.get_list("Payroll Allocation Run", filters=run_filters, pluck="name", limit_page_length=0)
+    from qorg.qorg.payroll_workforce_allocation.reporting import readable_run_names
+    run_names = readable_run_names(run_filters)
     if not run_names:
         return []
     where = {"parent": ["in", run_names], "parenttype": "Payroll Allocation Run", "docstatus": 1, "salary_slip": ["in", slip_names]}

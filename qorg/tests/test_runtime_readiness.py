@@ -979,6 +979,24 @@ class TestRuntimeReadiness(IntegrationTestCase):
         finally:
             frappe.set_user("Administrator")
 
+    def test_native_payroll_company_scope_is_doctype_specific(self):
+        from frappe.permissions import has_controller_permissions
+        from qorg.qorg.enterprise_foundation.user_scope import allowed_link_values
+        from qorg.qorg.payroll_workforce_allocation.permissions import policy_query
+        company = self._prepare_stock_company()
+        user = frappe.get_doc({"doctype": "User", "email": "ci-pay-scope-" + frappe.generate_hash(length=8) + "@example.com",
+            "first_name": "CI Payroll Scope", "send_welcome_email": 0, "roles": [{"role":"Payroll Manager"}]}).insert().name
+        frappe.get_doc({"doctype":"User Permission", "user": user, "allow":"Company", "for_value":company,
+            "apply_to_all_doctypes":0, "applicable_for":"Payroll Cost Policy"}).insert()
+        self.assertIn(company, allowed_link_values(user, "Company", "Payroll Cost Policy"))
+        self.assertFalse(allowed_link_values(user, "Company", "Payroll Allocation Run"))
+        self.assertIn(frappe.db.escape(company), policy_query(user))
+        policy = frappe.new_doc("Payroll Cost Policy")
+        policy.company = company
+        self.assertTrue(has_controller_permissions(policy, "read", user=user))
+        policy.company = "CI-Not-Permitted"
+        self.assertFalse(has_controller_permissions(policy, "read", user=user))
+
     def test_time_permission_reservation_predicate_uses_native_workflow_configuration(self):
         from qorg.qorg.employee_mobility.time_scope import non_rejected_draft_condition
         from qorg.qorg.document_cycles.status import normalize_status

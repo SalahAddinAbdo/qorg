@@ -4,35 +4,49 @@ def _privileged(user):
  return user=="Administrator" or bool(set(frappe.get_roles(user)).intersection({"Fleet Manager","Fleet User","HR Manager","System Manager"}))
 def request_query(user=None):
  user=user or frappe.session.user
+ if user=="Guest":return "1=0"
  if _privileged(user):return ""
  employee=frappe.db.get_value("Employee",{"user_id":user,"status":"Active"},"name")
- return f"`tabVehicle Request`.requester={frappe.db.escape(employee or '')}"
+ return f"`tabVehicle Request`.requester={frappe.db.escape(employee)}" if employee else "1=0"
 def trip_query(user=None):
  user=user or frappe.session.user
+ if user=="Guest":return "1=0"
  if _privileged(user):return ""
  employee=frappe.db.get_value("Employee",{"user_id":user,"status":"Active"},"name")
- return f"`tabVehicle Trip`.driver={frappe.db.escape(employee or '')}"
+ return f"`tabVehicle Trip`.driver={frappe.db.escape(employee)}" if employee else "1=0"
 def _feedback_manager(user):
  return user=="Administrator" or bool(set(frappe.get_roles(user)).intersection({"Fleet Manager","HR Manager","System Manager"}))
 
 def feedback_query(user=None):
  user=user or frappe.session.user
+ if user=="Guest":return "1=0"
  if _feedback_manager(user):return ""
  employee=frappe.db.get_value("Employee",{"user_id":user,"status":"Active"},"name")
  own=f"(`tabTrip Feedback`.reviewer={frappe.db.escape(employee)} and `tabTrip Feedback`.reviewer_user={frappe.db.escape(user)})" if employee else "1=0"
  if _privileged(user):
   return f"({own} or (coalesce(`tabTrip Feedback`.confidential,1)=0 and `tabTrip Feedback`.docstatus=1))"
  return own
+def _has_employee_record(doc, field, user):
+    if user == "Guest":
+        return False
+    if _privileged(user):
+        return True
+    employee = frappe.db.get_value("Employee", {"user_id":user,"status":"Active"}, "name")
+    if not employee or doc.get(field) != employee:
+        return False
+    if doc.name and not doc.is_new():
+        return frappe.db.get_value(doc.doctype, doc.name, field) == employee
+    return True
+
+
 def has_request(doc,user=None,permission_type=None,ptype=None):
- user=user or frappe.session.user
- if _privileged(user):return True
- employee=frappe.db.get_value("Employee",{"user_id":user,"status":"Active"},"name")
- return bool(employee and employee==doc.requester)
+    return _has_employee_record(doc, "requester", user or frappe.session.user)
+
+
 def has_trip(doc,user=None,permission_type=None,ptype=None):
- user=user or frappe.session.user
- if _privileged(user):return True
- employee=frappe.db.get_value("Employee",{"user_id":user,"status":"Active"},"name")
- return bool(employee and employee==doc.driver)
+    return _has_employee_record(doc, "driver", user or frappe.session.user)
+
+
 def has_feedback(doc, user=None, ptype=None, permission_type=None):
     # Frappe v16 supplies ptype (not permission_type).
     user = user or frappe.session.user

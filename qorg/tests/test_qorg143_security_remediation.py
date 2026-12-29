@@ -24,6 +24,14 @@ def mod(name, **attrs):
     return m
 
 
+def install_native_scope_mock(test, rows):
+    native = mod("frappe.permissions", get_user_permissions=lambda user: rows(),
+                 get_allowed_docs_for_doctype=lambda entries, dt: [r.doc for r in entries if not r.applicable_for or r.applicable_for == dt])
+    p = patch.dict(sys.modules, {"frappe.permissions": native})
+    p.start()
+    test.addCleanup(p.stop)
+
+
 class Doc(Record):
     def __init__(self, fields=(), **kwargs):
         super().__init__(**kwargs)
@@ -331,7 +339,8 @@ class FinanceScopeTests(Base):
         self.f.db.escape.side_effect=lambda s:repr(s)
         self.f.get_meta.return_value=SimpleNamespace(has_field=lambda f:f in ("project","company"))
         self.doc=Doc(("company","project"),doctype="Funding Agreement",company="A",project="P1")
-        self.f.get_all.side_effect=lambda dt,filters,fields:[Record(for_value="A" if filters["allow"]=="Company" else "P1",apply_to_all_doctypes=1,applicable_for=None)]
+        self.native_rows = {"Company": [Record(doc="A", applicable_for=None)], "Project": [Record(doc="P1", applicable_for=None)]}
+        install_native_scope_mock(self, lambda: self.native_rows)
 
     def test_company_and_project_apply_to_list_and_document(self):
         self.assertTrue(self.m.funding_agreement_permission(self.doc,"alice","read"))
@@ -346,13 +355,12 @@ class FinanceScopeTests(Base):
         self.assertFalse(self.m.funding_agreement_permission(self.doc,"alice","write"))
 
     def test_unscoped_nonprivileged_cannot_read_direct(self):
-        self.f.get_all.side_effect=None
-        self.f.get_all.return_value=[]
+        self.native_rows = {}
         self.assertEqual(self.m.funding_agreement_query("alice"),"1=0")
         self.assertFalse(self.m.funding_agreement_permission(self.doc,"alice","read"))
 
     def test_other_doctype_user_permission_not_applied(self):
-        self.f.get_all.side_effect=lambda *a,**kw:[Record(for_value="B",apply_to_all_doctypes=0,applicable_for="Other")]
+        self.native_rows = {"Company": [Record(doc="B", applicable_for="Other")]}
         self.assertEqual(self.m._values("alice","Company","Funding Agreement"),set())
 
     def test_ledger_procurement_role_native_access_preserved(self):

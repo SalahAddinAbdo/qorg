@@ -2,17 +2,18 @@
 import sys
 from unittest.mock import Mock, patch
 from qorg.tests.test_qorg143_remediation import Record, load
-from qorg.tests.test_qorg143_security_remediation import Base, Doc, Denied, mod
+from qorg.tests.test_qorg143_security_remediation import Base, Doc, Denied, mod, install_native_scope_mock
 
 
 class AllocationScopeTests(Base):
     def setUp(self):
         super().setUp()
         self.f.get_roles.return_value = ["Accounts User"]
-        self.f.get_all.return_value = [
-            Record(for_value="C1", apply_to_all_doctypes=0, applicable_for="Shared Cost Allocation Rule"),
-            Record(for_value="C2", apply_to_all_doctypes=0, applicable_for="Purchase Invoice"),
-        ]
+        install_native_scope_mock(self, lambda: {"Company": [
+            Record(doc="C1", applicable_for="Shared Cost Allocation Rule"),
+            Record(doc="C1-Child", applicable_for="Shared Cost Allocation Rule"),
+            Record(doc="C2", applicable_for="Purchase Invoice"),
+        ]})
         self.f.db.escape.side_effect = lambda v: repr(v)
         self.p = load("qorg.qorg.shared_cost_allocation.permissions", "shared_cost_allocation/permissions.py")
         self.f.validate_and_sanitize_search_inputs = lambda fn: fn
@@ -25,6 +26,7 @@ class AllocationScopeTests(Base):
     def test_list_and_direct_company_scope_match_applicable_doctype(self):
         self.assertIn("'C1'", self.p.rule_query())
         self.assertNotIn("'C2'", self.p.rule_query())
+        self.assertIn("'C1-Child'", self.p.rule_query())
         self.assertEqual(self.p.allocation_query(), "1=0")
         rule = Doc(doctype="Shared Cost Allocation Rule", company="C1")
         self.assertTrue(self.p.allocation_permission(rule, ptype="read"))

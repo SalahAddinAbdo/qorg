@@ -11,6 +11,14 @@ def col(field,label,fieldtype="Data",options=None,width=150,freeze=False):
     if options:out["options"]=options
     if freeze:out["freeze"]=1
     return out
+def readable_run_names(where):
+    names = frappe.get_list("Payroll Allocation Run", filters=where, pluck="name", limit_page_length=0)
+    # A parent run can contain restricted child-accounting links. Native
+    # record permission must succeed before reading any payroll child rows.
+    return [name for name in names if frappe.has_permission("Payroll Allocation Run", "read",
+                                                            doc=name, print_logs=False)]
+
+
 def run_names(filters):
     assert_report_access()
     f=frappe._dict(filters or {});where={"docstatus":1}
@@ -23,7 +31,7 @@ def run_names(filters):
     if f.get("to_date"):
         if "posting_date" in where and isinstance(where["posting_date"],list):where["posting_date"]=["between",[f.from_date,f.to_date]]
         else:where["posting_date"]=["<=",f.to_date]
-    return frappe.get_list("Payroll Allocation Run",filters=where,pluck="name",limit_page_length=0)
+    return readable_run_names(where)
 def allocation_rows(filters=None):
     f,access=safe_filters(filters);runs=set(run_names(f));where={"parenttype":"Payroll Allocation Run","docstatus":1,"parent":["in",list(runs)]}
     if not runs:return []

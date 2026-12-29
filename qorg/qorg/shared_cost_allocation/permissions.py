@@ -1,5 +1,6 @@
 """Keep the allocation company's list and document scopes consistent."""
 import frappe
+from qorg.qorg.enterprise_foundation.user_scope import allowed_link_values
 
 MANAGERS = {"System Manager", "Accounts Manager", "Shared Cost Allocation Manager"}
 WRITE_TYPES = {"write", "submit", "cancel", "amend", "delete", "share", "import", "set_user_permissions"}
@@ -9,10 +10,7 @@ def _company_scope(doctype, user):
     if user == "Administrator" or MANAGERS.intersection(frappe.get_roles(user)):
         # Native DocPerm and User Permission restrictions still apply.
         return None
-    rows = frappe.get_all("User Permission", filters={"user": user, "allow": "Company"},
-                          fields=["for_value", "apply_to_all_doctypes", "applicable_for"])
-    return {row.for_value for row in rows
-            if row.apply_to_all_doctypes or not row.applicable_for or row.applicable_for == doctype}
+    return allowed_link_values(user, "Company", doctype)
 
 
 def _query(doctype, user=None):

@@ -1,5 +1,6 @@
 from __future__ import annotations
 import frappe
+from qorg.qorg.enterprise_foundation.user_scope import allowed_link_values
 
 PRIVILEGED_ROLES = {"System Manager", "Accounts Manager", "Financial Manager"}
 READ_ROLES = PRIVILEGED_ROLES | {"Accounts User", "Projects Manager", "Projects User", "Budget User"}
@@ -16,9 +17,7 @@ def _roles(user):
 
 
 def _values(user, doctype, target):
-    rows = frappe.get_all("User Permission", filters={"user": user, "allow": doctype},
-                          fields=["for_value", "apply_to_all_doctypes", "applicable_for"])
-    return {row.for_value for row in rows if row.apply_to_all_doctypes or not row.applicable_for or row.applicable_for == target}
+    return allowed_link_values(user, doctype, target)
 
 
 def _context(doctype, user):

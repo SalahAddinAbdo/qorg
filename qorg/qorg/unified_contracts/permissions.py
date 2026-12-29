@@ -9,10 +9,12 @@ def contract_query_condition(user=None):
     user = user or frappe.session.user
     if user == "Administrator" or PRIVILEGED.intersection(frappe.get_roles(user)):
         return ""
+    if user == "Guest":
+        return "1=0"
     esc = frappe.db.escape(user)
     employee = frappe.db.get_value("Employee", {"user_id": user}, "name")
     employee_clause = f" OR (`tabContract`.`party_type`='Employee' AND `tabContract`.`party_name`={frappe.db.escape(employee)})" if employee else ""
-    return f"(`tabContract`.`qorg_confidential`=0 OR `tabContract`.`qorg_contract_manager`={esc} OR `tabContract`.`qorg_legal_owner`={esc}{employee_clause})"
+    return f"(coalesce(`tabContract`.`qorg_confidential`,0)=0 OR `tabContract`.`qorg_contract_manager`={esc} OR `tabContract`.`qorg_legal_owner`={esc} OR `tabContract`.`party_user`={esc}{employee_clause})"
 
 
 def contract_has_permission(doc, user=None, permission_type=None, ptype=None):
@@ -20,6 +22,8 @@ def contract_has_permission(doc, user=None, permission_type=None, ptype=None):
     user = user or frappe.session.user
     if user == "Administrator" or PRIVILEGED.intersection(frappe.get_roles(user)):
         return True
+    if user == "Guest":
+        return False
     if doc.name and not doc.is_new():
         doc = frappe.get_doc(doc.doctype, doc.name)
     if not doc.get("qorg_confidential"):
