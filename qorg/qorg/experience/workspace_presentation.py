@@ -78,16 +78,34 @@ def _allowed(item):
         target = item.document_type
         return bool(target and frappe.has_permission(target, 'create' if action == 'New Document' else 'read'))
     if action == 'Open Report':
-        target = item.report
-        if not target or not frappe.db.exists('Report', target): return False
-        report = frappe.get_doc('Report', target)
-        return bool(report.ref_doctype and frappe.has_permission(report.ref_doctype, 'read')
-                    and frappe.has_permission('Report', 'read', doc=report))
-    if action in ('Open Page', 'Open Workspace'):
-        kind, target = ('Page', item.page) if action == 'Open Page' else ('Workspace', item.workspace)
-        return bool(target and frappe.db.exists(kind, target) and frappe.has_permission(kind, 'read', doc=target))
+        from qorg.qorg.design_system.api import _get_permitted_report
+        return bool(item.report and _get_permitted_report(item.report))
+    if action == 'Open Page':
+        from qorg.qorg.design_system.api import _is_page_permitted
+        return bool(item.page and _is_page_permitted(item.page))
+    if action == 'Open Workspace':
+        return bool(item.workspace and frappe.db.exists('Workspace', item.workspace)
+                    and frappe.has_permission('Workspace', 'read', doc=item.workspace))
     # Arbitrary advanced routes cannot be checked against a reliable target.
     return False
+
+def _metric_destination(item):
+    """Keep the metric visible even if its configured destination is not permitted."""
+    action = item.get('click_action') or 'Open Filtered List'
+    target = item.get({'Open Filtered List': 'doctype_name', 'Open Report': 'report',
+                       'Open Workspace': 'workspace'}.get(action, ''))
+    allowed = False
+    if target and not item.get('unavailable'):
+        if action == 'Open Filtered List':
+            allowed = frappe.has_permission(target, 'read')
+        elif action == 'Open Report':
+            from qorg.qorg.design_system.api import _get_permitted_report
+            allowed = bool(_get_permitted_report(target))
+        elif action == 'Open Workspace':
+            allowed = frappe.db.exists('Workspace', target) and frappe.has_permission('Workspace', 'read', doc=target)
+    item['click_action'] = action if allowed else 'No Action'
+    item['click_reference'] = target if allowed else None
+
 
 def build_metric_rows(rows, settings=None, limit=4, log_title="Metric card failed"):
  settings=settings or frappe.get_cached_doc('Design System Settings')
@@ -108,7 +126,7 @@ def build_metric_rows(rows, settings=None, limit=4, log_title="Metric card faile
   except (ValueError, TypeError, KeyError):
    item=row.as_dict();item['filters']={};item['value']=0;item['unavailable']=True
   source=row.get('color_source') or 'Theme Colors'
-  item['click_reference']=row.get('report') or row.get('workspace') or doctype
+  _metric_destination(item)
   item['custom_colors']=source=='Custom'
   item['light_colors']=[row.get('primary_color'),row.get('secondary_color')] if source=='Custom' else [light[i%4],light[(i+1)%4]]
   item['dark_colors']=[row.get('primary_color'),row.get('secondary_color')] if source=='Custom' else [dark[i%4],dark[(i+1)%4]]
@@ -137,7 +155,7 @@ def get_workspace_presentation(route_key=None,workspace=None):
   except (ValueError, TypeError, KeyError):
    item=row.as_dict();item['filters']={};item['value']=0;item['unavailable']=True
   source=row.color_source or 'Theme Colors'
-  item['click_reference']=row.report or row.workspace or row.doctype_name
+  _metric_destination(item)
   item['custom_colors']=source=='Custom'
   item['light_colors']=[row.primary_color,row.secondary_color] if source=='Custom' else [None,None]
   item['dark_colors']=[row.primary_color,row.secondary_color] if source=='Custom' else [None,None]

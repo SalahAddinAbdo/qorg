@@ -183,7 +183,8 @@ def validate_report_source(widget):
         frappe.throw('Only Script Report and Query Report are supported.')
     if not report.ref_doctype:
         frappe.throw('Report must reference a DocType for permission checks.')
-    if not frappe.has_permission(report.ref_doctype, 'read') or not frappe.has_permission('Report', 'read', doc=report):
+    from qorg.qorg.design_system.api import _get_permitted_report
+    if not _get_permitted_report(name):
         frappe.throw('Not permitted to configure this report source.', frappe.PermissionError)
     try:
         resolve_report_filters(widget)
@@ -203,10 +204,13 @@ def get_report_metric(widget):
     name = widget.get('data_report')
     if not name or not frappe.db.exists('Report', name):
         return None
+    # Restrict the configured source type before native permission resolution;
+    # native get_report_doc may resolve a Custom Report to its base report.
     report = frappe.get_doc('Report', name)
-    if (report.report_type not in ('Script Report', 'Query Report') or not report.ref_doctype
-            or not frappe.has_permission(report.ref_doctype, 'read')
-            or not frappe.has_permission('Report', 'read', doc=report)):
+    if report.report_type not in ('Script Report', 'Query Report') or not report.ref_doctype:
+        return None
+    from qorg.qorg.design_system.api import _get_permitted_report
+    if not _get_permitted_report(name):
         return None
     field = widget.get('data_value_field')
     if not field or not str(field).isidentifier():

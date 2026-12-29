@@ -524,6 +524,8 @@ if _shared_cost_provisioner not in after_migrate:
 permission_query_conditions["Shared Cost Allocation Run"] = "qorg.qorg.shared_cost_allocation.permissions.allocation_query"
 
 permission_query_conditions["Shared Cost Allocation Rule"] = "qorg.qorg.shared_cost_allocation.permissions.rule_query"
+for _allocation_model in ("Shared Cost Allocation Run", "Shared Cost Allocation Rule"):
+    has_permission[_allocation_model] = "qorg.qorg.shared_cost_allocation.permissions.allocation_permission"
 
 def _qorg_shared_cost_add_event(doctype, event, handler):
     current = doc_events.setdefault(doctype, {}).get(event)

@@ -402,9 +402,8 @@ def build_page_presentation(page, company=None):
             if action == 'No Action' or not target or not frappe.db.exists('Report', target):
                 action = 'No Action'
             else:
-                report = frappe.get_doc('Report', target)
-                if not (report.ref_doctype and frappe.has_permission(report.ref_doctype, 'read')
-                        and frappe.has_permission('Report', 'read', doc=report)):
+                from qorg.qorg.design_system.api import _get_permitted_report
+                if not _get_permitted_report(target):
                     action = 'No Action'
         elif action == 'Open Workspace':
             target = row.get('workspace')

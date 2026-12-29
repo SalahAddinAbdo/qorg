@@ -2,13 +2,14 @@ import frappe
 
 from qorg.qorg.enterprise_foundation.effective_settings import get_company_effective_setting
 from frappe import _
-from frappe.utils import flt
 from frappe.utils import cint
+from qorg.qorg.shared_cost_allocation.permissions import require_rule_company
 
 
 @frappe.whitelist()
 def get_company_defaults(company):
     if not company:return {}
+    require_rule_company(company)
     row=frappe.db.get_value("Company",company,["default_currency"],as_dict=True) or {}
     row.update({
         "custom_payroll_account_group": get_company_effective_setting("payroll_account_group", company),
@@ -23,22 +24,41 @@ def get_company_defaults(company):
     })
     return row
 
+def _read_values(doctype, name, fields):
+    # A linked record's name never grants read access to its financial data.
+    doc = frappe.get_doc(doctype, name)
+    doc.check_permission("read")
+    return {field: doc.get(field) for field in fields}
+
+
 @frappe.whitelist()
 def get_target_defaults(project=None,budget_line=None,funding_agreement=None,company=None):
+    if not frappe.has_permission("Shared Cost Allocation Rule", "read"):
+        frappe.throw(_("Not permitted to read shared cost allocation rules."), frappe.PermissionError)
+    if company:
+        require_rule_company(company)
     result={"project":project,"budget_line":budget_line,"funding_agreement":funding_agreement}
     if project:
-        p=frappe.db.get_value("Project",project,["company","cost_center","status"],as_dict=True) or {}
+        p=_read_values("Project",project,["company","cost_center","status"])
         if company and p.get("company")!=company:frappe.throw(_("Project {0} does not belong to Company {1}.").format(project,company))
+        require_rule_company(p.get("company"))
         result.update({"project_company":p.get("company"),"cost_center":p.get("cost_center"),"project_status":p.get("status")})
     if budget_line:
-        bl=frappe.db.get_value("Budget Line",budget_line,["project","funding_agreement","donor_currency","base_currency","eligibility_start_date","eligibility_end_date","line_cost","status","is_group"],as_dict=True) or {}
+        bl=_read_values("Budget Line",budget_line,["project","funding_agreement","donor_currency","base_currency","eligibility_start_date","eligibility_end_date","line_cost","status","is_group"])
         if project and bl.get("project")!=project:frappe.throw(_("Budget Line does not belong to the selected Project."))
+        if bl.get("project") and not project:
+            target_project = _read_values("Project", bl["project"], ["company"])
+            require_rule_company(target_project.get("company"))
+            if company and target_project.get("company") != company:
+                frappe.throw(_("Budget Line does not belong to the selected Company."))
         if bl.get("is_group"):frappe.throw(_("A group Budget Line cannot receive an allocation."))
         result.update({"budget_line_project":bl.get("project"),"funding_agreement":funding_agreement or bl.get("funding_agreement"),"budget_line_status":bl.get("status"),"budget_amount":bl.get("line_cost"),"eligibility_start_date":bl.get("eligibility_start_date"),"eligibility_end_date":bl.get("eligibility_end_date")})
     agreement=result.get("funding_agreement")
     if agreement:
-        fa=frappe.db.get_value("Funding Agreement",agreement,["project","company","donor","agreement_currency","indirect_cost_percent","eligibility_start_date","eligibility_end_date","status","exchange_rate","exchange_rate_date","exchange_rate_source"],as_dict=True) or {}
-        if project and fa.get("project")!=project:frappe.throw(_("Funding Agreement does not belong to the selected Project."))
+        fa=_read_values("Funding Agreement",agreement,["project","company","donor","agreement_currency","indirect_cost_percent","eligibility_start_date","eligibility_end_date","status","exchange_rate","exchange_rate_date","exchange_rate_source"])
+        effective_project = project or result.get("budget_line_project")
+        if effective_project and fa.get("project")!=effective_project:frappe.throw(_("Funding Agreement does not belong to the selected Project."))
+        require_rule_company(fa.get("company"))
         if company and fa.get("company")!=company:frappe.throw(_("Funding Agreement does not belong to the selected Company."))
         result.update({"donor":fa.get("donor"),"donor_currency":fa.get("agreement_currency"),"indirect_rate_override":fa.get("indirect_cost_percent"),"eligibility_start_date":fa.get("eligibility_start_date") or result.get("eligibility_start_date"),"eligibility_end_date":fa.get("eligibility_end_date") or result.get("eligibility_end_date"),"agreement_status":fa.get("status"),"donor_exchange_rate":fa.get("exchange_rate"),"exchange_rate_date":fa.get("exchange_rate_date"),"exchange_rate_source":fa.get("exchange_rate_source")})
     return result
@@ -63,12 +83,25 @@ def search_eligible_source_vouchers(doctype, txt, searchfield, start, page_len, 
     finance_book = filters.get("finance_book")
     if not company or not voucher_type or not source_cost_center:
         return []
-    if not frappe.has_permission(voucher_type, "read"):
+    require_rule_company(company)
+    if not frappe.db.exists("DocType", voucher_type) or not frappe.has_permission(voucher_type, "read"):
         return []
     if source_project and require_unassigned:
         return []
 
+    meta = frappe.get_meta(voucher_type)
+    if meta.istable or meta.issingle or not meta.has_field("company"):
+        return []
+    # The SQL below must not return a voucher hidden by native role, user,
+    # owner or permission-query restrictions. Scope before applying pagination.
+    readable = frappe.get_list(voucher_type,
+        filters={"company": company, "docstatus": 1, "name": ["like", f"%{txt or ''}%"]},
+        pluck="name", limit_page_length=0)
+    if not readable:
+        return []
+
     conditions = [
+        "gle.voucher_no in %(readable_vouchers)s",
         "gle.company = %(company)s",
         "gle.voucher_type = %(voucher_type)s",
         "gle.cost_center = %(source_cost_center)s",
@@ -80,10 +113,11 @@ def search_eligible_source_vouchers(doctype, txt, searchfield, start, page_len, 
     ]
     values = {
         "company": company,
+        "readable_vouchers": tuple(readable),
         "voucher_type": voucher_type,
         "source_cost_center": source_cost_center,
         "txt": f"%{txt or ''}%",
-        "start": cint(start),
+        "start": max(0, cint(start)),
         "page_len": max(1, min(cint(page_len) or 20, 100)),
     }
     if source_project:

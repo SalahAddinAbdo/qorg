@@ -17,7 +17,7 @@ def test_generic_page_binding():
 def test_report_adapter_contract():
     code=(ROOT/'qorg/experience/widget_data_sources.py').read_text()
     assert 'from frappe.desk.query_report import run as run_report' in code
-    assert "frappe.has_permission('Report', 'read', doc=report)" in code
+    assert "_get_permitted_report(name)" in code
     assert 'len(rows) >= 1000' in code
     source=(ROOT/'qorg/experience/page_presentation.py').read_text()
     assert 'get_report_metric(widget)' in source
@@ -33,6 +33,6 @@ def test_chart_table_integration():
 def test_report_required_filters_and_source_validation():
     source=(ROOT/'qorg/experience/widget_data_sources.py').read_text()
     assert "raise ValueError('Report filter contract has not been verified')" in source
-    assert 'frappe.has_permission(report.ref_doctype' in source
+    assert '_get_permitted_report(name)' in source
     widget=(ROOT/'qorg/doctype/widget_definition/widget_definition.py').read_text()
     assert 'Report sources currently support Metric widgets only' in widget

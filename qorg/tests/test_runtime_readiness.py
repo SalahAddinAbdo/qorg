@@ -953,3 +953,28 @@ class TestRuntimeReadiness(IntegrationTestCase):
         with self.assertRaises(frappe.ValidationError):
             settings._validate_typography()
         self.assertLessEqual(get_ui_tokens()["font_size_base"], 24)
+
+    def test_shared_cost_allocation_company_scope_matches_native_controller(self):
+        from frappe.permissions import has_controller_permissions
+        from qorg.qorg.shared_cost_allocation.permissions import rule_query, allocation_query, require_rule_company
+        company = self._prepare_stock_company()
+        user = frappe.get_doc({"doctype": "User", "email": "ci-alloc-" + frappe.generate_hash(length=8) + "@example.com",
+            "first_name": "CI Allocation", "send_welcome_email": 0, "roles": [{"role":"Accounts User"}]}).insert().name
+        frappe.get_doc({"doctype":"User Permission", "user": user, "allow":"Company", "for_value":company,
+            "apply_to_all_doctypes":0, "applicable_for":"Shared Cost Allocation Rule"}).insert()
+        rule = frappe.new_doc("Shared Cost Allocation Rule")
+        rule.company = company
+        run = frappe.new_doc("Shared Cost Allocation Run")
+        run.company = company
+        self.assertIn(frappe.db.escape(company), rule_query(user))
+        self.assertEqual(allocation_query(user), "1=0")
+        self.assertTrue(has_controller_permissions(rule, "read", user=user))
+        self.assertFalse(has_controller_permissions(run, "read", user=user))
+        rule.company = "CI-Not-Permitted"
+        self.assertFalse(has_controller_permissions(rule, "read", user=user))
+        try:
+            frappe.set_user(user)
+            with self.assertRaises(frappe.PermissionError):
+                require_rule_company("CI-Not-Permitted")
+        finally:
+            frappe.set_user("Administrator")
