@@ -427,6 +427,13 @@ class TestRuntimeReadiness(IntegrationTestCase):
         pr.items[0].budget_line=leaves[0]
         pr.items[0].project=project.name
         pr.insert().submit()
+        receipt_events=frappe.get_all("Commitment Entry", filters={
+            "reference_doctype":"Purchase Receipt", "reference_name":pr.name,
+            "stage":"Received", "source_row":pr.items[0].name},
+            fields=["source_parent_doctype","source_parent_name","source_parent_row"])
+        self.assertEqual(len(receipt_events),1)
+        self.assertEqual((receipt_events[0].source_parent_doctype,receipt_events[0].source_parent_name,
+                          receipt_events[0].source_parent_row),("Purchase Order",po.name,po.items[0].name))
         pos=get_budget_position(leaves[0])
         self.assertEqual(pos["posted_actual"],20)
         self.assertEqual(pos["receipt_gl_coverage"],20)

@@ -39,6 +39,37 @@ def _ledger(process,company,project,currency,budget_line,material_request=None):
     return doc
 
 def _existing(doc,key):return next((r for r in doc.get("entries") or [] if r.event_key==key),None)
+def upstream_document(source_doc, row, upstream_doctype, upstream_row):
+    """Return the parent DocType/name pair for the Dynamic Link, not child type.
+
+    The item identity remains in source_parent_row. A standalone document
+    must not carry an orphan Dynamic Link; historical callers may pass Item
+    DocTypes, so normalize those explicitly.
+    """
+    parents = {
+        "Material Request": ("Material Request Item", "material_request"),
+        "Purchase Order": ("Purchase Order Item", "purchase_order"),
+        "Purchase Receipt": ("Purchase Receipt Item", "purchase_receipt"),
+        "Purchase Invoice": ("Purchase Invoice Item", "purchase_invoice"),
+    }
+    parent_type = next((parent for parent, (child, _) in parents.items()
+                        if upstream_doctype in (parent, child)), upstream_doctype)
+    if not parent_type:
+        return None, None
+    if parent_type in parents:
+        child, field = parents[parent_type]
+        parent_name = row.get(field)
+        if not parent_name and upstream_row:
+            parent_name = frappe.db.get_value(child, upstream_row, "parent")
+        return (parent_type, parent_name) if parent_name else (None, None)
+    # Explicit non-procurement upstream links may reference a source document
+    # of the same type (return/amendment). Do not guess other parent types.
+    if parent_type == source_doc.doctype:
+        parent_name = source_doc.get("return_against") or source_doc.get("amended_from")
+        return (parent_type, parent_name) if parent_name else (None, None)
+    return None, None
+
+
 def _append(doc,stage,source_doc,row,amount,direction,effect,upstream_doctype=None,upstream_row=None,remarks=None,snapshot=None, *, original=None):
     if amount<=EPSILON:return None
     snapshot=snapshot or {}
@@ -46,7 +77,8 @@ def _append(doc,stage,source_doc,row,amount,direction,effect,upstream_doctype=No
     if original:
         key = bounded_key(key + "|FROM|" + original.event_key)
     if _existing(doc,key):return None
-    event=doc.append("entries",{"stage":stage,"posting_date":source_doc.get("posting_date") or source_doc.get("transaction_date") or source_doc.get("schedule_date") or frappe.utils.today(),"reference_doctype":source_doc.doctype,"reference_name":source_doc.name,"source_row":row.name,"event_key":key,"amount":amount,"base_amount":amount,"company_currency":snapshot.get("company_currency") or frappe.get_cached_value("Company",source_doc.company,"default_currency"),"transaction_currency":snapshot.get("transaction_currency"),"transaction_amount":snapshot.get("transaction_amount"),"conversion_rate":snapshot.get("conversion_rate") or 1,"net_base_amount":snapshot.get("net_base_amount"),"tax_base_amount":snapshot.get("tax_base_amount"),"charge_base_amount":snapshot.get("charge_base_amount"),"discount_base_amount":snapshot.get("discount_base_amount"),"amount_policy":snapshot.get("amount_policy"),"direction":direction,"budget_line":row_budget_line(row),"project":row.get("project") or source_doc.get("project"),"source_parent_doctype":upstream_doctype,"source_parent_name":row.get("purchase_order") or row.get("material_request") or source_doc.get("return_against") or source_doc.get("amended_from"),"source_parent_row":upstream_row,"commitment_effect":effect,"matching_status":"Pending GL" if stage=="Invoiced" and direction=="Increase" else "Not Applicable","remarks":remarks})
+    parent_type,parent_name=upstream_document(source_doc,row,upstream_doctype,upstream_row)
+    event=doc.append("entries",{"stage":stage,"posting_date":source_doc.get("posting_date") or source_doc.get("transaction_date") or source_doc.get("schedule_date") or frappe.utils.today(),"reference_doctype":source_doc.doctype,"reference_name":source_doc.name,"source_row":row.name,"event_key":key,"amount":amount,"base_amount":amount,"company_currency":snapshot.get("company_currency") or frappe.get_cached_value("Company",source_doc.company,"default_currency"),"transaction_currency":snapshot.get("transaction_currency"),"transaction_amount":snapshot.get("transaction_amount"),"conversion_rate":snapshot.get("conversion_rate") or 1,"net_base_amount":snapshot.get("net_base_amount"),"tax_base_amount":snapshot.get("tax_base_amount"),"charge_base_amount":snapshot.get("charge_base_amount"),"discount_base_amount":snapshot.get("discount_base_amount"),"amount_policy":snapshot.get("amount_policy"),"direction":direction,"budget_line":row_budget_line(row),"project":row.get("project") or source_doc.get("project"),"source_parent_doctype":parent_type,"source_parent_name":parent_name,"source_parent_row":upstream_row,"commitment_effect":effect,"matching_status":"Pending GL" if stage=="Invoiced" and direction=="Increase" else "Not Applicable","remarks":remarks})
     from qorg.qorg.finance_period_control.cross_period import stamp_commitment_event
     if original:
         event.reverses_event_key=original.event_key

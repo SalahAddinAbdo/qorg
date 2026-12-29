@@ -19,16 +19,24 @@ def tracked(doc, row):
 
 
 def upstream(doc, row):
-    if doc.doctype == "Purchase Order":
+    if doc.doctype == "Purchase Order" and _po_linked(row):
         return "Material Request", row.get("material_request_item"), "Requested"
+    if doc.doctype == "Purchase Receipt":
+        if row.get("purchase_order") or row.get("purchase_order_item"):
+            return "Purchase Order", row.get("purchase_order_item"), None
+        if row.get("material_request") or row.get("material_request_item"):
+            return "Material Request", row.get("material_request_item"), None
     if doc.doctype == "Purchase Invoice":
-        return "Purchase Order", row.get("po_detail"), "Ordered"
+        if _pi_linked(row):
+            return "Purchase Order", row.get("po_detail"), "Ordered"
+        if row.get("purchase_receipt") or row.get("pr_detail"):
+            return "Purchase Receipt", row.get("pr_detail"), None
     return None, None, None
 
 
 def upstream_candidates(doc, row):
     source_doctype, source_row, stage = upstream(doc,row)
-    if not source_row:
+    if not source_row or not stage:
         return
     names = frappe.get_all("Commitment Ledger", filters={"company":doc.company,"docstatus":["<",2],
         "entries.reference_doctype":source_doctype,"entries.source_row":source_row,

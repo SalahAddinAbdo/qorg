@@ -80,6 +80,44 @@ class FinanceTests(unittest.TestCase):
         self.routing.append_distributed.assert_called_once()
         self.routing._release_upstream.assert_called_once_with(doc,row,100,("P","BL"))
 
+    def test_upstream_dynamic_link_uses_document_type_not_child(self):
+        receipt=Row(doctype="Purchase Receipt",name="PR")
+        row=Row(name="PRI", purchase_order="PO", purchase_order_item="POI")
+        kind, upstream_row, stage=self.routing.upstream(receipt,row)
+        self.assertEqual((kind,upstream_row,stage),("Purchase Order","POI",None))
+        self.assertEqual(self.sr.upstream_document(receipt,row,kind,upstream_row),("Purchase Order","PO"))
+        self.assertEqual(self.sr.upstream_document(receipt,row,"Purchase Order Item","POI"),("Purchase Order","PO"))
+        self.assertEqual(self.sr.upstream_document(receipt,row,None,None),(None,None))
+        self.assertEqual(self.routing.upstream(Row(doctype="Purchase Invoice"),Row(pr_detail="PRI",purchase_receipt="PR")),
+                         ("Purchase Receipt","PRI",None))
+        self.assertEqual(self.routing.upstream(Row(doctype="Purchase Order"),Row()),(None,None,None))
+        self.fr.db.get_value.return_value="PO"
+        self.assertEqual(self.sr.upstream_document(receipt,Row(purchase_order_item="POI"),"Purchase Order","POI"),("Purchase Order","PO"))
+        self.fr.db.get_value.assert_called_with("Purchase Order Item","POI","parent")
+
+    def test_payment_information_uses_invoice_parent_dynamic_link(self):
+        settlement=load(F+"settlement_v2","finance_period_control/settlement_v2.py")
+        original=event("E",reference_name="PI",source_row="R",amount=50)
+        ledger=Ledger(name="L",entries=[original])
+        invoice=Row(name="PI",items=[Row(name="R",base_net_amount=50)])
+        self.fr.get_all.return_value=["L"]
+        self.fr.get_doc.side_effect=lambda dt,n,**kw: invoice if dt=="Purchase Invoice" else ledger
+        # dict.items is a method in the source fixture; expose the DocType list.
+        class Invoice(Row):
+            @property
+            def items(self): return self["items"]
+        invoice=Invoice(invoice)
+        payment=Row(name="PAY",doctype="Payment Entry",company="C",posting_date="2026-06-01",
+                    payment_type="Pay",target_exchange_rate=1,
+                    references=[Row(name="REF",reference_doctype="Purchase Invoice",reference_name="PI",allocated_amount=25)])
+        settlement.payment_submit(payment)
+        settlement.payment_submit(payment)
+        self.assertEqual(len(ledger.entries),2)
+        paid=ledger.entries[1]
+        self.assertEqual((paid.source_parent_doctype,paid.source_parent_name,paid.source_parent_row),
+                         ("Purchase Invoice","PI","R"))
+        self.assertEqual(paid.commitment_effect,"Information Only")
+
     def test_conversion_caps_at_open_balance(self):
         original=event("E",stage="Requested",amount=50,reference_doctype="Material Request")
         ledger=Ledger(name="L",entries=[original])
