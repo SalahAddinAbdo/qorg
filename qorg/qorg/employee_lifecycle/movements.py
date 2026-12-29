@@ -20,6 +20,8 @@ def validate_employee_movement(doc, method=None):
     employee_doc = frappe.get_doc("Employee", employee)
     if employee_doc.date_of_joining and getdate(effective_date) < getdate(employee_doc.date_of_joining):
         frappe.throw(_("Movement Effective Date cannot be before Date of Joining."))
+    if employee_doc.get("relieving_date") and getdate(effective_date) > getdate(employee_doc.relieving_date):
+        frappe.throw(_("Movement Effective Date cannot be after Relieving Date."))
     contract = _current_contract(employee)
     if contract and contract.end_date and getdate(effective_date) > getdate(contract.end_date):
         frappe.throw(_("Movement Effective Date cannot be after the current Contract End Date."))
@@ -64,6 +66,8 @@ def validate_salary_assignment(doc, method=None):
     effective = doc.get("from_date") or doc.get("effective_from") or doc.get("start_date")
     if not employee or not effective:
         return
+    if doc.docstatus == 1:
+        frappe.db.get_value("Employee", employee, "name", for_update=True)
     _validate_service_period(employee, effective, _("Salary Structure Assignment"))
     filters = {"employee": employee, "docstatus": 1, "name": ["!=", doc.name or ""]}
     date_field = _first_meta_field(doc.meta, "from_date", "effective_from", "start_date")
@@ -79,6 +83,8 @@ def validate_funding_plan_movement(doc, method=None):
     effective = doc.get("effective_from")
     if not employee or not effective:
         return
+    if doc.docstatus == 1:
+        frappe.db.get_value("Employee", employee, "name", for_update=True)
     _validate_service_period(employee, effective, _("Workforce Funding Plan"))
     if doc.get("supersedes_plan"):
         previous = frappe.get_doc("Workforce Funding Plan", doc.supersedes_plan)
@@ -191,6 +197,8 @@ def _validate_service_period(employee, effective_date, label, contract=None):
     employee_doc = frappe.get_doc("Employee", employee)
     if employee_doc.date_of_joining and getdate(effective_date) < getdate(employee_doc.date_of_joining):
         frappe.throw(_("{0} date cannot be before Date of Joining.").format(label))
+    if employee_doc.get("relieving_date") and getdate(effective_date) > getdate(employee_doc.relieving_date):
+        frappe.throw(_("{0} date cannot be after Relieving Date.").format(label))
     contract = contract or _current_contract(employee)
     if contract and contract.end_date and getdate(effective_date) > getdate(contract.end_date):
         frappe.throw(_("{0} date cannot be after Contract End Date.").format(label))

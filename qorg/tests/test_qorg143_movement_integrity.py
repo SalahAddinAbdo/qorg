@@ -88,6 +88,11 @@ class MovementIntegrityTests(Base):
         self.doc = Doc(self.fields, employee="EMP-1")
         self.doc.meta.get_label = lambda field: field
 
+    def test_service_assignment_after_relieving_date_blocked(self):
+        self.f.get_doc.return_value=Doc(date_of_joining="2026-01-01",relieving_date="2026-06-30")
+        with self.assertRaisesRegex(Denied, "Relieving Date"):
+            self.m._validate_service_period("EMP-1","2026-07-01","Salary Structure Assignment")
+
     def test_required_active_impact_cannot_be_missing(self):
         self.doc.qorg_payroll_impact = 1
         with self.assertRaisesRegex(Denied, "required"):

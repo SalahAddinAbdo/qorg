@@ -41,7 +41,10 @@ def _linked_pending(dt,employee,name,required,terminal,submitted,relieving_date=
   return name,True
  if relieving_date and row.get("relieving_date") and getdate(row.get("relieving_date"))!=getdate(relieving_date):
   return name,True
- if dt=="Exit Interview" and row.get("final_decision")=="Employee Retained":return name,True
+ if dt=="Exit Interview":
+  decision=row.get("employee_status") or row.get("final_decision")
+  if decision=="Employee Retained" or (required and decision!="Exit Confirmed"):
+   return name,True
  complete=row.get("status") in terminal and (not submitted or row.docstatus==1)
  return (None if complete else name),bool(required and not complete)
 
@@ -79,29 +82,59 @@ def validate_employee_clearance(doc,method=None):
  if doc.get("custom_handover_to_employee")==doc.employee:frappe.throw(_("Handover employee cannot be the departing employee."))
  # Native boarding completion is not financial/system clearance.
  old=doc.get_doc_before_save()
+ if old and not _hr_manager() and any(doc.get(f)!=old.get(f) for f in
+      ("custom_exit_interview_required","custom_final_settlement_required","custom_handover_to_employee")):
+  frappe.throw(_("Only HR management may change clearance requirements or handover recipient."),frappe.PermissionError)
  if old and old.get("custom_overall_clearance_status")=="Completed":
+  fields=("employee","custom_exit_interview","custom_full_and_final_statement",
+          "custom_exit_interview_required","custom_final_settlement_required","custom_handover_to_employee")
+  current_date,previous_date=doc.get("custom_last_working_date"),old.get("custom_last_working_date")
+  if any(doc.get(f)!=old.get(f) for f in fields) or (getdate(current_date) if current_date else None)!=(getdate(previous_date) if previous_date else None):
+   frappe.throw(_("Reopen clearance before changing the approved scope."))
   _assert_clear(doc,s)
   doc.custom_overall_clearance_status="Completed"
   doc.custom_clearance_completed_on=old.get("custom_clearance_completed_on")
   doc.custom_clearance_completed_by=old.get("custom_clearance_completed_by")
 
+CLEARANCE_ITEM_FIELDS=("clearance_area","required","status","responsible_role","responsible_user",
+ "reference_doctype","reference_document","outstanding_amount","currency","evidence","remarks",
+ "exception_approved","exception_approval_doctype","exception_approval","exception_reason","page_break")
+ASSIGNEE_EDITABLE={"status","reference_doctype","reference_document","outstanding_amount","currency","evidence","remarks","page_break"}
+
+def _hr_manager():
+ return frappe.session.user=="Administrator" or bool(set(frappe.get_roles()) & {"HR Manager","System Manager"})
+
 def _validate_clearance_items(doc):
  old=doc.get_doc_before_save()
  old_rows={r.name:r for r in (old.get("custom_clearance_items") or [])} if old else {}
- for row in doc.get("custom_clearance_items") or []:
+ rows=doc.get("custom_clearance_items") or []
+ manager=_hr_manager()
+ closed=bool(old and old.get("custom_overall_clearance_status")=="Completed")
+ if old and (closed or not manager) and [r.name for r in rows]!=list(old_rows):
+  frappe.throw(_("Only HR management may change the checklist structure before clearance is completed."),frappe.PermissionError)
+ for row in rows:
   prev=old_rows.get(row.name)
+  changed={f for f in CLEARANCE_ITEM_FIELDS if row.get(f)!=(prev.get(f) if prev else None)}
+  if closed and changed:
+   frappe.throw(_("Reopen clearance before changing completed checklist items."))
+  if prev and not manager and changed:
+   if prev.get("responsible_user")!=frappe.session.user or changed-ASSIGNEE_EDITABLE:
+    frappe.throw(_("Only the assigned user may update the progress and evidence of their clearance item."),frappe.PermissionError)
+   if prev.get("status") in ("Completed","Exception Approved"):
+    frappe.throw(_("Only HR management may reopen an approved clearance item."),frappe.PermissionError)
+  if not old and not manager and row.get("status") in ("Completed","Exception Approved"):
+   frappe.throw(_("A new clearance item must be reviewed before approval."),frappe.PermissionError)
   if float(row.get("outstanding_amount") or 0) and not row.get("currency"):
    frappe.throw(_("Specify the currency for every outstanding clearance amount."))
   if row.get("status") in ("Completed","Exception Approved"):
-   changed=not prev or prev.get("status")!=row.get("status")
-   if changed:
-    roles=set(frappe.get_roles())
-    manager=frappe.session.user=="Administrator" or bool(roles & {"HR Manager","System Manager"})
+   if row.get("status")=="Exception Approved" and not (row.get("exception_approved") and row.get("exception_reason") and row.get("exception_approval")):
+    frappe.throw(_("An approved clearance exception requires its reason and approval reference."))
+   revised=bool(changed-{"page_break"}) or not prev
+   if revised:
     if row.get("status")=="Exception Approved" and not manager:
      frappe.throw(_("Only HR Manager or System Manager may approve an exception."),frappe.PermissionError)
-    if not manager and (not row.get("responsible_user") or row.get("responsible_user")!=frappe.session.user):
+    if not manager and (not prev or prev.get("responsible_user")!=frappe.session.user):
      frappe.throw(_("Only the assigned user or HR management may complete the clearance item."),frappe.PermissionError)
-    # The audit fields belong to the server, not the incoming payload.
     row.completed_by=frappe.session.user;row.completed_on=now_datetime()
    else:
     row.completed_by=prev.get("completed_by");row.completed_on=prev.get("completed_on")
@@ -134,8 +167,25 @@ def complete_employee_clearance(doctype,name):
  fields=("custom_financial_clearance_status","custom_payroll_clearance_status","custom_asset_clearance_status","custom_stock_clearance_status","custom_contract_clearance_status","custom_document_clearance_status","custom_system_access_status","custom_required_items","custom_completed_items","custom_blocked_items","custom_completion_percentage","custom_total_outstanding_amount","custom_outstanding_currency","custom_outstanding_by_currency","custom_has_outstanding","custom_outstanding_missing_currency","custom_clearance_snapshot","custom_last_working_date")
  values={k:doc.get(k) for k in fields if doc.meta.has_field(k)}
  values.update(custom_overall_clearance_status="Completed",custom_clearance_completed_on=now_datetime(),custom_clearance_completed_by=frappe.session.user)
+ if doc.meta.has_field("custom_reopened"):values["custom_reopened"]=0
  frappe.db.set_value(doctype,name,values)
  return "Completed"
+
+@frappe.whitelist(methods=["POST"])
+def reopen_employee_clearance(doctype,name,reason):
+ if not _hr_manager():
+  frappe.throw(_("Only HR Manager or System Manager can reopen clearance."),frappe.PermissionError)
+ if not isinstance(reason,str) or not reason.strip():
+  frappe.throw(_("A reason is required to reopen clearance."))
+ _clearance_doc(doctype,name)
+ frappe.db.get_value(doctype,name,"name",for_update=True)
+ doc=_clearance_doc(doctype,name)
+ if doc.docstatus!=1 or doc.get("custom_overall_clearance_status")!="Completed":
+  frappe.throw(_("Only completed submitted clearance can be reopened."))
+ frappe.db.set_value(doctype,name,{"custom_overall_clearance_status":"Reopened","custom_reopened":1,
+     "custom_reopen_reason":reason.strip(),"custom_clearance_completed_by":None,"custom_clearance_completed_on":None})
+ doc.add_comment("Info",_("Clearance reopened: {0}").format(frappe.utils.escape_html(reason.strip())))
+ return "Reopened"
 
 def _clearance_doc(doctype, name):
  if doctype not in ("Employee Separation", "Employee Offboarding"):
@@ -183,7 +233,10 @@ def create_full_and_final_statement(doctype,name):
  return _related_defaults(doctype,name,"Full and Final Statement","custom_full_and_final_statement")
 @frappe.whitelist(methods=["POST"])
 def close_employee_access(doctype,name):
- doc=_clearance_doc(doctype,name);user=frappe.db.get_value("Employee",doc.employee,"user_id")
+ doc=_clearance_doc(doctype,name)
+ if doc.docstatus!=1 or doc.get("custom_overall_clearance_status")=="Completed":
+  frappe.throw(_("System access closure requires a submitted, open clearance."))
+ user=frappe.db.get_value("Employee",doc.employee,"user_id")
  if user in (None,"Administrator","Guest",frappe.session.user):frappe.throw(_("The linked user cannot be disabled by this action."))
  _access_manager()
  if "System Manager" in frappe.get_roles(user) and frappe.session.user!="Administrator":frappe.throw(_("Only Administrator can disable another System Manager."),frappe.PermissionError)
@@ -191,6 +244,8 @@ def close_employee_access(doctype,name):
 @frappe.whitelist(methods=["POST"])
 def transfer_open_responsibilities(doctype,name):
  doc=_clearance_doc(doctype,name);_access_manager()
+ if doc.docstatus!=1 or doc.get("custom_overall_clearance_status")=="Completed":
+  frappe.throw(_("Responsibility transfer requires a submitted, open clearance."))
  departing=frappe.get_doc("Employee",doc.employee);handover=doc.get("custom_handover_to_employee")
  if not handover:frappe.throw(_("Handover employee is required."))
  recipient=frappe.get_doc("Employee",handover)

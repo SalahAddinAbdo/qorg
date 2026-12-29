@@ -164,8 +164,10 @@ def _employment_check(employee, contract, template, effective_dates=None):
                 completion = onboarding.get("qorg_completion_percent")
                 if completion is not None and float(completion or 0) < 100:
                     blockers.append(_("Employee Onboarding must reach 100% completion."))
-                elif onboarding.docstatus == 0:
-                    blockers.append(_("Employee Onboarding must be submitted or completed."))
+                if onboarding.docstatus != 1:
+                    blockers.append(_("Employee Onboarding must be submitted."))
+                if onboarding.get("boarding_status") and onboarding.get("boarding_status") != "Completed":
+                    blockers.append(_("Complete the native onboarding activities before employment activation."))
     blockers.extend(_date_blockers(employee, contract, _date(employee, contract, "employment", effective_dates)))
     return ServiceCheck("employment", not blockers, _date(employee, contract, "employment", effective_dates), blockers, warnings, evidence)
 
@@ -363,3 +365,12 @@ def protect_activation_confirmation(doc, method=None):
     before = doc.get_doc_before_save()
     if (doc.get(fieldname) or "") != ((before.get(fieldname) if before else None) or ""):
         frappe.throw(_("Use Activate Ready Services to confirm service activation."), frappe.PermissionError)
+    for field in ("qorg_service_activated_on","qorg_service_activated_by"):
+        if doc.meta.has_field(field) and str(doc.get(field) or "") != str((before.get(field) if before else None) or ""):
+            frappe.throw(_("Service activation audit fields are managed by the activation service."), frappe.PermissionError)
+    if before:
+        for service in _activated_services(before):
+            field = f"qorg_{service}_effective_date"
+            current, previous = doc.get(field), before.get(field)
+            if doc.meta.has_field(field) and ((getdate(current) if current else None) != (getdate(previous) if previous else None)):
+                frappe.throw(_("The confirmed {0} effective date cannot be changed directly.").format(service), frappe.PermissionError)

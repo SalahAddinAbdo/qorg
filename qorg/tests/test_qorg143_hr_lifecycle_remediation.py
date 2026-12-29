@@ -87,6 +87,15 @@ class ActivationTests(Base):
         self.m._persist_readiness(emp,result)
         self.assertEqual(self.f.db.set_value.call_args.args[2]["qorg_service_activation_status"],"Ready")
 
+    def test_confirmed_effective_date_cannot_be_changed_directly(self):
+        doc=Doc(("qorg_activated_services_json","qorg_payroll_effective_date"),
+                qorg_activated_services_json='["payroll"]',qorg_payroll_effective_date="2026-05-02")
+        doc.get_doc_before_save=Mock(return_value=Doc(qorg_activated_services_json='["payroll"]',
+                qorg_payroll_effective_date="2026-05-01"))
+        with self.assertRaises(Denied):
+            self.m.protect_activation_confirmation(doc)
+
+
 
 class SeparationTests(Base):
     def setUp(self):
@@ -147,16 +156,45 @@ class SeparationTests(Base):
     def test_unassigned_user_cannot_complete_clearance_item(self):
         row=Doc(name="I1",status="Completed",responsible_user="bob")
         doc=Doc(custom_clearance_items=[row])
-        doc.get_doc_before_save=Mock(return_value=Doc(custom_clearance_items=[Doc(name="I1",status="Pending")]))
+        doc.get_doc_before_save=Mock(return_value=Doc(custom_clearance_items=[Doc(name="I1",status="Pending",responsible_user="alice")]))
         with self.assertRaises(Denied):
             self.m._validate_clearance_items(doc)
 
     def test_assigned_user_completion_stamped_by_server(self):
         row=Doc(name="I1",status="Completed",responsible_user="alice",completed_by="bob")
         doc=Doc(custom_clearance_items=[row])
-        doc.get_doc_before_save=Mock(return_value=Doc(custom_clearance_items=[Doc(name="I1",status="Pending")]))
+        doc.get_doc_before_save=Mock(return_value=Doc(custom_clearance_items=[Doc(name="I1",status="Pending",responsible_user="alice")]))
         self.m._validate_clearance_items(doc)
         self.assertEqual(row.completed_by,"alice")
+
+    def test_exit_interview_native_retention_and_confirmation(self):
+        self.f.get_doc.return_value=Doc(employee="EMP",status="Completed",docstatus=1,
+            employee_status="Employee Retained")
+        args=("Exit Interview","EMP","EXIT",True,{"Completed"},True)
+        self.assertEqual(self.m._linked_pending(*args),("EXIT",True))
+        self.f.get_doc.return_value.employee_status=None
+        self.assertEqual(self.m._linked_pending(*args),("EXIT",True))
+        self.f.get_doc.return_value.employee_status="Exit Confirmed"
+        self.assertEqual(self.m._linked_pending(*args),(None,False))
+
+    def test_assignee_cannot_remove_required_item_or_assign_self(self):
+        prev=Doc(name="I1",required=1,status="Pending",responsible_user="bob")
+        doc=Doc(custom_clearance_items=[])
+        doc.get_doc_before_save=Mock(return_value=Doc(custom_clearance_items=[prev]))
+        with self.assertRaises(Denied):
+            self.m._validate_clearance_items(doc)
+        doc.custom_clearance_items=[Doc(name="I1",required=1,status="Completed",responsible_user="alice")]
+        with self.assertRaises(Denied):
+            self.m._validate_clearance_items(doc)
+
+    def test_closed_clearance_is_immutable_until_reopened(self):
+        self.f.get_roles.return_value=["HR Manager"]
+        prev=Doc(name="I1",required=1,status="Completed",responsible_user="alice")
+        doc=Doc(custom_clearance_items=[Doc(name="I1",required=0,status="Completed",responsible_user="alice")])
+        doc.get_doc_before_save=Mock(return_value=Doc(custom_overall_clearance_status="Completed",custom_clearance_items=[prev]))
+        with self.assertRaises(Denied):
+            self.m._validate_clearance_items(doc)
+
 
 
 class OnboardingTests(Base):
