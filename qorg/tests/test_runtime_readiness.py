@@ -605,3 +605,18 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertFalse(accrual.journal_entry)
         accrual.cancel()
         self.assertEqual(accrual.operational_status, "Reversed")
+
+    def test_native_exit_interview_decision_roundtrip(self):
+        from qorg.qorg.employee_lifecycle.separation_clearance.services import _linked_pending
+        company = self._prepare_stock_company()
+        employee = self._active_employee(company)
+        frappe.db.set_value("Employee", employee, "relieving_date", today())
+        interview=frappe.get_doc({"doctype":"Exit Interview","employee":employee,"company":company,
+            "relieving_date":today(),"date":today(),"status":"Completed","employee_status":"Employee Retained"}).insert().submit()
+        args=("Exit Interview",employee,interview.name,True,{"Completed"},True,today())
+        self.assertEqual(_linked_pending(*args),(interview.name,True))
+        interview.cancel()
+        self.assertEqual(_linked_pending(*args),(interview.name,True))
+        final=frappe.get_doc({"doctype":"Exit Interview","employee":employee,"company":company,
+            "relieving_date":today(),"date":today(),"status":"Completed","employee_status":"Exit Confirmed"}).insert().submit()
+        self.assertEqual(_linked_pending("Exit Interview",employee,final.name,True,{"Completed"},True,today()),(None,False))

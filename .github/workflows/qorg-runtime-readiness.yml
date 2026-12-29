@@ -10,7 +10,8 @@ permissions:
   contents: read
 concurrency:
   group: qorg-isolated-runtime-${{ github.ref }}
-  cancel-in-progress: true
+  # Keep the current migration/transaction evidence when a follow-up fix arrives.
+  cancel-in-progress: false
 jobs:
   isolated-v16:
     runs-on: ubuntu-latest
