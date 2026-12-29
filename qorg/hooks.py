@@ -48,7 +48,8 @@ override_whitelisted_methods = {'frappe.model.rename_doc.update_document_title':
  'frappe.handler.upload_file': 'qorg.qorg.attachment_policy.upload.upload_file'}
 
 extend_doctype_class = {'Task': ['qorg.qorg.task_management.task_controller.TaskProjectPeriodPolicyMixin'],
- 'Material Request': ['qorg.qorg.procurement_contracting.material_request.MaterialRequestProcurementMixin']}
+ 'Material Request': ['qorg.qorg.procurement_contracting.material_request.MaterialRequestProcurementMixin'],
+ 'Purchase Receipt': ['qorg.qorg.finance_period_control.receipt_gl.PurchaseReceiptGLReferenceMixin']}
 
 override_doctype_dashboards = {'Material Request': 'qorg.qorg.dashboards.material_request.get_data',
  'Contract': 'qorg.qorg.dashboards.contract.get_data',

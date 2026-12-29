@@ -56,7 +56,7 @@ def validate_destination_details(destination,on_date,company=None,amount=None):
     issues=_project_issues(project,on_date,company)+_agreement_issues(agreement,project,on_date,company)+_budget_issues(line,project,agreement)
     return issues
 def validate_destination(destination,on_date,company=None,amount=None):return [x["message"] for x in validate_destination_details(destination,on_date,company,amount)]
-def available_budget(budget_line, exclude_run=None, posting_date=None, *, reference_doctype="Payroll Allocation Run", transaction_type="Commitment"):
+def available_budget(budget_line, exclude_run=None, posting_date=None, *, reference_doctype="Payroll Allocation Run", transaction_type="Commitment", exclude_shared_run=None):
     if not budget_line:
         return None
     from qorg.qorg.finance_period_control.service import get_control_policy, resolve_budget_period
@@ -82,9 +82,12 @@ def available_budget(budget_line, exclude_run=None, posting_date=None, *, refere
         actual=actual_for_line(company,budget_line,"1900-01-01","9999-12-31")
         committed=get_open_commitments(project=doc.project,budget_line=budget_line,company=company,currency=currency).get("open_commitment",0)
         period_name=None
-    # Both figures are company currency; payroll commitments are already included.
+    from qorg.qorg.shared_cost_allocation.forecast import pending_shared_cost
+    shared=pending_shared_cost(company,budget_line,period.from_date if period_name else None,
+                               period.to_date if period_name else None,exclude_run=exclude_shared_run)
+    # All figures are company currency; payroll commitments are already included.
     return {"source":"Commitment Ledger","approved":approved,"actual":actual,"other_commitments":committed,
-            "payroll_reserved":None,"available":approved-actual-committed,"period":period_name,"policy":policy}
+            "payroll_reserved":None,"pending_shared_costs":shared,"available":approved-actual-committed-shared,"period":period_name,"policy":policy}
 
 def eligible_amount(amount,rule,precision):
     eligible,_=eligible_split(amount,rule.eligible_percentage if rule.eligible_percentage is not None else 100,rule.maximum_eligible_amount,precision);return float(eligible)

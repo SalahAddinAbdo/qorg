@@ -155,20 +155,23 @@ def _plan(doc, lock=False):
         donor_required = donor_required or bool(row.exceeds_flexibility)
         total = rnd(total + amount)
 
+    from qorg.qorg.shared_cost_allocation.forecast import pending_shared_cost
     # Incoming transfers cannot finance outgoing transfers in the same request.
     # Compare both the full line and each affected period in the line currency.
     for name, amount in outgoing.items():
         line = lines[name]
         actual = get_posted_actual(project=doc.project, budget_line=name, company=company, to_date="9999-12-31")
         commitment = get_open_commitments(project=doc.project, budget_line=name, company=company, currency=currency).get("open_commitment", 0)
-        if amount > rnd(flt(line.line_cost) - actual - commitment):
+        shared = pending_shared_cost(company, name) / line_rate(line, base)
+        if amount > rnd(flt(line.line_cost) - actual - commitment - shared):
             frappe.throw(_("Transfer exceeds available balance for {0}.").format(name))
     for (name, period), amount in period_out.items():
         line, p = lines[name], periods[period]
         rate = line_rate(line, base)
         actual = actual_for_line(company, name, p.from_date, p.to_date)
         commitment = open_commitment_for_period(name, period, company)
-        available = rnd(flt(allocations[name][period].allocated_amount) - (actual + commitment) / rate)
+        shared = pending_shared_cost(company, name, p.from_date, p.to_date)
+        available = rnd(flt(allocations[name][period].allocated_amount) - (actual + commitment + shared) / rate)
         if amount > available:
             frappe.throw(_("Transfer exceeds uncommitted balance for {0} in {1}.").format(name, period))
     doc.budget_transfer_required = 1

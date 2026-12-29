@@ -38,8 +38,10 @@ def evaluate(company,project,budget_line,posting_date,pending_amount,reference_d
     budget=period_allocation_base(line,period.name,frappe.get_cached_value("Company",company,"default_currency"))
     actual=actual_for_line(company,budget_line,period.from_date,period.to_date)
     committed=open_commitment_for_period(budget_line,period.name,company)
-    available=budget-actual-committed;after=available-flt(pending_amount)
-    result={"policy":mode,"period":period.name,"period_source":source,"budget":budget,"actual":actual,"commitment":committed,"pending":flt(pending_amount),"available_before":available,"available_after":after,"allowed":after>=-0.005}
+    from qorg.qorg.shared_cost_allocation.forecast import pending_shared_cost
+    shared=pending_shared_cost(company,budget_line,period.from_date,period.to_date)
+    available=budget-actual-committed-shared;after=available-flt(pending_amount)
+    result={"policy":mode,"period":period.name,"period_source":source,"budget":budget,"actual":actual,"commitment":committed,"pending_shared_costs":shared,"pending":flt(pending_amount),"available_before":available,"available_after":after,"allowed":after>=-0.005}
     if not result["allowed"]:
         msg=_("Budget control {0}: Budget Line {1}, Period {2}, available {3}, requested {4}, shortage {5}").format(mode,budget_line,period.name,available,pending_amount,abs(after))
         if mode=="Stop":frappe.throw(msg)

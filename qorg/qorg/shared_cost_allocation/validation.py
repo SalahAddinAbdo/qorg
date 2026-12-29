@@ -53,9 +53,11 @@ def _validate_target(doc,row):
 
 def _validate_indirect(doc):
     if not doc.indirect_cost_expense_account or not doc.indirect_cost_recovery_account: frappe.throw(_("Indirect Cost Expense Account and Indirect Cost Recovery Account are required."))
+    if flt(doc.total_recovery_cap)<0: frappe.throw(_("Total Recovery Cap cannot be negative."))
     if not doc.rate_periods: frappe.throw(_("At least one effective-dated indirect cost rate is required."))
     periods=sorted(doc.rate_periods,key=lambda x:getdate(x.effective_from))
     for i,row in enumerate(periods):
+        if flt(row.period_cap)<0: frappe.throw(_("Period Cap cannot be negative."))
         if flt(row.indirect_cost_rate)<0: frappe.throw(_("Indirect cost rate cannot be negative."))
         if row.effective_to and getdate(row.effective_to)<getdate(row.effective_from): frappe.throw(_("Rate period end date cannot be before its start date."))
         if i and (not periods[i-1].effective_to or getdate(row.effective_from)<=getdate(periods[i-1].effective_to)): frappe.throw(_("Indirect cost rate periods cannot overlap."))

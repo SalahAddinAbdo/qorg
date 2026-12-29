@@ -1491,7 +1491,7 @@
     },
     {
       "fieldname": "projected_commitment",
-      "label": "Open Commitment",
+      "label": "Open Commitments and Pending Allocations",
       "fieldtype": "Currency",
       "options": "base_currency",
       "read_only": 1

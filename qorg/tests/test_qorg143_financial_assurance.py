@@ -72,6 +72,13 @@ class TransferTests(Base):
         with self.assertRaises(Denied):
             self.t.validate_budget_transfer(self.request(("A","B",10)))
 
+    def test_transfer_cannot_spend_pending_shared_allocation(self):
+        pending=Mock(return_value=95)
+        with patch.dict("sys.modules",{"qorg.qorg.shared_cost_allocation.forecast":mod("forecast",pending_shared_cost=pending)}):
+            with self.assertRaises(Denied):
+                self.t.validate_budget_transfer(self.request(("A","B",10)))
+        pending.assert_called_once_with("COMP","A")
+
     def test_zero_flexibility_and_evidence(self):
         self.lines["A"].flexibility_percent=0
         doc = self.request(("A","B",1))
@@ -134,6 +141,26 @@ class TransferTests(Base):
         self.f.db.get_value.return_value="OTHER-AGREEMENT"
         self.t.sync_funding_agreement_to_project(Doc(name="AG",docstatus=1,project="P",donor="D"))
         self.f.db.set_value.assert_not_called()
+
+
+class PeriodStatusTests(Base):
+    def test_direct_close_and_reopen_are_not_permitted(self):
+        with patch.dict("sys.modules",{"frappe.model.document":mod("doc",Document=object)}):
+            m=load("qorg.qorg.doctype.budget_period.budget_period","doctype/budget_period/budget_period.py")
+        doc=m.BudgetPeriod()
+        doc.get_doc_before_save=lambda:Doc(status="Open")
+        doc.status="Closed"
+        doc.flags={}
+        with self.assertRaises(Denied):
+            doc.validate_status_transition()
+        doc.flags["qorg_period_transition"]=("Open","Closed")
+        doc.validate_status_transition()
+        doc.get_doc_before_save=lambda:Doc(status="Closed")
+        doc.status="Open"
+        with self.assertRaises(Denied):
+            doc.validate_status_transition()
+        doc.flags["qorg_period_transition"]=("Closed","Open")
+        doc.validate_status_transition()
 
 
 class CloseoutScopeTests(Base):

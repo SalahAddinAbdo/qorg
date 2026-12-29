@@ -31889,3 +31889,13 @@ Project - Critical Project Risk,المشاريع - خطر مشروع حرج
 Project - Project Progress Update Overdue,المشاريع - تأخر تحديث تقدم المشروع
 Project - Risk Review Overdue,المشاريع - تأخر مراجعة المخاطر
 Training Follow-up Action,إجراء تدريبي
+Open Commitments and Pending Allocations,الالتزامات المفتوحة والتوزيعات المعلقة
+Reopen this period and reverse its carry-forward entries? Downstream consumption must be reversed first.,هل تريد إعادة فتح الفترة وعكس قيود ترحيلها؟ يجب عكس العمليات اللاحقة التي استهلكت الالتزامات أولاً.
+Use the controlled Close Period or Reopen Period action for this status transition.,استخدم إجراء إغلاق الفترة أو إعادة فتحها المخصص لتغيير هذه الحالة.
+Circular allocation rule version history.,توجد علاقة دورية في سجل إصدارات قاعدة التوزيع.
+Invalid allocation rule version history.,سجل إصدارات قاعدة التوزيع غير صالح.
+Post or cancel the pending adjustment for this allocation period first.,رحّل أو ألغِ التسوية المعلقة لفترة التوزيع أولاً.
+The approved indirect recovery exceeds the remaining total recovery cap.,يتجاوز الاسترداد غير المباشر المعتمد الحد الإجمالي المتبقي.
+Total Recovery Cap cannot be negative.,لا يجوز أن يكون الحد الأقصى الإجمالي للاسترداد سالباً.
+Period Cap cannot be negative.,لا يجوز أن يكون حد الفترة سالباً.
+Post or cancel approved shared cost allocations before closing this Budget Period,رحّل أو ألغِ توزيعات التكاليف المشتركة المعتمدة قبل إغلاق فترة الميزانية.

@@ -63,7 +63,7 @@ def _preview_shared(doc,rule,sources,total):
     _finish(doc,rule,total,allocated)
 
 def _preview_indirect(doc,rule,sources,total):
-    rate_row=_rate_for(rule,doc.posting_date);rate=flt(rate_row.indirect_cost_rate);base=_indirect_base(rule,doc,sources,total);gross=_round(base*rate/100);cap=flt(rate_row.period_cap) or flt(rule.total_recovery_cap)
+    rate_row=_rate_for(rule,doc.posting_date);rate=flt(rate_row.indirect_cost_rate);base=_indirect_base(rule,doc,sources,total);gross=_round(base*rate/100);cap=flt(rate_row.period_cap)
     if cap:gross=min(gross,cap)
     prior=_prior_recovery(rule,doc,rate_row);desired=_round(gross-prior) if doc.run_type=="Adjustment" else gross
     if doc.run_type=="Adjustment":
@@ -71,7 +71,12 @@ def _preview_indirect(doc,rule,sources,total):
         original=frappe.get_doc("Shared Cost Allocation Run",doc.adjustment_of)
         if original.docstatus!=1 or original.run_status!="Posted" or original.allocation_rule!=rule.name or str(original.period_start)!=str(doc.period_start) or str(original.period_end)!=str(doc.period_end):
             frappe.throw(_("Adjustment must reference a posted allocation of the same rule and period."))
-    doc.eligible_base_amount=base;doc.indirect_rate_applied=rate;doc.recovery_cap_applied=cap;doc.prior_recovery_amount=prior;doc.adjustment_amount=desired if doc.run_type=="Adjustment" else 0
+    # Period ceiling and lifetime ceiling are independent; a successor rule
+    # inherits recovery already consumed by its predecessor versions.
+    remaining=_remaining_total_recovery(rule,doc)
+    if remaining is not None and desired>0:
+        desired=min(desired,remaining)
+    doc.eligible_base_amount=base;doc.indirect_rate_applied=rate;doc.recovery_cap_applied=cap or flt(rule.total_recovery_cap);doc.prior_recovery_amount=prior;doc.adjustment_amount=desired if doc.run_type=="Adjustment" else 0
     targets=_target_amounts(rule,doc,abs(desired));allocated=0;synthetic=frappe._dict(name="",voucher_type="Shared Cost Allocation Run",voucher_no=doc.name or "New Run",account=rule.indirect_cost_expense_account,cost_center=rule.source_cost_center,debit=desired,credit=0,available_amount=desired)
     sign=1 if desired>=0 else -1
     for target,amount,basis,value in targets:
@@ -250,10 +255,53 @@ def _rate_for(rule,date):
     if len(rows)!=1:frappe.throw(_("Exactly one indirect cost rate must apply on the posting date."))
     return rows[0]
 
+def _rule_history(rule):
+    names=[]
+    current=rule
+    while current:
+        if current.name in names:
+            frappe.throw(_("Circular allocation rule version history."))
+        if current.company!=rule.company or current.allocation_category!=rule.allocation_category:
+            frappe.throw(_("Invalid allocation rule version history."))
+        names.append(current.name)
+        current=frappe.get_doc("Shared Cost Allocation Rule",current.supersedes_rule) if current.get("supersedes_rule") else None
+    return names
+
+
+def _recovery_usage(rule,doc,period_only=False):
+    filters={"allocation_rule":["in",_rule_history(rule)],"company":rule.company,
+        "allocation_category":"Indirect Cost Recovery","docstatus":1,
+        "run_status":["in",["Approved","Journal Draft Created","Posted","Reversal Draft Created"]],
+        "name":["!=",doc.name or ""]}
+    if period_only:
+        filters.update({"period_start":doc.period_start,"period_end":doc.period_end})
+    total=0
+    for row in frappe.get_all("Shared Cost Allocation Run",filters=filters,
+                              fields=["allocated_amount","run_status","journal_entry"]):
+        amount=flt(row.allocated_amount)
+        # Pending negative adjustments cannot release a ceiling in advance.
+        if amount<0 and (not row.journal_entry or frappe.db.get_value("Journal Entry",row.journal_entry,"docstatus")!=1):
+            continue
+        total+=amount
+    return max(_round(total),0)
+
+
+def _remaining_total_recovery(rule,doc):
+    ceiling=flt(rule.total_recovery_cap)
+    return max(_round(ceiling-_recovery_usage(rule,doc)),0) if ceiling>0 else None
+
+
 def _prior_recovery(rule,doc,rate_row):
     if doc.run_type!="Adjustment":return 0
-    rows=frappe.get_all("Shared Cost Allocation Run",filters={"allocation_rule":rule.name,"allocation_category":"Indirect Cost Recovery","docstatus":1,"run_status":"Posted","period_start":doc.period_start,"period_end":doc.period_end,"name":["!=",doc.name or ""]},fields=["allocated_amount"])
-    return _round(sum(flt(x.allocated_amount) for x in rows))
+    # Require prior adjustments to post (or be cancelled) before recalculating
+    # the same period, otherwise two drafts could both reverse the same balance.
+    if frappe.db.exists("Shared Cost Allocation Run",{
+            "company":rule.company,"allocation_rule":rule.name,"run_type":"Adjustment","docstatus":1,
+            "name":["!=",doc.name or ""],"period_start":doc.period_start,"period_end":doc.period_end,
+            "run_status":["in",["Approved","Journal Draft Created","Reversal Draft Created"]]}):
+        frappe.throw(_("Post or cancel the pending adjustment for this allocation period first."))
+    return _recovery_usage(rule,doc,period_only=True)
+
 
 def _eligibility(target,date):
     if target.eligibility_start_date and getdate(date)<getdate(target.eligibility_start_date):return "Ineligible",_("Posting date is before funding eligibility.")
@@ -270,21 +318,15 @@ def _check_budget(doc,rule,lock=False):
         for line in lines:
             frappe.db.get_value("Budget Line",line,"name",for_update=True)
     snapshots={line:available_budget(line,posting_date=doc.posting_date,
-        reference_doctype="Journal Entry",transaction_type="Actual") for line in lines}
-    from qorg.qorg.shared_cost_allocation.forecast import pending_shared_cost
-    balances={}
-    for line,snapshot in snapshots.items():
-        period=frappe.get_doc("Budget Period",snapshot["period"]) if snapshot.get("period") else None
-        other=pending_shared_cost(rule.company,line,
-            period.from_date if period else None,period.to_date if period else None,exclude_run=doc.name)
-        balances[line]=snapshot["available"]-other
+        reference_doctype="Journal Entry",transaction_type="Actual",exclude_shared_run=doc.name) for line in lines}
+    balances={line:snapshot["available"] for line,snapshot in snapshots.items()}
     over=0;blocked=0
     for row in doc.entries:
         if not flt(row.allocated_amount):
             row.budget_status="Not Checked"
             continue
         before=balances[row.budget_line]
-        after=_round(before-flt(row.allocated_amount))
+        after=_round(before-max(flt(row.allocated_amount),0))
         balances[row.budget_line]=after
         row.budget_available_before=_round(before);row.budget_available_after=after
         row.budget_status="Within Budget" if after>=-0.005 else "Over Budget"
@@ -440,6 +482,10 @@ def validate_linked_journal(doc,method=None):
     rule._allocation_date=run.posting_date
     _validate_project_statuses(run,rule)
     _check_budget(run,rule,lock=True)
+    if rule.allocation_category=="Indirect Cost Recovery":
+        remaining=_remaining_total_recovery(rule,run)
+        if remaining is not None and flt(run.allocated_amount)>remaining+0.005:
+            frappe.throw(_("The approved indirect recovery exceeds the remaining total recovery cap."))
     _validate_run_sources(run)
 
 

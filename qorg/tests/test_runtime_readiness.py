@@ -394,6 +394,10 @@ class TestRuntimeReadiness(IntegrationTestCase):
         period.allow_commitments=1
         period.allow_actuals=1
         period.save()
+        period.status="Closed"
+        with self.assertRaises(frappe.ValidationError):
+            period.save()
+        period.reload()
         project.qorg_budget_control_policy="Stop"
         project.qorg_default_budget_period=period.name
         project.save()
@@ -434,6 +438,10 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(len(receipt_events),1)
         self.assertEqual((receipt_events[0].source_parent_doctype,receipt_events[0].source_parent_name,
                           receipt_events[0].source_parent_row),("Purchase Order",po.name,po.items[0].name))
+        receipt_gl=frappe.get_all("GL Entry",filters={"voucher_type":"Purchase Receipt",
+            "voucher_no":pr.name,"budget_line":leaves[0],"docstatus":1,"is_cancelled":0},
+            fields=["voucher_detail_no","account","debit","credit"])
+        self.assertTrue(any(r.voucher_detail_no==pr.items[0].name and r.debit>0 for r in receipt_gl),receipt_gl)
         pos=get_budget_position(leaves[0])
         self.assertEqual(pos["posted_actual"],20)
         self.assertEqual(pos["receipt_gl_coverage"],20)
@@ -455,6 +463,46 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(pos["open_commitment"],50)
         po.cancel()
         self.assertEqual(get_budget_position(leaves[0])["open_commitment"],0)
+        # A real approved allocation must reserve the same budget exactly once,
+        # then disappear from forecast when the generated native journal posts.
+        settings.enable_shared_cost_allocation=1
+        settings.save()
+        source=frappe.get_doc({"doctype":"Journal Entry","company":company,"posting_date":today(),
+            "voucher_type":"Journal Entry","accounts":[
+                {"account":expense,"debit_in_account_currency":12,"cost_center":center},
+                {"account":bank,"credit_in_account_currency":12,"cost_center":center}]}).insert().submit()
+        rule=frappe.get_doc({"doctype":"Shared Cost Allocation Rule","rule_name":"CI Shared Cost",
+            "company":company,"effective_from":today(),"allocation_category":"Shared Operating Cost",
+            "allocation_method":"Fixed Percentage","source_cost_center":center,"require_unassigned_project":0,
+            "source_selection_mode":"Selected Vouchers Only","justification":"CI forecast and actual roundtrip",
+            "selected_vouchers":[{"voucher_type":"Journal Entry","voucher_no":source.name,"include":1}],
+            "targets":[{"project":project.name,"cost_center":center,"budget_line":leaves[1],
+                        "allocation_percentage":100,"allow_allocation":1}]}).insert().submit()
+        run=frappe.get_doc({"doctype":"Shared Cost Allocation Run","allocation_rule":rule.name,
+            "company":company,"period_start":today(),"period_end":today(),"posting_date":today(),
+            "run_type":"Regular"}).insert().submit()
+        from qorg.qorg.finance_period_control.policy_v2 import evaluate
+        from qorg.qorg.payroll_workforce_allocation.eligibility import available_budget
+        from qorg.qorg.finance_period_control.cross_period import close_period
+        pos=get_budget_position(leaves[1])
+        self.assertEqual(pos["pending_shared_costs"],12)
+        self.assertEqual(pos["available_after_expected"],138)
+        self.assertEqual(available_budget(leaves[1],posting_date=today())["available"],138)
+        with self.assertRaises(frappe.ValidationError):
+            evaluate(company,project.name,leaves[1],today(),139,"Purchase Order")
+        with self.assertRaises(frappe.ValidationError):
+            close_period(period.name)
+        frappe.get_doc("Journal Entry",run.reload().journal_entry).submit()
+        pos=get_budget_position(leaves[1])
+        self.assertEqual(pos["pending_shared_costs"],0)
+        self.assertEqual(pos["posted_actual"],12)
+        self.assertEqual(pos["available_after_expected"],138)
+        from qorg.qorg.shared_cost_allocation.engine import create_draft_reversal_entry
+        frappe.get_doc("Journal Entry",create_draft_reversal_entry(run.name,posting_date=today(),reason="CI reversal")).submit()
+        pos=get_budget_position(leaves[1])
+        self.assertEqual(pos["posted_actual"],0)
+        self.assertEqual(pos["pending_shared_costs"],0)
+        self.assertEqual(pos["available_after_expected"],150)
         with self.assertRaises(frappe.ValidationError):
             sync(project.name, fiscal.name)
         self.assertFalse(frappe.db.exists("Budget", {"project": project.name}))

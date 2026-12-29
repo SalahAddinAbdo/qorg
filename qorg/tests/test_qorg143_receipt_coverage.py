@@ -33,6 +33,24 @@ class ReceiptCoverageTests(unittest.TestCase):
         self.sr=load(F+"source_reconciliation","finance_period_control/source_reconciliation.py")
         self.m=load(F+"receipt_coverage","finance_period_control/receipt_coverage.py")
 
+    def test_receipt_mixin_preserves_item_reference_and_explicit_native_reference(self):
+        module=load(F+"receipt_gl","finance_period_control/receipt_gl.py")
+        class Native:
+            name="PR"
+            def get_gl_dict(self,args,account_currency=None,item=None):
+                return args
+        class Extended(module.PurchaseReceiptGLReferenceMixin,Native):
+            pass
+        doc=Extended()
+        item=Row(doctype="Purchase Receipt Item",name="PRI",parent="PR",budget_line="B")
+        args={"account":"Stock"}
+        self.assertEqual(doc.get_gl_dict(args,item=item)["voucher_detail_no"],"PRI")
+        self.assertNotIn("voucher_detail_no",args)
+        self.assertEqual(doc.get_gl_dict({"voucher_detail_no":"EXPLICIT"},item=item)["voucher_detail_no"],"EXPLICIT")
+        self.assertNotIn("voucher_detail_no",doc.get_gl_dict(args))
+        item.parent="OTHER"
+        self.assertNotIn("voucher_detail_no",doc.get_gl_dict(args,item=item))
+
     def test_partial_receipt_then_partial_invoice_does_not_open_second_commitment(self):
         self.assertEqual(self.m.allocate_receipts([pool(60)],[candidate("PO",100)]),{("PO","P1"):60})
         events=[candidate("PO",70),candidate("PI",30,"Invoiced",receipt="PR1")]

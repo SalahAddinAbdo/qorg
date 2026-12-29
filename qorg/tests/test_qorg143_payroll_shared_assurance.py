@@ -52,17 +52,40 @@ class SharedAllocationTests(Base):
             self.e._check_budget(doc,Doc(allow_budget_override=0),lock=True)
         self.assertEqual(doc.entries[1].budget_available_before,40)
         self.assertEqual(doc.entries[1].budget_available_after,-10)
-        self.balance.assert_called_once_with("B",posting_date="2026-12-27",reference_doctype="Journal Entry",transaction_type="Actual")
+        self.balance.assert_called_once_with("B",posting_date="2026-12-27",reference_doctype="Journal Entry",transaction_type="Actual",exclude_shared_run=doc.name)
         self.e._check_budget(doc,Doc(allow_budget_override=1))
         self.assertEqual(doc.over_budget_entries,1)
 
     def test_other_approved_shared_runs_reduce_available_budget(self):
-        self.pending.return_value=40
+        self.balance.return_value={"available":60,"pending_shared_costs":40}
         doc=Doc(name="CURRENT",posting_date="2026-12-27",entries=[Doc(budget_line="B",allocated_amount=65)])
         with self.assertRaises(Denied):
             self.e._check_budget(doc,Doc(company="C",allow_budget_override=0))
-        self.pending.assert_called_once_with("C","B",None,None,exclude_run="CURRENT")
+        self.balance.assert_called_once_with("B",posting_date="2026-12-27",reference_doctype="Journal Entry",transaction_type="Actual",exclude_shared_run="CURRENT")
+        self.pending.assert_not_called()
         self.assertEqual(doc.entries[0].budget_available_before,60)
+
+    def test_total_recovery_cap_includes_predecessor_and_pending_positive(self):
+        predecessor=Doc(name="OLD",company="C",allocation_category="Indirect Cost Recovery")
+        rule=Doc(name="NEW",company="C",allocation_category="Indirect Cost Recovery",
+                 total_recovery_cap=100,supersedes_rule="OLD")
+        self.f.get_doc.return_value=predecessor
+        self.f.get_all.return_value=[
+            Doc(allocated_amount=50,run_status="Posted",journal_entry="J1"),
+            Doc(allocated_amount=20,run_status="Journal Draft Created",journal_entry="D1"),
+            Doc(allocated_amount=-15,run_status="Journal Draft Created",journal_entry="D2"),
+            Doc(allocated_amount=-5,run_status="Posted",journal_entry="J2")]
+        self.f.db.get_value.side_effect=lambda dt,name,field: 1 if name.startswith("J") else 0
+        self.assertEqual(self.e._remaining_total_recovery(rule,Doc(name="CURRENT")),35)
+        filters=self.f.get_all.call_args.kwargs["filters"]
+        self.assertEqual(filters["allocation_rule"],["in",["NEW","OLD"]])
+        self.assertEqual(filters["name"],["!=","CURRENT"])
+
+    def test_pending_adjustment_prevents_second_adjustment(self):
+        self.f.db.exists.return_value=True
+        with self.assertRaises(Denied):
+            self.e._prior_recovery(Doc(company="C",name="RULE"),
+                Doc(name="NEW",run_type="Adjustment",period_start="2026-01-01",period_end="2026-01-31"),None)
 
     def test_negative_driver_never_becomes_positive_weight(self):
         self.e._active_targets=Mock(return_value=[Doc(name="A"),Doc(name="B")])
@@ -114,6 +137,31 @@ class PayrollEligibilityTests(Base):
         self.patch=patch.dict(sys.modules,{P+"calculation":mod(P+"calculation",eligible_split=Mock())})
         self.patch.start();self.addCleanup(self.patch.stop)
         self.e=load(P+"eligibility","payroll_workforce_allocation/eligibility.py")
+
+    def test_procurement_and_payroll_consume_same_pending_forecast(self):
+        period=Doc(name="PER",from_date="2026-01-01",to_date="2026-12-31",allow_commitments=1)
+        self.f.get_doc.return_value=Doc(name="B",project="P",line_cost=100)
+        self.f.db.get_value.return_value="C"
+        self.f.get_cached_value=Mock(return_value="USD")
+        per="qorg.qorg.finance_period_control."
+        pending=Mock(return_value=30)
+        with patch.dict(sys.modules,{
+            per+"service":mod("service",get_control_policy=lambda *a:"Stop",resolve_budget_period=lambda *a,**kw:(period,"Test")),
+            per+"actuals":mod("actuals",actual_for_line=lambda *a:20),
+            per+"period_balances":mod("period_balances",open_commitment_for_period=lambda *a:10),
+            per+"currency_basis":mod("currency",line_rate=lambda *a:1,period_allocation_base=lambda *a:100),
+            F+"commitments":mod("commitments",get_open_commitments=Mock()),
+            S+"forecast":mod("forecast",pending_shared_cost=pending),
+            "qorg.qorg.enterprise_foundation.effective_settings":mod("settings",get_company_effective_setting=Mock()),
+        }):
+            policy=load(per+"policy_v2","finance_period_control/policy_v2.py")
+            policy.policy=lambda *a:"Stop"
+            self.assertEqual(policy.evaluate("C","P","B","2026-02-01",40)["available_after"],0)
+            with self.assertRaises(Denied):
+                policy.evaluate("C","P","B","2026-02-01",41)
+            self.assertEqual(self.e.available_budget("B",posting_date="2026-02-01")["available"],40)
+            self.e.available_budget("B",posting_date="2026-02-01",exclude_shared_run="SELF")
+            pending.assert_called_with("C","B",period.from_date,period.to_date,exclude_run="SELF")
 
     def test_inactive_budget_and_mismatched_grant_block(self):
         line=Doc(fields=("project","funding_agreement","status"),project="P",funding_agreement="AG",status="Inactive",is_group=0)

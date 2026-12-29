@@ -1,4 +1,5 @@
 import frappe
+from frappe import _
 from frappe.utils import flt,now_datetime
 from qorg.qorg.finance_period_control.service import resolve_budget_period,get_control_policy
 from qorg.qorg.finance_period_control.source_reconciliation import COMMITMENT_STAGES,EPSILON,reverse_capacity,bounded_key
@@ -36,8 +37,15 @@ def carry_forward(source,target,batch):
 
 def close_period(period_name,carry_forward_to=None):
     period=frappe.get_doc("Budget Period",period_name);period.check_permission("write")
-    frappe.db.get_value("Budget Period",period_name,"name",for_update=True)
+    period=frappe.get_doc("Budget Period",period_name,for_update=True)
+    period.check_permission("write")
     if period.status!="Open":frappe.throw("Only an Open Budget Period can be closed")
+    # Unposted allocations are date-bound forecasts, not transferable ledger
+    # events. Resolve them before closing the posting period.
+    if frappe.db.exists("Shared Cost Allocation Run",{"company":period.company,"docstatus":1,
+            "posting_date":["between",[period.from_date,period.to_date]],
+            "run_status":["in",["Approved","Journal Draft Created"]]}):
+        frappe.throw(_("Post or cancel approved shared cost allocations before closing this Budget Period"))
     rows,total=net_open(period.name,period.company);target=carry_forward_to or period.carry_forward_to;batch=None
     if total>EPSILON:
         if not target:frappe.throw("Net open commitments exist; select Carry Forward To")
@@ -45,11 +53,14 @@ def close_period(period_name,carry_forward_to=None):
         if target_doc.company!=period.company or target_doc.status!="Open" or target_doc.from_date<=period.to_date:frappe.throw("Carry-forward target must be a later Open period of the same Company")
         if not target_doc.allow_commitments:frappe.throw("Carry-forward target does not allow commitments")
         batch=_batch(period);carry_forward(period,target_doc,batch)
+        period.carry_forward_to=target_doc.name
+    period.flags.qorg_period_transition=("Open","Closed")
     period.status="Closed";period.closed_on=now_datetime();period.closed_by=frappe.session.user;period.last_carry_forward_batch=batch;period.last_carry_forward_reversed=0;period.save();return {"period":period.name,"status":"Closed","net_open":total,"batch":batch}
 
 def reopen_period(period_name):
     period=frappe.get_doc("Budget Period",period_name);period.check_permission("write")
-    frappe.db.get_value("Budget Period",period_name,"name",for_update=True)
+    period=frappe.get_doc("Budget Period",period_name,for_update=True)
+    period.check_permission("write")
     if period.status!="Closed":frappe.throw("Only a Closed period can be reopened")
     batch=period.last_carry_forward_batch
     if batch and not period.last_carry_forward_reversed:
@@ -65,8 +76,9 @@ def reopen_period(period_name):
                 ledger.append("entries",{"stage":original.stage,"posting_date":frappe.utils.today(),"reference_doctype":"Budget Period","reference_name":period.name,"source_row":original.source_row,"event_key":key,"amount":original.base_amount,"base_amount":original.base_amount,"company_currency":original.company_currency,"direction":"Decrease" if original.direction=="Increase" else "Increase","budget_line":original.budget_line,"project":original.project,"reverses_event_key":original.event_key,"commitment_effect":"Decrease Open Commitment" if original.direction=="Increase" else "Increase Open Commitment","commitment_period":original.commitment_period,"origin_period":original.origin_period,"carry_forward_batch":batch,"remarks":"Controlled reversal on period reopen"})
             ledger.save(ignore_permissions=True)
         period.last_carry_forward_reversed=1
+    period.flags.qorg_period_transition=("Closed","Open")
     period.status="Open";period.reopened_on=now_datetime();period.reopened_by=frappe.session.user;period.save();return {"period":period.name,"status":"Open","reversed_batch":batch}
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def close_budget_period(period,carry_forward_to=None):return close_period(period,carry_forward_to)
-@frappe.whitelist()
+@frappe.whitelist(methods=["POST"])
 def reopen_budget_period(period):return reopen_period(period)
