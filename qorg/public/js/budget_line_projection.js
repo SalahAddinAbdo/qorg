@@ -21,11 +21,12 @@ function refresh_qorg_budget_position(frm) {
         ["Receipt GL Coverage of Commitments", "receipt_gl_coverage"],
         ["Pending Expense Claims", "pending_expense_claims"],
         ["Approved Unposted Service Allowances", "pending_service_accruals"],
+        ["Approved Unposted Shared Costs", "pending_shared_costs"],
         ["Expected Additional Spending", "expected_additional"],
         ["Available after Expected Spending", "available_after_expected"]
       ];
       wrapper.html(
-        '<p class="text-muted">' + escape(__("All project posting dates; company currency. Forecast covers tracked commitments, saved pending claims and approved unposted service allowances.")) + '</p>' +
+        '<p class="text-muted">' + escape(__("All project posting dates; company currency. Forecast covers tracked commitments, saved pending claims, approved unposted service allowances and shared cost allocations.")) + '</p>' +
         '<p class="text-warning">' + escape(__("Receipt recognition is deducted from open commitments only where exact row and budget dimensions can be verified. Unmatched receipt GL requires review.")) + '</p>' +
         (d.partial ? '<p class="text-warning">' + escape(__("Partial total: some detailed budget lines are not accessible.")) + '</p>' : '') +
         '<table class="table table-bordered"><tbody>' + rows.map(([label,key]) =>

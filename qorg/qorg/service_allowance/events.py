@@ -18,29 +18,47 @@ def validate_generated_journal(doc, method=None):
     # silently post without those dimensions. Validate submitted debit coverage.
     if int(doc.docstatus) == 1:
         from collections import defaultdict
-        from frappe.utils import flt
+        from frappe.utils import flt, getdate
+        if getdate(doc.posting_date) != getdate(source.posting_date) or doc.voucher_type != "Journal Entry":
+            frappe.throw(_("Journal Entry date or type differs from the approved accrual."))
         currency = frappe.get_cached_value("Company", source.company, "default_currency")
         rate = 1 if source.currency == currency else flt(source.exchange_rate)
+        if rate <= 0:
+            frappe.throw(_("A positive accrual exchange rate is required."))
         expected = defaultdict(float)
         actual = defaultdict(float)
+        expected_accounts = defaultdict(float)
+        actual_accounts = defaultdict(float)
         for row in source.lines:
             if not row.include:
                 continue
             targets = [t for t in source.cost_distributions if t.source_row == row.name] if row.allocation_treatment == "Split Distribution" else [row]
+            amount = flt(row.net_payable) * rate
+            party_type = "Supplier" if row.supplier else "Employee" if row.employee else ""
+            party = row.supplier or row.employee or ""
+            if amount:
+                expected_accounts[("Credit", row.payable_account, party_type, party)] += amount
             for target in targets:
-                if target.budget_line:
-                    amount = target.allocated_amount if row.allocation_treatment == "Split Distribution" else row.net_payable
-                    expected[(row.expense_account, target.project, target.cost_center, target.budget_line)] += flt(amount) * rate
-        if expected:
-            for row in doc.accounts:
-                if row.get("budget_line"):
-                    actual[(row.account, row.project, row.cost_center, row.budget_line)] += flt(row.debit) - flt(row.credit)
-            # Use native company-currency precision; accumulated rounding may
-            # differ by a minor currency unit across individual JE rows.
-            precision = doc.accounts[0].precision("debit") if doc.accounts else 2
-            tolerance = max(1, len(doc.accounts)) * 10 ** -(precision if precision is not None else 2)
-            if set(expected) != set(actual) or any(abs(amount - actual[key]) > tolerance for key, amount in expected.items()):
-                frappe.throw(_("Budget Line allocation on the Journal Entry differs from the source accrual. Delete and regenerate the draft before submission."))
+                amount = flt(target.allocated_amount if row.allocation_treatment == "Split Distribution" else row.net_payable) * rate
+                if amount:
+                    expected_accounts[("Debit", row.expense_account, "", "")] += amount
+                if target.budget_line and amount:
+                    expected[(row.expense_account, target.project, target.cost_center, target.budget_line)] += amount
+        for row in doc.accounts:
+            party_type, party = row.get("party_type") or "", row.get("party") or ""
+            if flt(row.debit):
+                actual_accounts[("Debit", row.account, party_type, party)] += flt(row.debit)
+            if flt(row.credit):
+                actual_accounts[("Credit", row.account, party_type, party)] += flt(row.credit)
+        precision = doc.accounts[0].precision("debit") if doc.accounts else 2
+        tolerance = max(1, len(doc.accounts)) * 10 ** -(precision if precision is not None else 2)
+        if set(expected_accounts) != set(actual_accounts) or any(abs(amount-actual_accounts[key]) > tolerance for key,amount in expected_accounts.items()):
+            frappe.throw(_("Journal Entry accounts, payees or amounts differ from the approved accrual. Delete and regenerate the draft before submission."))
+        for row in doc.accounts:
+            if row.get("budget_line") and (flt(row.debit) or flt(row.credit)):
+                actual[(row.account, row.project, row.cost_center, row.budget_line)] += flt(row.debit) - flt(row.credit)
+        if set(expected) != set(actual) or any(abs(amount - actual[key]) > tolerance for key, amount in expected.items()):
+            frappe.throw(_("Budget Line allocation on the Journal Entry differs from the source accrual. Delete and regenerate the draft before submission."))
 
 
 def on_submit_generated_journal(doc, method=None):

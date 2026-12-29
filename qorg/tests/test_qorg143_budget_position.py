@@ -38,10 +38,11 @@ class BudgetPositionTests(unittest.TestCase):
         self.fr.get_cached_value=Mock(return_value="USD")
         self.m._pending_claims=Mock(return_value=10)
         self.m._pending_accruals=Mock(return_value=5)
+        self.m.pending_shared_cost=Mock(return_value=7)
         result=self.m.get_budget_position("B")
         self.assertEqual(result["posted_actual"],30)
-        self.assertEqual(result["expected_additional"],55)
-        self.assertEqual(result["available_after_expected"],15)
+        self.assertEqual(result["expected_additional"],62)
+        self.assertEqual(result["available_after_expected"],8)
         self.assertEqual(result["remaining_after_actual"],70)
         line.check_permission.assert_called_once_with("read")
         self.actual.assert_called_once_with("C","B","1900-01-01","9999-12-31","Asset Acquisition")
@@ -64,6 +65,46 @@ class BudgetPositionTests(unittest.TestCase):
             Row(source_row="r",budget_line="A",allocated_amount=30),
             Row(source_row="r",budget_line="B",allocated_amount=20)])
         self.assertEqual(list(self.m._accrual_amounts(d,"USD")),[("A",60),("B",40),("C",20)])
+
+    def test_shared_forecast_excludes_posted_reversed_and_own_run(self):
+        m=load("qorg.qorg.shared_cost_allocation.forecast","shared_cost_allocation/forecast.py")
+        self.fr.db.exists.return_value=True
+        self.fr.get_all=Mock(side_effect=[
+            [Row(parent="A",allocated_amount=30),Row(parent="A",allocated_amount=-10),
+             Row(parent="B",allocated_amount=50),Row(parent="C",allocated_amount=20),
+             Row(parent="D",allocated_amount=40)],
+            [Row(name="A",journal_entry=None),Row(name="B",journal_entry="J"),
+             Row(name="C",journal_entry=None)]])
+        self.fr.db.get_value.return_value=1
+        self.assertEqual(m.pending_shared_cost("C","BL","2026-01-01","2026-01-31",exclude_run="C"),30)
+        filters=self.fr.get_all.call_args_list[1].kwargs["filters"]
+        self.assertEqual(filters["docstatus"],1)
+        self.assertEqual(filters["run_status"],["in",["Approved","Journal Draft Created"]])
+        self.assertEqual(filters["posting_date"],["between",["2026-01-01","2026-01-31"]])
+
+    def test_accrual_journal_rejects_changed_payee_even_without_budget_line(self):
+        m=load("qorg.qorg.service_allowance.events","service_allowance/events.py")
+        self.fr.get_meta=Mock(return_value=Row(has_field=lambda n:True))
+        self.fr.get_cached_value=Mock(return_value="USD")
+        source=Row(docstatus=1,company="C",posting_date="2026-06-15",currency="USD",
+                   journal_entry="J",get_source_hash=lambda:"hash",cost_distributions=[],
+                   lines=[Row(include=1,allocation_treatment="Direct",net_payable=50,
+                              expense_account="EXP",payable_account="PAY",supplier="SUP",budget_line=None)])
+        self.fr.get_doc=Mock(return_value=source)
+        debit=Row(account="EXP",debit=50,credit=0,precision=lambda f:2)
+        credit=Row(account="PAY",debit=0,credit=50,party_type="Supplier",party="SUP")
+        journal=Row(name="J",company="C",docstatus=1,posting_date="2026-06-15",voucher_type="Journal Entry",
+                    custom_qorg_source_doctype="Service Allowance Accrual",
+                    custom_qorg_source_name="ACC",custom_qorg_source_hash="hash",accounts=[debit,credit])
+        m.validate_generated_journal(journal)
+        credit.party="OTHER"
+        with self.assertRaises(ValueError):
+            m.validate_generated_journal(journal)
+        credit.party="SUP"
+        debit.debit=100
+        credit.credit=100
+        with self.assertRaises(ValueError):
+            m.validate_generated_journal(journal)
 
     def test_effective_account_rule_dates_partition_inclusively(self):
         m=load(F+"account_policy","finance_period_control/account_policy.py")

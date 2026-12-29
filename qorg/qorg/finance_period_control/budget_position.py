@@ -10,6 +10,7 @@ from frappe import _
 from frappe.utils import flt, now
 
 from .actuals import actual_for_line
+from qorg.qorg.shared_cost_allocation.forecast import pending_shared_cost
 from .currency_basis import line_rate
 from qorg.qorg.finance_budget_grants.commitments import commitment_snapshot
 from qorg.qorg.enterprise_foundation.feature_gates import company_gate_enabled
@@ -117,6 +118,7 @@ POSITION_FIELDS = {
     "receipt_gl_coverage":"position_receipt_gl_coverage",
     "pending_expense_claims": "position_pending_claims",
     "pending_service_accruals": "position_pending_accruals",
+    "pending_shared_costs": "position_pending_shared_costs",
     "expected_additional": "position_expected_additional",
     "remaining_after_actual": "position_remaining_actual",
     "available_after_expected": "position_available_expected",
@@ -132,9 +134,10 @@ def calculate_leaf_position(line, company, currency):
     committed = flt(snapshot.get("open_commitment"))
     claims = _pending_claims(company, names, currency)
     accruals = _pending_accruals(company, names, currency)
-    expected = committed + claims + accruals
+    shared = pending_shared_cost(company, line.name)
+    expected = committed + claims + accruals + shared
     return {"currency":currency, "approved_budget":budget, "posted_actual":actual,
-            "open_commitment":committed, "receipt_gl_coverage":flt(snapshot.get("receipt_gl_coverage")), "pending_expense_claims":claims, "pending_service_accruals":accruals,
+            "open_commitment":committed, "receipt_gl_coverage":flt(snapshot.get("receipt_gl_coverage")), "pending_expense_claims":claims, "pending_service_accruals":accruals, "pending_shared_costs":shared,
             "expected_additional":expected, "remaining_after_actual":budget-actual,
             "available_after_expected":budget-actual-expected, "calculated_on":now()}
 

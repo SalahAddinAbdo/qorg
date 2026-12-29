@@ -1231,13 +1231,13 @@ for _doctype in ("Asset Maintenance", "Asset Repair"):
 _budget_refresh_module = "qorg.qorg.finance_period_control.budget_refresh."
 for _event in ("after_insert", "on_update", "on_change", "on_trash"):
     _qorg_add_doc_event("GL Entry", _event, _budget_refresh_module + "refresh_from_gl")
-for _doctype in ("Budget Line", "Commitment Ledger", "Expense Claim", "Service Allowance Accrual", "Journal Entry"):
+for _doctype in ("Budget Line", "Commitment Ledger", "Expense Claim", "Service Allowance Accrual", "Shared Cost Allocation Run", "Journal Entry"):
     for _event in ("on_update", "on_submit", "on_cancel", "on_update_after_submit", "on_trash", "on_change"):
         _qorg_add_doc_event(_doctype, _event, _budget_refresh_module + "refresh_from_source")
 _qorg_add_doc_event("Budget Line", "before_save", _budget_refresh_module + "preserve_snapshot")
 for _event in ("on_submit", "on_cancel", "on_update_after_submit"):
     _qorg_add_doc_event("*", _event, _budget_refresh_module + "refresh_from_voucher")
-for _doctype in ("Company Feature Settings", "Budget Period", "Budget Period Resolution Rule", "Account", "Project"):
+for _doctype in ("Company Feature Settings", "Budget Period", "Budget Period Resolution Rule", "Budget Control Settings", "Account", "Project"):
     for _event in ("on_update", "on_trash"):
         _qorg_add_doc_event(_doctype, _event, _budget_refresh_module + "refresh_scope")
 scheduler_events = globals().get("scheduler_events", {})

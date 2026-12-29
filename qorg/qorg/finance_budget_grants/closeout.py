@@ -66,6 +66,8 @@ def _document_checks(project,add):
       ("Journal Entry",{"docstatus":0},"DRAFT_JOURNAL_ENTRIES"),
       ("Payment Entry",{"docstatus":0},"DRAFT_PAYMENT_ENTRIES"),
       ("Stock Entry",{"docstatus":0},"DRAFT_STOCK_ENTRIES"),
+      ("Shared Cost Allocation Run",{"docstatus":1,"run_status":["in",["Approved","Journal Draft Created","Reversal Draft Created"]]},"PENDING_SHARED_COST_POSTING"),
+      ("Service Allowance Accrual",{"docstatus":1,"operational_status":["in",["Approved","Journal Draft Created"]]},"PENDING_ALLOWANCE_POSTING"),
     )
     for doctype,extra,code in specs:
         count=_project_count(doctype,project,extra)

@@ -89,10 +89,10 @@ def refresh_from_source(doc, method=None):
         names = {doc.name} if not doc.is_group and method != "on_trash" else set()
     if doc.doctype == "Journal Entry":
         for source in (doc, old):
-            if (source and source.get("custom_qorg_source_doctype") == "Service Allowance Accrual"
+            if (source and source.get("custom_qorg_source_doctype") in ("Service Allowance Accrual", "Shared Cost Allocation Run")
                     and source.get("custom_qorg_source_name")
-                    and frappe.db.exists("Service Allowance Accrual", source.custom_qorg_source_name)):
-                names |= _linked_lines(frappe.get_doc("Service Allowance Accrual", source.custom_qorg_source_name))
+                    and frappe.db.exists(source.custom_qorg_source_doctype, source.custom_qorg_source_name)):
+                names |= _linked_lines(frappe.get_doc(source.custom_qorg_source_doctype, source.custom_qorg_source_name))
     mark_lines(names)
 
 
@@ -208,6 +208,10 @@ def refresh_scope(doc, method=None):
     if not _ready():
         return
     old = doc.get_doc_before_save()
+    if doc.doctype == "Budget Control Settings":
+        # A global rule switch or mode can change recognition for all companies.
+        mark_lines(frappe.get_all("Budget Line", filters={"is_group":0}, pluck="name"))
+        return
     if doc.doctype == "Project":
         if old and not any(doc.get(f) != old.get(f) for f in
                            ("company","qorg_budget_control_policy","qorg_default_budget_period")):

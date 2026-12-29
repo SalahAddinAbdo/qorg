@@ -1404,6 +1404,15 @@
       "no_copy": 1
     },
     {
+      "fieldname": "position_pending_shared_costs",
+      "fieldtype": "Currency",
+      "label": "Approved Unposted Shared Costs",
+      "options": "base_currency",
+      "read_only": 1,
+      "no_copy": 1,
+      "description": "Approved positive allocation charges awaiting accounting posting; no anticipated credits."
+    },
+    {
       "fieldname": "position_expected_additional",
       "fieldtype": "Currency",
       "label": "Expected Additional Spending",
@@ -1797,6 +1806,7 @@
     "position_receipt_gl_coverage",
     "position_pending_claims",
     "position_pending_accruals",
+    "position_pending_shared_costs",
     "position_expected_additional",
     "position_available_expected",
     "position_refresh_status",

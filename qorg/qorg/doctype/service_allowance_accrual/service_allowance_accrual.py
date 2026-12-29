@@ -51,10 +51,12 @@ class ServiceAllowanceAccrual(Document):
             qty = flt(row.number_of_days) if type_doc.calculation_method == "Days x Daily Rate" else flt(row.quantity or 1)
             unit_rate = flt(row.daily_rate or row.rate) if type_doc.calculation_method == "Days x Daily Rate" else flt(row.rate)
             amount = flt(row.period_rate or row.rate) if type_doc.calculation_method == "Fixed Amount" else qty * unit_rate
+            if amount < 0 or flt(row.deduction)<0 or flt(row.tax_withheld)<0:
+                frappe.throw(_("Accrual amount, deductions and withholding cannot be negative at row {0}.").format(row.idx))
             row.gross_amount=amount; row.net_payable=amount-flt(row.deduction)-flt(row.tax_withheld)
             if row.net_payable < 0: frappe.throw(_("Net Payable cannot be negative at row {0}.").format(row.idx))
             validate_controlled_budget_line(row.budget_line,self.company,row.project,"Service Allowance")
-            self._validate_distribution(row)
+            self._validate_distribution(row, type_doc)
             gross += amount; deductions += flt(row.deduction)+flt(row.tax_withheld); net += row.net_payable
         self.total_gross_amount=gross;self.total_deductions=deductions;self.total_net_payable=net
 
@@ -67,7 +69,7 @@ class ServiceAllowanceAccrual(Document):
             if type_doc.require_identity_verification and person.get("identity_verification_status") != "Verified": frappe.throw(_("Verified identity is required at row {0}.").format(row.idx))
             if type_doc.require_payment_verification and not person.get("payment_details_verified"): frappe.throw(_("Verified payment details are required at row {0}.").format(row.idx))
 
-    def _validate_distribution(self,row):
+    def _validate_distribution(self,row,type_doc=None):
         if row.allocation_treatment == "Direct" and not row.project: frappe.throw(_("Project is required for Direct allocation at row {0}.").format(row.idx))
         if row.project and frappe.db.get_value("Project",row.project,"company") != self.company: frappe.throw(_("Project does not belong to the selected Company at row {0}.").format(row.idx))
         if row.cost_center and frappe.db.get_value("Cost Center",row.cost_center,"company") != self.company: frappe.throw(_("Cost Center does not belong to the selected Company at row {0}.").format(row.idx))
@@ -80,6 +82,11 @@ class ServiceAllowanceAccrual(Document):
                 if key in seen: frappe.throw(_("Duplicate distribution destination at row {0}.").format(row.idx))
                 seen.add(key)
                 if frappe.db.get_value("Project",x.project,"company") != self.company: frappe.throw(_("Distribution Project does not belong to Company at row {0}.").format(row.idx))
+                if flt(x.allocated_amount)<0 or flt(x.allocation_percentage)<0:
+                    frappe.throw(_("Distribution amount and percentage cannot be negative."))
+                if type_doc and type_doc.require_budget_line and not x.budget_line:
+                    frappe.throw(_("Budget Line is required for each split allocation target."))
+                validate_controlled_budget_line(x.budget_line,self.company,x.project,"Service Allowance")
                 if x.budget_line and frappe.db.get_value("Budget Line",x.budget_line,"project") != x.project: frappe.throw(_("Distribution Budget Line does not belong to Project at row {0}.").format(row.idx))
             pct=sum(flt(x.allocation_percentage) for x in [x for x in self.cost_distributions if x.source_row == row.name]); amt=sum(flt(x.allocated_amount) for x in [x for x in self.cost_distributions if x.source_row == row.name])
             if abs(pct-100)>0.0001: frappe.throw(_("Distribution at row {0} must equal 100%. Current total: {1}%.").format(row.idx,pct))

@@ -16,9 +16,11 @@ class SharedAllocationTests(Base):
         self.u.flt=lambda value,precision=None: round(float(value or 0),precision) if precision is not None else float(value or 0)
         self.u.add_days=Mock();self.u.add_months=Mock();self.u.nowdate=lambda:"2026-12-27"
         self.balance=Mock(return_value={"available":100})
+        self.pending=Mock(return_value=0)
         self.f.new_doc=Mock()
         self.patch=patch.dict(sys.modules,{
             S+"validation":mod(S+"validation",validate_rule=Mock()),
+            S+"forecast":mod(S+"forecast",pending_shared_cost=self.pending),
             "qorg.qorg.enterprise_foundation.effective_settings":mod("settings",get_company_effective_setting=Mock()),
             P+"eligibility":mod(P+"eligibility",available_budget=self.balance),
             P+"dimensions":mod(P+"dimensions",active_dimensions=lambda:[],resolve_dimensions=Mock()),
@@ -53,6 +55,20 @@ class SharedAllocationTests(Base):
         self.balance.assert_called_once_with("B",posting_date="2026-12-27",reference_doctype="Journal Entry",transaction_type="Actual")
         self.e._check_budget(doc,Doc(allow_budget_override=1))
         self.assertEqual(doc.over_budget_entries,1)
+
+    def test_other_approved_shared_runs_reduce_available_budget(self):
+        self.pending.return_value=40
+        doc=Doc(name="CURRENT",posting_date="2026-12-27",entries=[Doc(budget_line="B",allocated_amount=65)])
+        with self.assertRaises(Denied):
+            self.e._check_budget(doc,Doc(company="C",allow_budget_override=0))
+        self.pending.assert_called_once_with("C","B",None,None,exclude_run="CURRENT")
+        self.assertEqual(doc.entries[0].budget_available_before,60)
+
+    def test_negative_driver_never_becomes_positive_weight(self):
+        self.e._active_targets=Mock(return_value=[Doc(name="A"),Doc(name="B")])
+        self.e._driver_values=Mock(return_value=({"A":-50,"B":100},"Direct Expenditure Ratio"))
+        result=self.e._target_amounts(Doc(allocation_method="Direct Expenditure Ratio"),Doc(),100)
+        self.assertEqual([row[1] for row in result],[0,100])
 
     def test_duplicate_regular_period_blocked_before_preview(self):
         self.f.db.exists.return_value=True
@@ -112,6 +128,16 @@ class PayrollEligibilityTests(Base):
 
 
 class AdvancesTests(Base):
+    def test_closeout_blocks_approved_unposted_costs(self):
+        with patch.dict(sys.modules,{F+"commitments":mod(F+"commitments",get_open_commitments=Mock()),
+            F+"reconciliation":mod(F+"reconciliation",audit_financial_integrity=Mock())}):
+            m=load(F+"closeout","finance_budget_grants/closeout.py")
+        m._project_count=Mock(side_effect=lambda dt,*a: 2 if dt in ("Shared Cost Allocation Run","Service Allowance Accrual") else 0)
+        add=Mock()
+        m._document_checks("P",add)
+        self.assertTrue(any(c.args[:2]==("PENDING_SHARED_COST_POSTING","Blocked") for c in add.call_args_list))
+        self.assertTrue(any(c.args[:2]==("PENDING_ALLOWANCE_POSTING","Blocked") for c in add.call_args_list))
+
     def test_qorg_project_links_deduplicate_and_separate_currency(self):
         with patch.dict(sys.modules,{F+"commitments":mod(F+"commitments",get_open_commitments=Mock()),
             F+"reconciliation":mod(F+"reconciliation",audit_financial_integrity=Mock())}):

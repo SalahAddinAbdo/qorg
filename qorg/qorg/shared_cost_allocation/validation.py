@@ -15,6 +15,9 @@ def validate_rule(doc):
     if not active: frappe.throw(_("At least one eligible allocation target is required."))
     seen=set()
     for row in active:
+        for field in ("allocation_percentage","fixed_amount","driver_quantity","maximum_amount","target_cap","indirect_rate_override"):
+            if flt(row.get(field))<0:
+                frappe.throw(_("Allocation target values cannot be negative (row {0}).").format(row.idx))
         key=(row.project,row.cost_center,row.budget_line,row.funding_agreement or "")
         if key in seen: frappe.throw(_("Duplicate allocation target at row {0}.").format(row.idx))
         seen.add(key); _validate_target(doc,row)

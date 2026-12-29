@@ -98,7 +98,7 @@ def _indirect_base(rule,doc,sources,total):
         excluded.update(x for x in (run.journal_entry,run.reversal_journal_entry) if x)
     seen=set()
     for target in _active_targets(rule):
-        filters={"company":rule.company,"project":target.project,"posting_date":["between",[doc.period_start,doc.period_end]],"is_cancelled":0}
+        filters={"company":rule.company,"project":target.project,"posting_date":["between",[doc.period_start,doc.period_end]],"is_cancelled":0,"docstatus":1}
         if frappe.get_meta("GL Entry").has_field("budget_line"):filters["budget_line"]=target.budget_line
         rows=frappe.get_all("GL Entry",filters=filters,fields=["name","debit","credit","account","voucher_type","voucher_no"])
         for row in rows:
@@ -147,19 +147,19 @@ def _driver_values(rule,doc,targets):
     return values,method
 
 def _project_expense(project,start,end,budget_line=None):
-    filters={"project":project,"posting_date":["between",[start,end]],"is_cancelled":0};meta=frappe.get_meta("GL Entry")
+    filters={"project":project,"posting_date":["between",[start,end]],"is_cancelled":0,"docstatus":1};meta=frappe.get_meta("GL Entry")
     if budget_line and meta.has_field("budget_line"):filters["budget_line"]=budget_line
-    return _round(sum(flt(r.debit)-flt(r.credit) for r in frappe.get_all("GL Entry",filters=filters,fields=["debit","credit","account"]) if frappe.db.get_value("Account",r.account,"root_type")=="Expense"))
+    return max(_round(sum(flt(r.debit)-flt(r.credit) for r in frappe.get_all("GL Entry",filters=filters,fields=["debit","credit","account"]) if frappe.db.get_value("Account",r.account,"root_type")=="Expense")),0)
 
 def _target_amounts(rule,doc,total):
-    active=_active_targets(rule);values,basis=_driver_values(rule,doc,active);den=sum(abs(flt(v)) for v in values.values())
+    active=_active_targets(rule);values,basis=_driver_values(rule,doc,active);den=sum(max(flt(v),0) for v in values.values())
     if not den:frappe.throw(_("The selected allocation driver produced a zero total. Enter or generate valid driver values."))
     if rule.allocation_method=="Fixed Amount" and sum(flt(r.fixed_amount) for r in active)>total+0.005:
         frappe.throw(_("Fixed target amounts exceed the available source amount."))
     result=[]
     for r in active:
-        value=flt(values[r.name or str(r.idx)])
-        amount=flt(r.fixed_amount) if rule.allocation_method=="Fixed Amount" else total*abs(value)/den
+        value=max(flt(values[r.name or str(r.idx)]),0)
+        amount=flt(r.fixed_amount) if rule.allocation_method=="Fixed Amount" else total*value/den
         if r.maximum_amount:amount=min(amount,flt(r.maximum_amount))
         result.append((r,amount,basis,value))
     return result
@@ -195,7 +195,7 @@ def _accounts(rule):
 def _source_rows(doc,rule):
     include,exclude=_accounts(rule);source_cost_center=rule.source_cost_center or get_company_effective_setting("shared_cost_default_cost_center", rule.company)
     if not source_cost_center:frappe.throw(_("Set a Source Cost Center on the rule or a Default Shared Cost Center on Company."))
-    filters={"company":doc.company,"posting_date":["between",[doc.period_start,doc.period_end]],"cost_center":source_cost_center,"is_cancelled":0}
+    filters={"company":doc.company,"posting_date":["between",[doc.period_start,doc.period_end]],"cost_center":source_cost_center,"is_cancelled":0,"docstatus":1}
     if rule.source_project:filters["project"]=rule.source_project
     elif rule.require_unassigned_project:filters["project"]=["in",["",None]]
     if rule.finance_book:filters["finance_book"]=rule.finance_book
@@ -271,7 +271,13 @@ def _check_budget(doc,rule,lock=False):
             frappe.db.get_value("Budget Line",line,"name",for_update=True)
     snapshots={line:available_budget(line,posting_date=doc.posting_date,
         reference_doctype="Journal Entry",transaction_type="Actual") for line in lines}
-    balances={line:snapshot["available"] for line,snapshot in snapshots.items()}
+    from qorg.qorg.shared_cost_allocation.forecast import pending_shared_cost
+    balances={}
+    for line,snapshot in snapshots.items():
+        period=frappe.get_doc("Budget Period",snapshot["period"]) if snapshot.get("period") else None
+        other=pending_shared_cost(rule.company,line,
+            period.from_date if period else None,period.to_date if period else None,exclude_run=doc.name)
+        balances[line]=snapshot["available"]-other
     over=0;blocked=0
     for row in doc.entries:
         if not flt(row.allocated_amount):
