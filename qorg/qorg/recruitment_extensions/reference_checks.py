@@ -120,7 +120,7 @@ def validate_commencement_reference_checks(doc, method=None):
         return
     applicant = doc.get("job_applicant")
     if not applicant and doc.get("job_offer"):
-        applicant = frappe.db.get_value("Job Offer", doc.job_offer, "qorg_job_applicant")
+        applicant = frappe.db.get_value("Job Offer", doc.job_offer, "job_applicant")
     if not applicant:
         frappe.throw(_("Job Applicant is required to validate reference checks."))
     summary = reference_check_summary(applicant)

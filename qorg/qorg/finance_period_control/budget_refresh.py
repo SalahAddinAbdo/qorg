@@ -73,7 +73,7 @@ def _linked_lines(doc):
         return set()
     names = set()
     for row in [doc, *doc.get_all_children()]:
-        for field in ("budget_line","custom_budget_line","source_budget_line","target_budget_line"):
+        for field in ("budget_line","custom_budget_line","qorg_budget_line","source_budget_line","target_budget_line"):
             if row.get(field):
                 names.add(row.get(field))
     return names

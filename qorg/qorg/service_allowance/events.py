@@ -6,7 +6,10 @@ def validate_generated_journal(doc, method=None):
     source_type=doc.get("custom_qorg_source_doctype") if meta.has_field("custom_qorg_source_doctype") else None
     source_name=doc.get("custom_qorg_source_name") if meta.has_field("custom_qorg_source_name") else None
     source_hash=doc.get("custom_qorg_source_hash") if meta.has_field("custom_qorg_source_hash") else None
-    if source_type != "Service Allowance Accrual" or not source_name:return
+    if source_type != "Service Allowance Accrual" or not source_name:
+        if int(doc.docstatus)==1 and doc.name and frappe.db.exists("Service Allowance Accrual",{"journal_entry":doc.name,"docstatus":1}):
+            frappe.throw(_("Restore the linked accrual reference before submitting this journal."))
+        return
     source=frappe.get_doc(source_type,source_name)
     if source.docstatus != 1 or source.company != doc.company:
         frappe.throw(_("Journal Entry requires the submitted accrual in the same Company."))

@@ -148,14 +148,25 @@ def before_cancel_travel(doc,method=None):
    frappe.throw(_("Cancel or remove linked {0} documents before cancelling travel.").format(dt))
 
 
+def linked_travel_names(doc):
+    if doc.doctype in ("Expense Claim","Employee Advance"):
+        return {doc.qorg_travel_request} if doc.get("qorg_travel_request") else set()
+    references=set()
+    for row in doc.get("accounts" if doc.doctype=="Journal Entry" else "references") or []:
+        dt=row.get("reference_type") or row.get("reference_doctype")
+        if dt in ("Expense Claim","Employee Advance") and row.get("reference_name"):
+            references.add((dt,row.reference_name))
+    names=set()
+    for dt,name in references:
+        if frappe.get_meta(dt).has_field("qorg_travel_request"):
+            travel=frappe.db.get_value(dt,name,"qorg_travel_request")
+            if travel:
+                names.add(travel)
+    return names
+
+
 def guard_closed_travel_payment(doc,method=None):
- # Native Payment Entry changes cannot silently invalidate a closed travel.
- references={(r.reference_doctype,r.reference_name) for r in (doc.get("references") or []) if r.reference_doctype in ("Employee Advance","Expense Claim") and r.reference_name}
- travel_names=set()
- for dt,name in references:
-  if frappe.get_meta(dt).has_field("qorg_travel_request"):
-   travel=frappe.db.get_value(dt,name,"qorg_travel_request")
-   if travel:travel_names.add(travel)
+ travel_names=linked_travel_names(doc)
  for travel in sorted(travel_names):
   state=frappe.db.get_value("Travel Request",travel,["workflow_state","qorg_closed_on","qorg_reopened_on"],as_dict=True,for_update=True)
   if state and travel_state.is_closed(state):frappe.throw(_("Reopen linked travel {0} before changing payment.").format(travel))

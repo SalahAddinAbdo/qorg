@@ -14,6 +14,9 @@ class TestRuntimeReadiness(IntegrationTestCase):
     def _prepare_stock_company(self):
         # A bench install without the ERPNext setup wizard does not create
         # all stock/accounting masters. Seed only the disposable CI fixture.
+        for party in ("Supplier", "Employee"):
+            if not frappe.db.exists("Party Type", party):
+                frappe.get_doc({"doctype": "Party Type", "party_type": party, "account_type": "Payable"}).insert()
         if not frappe.db.exists("Warehouse Type", "Transit"):
             frappe.get_doc({"doctype": "Warehouse Type"}).insert(set_name="Transit")
         if not frappe.db.exists("UOM", "Nos"):
@@ -285,16 +288,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
         fiscal = frappe.db.get_value("Fiscal Year", {
             "year_start_date": ["<=", today()], "year_end_date": [">=", today()],
         }, ["name", "year_start_date", "year_end_date"], as_dict=True)
-        manager = frappe.db.get_value("Employee", {"company": company, "status": "Active"}, "name")
-        if not manager:
-            gender = frappe.db.get_value("Gender", {}, "name")
-            if not gender:
-                gender = frappe.get_doc({"doctype": "Gender", "gender": "Not Specified"}).insert().name
-            manager = frappe.get_doc({
-                "doctype": "Employee", "first_name": "CI Budget Manager", "company": company,
-                "gender": gender, "date_of_birth": "1985-01-01",
-                "date_of_joining": "2020-01-01", "status": "Active",
-            }).insert().name
+        manager = self._active_employee(company)
         project = frappe.get_doc({
             "doctype": "Project", "project_name": "CI Project Budget Tree", "company": company,
             "custom_project_manager": manager, "custom_project_currency": currency,
@@ -492,7 +486,8 @@ class TestRuntimeReadiness(IntegrationTestCase):
             evaluate(company,project.name,leaves[1],today(),139,"Purchase Order")
         with self.assertRaises(frappe.ValidationError):
             close_period(period.name)
-        frappe.get_doc("Journal Entry",run.reload().journal_entry).submit()
+        run.reload()
+        frappe.get_doc("Journal Entry",run.journal_entry).submit()
         pos=get_budget_position(leaves[1])
         self.assertEqual(pos["pending_shared_costs"],0)
         self.assertEqual(pos["posted_actual"],12)
@@ -511,3 +506,44 @@ class TestRuntimeReadiness(IntegrationTestCase):
             self.assertTrue(meta.get_field(fieldname).hidden)
         for fieldname in ("recognition_basis", "commitment_amount_basis", "charge_allocation_basis"):
             self.assertFalse(meta.get_field(fieldname).hidden)
+
+    def _active_employee(self, company):
+        manager = frappe.db.get_value("Employee", {"company": company, "status": "Active"}, "name")
+        if not manager:
+            gender = frappe.db.get_value("Gender", {}, "name")
+            if not gender:
+                gender = frappe.get_doc({"doctype": "Gender", "gender": "Not Specified"}).insert().name
+            manager = frappe.get_doc({
+                "doctype": "Employee", "first_name": "CI Budget Manager", "company": company,
+                "gender": gender, "date_of_birth": "1985-01-01",
+                "date_of_joining": "2020-01-01", "status": "Active",
+            }).insert().name
+        return manager
+
+    def test_travel_settlement_native_queries(self):
+        from qorg.qorg.employee_mobility.travel_finance import settlement_values
+        request = frappe._dict(name="CI-NO-TRAVEL-" + frappe.generate_hash(length=10),
+            company=self._prepare_stock_company(), employee="CI-NOBODY", qorg_returned=1,
+            costings=[], qorg_funding=[])
+        self.assertEqual(settlement_values(request)["qorg_settlement_status"], "Settled")
+
+    def test_training_result_follow_up_roundtrip(self):
+        from qorg.qorg.employee_lifecycle.training import generate_follow_ups
+        employee = self._active_employee(self._prepare_stock_company())
+        event = frappe.get_doc({
+            "doctype": "Training Event", "event_name": "CI Workshop", "type": "Workshop",
+            "location": "CI", "introduction": "CI training", "event_status": "Scheduled",
+            "start_time": today()+" 09:00:00", "end_time": today()+" 11:00:00",
+            "qorg_follow_up_required": 1, "qorg_follow_up_days": 7, "qorg_follow_up_user": "Administrator",
+            "employees": [{"employee": employee, "attendance": "Present", "status": "Open"}],
+        }).insert().submit()
+        with self.assertRaises(frappe.ValidationError):
+            generate_follow_ups(event.name)
+        result = frappe.get_doc({"doctype": "Training Result", "training_event": event.name,
+            "employees": [{"employee": employee}]}).insert().submit()
+        first = generate_follow_ups(event.name)
+        names = first["created"] + first["existing"]
+        self.assertEqual(len(names), 1)
+        self.assertEqual(generate_follow_ups(event.name), {"created": [], "existing": names})
+        follow = frappe.get_doc("Training Follow-up", names[0])
+        self.assertEqual((follow.training_result, follow.employee), (result.name, employee))

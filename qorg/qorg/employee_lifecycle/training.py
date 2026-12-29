@@ -43,11 +43,22 @@ def validate_assessment(doc):
 
 def validate_follow_up(doc):
     previous = doc.get_doc_before_save()
-    _validate_event_employee(doc.training_event, doc.employee)
-    if doc.training_result:
-        linked_event = frappe.db.get_value("Training Result", doc.training_result, "training_event")
-        if linked_event and linked_event != doc.training_event:
-            frappe.throw(_("Training Result must belong to the selected Training Event."))
+    if previous and previous.status in ("Completed","Cancelled"):
+        if any(doc.get(f)!=previous.get(f) for f in ("training_event","training_result","employee","completed_by","completed_on")):
+            frappe.throw(_("Finalized training follow-up links and completion details cannot be changed."))
+    if doc.status!="Cancelled":
+        event=frappe.get_doc("Training Event",doc.training_event,for_update=True)
+        if event.docstatus!=1 or event.get("event_status")=="Cancelled":
+            frappe.throw(_("Follow-up requires a submitted Training Event."))
+        if not any(r.employee==doc.employee for r in event.employees):
+            frappe.throw(_("Employee is not a participant in the selected Training Event."))
+        if doc.training_result:
+            result=frappe.get_doc("Training Result",doc.training_result,for_update=True)
+            if result.docstatus!=1 or result.training_event!=doc.training_event or not any(r.employee==doc.employee for r in result.employees):
+                frappe.throw(_("Select a submitted Training Result for this event and employee."))
+        if frappe.db.exists("Training Follow-up",{"training_event":doc.training_event,"employee":doc.employee,
+                "name":["!=",doc.name or ""],"status":["!=","Cancelled"]}):
+            frappe.throw(_("An active follow-up already exists for this employee and event."))
     if doc.due_date and getdate(doc.due_date) < getdate(today()) and doc.status in {"Open", "In Progress"}:
         doc.status = "Overdue"
     if doc.status == "Completed":
@@ -57,9 +68,8 @@ def validate_follow_up(doc):
             frappe.throw(_("Evidence Document is required."))
         if doc.evidence_type == "External URL" and not doc.evidence_url:
             frappe.throw(_("Evidence URL is required."))
-        if not doc.completed_by:
+        if not previous or previous.status!="Completed":
             doc.completed_by = frappe.session.user
-        if not doc.completed_on:
             doc.completed_on = now_datetime()
     if previous:
         if previous.status == "Completed" and doc.status != "Completed":
@@ -127,14 +137,17 @@ def generate_follow_ups(training_event):
     if not event.meta.has_field("qorg_follow_up_required") or not event.qorg_follow_up_required:
         return {"created": [], "existing": []}
     frappe.db.get_value("Training Event", event.name, "name", for_update=True)
-    due_days = event.qorg_follow_up_days or 30
+    due_days = _default(event,"qorg_follow_up_days",30)
     responsible = event.qorg_follow_up_user or frappe.session.user
     created, existing = [], []
     result_name = frappe.db.get_value("Training Result", {"training_event": event.name, "docstatus": 1}, "name", for_update=True)
     if not result_name:
         frappe.throw(_("Submit the Training Result before generating follow-ups."))
+    result=frappe.get_doc("Training Result",result_name)
+    result.check_permission("read")
+    participants={r.employee for r in result.employees}
     for row in event.employees:
-        if not _participant_completed(row):
+        if row.employee not in participants or not _participant_completed(row):
             continue
         exists = frappe.db.get_value("Training Follow-up", {"training_event": event.name, "employee": row.employee, "status": ["!=", "Cancelled"]}, "name")
         if exists:
@@ -294,6 +307,11 @@ def apply_training_result(result, method=None):
     if not event.meta.has_field("qorg_training_pass_score"):
         return
     attendance = {row.employee: row for row in event.employees}
+    seen=set()
+    for participant in result.employees:
+        if participant.employee not in attendance or participant.employee in seen:
+            frappe.throw(_("Training Result must contain unique participants of the selected event."))
+        seen.add(participant.employee)
     rules = _event_rules(event)
     for row in result.employees:
         event_row = attendance.get(row.employee)

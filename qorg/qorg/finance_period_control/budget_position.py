@@ -53,18 +53,18 @@ def _claim_amounts(doc, company_currency):
             for target in targets:
                 yield target.budget_line, flt(amount) * flt(target.allocated_amount) / total
         else:
-            yield (row.get("budget_line") or row.get("custom_budget_line")
-                   or doc.get("budget_line") or doc.get("custom_budget_line")), flt(amount)
+            yield (row.get("budget_line") or row.get("custom_budget_line") or row.get("qorg_budget_line")
+                   or doc.get("budget_line") or doc.get("custom_budget_line") or doc.get("qorg_budget_line")), flt(amount)
 
 
 def _pending_claims(company, names, currency):
     if not frappe.db.exists("DocType", "Expense Claim"):
         return 0
     candidates = _candidate_parents("Expense Claim Detail", "Expense Claim", "expenses", names,
-                                    ("budget_line", "custom_budget_line"))
+                                    ("budget_line", "custom_budget_line", "qorg_budget_line"))
     candidates |= _candidate_parents("Cost Distribution Row", "Expense Claim", "custom_cost_distributions",
                                      names, ("budget_line",))
-    for field in ("budget_line", "custom_budget_line"):
+    for field in ("budget_line", "custom_budget_line", "qorg_budget_line"):
         if frappe.get_meta("Expense Claim").has_field(field):
             candidates.update(frappe.get_all("Expense Claim", filters={"company":company,
                 "docstatus":0, field:["in", sorted(names)]}, pluck="name"))

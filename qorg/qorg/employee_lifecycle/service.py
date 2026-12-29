@@ -80,6 +80,16 @@ def finalize_commencement(doc, method=None):
 def _validate_commencement_gate(doc):
     if doc.status != "Commenced":
         frappe.throw(_("Only a Commenced notice can create or link an Employee."))
+    if not doc.get("supervisor_confirmed_by"):
+        frappe.throw(_("Supervisor confirmation is required."))
+    if doc.get("job_offer"):
+        offer=frappe.get_doc("Job Offer",doc.job_offer,for_update=True)
+        if offer.docstatus==2 or offer.status in ("Rejected","Cancelled") or offer.get("qorg_response_status") in ("Expired","Withdrawn","Rejected"):
+            frappe.throw(_("The linked Job Offer is no longer valid for commencement."))
+        if offer.get("company") and offer.company!=doc.company:
+            frappe.throw(_("The Job Offer must belong to the commencement company."))
+        if doc.get("job_applicant") and offer.job_applicant!=doc.job_applicant:
+            frappe.throw(_("The Job Offer must belong to the selected applicant."))
     if not doc.actual_commencement_date:
         frappe.throw(_("Actual Commencement Date is required."))
     if not doc.appointment_letter:

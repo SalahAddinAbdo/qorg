@@ -14,6 +14,9 @@ def before_validate(doc,method=None):
  if not table or not doc.meta.has_field(field):return
  source_rows=doc.get(table) or []
  for row in source_rows:ensure_source_key(row)
+ if doc.doctype=="Expense Claim" and doc.get("qorg_travel_request"):
+  # Travel funding is rebuilt after HRMS calculates sanctioned amounts.
+  return
  manual=[r.as_dict(no_nulls=True) for r in doc.get(field) or [] if r.distribution_source in ("Manually Selected","Manually Adjusted")]
  doc.set(field,[])
  for values in manual:
@@ -29,6 +32,11 @@ def before_validate(doc,method=None):
   profile=resolve_profile(company=doc.company,posting_date=doc.get("posting_date") or doc.get("transaction_date") or frappe.utils.today(),doctype=doc.doctype,item=row.get("item_code"),item_group=frappe.db.get_value("Item",row.get("item_code"),"item_group") if row.get("item_code") else None,expense_type=row.get("expense_type"),expense_account=row.get("expense_account"),department=doc.get("department"),cost_center=row.get("cost_center"),subtype=doc.get("purpose"))
   if not profile or not profile.auto_apply:continue
   amount=row.get("net_amount") or row.get("amount") or row.get("base_amount") or 0;base=row.get("base_net_amount") or row.get("base_amount") or amount
+  if doc.doctype=="Expense Claim":
+   if doc.get("approval_status")=="Approved":
+    amount=row.get("sanctioned_amount")
+    base=row.get("base_sanctioned_amount")
+   if not amount or doc.get("approval_status")=="Rejected":continue
   _append_calc(doc,field,row,key,profile,amount,base)
  sources={r.custom_distribution_source_key:r for r in source_rows};validate_distribution_rows(doc,field,sources,require_all=False)
  doc.custom_distribution_status="Manually Adjusted" if manual else ("Auto Applied" if doc.get(field) else "Not Required")
@@ -37,7 +45,7 @@ def _base(doc,row,key,source):
  return {"source_doctype":doc.doctype,"source_child_doctype":row.doctype,"source_row":row.name,"source_key":key,"source_row_idx":row.idx,"source_item":row.get("item_code"),"source_account":row.get("expense_account"),"source_description":row.get("description"),"source_quantity":row.get("qty") or 1,"source_amount":row.get("net_amount") or row.get("amount") or 0,"source_base_amount":row.get("base_net_amount") or row.get("base_amount") or 0,"source_snapshot":json.dumps(row.as_dict(no_nulls=True),default=str),"distribution_source":source}
 def _append_calc(doc,field,row,key,profile,amount,base):
  for result in calculate_targets(profile,amount,base):
-  t=result["target"];values=_base(doc,row,key,"Auto Applied");values.update({"allocation_profile":profile.name,"profile_version":profile.version,"project":t.project,"cost_center":t.cost_center,"department":t.department,"budget_line":t.budget_line,"funding_agreement":t.funding_agreement,"donor":t.donor,"allocation_percentage":t.allocation_percentage,"allocated_amount":result["allocated_amount"],"base_amount":result["base_amount"],"currency":doc.get("currency"),"exchange_rate":doc.get("conversion_rate") or 1,"effective_date":doc.get("posting_date") or doc.get("transaction_date"),"eligibility_status":"Eligible"});doc.append(field,values)
+  t=result["target"];values=_base(doc,row,key,"Auto Applied");values.update({"allocation_profile":profile.name,"profile_version":profile.version,"project":t.project,"cost_center":t.cost_center,"department":t.department,"budget_line":t.budget_line,"funding_agreement":t.funding_agreement,"donor":t.donor,"allocation_percentage":t.allocation_percentage,"allocated_amount":result["allocated_amount"],"base_amount":result["base_amount"],"currency":doc.get("currency"),"source_amount":amount,"source_base_amount":base,"exchange_rate":(doc.get("exchange_rate") if doc.doctype=="Expense Claim" else doc.get("conversion_rate")) or 1,"effective_date":doc.get("posting_date") or doc.get("transaction_date"),"eligibility_status":"Eligible"});doc.append(field,values)
 def _append_from_existing(doc,field,row,key,inherited,source):
  total=sum(float(x.allocated_amount or 0) for x in inherited);amount=float(row.get("net_amount") or row.get("amount") or 0);base=float(row.get("base_net_amount") or row.get("base_amount") or amount);used=0.0;base_used=0.0
  for idx,old in enumerate(inherited):
@@ -48,7 +56,10 @@ def before_submit(doc,method=None):
  if not company_gate_enabled(doc, "enable_transaction_cost_distribution"):
   return
  table=SOURCE_TABLES.get(doc.doctype);field="cost_distributions" if doc.doctype=="Service Allowance Accrual" else "custom_cost_distributions"
- if table and doc.meta.has_field(field):validate_distribution_rows(doc,field,{r.custom_distribution_source_key:r for r in doc.get(table) or []},require_all=False)
+ if table and doc.meta.has_field(field):
+  validate_distribution_rows(doc,field,{r.custom_distribution_source_key:r for r in doc.get(table) or []},require_all=False)
+  if doc.doctype=="Expense Claim" and doc.get("qorg_travel_request") and doc.meta.has_field("custom_distribution_hash"):
+   doc.custom_distribution_hash=source_hash(doc,field)
 def on_submit(doc,method=None):
  if not company_gate_enabled(doc, "enable_transaction_cost_distribution"):
   return

@@ -13,6 +13,11 @@ class ServiceAllowanceAccrual(Document):
             frappe.throw(_("Service Allowance is disabled for Company {0}.").format(self.company))
         if getdate(self.period_end) < getdate(self.period_start):
             frappe.throw(_("Period End cannot be before Period Start."))
+        base=frappe.get_cached_value("Company",self.company,"default_currency")
+        if self.currency==base:
+            self.exchange_rate=1
+        elif not self.currency or flt(self.exchange_rate)<=0:
+            frappe.throw(_("A positive accrual exchange rate is required."))
         self._calculate_and_validate_lines()
         self.source_hash = self.get_source_hash()
 
@@ -51,7 +56,7 @@ class ServiceAllowanceAccrual(Document):
             qty = flt(row.number_of_days) if type_doc.calculation_method == "Days x Daily Rate" else flt(row.quantity or 1)
             unit_rate = flt(row.daily_rate or row.rate) if type_doc.calculation_method == "Days x Daily Rate" else flt(row.rate)
             amount = flt(row.period_rate or row.rate) if type_doc.calculation_method == "Fixed Amount" else qty * unit_rate
-            if amount < 0 or flt(row.deduction)<0 or flt(row.tax_withheld)<0:
+            if qty < 0 or unit_rate < 0 or amount < 0 or flt(row.deduction)<0 or flt(row.tax_withheld)<0:
                 frappe.throw(_("Accrual amount, deductions and withholding cannot be negative at row {0}.").format(row.idx))
             row.gross_amount=amount; row.net_payable=amount-flt(row.deduction)-flt(row.tax_withheld)
             if row.net_payable < 0: frappe.throw(_("Net Payable cannot be negative at row {0}.").format(row.idx))

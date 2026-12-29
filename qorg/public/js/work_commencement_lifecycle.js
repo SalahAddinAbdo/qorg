@@ -1,6 +1,6 @@
 frappe.ui.form.on('Work Commencement Notice', {
   refresh(frm) {
-    if (frm.doc.docstatus === 0 && frm.doc.status === 'Commenced' && !frm.is_new()) {
+    if (frm.doc.docstatus === 0 && frm.doc.status === 'Commenced' && !frm.is_new() && !frm.is_dirty() && frm.perm[0]?.submit) {
       frm.add_custom_button(__('Prepare Employee Lifecycle'), () => {
         frappe.call({
           method: 'qorg.qorg.employee_lifecycle.api.prepare_from_commencement',

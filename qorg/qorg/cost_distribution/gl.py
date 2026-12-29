@@ -14,6 +14,11 @@ def split_gl_map(doc, gl_map):
         if not dist or not eligible(gle):result.append(gle);continue
         matched.add(detail);total=sum(flt(x.allocated_amount) for x in dist)
         remains={f:flt(gle.get(f)) for f in ("debit","credit","debit_in_account_currency","credit_in_account_currency")}
+        for field in ("debit_in_transaction_currency","credit_in_transaction_currency"):
+            if gle.get(field) is not None:
+                remains[field]=flt(gle.get(field))
+        if not total:
+            frappe.throw(_("Cannot split a GL entry across a zero allocation total."))
         for idx,target in enumerate(dist):
             row=deepcopy(gle);ratio=flt(target.allocated_amount)/total
             for f in remains:

@@ -15,6 +15,8 @@ def validate_employee_movement(doc, method=None):
     effective_date = _effective_date(doc)
     if not effective_date:
         frappe.throw(_("Effective Date is required for an employment movement."))
+    if doc.get("docstatus")==1:
+        frappe.db.get_value("Employee",employee,"name",for_update=True)
     employee_doc = frappe.get_doc("Employee", employee)
     if employee_doc.date_of_joining and getdate(effective_date) < getdate(employee_doc.date_of_joining):
         frappe.throw(_("Movement Effective Date cannot be before Date of Joining."))
@@ -41,6 +43,7 @@ def before_cancel_employee_movement(doc, method=None):
     date = _effective_date(doc)
     if not employee or not date:
         return
+    frappe.db.get_value("Employee",employee,"name",for_update=True)
     changed = set(_changed_properties(doc))
     for dt in MOVEMENT_DOCTYPES:
         if not frappe.db.exists("DocType", dt):

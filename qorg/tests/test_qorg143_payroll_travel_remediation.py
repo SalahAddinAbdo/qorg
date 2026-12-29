@@ -22,7 +22,7 @@ class TravelSettlementTests(Base):
         fields=dict(name="A1",docstatus=1,status="Paid",advance_amount=300,paid_amount=300,claimed_amount=270,return_amount=0,currency="USD",exchange_rate=1,employee="E1",company="C1")
         fields.update(kw);self.advances.append(Record(**fields))
     def claim(self,**kw):
-        fields=dict(name="EC1",docstatus=1,status="Unpaid",approval_status="Approved",base_grand_total=200,base_total_amount_reimbursed=100,base_total_sanctioned_amount=470,currency="USD",employee="E1",company="C1")
+        fields=dict(name="EC1",docstatus=1,status="Unpaid",approval_status="Approved",base_grand_total=200,total_amount_reimbursed=100,base_total_sanctioned_amount=470,currency="USD",employee="E1",company="C1")
         fields.update(kw);self.claims.append(Record(**fields))
     def test_returned_advance_outstanding(self):
         self.advance()
@@ -39,10 +39,28 @@ class TravelSettlementTests(Base):
         self.claim(docstatus=0)
         self.assertEqual(self.m.settlement_values(self.request)["qorg_settlement_status"],"Partially Settled")
     def test_foreign_advance_uses_own_rate(self):
-        self.advance(currency="EUR",exchange_rate=2)
+        self.advance(currency="EUR",base_paid_amount=600)
         values=self.m.settlement_values(self.request)
         self.assertEqual(values["qorg_recoverable_total"],60)
         self.assertEqual(values["qorg_advance_paid"],600)
+    def test_foreign_claim_partial_reimbursement_in_claim_currency(self):
+        self.claim(currency="EUR",exchange_rate=2,total_amount_reimbursed=35)
+        self.assertEqual(self.m.settlement_values(self.request)["qorg_payable_total"],130)
+        for call in self.f.get_all.call_args_list:
+            fields=call.kwargs["fields"]
+            self.assertNotIn("base_total_amount_reimbursed",fields)
+            if call.args[0]=="Employee Advance":
+                self.assertNotIn("exchange_rate",fields)
+
+    def test_unpaid_foreign_advance_does_not_need_a_payment_rate(self):
+        self.advance(currency="EUR",paid_amount=0,claimed_amount=0,status="Unpaid")
+        self.assertEqual(self.m.settlement_values(self.request)["qorg_settlement_status"],"Advance Pending")
+
+    def test_no_fictitious_foreign_paid_amount(self):
+        self.advance(currency="EUR",base_paid_amount=0)
+        with self.assertRaises(Denied):
+            self.m.settlement_values(self.request)
+
     def test_wrong_employee_blocked(self):
         self.advance(employee="E2")
         with self.assertRaises(Denied):self.m.settlement_values(self.request)
@@ -57,7 +75,7 @@ class TravelSettlementTests(Base):
         self.assertEqual(self.m._advance_limits(self.request)["USD"],0)
     def test_grand_total_fallback_uses_exchange_rate(self):
         self.f.get_meta.return_value=Doc(("grand_total",)).meta
-        self.claim(currency="EUR",grand_total=100,exchange_rate=2,base_total_amount_reimbursed=50)
+        self.claim(currency="EUR",grand_total=100,exchange_rate=2,total_amount_reimbursed=25)
         self.assertEqual(self.m.settlement_values(self.request)["qorg_payable_total"],150)
 
 class PayrollReservationTests(Base):

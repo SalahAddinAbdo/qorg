@@ -588,6 +588,8 @@ extend_doctype_class.setdefault("Expense Claim", []).append("qorg.qorg.cost_dist
 for _dt in ("Material Request","Supplier Quotation","Purchase Order","Purchase Invoice","Expense Claim","Stock Entry","Service Allowance Accrual"):
     _events=doc_events.setdefault(_dt,{})
     for _event,_handler in {"before_validate":"qorg.qorg.cost_distribution.adapters.common.before_validate","before_submit":"qorg.qorg.cost_distribution.adapters.common.before_submit","on_submit":"qorg.qorg.cost_distribution.adapters.common.on_submit","on_cancel":"qorg.qorg.cost_distribution.adapters.common.on_cancel"}.items():
+        if _dt=="Expense Claim" and _event=="before_validate" and _handler.endswith("cost_distribution.adapters.common.before_validate"):
+            _event="validate"  # HRMS has now populated base sanctioned amounts.
         _current=_events.get(_event)
         if not _current:_events[_event]=_handler
         elif isinstance(_current,list):
@@ -1394,3 +1396,10 @@ for _allocation_return in ("Purchase Invoice", "Purchase Receipt", "Sales Invoic
 # Physical inventory reconciliation must remain tied to an approved count.
 for _verification_event in ("validate", "before_submit"):
     _qorg_add_doc_event("Stock Reconciliation", _verification_event, "qorg.qorg.inventory_asset_custody.verification_service.validate_reconciliation")
+
+# Reconcile travel from native HRMS payments after all document events.
+for _event in ("before_submit","before_cancel"):
+    _qorg_add_doc_event("Journal Entry",_event,"qorg.qorg.employee_mobility.travel_workflow.guard_closed_travel_payment")
+for _source in ("Employee Advance","Expense Claim","Payment Entry","Journal Entry"):
+    for _event in ("on_submit","on_cancel"):
+        _qorg_add_doc_event(_source,_event,"qorg.qorg.employee_mobility.travel_finance.refresh_linked_settlements")

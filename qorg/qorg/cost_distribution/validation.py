@@ -29,9 +29,13 @@ def validate_distribution_rows(doc,table_field,source_rows,require_all=False):
             seen.add(key)
         base_rows=[flt(x.base_amount) for x in dist]
         source_base=flt(source.get("base_net_amount") or source.get("base_amount"))
+        if doc.get("doctype")=="Expense Claim" and doc.get("approval_status")=="Approved":
+            source_base=flt(source.get("base_sanctioned_amount"))
         if source_base and any(base_rows) and abs(sum(base_rows)-source_base)>0.01:frappe.throw(_("Base-currency distribution for source row {0} must equal {1}. Current total: {2}.").format(source.idx,source_base,sum(base_rows)))
         total=sum(flt(x.allocated_amount) for x in dist);pct=sum(flt(x.allocation_percentage) for x in dist)
         source_amount=flt(source.get("net_amount") or source.get("amount") or source.get("base_amount"))
+        if doc.get("doctype")=="Expense Claim" and doc.get("approval_status")=="Approved":
+            source_amount=flt(source.get("sanctioned_amount"))
         if abs(total-source_amount)>0.01:frappe.throw(_("Distribution for source row {0} must equal {1}. Current total: {2}.").format(source.idx,source_amount,total))
         if abs(pct-100)>0.0001:frappe.throw(_("Distribution percentages for source row {0} must equal 100%. Current total: {1}%.").format(source.idx,pct))
 

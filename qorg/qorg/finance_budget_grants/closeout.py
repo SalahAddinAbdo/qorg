@@ -63,6 +63,7 @@ def _document_checks(project,add):
       ("Purchase Order",{"docstatus":1,"status":["in",["To Receive and Bill","To Bill","To Receive"]]},"OPEN_PURCHASE_ORDERS"),
       ("Purchase Invoice",{"docstatus":1,"outstanding_amount":["!=",0]},"UNPAID_PURCHASE_INVOICES"),
       ("Sales Invoice",{"docstatus":1,"outstanding_amount":["!=",0]},"UNPAID_SALES_INVOICES"),
+      ("Expense Claim",{"docstatus":1,"approval_status":"Approved","status":["in",["Unpaid","Partially Paid"]]},"UNPAID_EXPENSE_CLAIMS"),
       ("Journal Entry",{"docstatus":0},"DRAFT_JOURNAL_ENTRIES"),
       ("Payment Entry",{"docstatus":0},"DRAFT_PAYMENT_ENTRIES"),
       ("Stock Entry",{"docstatus":0},"DRAFT_STOCK_ENTRIES"),

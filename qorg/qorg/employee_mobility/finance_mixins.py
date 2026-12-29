@@ -1,6 +1,7 @@
 import frappe
 from frappe import _
 from frappe.utils import flt
+from .travel_state import is_open_submitted
 from .travel_finance import _advance_limits, employee_costs, _validate_report
 
 
@@ -11,7 +12,7 @@ def _travel(doc):
     request=frappe.get_doc("Travel Request",name)
     if doc.employee!=request.employee or doc.company!=request.company:
         frappe.throw(_("Travel Request employee and company must match the financial document."))
-    if request.docstatus!=1 or request.workflow_state in ("Closed","Cancelled"):
+    if not is_open_submitted(request):
         frappe.throw(_("Finance documents require an open submitted Travel Request."))
     return request
 
@@ -51,6 +52,6 @@ class ExpenseClaimTravelMixin:
             cost,limit=limits[key]
             if cost.qorg_currency!=self.currency or cost.expense_type!=row.expense_type or flt(row.sanctioned_amount)>limit+0.005:
                 frappe.throw(_("Expense Claim row exceeds or differs from its approved travel cost."))
-        if not self.is_new() and self.get("approval_status")!="Rejected":
+        if self.get("approval_status")!="Rejected" and self.meta.has_field("custom_cost_distributions"):
             from .cost_distribution import sync_claim
             sync_claim(self,request)

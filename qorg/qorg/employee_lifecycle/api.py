@@ -4,7 +4,9 @@ import frappe
 @frappe.whitelist(methods=["POST"])
 def prepare_from_commencement(name):
     from qorg.qorg.employee_lifecycle.service import prepare_commencement
-    doc=frappe.get_doc("Work Commencement Notice",name);doc.check_permission("write")
+    doc=frappe.get_doc("Work Commencement Notice",name,for_update=True)
+    doc.check_permission("write")
+    doc.check_permission("submit")
     if doc.docstatus!=0:frappe.throw("Only a draft Work Commencement Notice can be prepared.")
     result=prepare_commencement(doc);doc.save();return result
 
