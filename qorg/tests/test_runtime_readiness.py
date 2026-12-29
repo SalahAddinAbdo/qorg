@@ -539,12 +539,21 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(pos["pending_shared_costs"],0)
         self.assertEqual(pos["posted_actual"],12)
         self.assertEqual(pos["available_after_expected"],138)
+        # Exercise the actual standard report module against posted GL, not
+        # just its empty result or the internal budget position calculator.
+        budget_report=frappe.get_doc("Report","Project Budget")
+        report_filters={"company":[company],"project":[project.name],"view_mode":"Budget Tree",
+                        "from_date":today(),"to_date":today()}
+        rows=budget_report.execute_module(report_filters)[1]
+        self.assertAlmostEqual(next(row["line_actual"] for row in rows if row["budget_line"]==leaves[1]),12)
         from qorg.qorg.shared_cost_allocation.engine import create_draft_reversal_entry
         frappe.get_doc("Journal Entry",create_draft_reversal_entry(run.name,posting_date=today(),reason="CI reversal")).submit()
         pos=get_budget_position(leaves[1])
         self.assertEqual(pos["posted_actual"],0)
         self.assertEqual(pos["pending_shared_costs"],0)
         self.assertEqual(pos["available_after_expected"],150)
+        rows=budget_report.execute_module(report_filters)[1]
+        self.assertAlmostEqual(next(row["line_actual"] for row in rows if row["budget_line"]==leaves[1]),0)
         # Optional workflow: native state and actual posting status are independent.
         from frappe.model.workflow import apply_workflow
         from qorg.qorg.shared_cost_allocation.engine import delete_draft_allocation_journal
@@ -882,3 +891,18 @@ class TestRuntimeReadiness(IntegrationTestCase):
             frappe.set_user("Administrator")
         columns=[{"fieldname":"name","fieldtype":"Data"}]
         self.assertEqual(len(finalize_report_result(columns,[],None,None,[],1)[0]),1)
+
+    def test_native_project_reports_without_server_scripts(self):
+        from frappe.utils.safe_exec import is_safe_exec_enabled
+        self.assertFalse(is_safe_exec_enabled(), "CI should not enable Server Scripts to run standard reports")
+        missing="CI-NONEXISTENT-"+frappe.generate_hash(length=12)
+        for name in ("Beneficiary Reach","Change Control","Closure Readiness","Compliance Assurance",
+                     "Indicator Performance","Project Budget","Project Data Quality",
+                     "Project Portfolio Overview","Project Progress","Project Risks and Issues"):
+            with self.subTest(report=name):
+                report=frappe.get_doc("Report",name)
+                self.assertEqual(report.is_standard,"Yes")
+                result=report.execute_module({"project":[missing],"projects":[missing]})
+                self.assertEqual(len(result),6)
+                self.assertTrue(result[0])
+                self.assertEqual(result[1],[])
