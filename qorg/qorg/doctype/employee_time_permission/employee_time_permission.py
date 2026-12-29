@@ -5,6 +5,7 @@ from frappe.utils import get_datetime, getdate, time_diff_in_seconds
 from qorg.qorg.employee_mobility.services import apply_policy, reverse_usage, set_shift_snapshot
 from qorg.qorg.employee_mobility.routing import set_initial_responsibility
 from qorg.qorg.employee_mobility.time_scope import non_rejected_draft_condition
+from qorg.qorg.employee_mobility.time_state import managed_state_values
 
 
 class EmployeeTimePermission(Document):
@@ -24,10 +25,13 @@ class EmployeeTimePermission(Document):
         set_shift_snapshot(self)
         apply_policy(self)
         self._validate_shift_window()
-        if self.docstatus==0:self._reset_processing()
+        if self.docstatus==0:
+            self._reset_processing()
+            self.permission_status = "Draft"
 
     def before_submit(self):
         self._reset_processing()
+        self.permission_status = "Reconciliation Pending"
 
     def _reset_processing(self):
         self.reconciliation_status="Pending";self.processing_status="Pending"
@@ -38,7 +42,9 @@ class EmployeeTimePermission(Document):
     def on_submit(self):
         # Usage is intentionally posted only after attendance reconciliation.
         if self.workflow_state in (None, "", "Approved"):
-            self.db_set("workflow_state", "Reconciliation Pending", update_modified=False)
+            values = managed_state_values("Reconciliation Pending")
+            if values:
+                self.db_set(values, update_modified=False)
 
     def before_cancel(self):
         targets=(("Attendance Request",self.attendance_request),("Leave Application",self.leave_application),
@@ -49,6 +55,7 @@ class EmployeeTimePermission(Document):
 
     def on_cancel(self):
         reverse_usage(self)
+        self.db_set("permission_status", "Cancelled", update_modified=False)
 
     def _validate_type_rules(self):
         rules = frappe.db.get_value("Time Permission Type", self.permission_type,

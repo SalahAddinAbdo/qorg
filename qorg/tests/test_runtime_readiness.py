@@ -1003,3 +1003,50 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(normalize_status({"docstatus":1,"status":"Unpaid","workflow_state":"Approved"}), "In Progress")
         self.assertEqual(normalize_status({"docstatus":0,"status":"Completed"},
             submittable=bool(frappe.get_meta("Task").is_submittable)), "Completed")
+
+    def test_time_permission_operational_close_without_workflow(self):
+        from qorg.qorg.employee_mobility import api, workflows
+        from qorg.qorg.patches.v6_16 import backfill_time_permission_status
+
+        doctype = "Employee Time Permission"
+        field = frappe.get_meta(doctype).get_field("permission_status")
+        self.assertTrue(field.read_only and field.allow_on_submit)
+        self.assertIn("Closed", field.options.splitlines())
+        active = frappe.get_all("Workflow", filters={"document_type":doctype, "is_active":1}, pluck="name")
+        company = self._prepare_stock_company()
+        employee = self._active_employee(company)
+        name = "CI-TIME-CLOSE-" + frappe.generate_hash(length=8)
+        try:
+            for workflow in active:
+                frappe.db.set_value("Workflow", workflow, "is_active", 0)
+            frappe.clear_cache(doctype=doctype)
+            workflows.provision()
+            self.assertFalse(frappe.db.exists("Workflow", {"document_type":doctype,"is_active":1}))
+            # Seed a reconciled permission at the boundary of the closure API;
+            # this deliberately does not simulate attendance reconciliation.
+            doc = frappe.get_doc({"doctype":doctype, "name":name, "docstatus":1,
+                "employee":employee, "company":company, "permission_date":today(),
+                "permission_type":frappe.db.get_value("Time Permission Type", {"active":1}, "name"),
+                "timing":"Late Arrival", "workflow_state":"Approved",
+                "reconciliation_status":"Matched", "processing_status":"Not Required",
+                "permission_status":"Ready to Close",
+                "owner":"Administrator", "creation":now_datetime(), "modified":now_datetime(),
+                "modified_by":"Administrator"})
+            doc.db_insert()
+            self.assertTrue(api.get_lifecycle_actions(name)["can_close"])
+            self.assertEqual(api.close_permission(name), name)
+            self.assertEqual(frappe.db.get_value(doctype,name,"permission_status"),"Closed")
+            self.assertEqual(frappe.db.get_value(doctype,name,"workflow_state"),"Approved")
+            self.assertFalse(api.get_lifecycle_actions(name)["can_close"])
+            self.assertEqual(api.close_permission(name), name)
+            frappe.db.set_value(doctype,name,{"permission_status":None,"workflow_state":"Closed"})
+            backfill_time_permission_status.execute()
+            self.assertEqual(frappe.db.get_value(doctype,name,"permission_status"),"Closed")
+            api.reopen_reconciliation(name,"CI correction")
+            self.assertEqual(frappe.db.get_value(doctype,name,"permission_status"),"HR Review")
+            self.assertEqual(frappe.db.get_value(doctype,name,"workflow_state"),"Closed")
+            self.assertFalse(api.get_lifecycle_actions(name)["can_close"])
+        finally:
+            for workflow in active:
+                frappe.db.set_value("Workflow", workflow, "is_active", 1)
+            frappe.clear_cache(doctype=doctype)

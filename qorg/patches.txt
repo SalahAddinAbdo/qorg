@@ -69,3 +69,5 @@ qorg.qorg.patches.v6_16.retire_duplicate_numbering_assets
 qorg.qorg.patches.v6_16.normalize_legacy_preset_records
 
 qorg.qorg.patches.v6_16.repair_budget_line_nested_set
+
+qorg.qorg.patches.v6_16.backfill_time_permission_status

@@ -4,11 +4,12 @@ import json
 import frappe
 from frappe import _
 from frappe.utils import now_datetime, get_datetime, flt
+from qorg.qorg.employee_mobility.time_state import is_closed
 
 
 def _ensure_ready(doc):
-    if doc.docstatus != 1:
-        frappe.throw(_("Only submitted permissions can be processed."))
+    if doc.docstatus != 1 or is_closed(doc):
+        frappe.throw(_("Only open submitted permissions can be processed."))
     if doc.reconciliation_status not in ("Matched", "Exceeded", "Not Required"):
         frappe.throw(_("Complete reconciliation before processing."))
     if doc.processing_status != "Pending":
@@ -69,13 +70,13 @@ def waive(doc, notes=None):
         frappe.throw(_("Cancel or remove the pending processing document before waiving."))
     if not notes or not str(notes).strip():frappe.throw(_("Waiver reason is required."))
     frappe.db.set_value(doc.doctype, doc.name, {
-        "processing_status": "Waived", "processing_notes": notes or _("Waived by {0}.").format(frappe.session.user),
+        "processing_status": "Waived", "permission_status": "Ready to Close", "processing_notes": notes or _("Waived by {0}.").format(frappe.session.user),
         "processed_on": now_datetime(), "processed_by": frappe.session.user,
     })
 
 
 def _mark(doc, doctype, name):
-    values = {"processing_status": "Pending"}
+    values = {"processing_status": "Pending", "permission_status": "Action Pending"}
     if doctype == "Leave Application": values["leave_application"] = name
     else: values.update(payroll_doctype=doctype, payroll_reference=name)
     frappe.db.set_value(doc.doctype, doc.name, values)

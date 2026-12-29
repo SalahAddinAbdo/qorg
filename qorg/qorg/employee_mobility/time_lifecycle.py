@@ -1,21 +1,19 @@
 import frappe
 from frappe import _
 from frappe.utils import getdate
+from qorg.qorg.employee_mobility.time_state import is_closed, validate_close, workflow_closing
 
 
 def guard_permission_update(doc,method=None):
     old=doc.get_doc_before_save()
     if old:
-        fields=("approved_minutes","chargeable_minutes","actual_start","actual_end","actual_minutes","excess_minutes","reconciliation_status","ledger_entry","treatment","processing_status","leave_application","payroll_reference","payroll_doctype","attendance_request")
+        fields=("approved_minutes","chargeable_minutes","actual_start","actual_end","actual_minutes","excess_minutes","reconciliation_status","ledger_entry","treatment","processing_status","leave_application","payroll_reference","payroll_doctype","attendance_request","permission_status")
         if any(doc.get(f)!=old.get(f) for f in fields):frappe.throw(_("Use the reconciliation and processing actions; calculated fields cannot be edited."))
-    if doc.workflow_state=="Closed":
-        if doc.reconciliation_status not in ("Matched","Exceeded","Not Required") or doc.processing_status not in ("Completed","Not Required","Waived"):
-            frappe.throw(_("Complete reconciliation and all required processing before closing."))
-        if doc.timing=="Full Shift" and (not doc.attendance_request or frappe.db.get_value("Attendance Request",doc.attendance_request,"docstatus")!=1):
-            frappe.throw(_("Submitted Attendance Request is required."))
-        if doc.processing_status=="Completed":
-            ref=("Leave Application",doc.leave_application) if doc.treatment=="Convert to Leave" else (doc.payroll_doctype,doc.payroll_reference)
-            if not all(ref) or frappe.db.get_value(ref[0],ref[1],"docstatus")!=1:frappe.throw(_("Submit the processing document before closing."))
+    if workflow_closing(doc, old):
+        validate_close(doc)
+        doc.permission_status = "Closed"
+    elif is_closed(doc):
+        validate_close(doc)
 
 
 def _sources(doc):
@@ -35,7 +33,7 @@ def _sources(doc):
 
 def validate_native(doc,method=None):
     for source,field in _sources(doc):
-        if source.workflow_state=="Closed":frappe.throw(_("Reopen the time permission before changing its processing document."))
+        if is_closed(source):frappe.throw(_("Reopen the time permission before changing its processing document."))
         if doc.employee!=source.employee or (doc.get("company") and doc.company!=source.company):frappe.throw(_("Time permission processing identity mismatch."))
         if doc.doctype=="Leave Application":
             if not doc.half_day or getdate(doc.from_date)!=getdate(source.permission_date) or getdate(doc.to_date)!=getdate(source.permission_date) or getdate(doc.half_day_date)!=getdate(source.permission_date):
@@ -57,12 +55,12 @@ def submitted_native(doc,method=None):
     validate_native(doc)
     for source,field in _sources(doc):
         if field!="attendance_request":
-            frappe.db.set_value(source.doctype,source.name,{"processing_status":"Completed","processed_on":frappe.utils.now_datetime(),"processed_by":frappe.session.user})
+            frappe.db.set_value(source.doctype,source.name,{"processing_status":"Completed","permission_status":"Ready to Close","processed_on":frappe.utils.now_datetime(),"processed_by":frappe.session.user})
 
 
 def guard_native_cancel(doc,method=None):
     for source,field in _sources(doc):
-        if source.workflow_state=="Closed" or field=="attendance_request" and source.reconciliation_status=="Not Required":
+        if is_closed(source) or field=="attendance_request" and source.reconciliation_status=="Not Required":
             frappe.throw(_("Closed or reconciled permission requires controlled HR reversal first."))
 
 
@@ -70,6 +68,6 @@ def reset_native(doc,method=None):
     for source,field in _sources(doc):
         guard_native_cancel(doc)
         values={field:None}
-        if field!="attendance_request":values.update(processing_status="Pending",processed_on=None,processed_by=None)
+        if field!="attendance_request":values.update(processing_status="Pending",permission_status="Action Pending",processed_on=None,processed_by=None)
         if field=="payroll_reference":values["payroll_doctype"]=None
         frappe.db.set_value(source.doctype,source.name,values)

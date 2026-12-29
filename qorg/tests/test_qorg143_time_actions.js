@@ -15,3 +15,10 @@ frm.doc.reconciliation_status = "Pending"; roles=[]; buttons=[];
 handler.refresh(frm);
 assert.equal(buttons.length,0,"unprivileged user sees no HR actions");
 console.log("Time permission reconciliation UI state and role checks passed");
+// Historical workflow text is not an operational closure after migration.
+roles=["HR User"]; buttons=[]; frm.doc.permission_status="Reconciliation Pending"; frm.doc.workflow_state="Closed";
+handler.refresh(frm);
+assert.ok(buttons.includes("Reconcile"));
+frm.doc.permission_status="Closed"; buttons=[];
+handler.refresh(frm);
+assert.ok(!buttons.includes("Reconcile"));

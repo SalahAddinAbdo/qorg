@@ -13,6 +13,7 @@
     "company",
     "branch",
     "department",
+    "permission_status",
     "workflow_state",
     "custom_current_responsible_user",
     "custom_previous_responsible_user",
@@ -143,6 +144,17 @@
       "fieldtype": "Link",
       "options": "Department",
       "fetch_from": "employee.department",
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "permission_status",
+      "label": "Status",
+      "fieldtype": "Select",
+      "options": "Draft\nReconciliation Pending\nHR Review\nAction Pending\nReady to Close\nClosed\nCancelled",
+      "read_only": 1,
+      "allow_on_submit": 1,
+      "no_copy": 1,
+      "in_list_view": 1,
       "in_standard_filter": 1
     },
     {

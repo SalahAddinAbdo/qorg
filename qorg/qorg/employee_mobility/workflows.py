@@ -38,7 +38,7 @@ def provision():
 
     existing = frappe.db.exists("Workflow", WORKFLOW)
     doc = frappe.get_doc("Workflow", existing) if existing else frappe.new_doc("Workflow")
-    if existing and not _is_managed(doc):
+    if existing:
         return {"status": "preserved", "name": doc.name, "masters": masters}
 
     if not existing:
@@ -46,7 +46,9 @@ def provision():
         doc.document_type = "Employee Time Permission"
         doc.workflow_state_field = "workflow_state"
 
-    doc.is_active = 1
+    if not existing:
+        # Never reactivate an intentionally disabled workflow or replace another active one.
+        doc.is_active = int(not frappe.db.exists("Workflow", {"document_type": "Employee Time Permission", "is_active": 1}))
     doc.states = []
     doc.transitions = []
     for state, status, role in STATES:
@@ -68,6 +70,3 @@ def provision():
         "masters": masters,
     }
 
-
-def _is_managed(doc):
-    return doc.document_type == "Employee Time Permission" and doc.workflow_state_field == "workflow_state"

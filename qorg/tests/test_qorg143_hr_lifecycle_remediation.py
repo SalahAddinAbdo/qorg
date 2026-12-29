@@ -311,7 +311,8 @@ class ReconciliationTests(Base):
         result=self.m.reconcile("TP")
         self.post.assert_called_once_with(self.doc,30)
         self.assertEqual(result["treatment"],"Payroll Deduction")
-        self.assertEqual(result["workflow_state"],"Action Pending")
+        self.assertEqual(result["permission_status"],"Action Pending")
+        self.assertNotIn("workflow_state", result)
 
     def test_other_user_cannot_reconcile(self):
         self.f.get_roles.return_value=[]
