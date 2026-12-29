@@ -355,8 +355,12 @@ def guard_cancel_amendment(doc):
 def update_expiring_contracts():
     if not frappe.db.exists("DocType", "Contract"):
         return
-    for row in frappe.get_all("Contract", filters={"docstatus":["<",2],"qorg_lifecycle_status":["in",["Active","Expiring"]]}, fields=["name","end_date","qorg_renewal_notice_days"]):
+    for row in frappe.get_all("Contract", filters={"docstatus":["<",2],"qorg_lifecycle_status":["in",["Active","Expiring"]]}, fields=["name","end_date","qorg_renewal_notice_days","qorg_lifecycle_status","qorg_contract_type","qorg_employee"]):
         if not row.end_date: continue
         days = (getdate(row.end_date) - getdate(today())).days
         status = "Expired" if days < 0 else ("Expiring" if days <= (row.qorg_renewal_notice_days or 30) else "Active")
-        frappe.db.set_value("Contract", row.name, "qorg_lifecycle_status", status, update_modified=False)
+        if status != row.qorg_lifecycle_status:
+            frappe.db.set_value("Contract", row.name, {"qorg_lifecycle_status": status, "status": "Inactive" if status == "Expired" else "Active"}, update_modified=False)
+            if row.qorg_contract_type == "Employment Contract" and row.qorg_employee:
+                from qorg.qorg.employee_lifecycle.readiness_events import queue_employee
+                queue_employee(row.qorg_employee)

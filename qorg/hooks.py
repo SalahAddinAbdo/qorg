@@ -1403,3 +1403,17 @@ for _event in ("before_submit","before_cancel"):
 for _source in ("Employee Advance","Expense Claim","Payment Entry","Journal Entry"):
     for _event in ("on_submit","on_cancel"):
         _qorg_add_doc_event(_source,_event,"qorg.qorg.employee_mobility.travel_finance.refresh_linked_settlements")
+
+# Readiness is derived from native HRMS documents, not from opening Employee.
+for _dt in ("Employee", "Contract", "Employee Onboarding", "Work Commencement Notice", "Employee Document Record"):
+    for _event in ("on_update", "on_submit", "on_cancel", "on_update_after_submit", "after_delete"):
+        _qorg_add_doc_event(_dt, _event, "qorg.qorg.employee_lifecycle.readiness_events.source_changed")
+for _dt in ("Salary Structure Assignment", "Shift Assignment", "Leave Policy Assignment", "Holiday List Assignment"):
+    for _event in ("on_submit", "on_cancel", "on_update_after_submit", "after_delete"):
+        _qorg_add_doc_event(_dt, _event, "qorg.qorg.employee_lifecycle.readiness_events.source_changed")
+
+# HRMS updates boarding_status directly from native Project/Task events.
+for _dt in ("Project", "Task"):
+    _qorg_add_doc_event(_dt, "on_update", "qorg.qorg.employee_lifecycle.readiness_events.source_changed")
+
+_qorg_add_doc_event("Employee", "on_change", "qorg.qorg.employee_lifecycle.readiness_events.source_changed")

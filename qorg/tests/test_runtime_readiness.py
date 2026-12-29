@@ -655,3 +655,22 @@ class TestRuntimeReadiness(IntegrationTestCase):
             self.assertEqual(workflow.workflow_state_field, "workflow_state")
             self.assertFalse(workflow.is_active)
             self.assertTrue(frappe.get_meta(doctype).has_field("workflow_state"))
+
+
+    def test_native_holiday_assignment_readiness_roundtrip(self):
+        from qorg.qorg.employee_lifecycle.activation import _holiday_list
+        company = self._prepare_stock_company()
+        employee = frappe.get_doc("Employee", self._active_employee(company))
+        previous = _holiday_list(employee, today())
+        holidays = frappe.get_doc({
+            "doctype": "Holiday List", "holiday_list_name": "CI HLA " + frappe.generate_hash(length=8),
+            "from_date": today(), "to_date": today(),
+            "holidays": [{"holiday_date": today(), "description": "CI holiday"}],
+        }).insert()
+        assignment = frappe.get_doc({
+            "doctype": "Holiday List Assignment", "applicable_for": "Employee",
+            "assigned_to": employee.name, "holiday_list": holidays.name, "from_date": today(),
+        }).insert().submit()
+        self.assertEqual(_holiday_list(employee, today()), holidays.name)
+        assignment.cancel()
+        self.assertEqual(_holiday_list(employee, today()), previous)

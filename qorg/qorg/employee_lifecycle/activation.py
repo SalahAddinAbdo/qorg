@@ -142,8 +142,8 @@ def _employment_check(employee, contract, template, effective_dates=None):
             blockers.append(_("Employment Contract must belong to the employee company."))
         if contract.docstatus == 2 or contract.get("qorg_lifecycle_status") in {"Cancelled", "Terminated", "Expired", "Superseded"}:
             blockers.append(_("Employment Contract is not current."))
-        if contract.get("qorg_lifecycle_status") not in {"Active", "Approved"}:
-            blockers.append(_("Employment Contract must be Approved or Active."))
+        if contract.get("qorg_lifecycle_status") not in {"Active", "Approved", "Expiring"}:
+            blockers.append(_("Employment Contract must be Approved, Active or Expiring."))
         if template and template.get("qorg_changes_require_legal_review") and contract.get("qorg_terms_modified_after_copy"):
             blockers.append(_("Modified contract terms require legal review."))
         if contract.meta.has_field("is_signed") and not contract.get("is_signed"):
@@ -177,17 +177,18 @@ def _payroll_check(employee, contract, template, employment, effective_dates=Non
     evidence = dict(employment.evidence)
     if template and template.get("qorg_bank_details_required") and not _first_employee_value(employee, "bank_ac_no", "bank_account", "salary_bank_account"):
         blockers.append(_("Bank details are required for payroll."))
+    assignment = _effective_assignment("Salary Structure Assignment", employee.name, _date(employee, contract, "payroll", effective_dates))
     if template is None or template.get("qorg_salary_assignment_required", 1):
-        assignment = _effective_assignment("Salary Structure Assignment", employee.name, _date(employee, contract, "payroll", effective_dates))
         if not assignment:
             blockers.append(_("A submitted Salary Structure Assignment effective on or before payroll activation is required."))
         else:
             evidence["salary_structure_assignment"] = assignment
-    cost_center = _first_employee_value(employee, "payroll_cost_center", "cost_center")
-    if not cost_center:
+    cost_centers = _payroll_cost_centers(employee, assignment)
+    if not cost_centers:
         blockers.append(_("Payroll Cost Center is required."))
     else:
-        evidence["cost_center"] = cost_center
+        evidence["cost_center"] = cost_centers[0]
+        evidence["cost_centers"] = cost_centers
     blockers.extend(_accounting_dimension_blockers(employee))
     blockers.extend(_date_blockers(employee, contract, _date(employee, contract, "payroll", effective_dates)))
     if getdate(_date(employee, contract, "payroll", effective_dates)) < getdate(employment.effective_date):
@@ -199,8 +200,12 @@ def _attendance_check(employee, contract, template, employment, effective_dates=
     blockers = list(employment.blockers)
     evidence = dict(employment.evidence)
     holiday_required = True if template is None else bool(template.get("qorg_holiday_list_required", 1))
-    if holiday_required and not _first_employee_value(employee, "holiday_list", "default_holiday_list"):
-        blockers.append(_("Holiday List is required for attendance."))
+    if holiday_required:
+        holiday_list = _holiday_list(employee, _date(employee, contract, "attendance", effective_dates))
+        if not holiday_list:
+            blockers.append(_("Holiday List is required for attendance."))
+        else:
+            evidence["holiday_list"] = holiday_list
     shift_required = bool(template and template.get("qorg_shift_assignment_required"))
     if shift_required:
         assignment = _effective_assignment("Shift Assignment", employee.name, _date(employee, contract, "attendance", effective_dates))
@@ -243,7 +248,16 @@ def _contract_template(contract):
 
 def _onboarding(employee_name):
     name = frappe.db.get_value("Employee Onboarding", {"employee": employee_name, "docstatus": ["<", 2]}, "name", order_by="modified desc")
-    return frappe.get_doc("Employee Onboarding", name) if name else None
+    if not name and frappe.get_meta("Employee").has_field("job_offer"):
+        offer = frappe.db.get_value("Employee", employee_name, "job_offer")
+        if offer:
+            name = frappe.db.get_value("Employee Onboarding", {"job_offer": offer, "docstatus": ["<", 2]}, "name")
+    if not name:
+        return None
+    onboarding = frappe.get_doc("Employee Onboarding", name)
+    if onboarding.get("employee") and onboarding.employee != employee_name:
+        return None
+    return onboarding
 
 
 def _effective_assignment(doctype, employee_name, effective_date):
@@ -264,6 +278,27 @@ def _effective_assignment(doctype, employee_name, effective_date):
         if not end_field or not row.get(end_field) or not effective_date or getdate(row.get(end_field)) >= getdate(effective_date):
             return row.name
     return None
+
+
+def _payroll_cost_centers(employee, assignment):
+    """HRMS v16 assigns one or more payroll cost centres on the salary assignment."""
+    if assignment:
+        doc = frappe.get_doc("Salary Structure Assignment", assignment)
+        centers = [row.cost_center for row in doc.get("payroll_cost_centers") or [] if row.cost_center]
+        if centers:
+            return list(dict.fromkeys(centers))
+    center = _first_employee_value(employee, "payroll_cost_center", "cost_center")
+    if not center and employee.get("department") and frappe.get_meta("Department").has_field("payroll_cost_center"):
+        center = frappe.db.get_value("Department", employee.department, "payroll_cost_center")
+    return [center] if center else []
+
+
+def _holiday_list(employee, effective_date):
+    """Use the same dated Employee/Company assignment resolution as HRMS v16."""
+    if frappe.db.exists("DocType", "Holiday List Assignment"):
+        from hrms.utils.holiday_list import get_holiday_list_for_employee
+        return get_holiday_list_for_employee(employee.name, raise_exception=False, as_on=effective_date)
+    return _first_employee_value(employee, "holiday_list", "default_holiday_list")
 
 
 def _date(employee, contract, service, effective_dates=None):

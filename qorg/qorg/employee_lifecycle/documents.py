@@ -304,10 +304,8 @@ def update_document_statuses():
 def _refresh_employee_readiness(doc):
     if doc.subject_doctype != "Employee":
         return
-    try:
-        evaluate_readiness_with_documents(doc.subject_name, persist=True)
-    except Exception:
-        frappe.log_error(frappe.get_traceback(), f"Employee document readiness refresh failed: {doc.subject_name}")
+    from qorg.qorg.employee_lifecycle.readiness_events import queue_employee
+    queue_employee(doc.subject_name)
 
 
 def apply_document_readiness(result, employee_name):

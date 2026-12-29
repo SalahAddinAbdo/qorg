@@ -58,6 +58,8 @@ def finalize_commencement(doc, method=None):
         "qorg_work_commencement_notice": doc.name,
         "qorg_appointment_letter": doc.appointment_letter,
         "qorg_job_applicant": doc.job_applicant,
+        "job_applicant": doc.job_applicant,
+        "job_offer": doc.job_offer,
         "qorg_employment_contract": doc.get("employment_contract"),
     }
     for fieldname, value in links.items():
@@ -123,6 +125,8 @@ def _unique_existing_employee(doc):
     lookups = {
         "qorg_work_commencement_notice": doc.name if doc.name else None,
         "qorg_job_applicant": doc.job_applicant,
+        "job_applicant": doc.job_applicant,
+        "job_offer": doc.job_offer,
     }
     applicant = _get_optional_doc("Job Applicant", doc.job_applicant)
     external_person = applicant.get("qorg_external_person") if applicant else None
@@ -161,6 +165,8 @@ def _employee_values(doc):
         "personal_email": _first_value((applicant, "email_id"), (applicant, "email"), (applicant, "personal_email")),
         "cell_number": _first_value((applicant, "phone_number"), (applicant, "phone"), (applicant, "mobile_no")),
         "employment_type": _first_value((appointment, "employment_type"), (offer, "employment_type")),
+        "job_offer": doc.job_offer,
+        "job_applicant": doc.job_applicant,
         "qorg_job_applicant": doc.job_applicant,
         "qorg_appointment_letter": doc.appointment_letter,
         "qorg_work_commencement_notice": doc.name,
@@ -175,7 +181,7 @@ def _employee_values(doc):
 def _validate_employee_compatibility(doc, employee_name):
     employee = frappe.get_doc("Employee", employee_name)
     conflicts = []
-    for fieldname in ("company", "designation", "department", "reports_to"):
+    for fieldname in ("company", "designation", "department", "reports_to", "job_offer", "job_applicant"):
         source = doc.get(fieldname)
         current = employee.get(fieldname)
         if source and current and source != current:
@@ -222,15 +228,24 @@ def create_or_link_employment_contract(doc, employee_name):
 
 
 def create_or_link_onboarding(doc, employee_name, contract_name=None):
-    if doc.onboarding and frappe.db.exists("Employee Onboarding", doc.onboarding):
-        return doc.onboarding, False, None
-    existing = frappe.db.get_value("Employee Onboarding", {"employee": employee_name, "docstatus": ["<", 2]}, "name")
+    existing = doc.get("onboarding")
+    if not existing and doc.job_offer:
+        existing = frappe.db.get_value("Employee Onboarding", {"job_offer": doc.job_offer, "docstatus": ["<", 2]}, "name")
+    if not existing:
+        existing = frappe.db.get_value("Employee Onboarding", {"employee": employee_name, "docstatus": ["<", 2]}, "name")
     if existing:
+        onboarding = frappe.get_doc("Employee Onboarding", existing)
+        if onboarding.docstatus == 2 or any(
+            expected and onboarding.get(field) and expected != onboarding.get(field)
+            for field, expected in (("employee", employee_name), ("company", doc.company), ("job_offer", doc.job_offer))
+        ):
+            frappe.throw(_("The linked Employee Onboarding must be valid and match the employee, company and Job Offer."))
         return existing, False, None
     onboarding = frappe.new_doc("Employee Onboarding")
     employee = frappe.get_doc("Employee", employee_name)
     values = {
         "employee": employee_name, "employee_name": employee.employee_name,
+        "job_offer": doc.job_offer, "job_applicant": doc.job_applicant,
         "company": employee.company, "department": employee.department,
         "designation": employee.designation, "employee_grade": employee.get("grade"),
         "boarding_begins_on": doc.actual_commencement_date,
