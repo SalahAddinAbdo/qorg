@@ -1417,3 +1417,10 @@ for _dt in ("Project", "Task"):
     _qorg_add_doc_event(_dt, "on_update", "qorg.qorg.employee_lifecycle.readiness_events.source_changed")
 
 _qorg_add_doc_event("Employee", "on_change", "qorg.qorg.employee_lifecycle.readiness_events.source_changed")
+
+# Native stock issue/return quantities must remain valid at the transaction boundary.
+_qorg_add_doc_event("Stock Entry", "before_submit", "qorg.qorg.inventory_asset_custody.issue_control.validate_stock_entry")
+_qorg_add_doc_event("Stock Entry", "before_cancel", "qorg.qorg.inventory_asset_custody.issue_control.guard_cancel_stock_entry")
+
+for _event in ("validate", "before_submit"):
+    _qorg_add_doc_event("Asset Movement", _event, "qorg.qorg.inventory_asset_custody.custody_lifecycle.guard_active_custody_movement")

@@ -303,7 +303,7 @@
       "fieldname": "issue_usage_type",
       "label": "Issue Usage Type",
       "fieldtype": "Select",
-      "options": "Operational Consumption\nProject Activity\nBeneficiary Distribution\nField Location\nEmployee Custody\nTemporary Issue\nPartner Handover\nTransfer\nExternal Delivery\nReplacement\nEmergency Issue",
+      "options": "Operational Consumption\nProject Activity\nBeneficiary Distribution\nField Location\nEmployee Use\nEmployee Custody\nTemporary Issue\nPartner Handover\nTransfer\nExternal Delivery\nReplacement\nEmergency Issue",
       "mandatory_depends_on": "eval:doc.stock_entry"
     },
     {

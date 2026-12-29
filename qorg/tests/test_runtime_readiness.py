@@ -281,6 +281,26 @@ class TestRuntimeReadiness(IntegrationTestCase):
         verification.cancel()
         self.assertEqual(verification.approval_status, "Cancelled")
 
+        # Standard issue and a QOrg-linked partial receipt return, without Workflow.
+        if not frappe.db.exists("Stock Entry Type", "Material Issue"):
+            frappe.get_doc({"doctype":"Stock Entry Type","name":"Material Issue",
+                            "purpose":"Material Issue","is_standard":1}).insert()
+        issue = frappe.get_doc({"doctype":"Stock Entry","stock_entry_type":"Material Issue",
+            "purpose":"Material Issue","company":company,
+            "items":[{"item_code":item,"s_warehouse":warehouse,"qty":2,"uom":"Nos","conversion_factor":1}]}).insert().submit()
+        self.assertEqual(float(frappe.db.get_value("Bin",filters,"actual_qty")),3)
+        returned = frappe.get_doc({"doctype":"Stock Entry","stock_entry_type":"Material Receipt",
+            "purpose":"Material Receipt","company":company,"custom_return_against_stock_entry":issue.name,
+            "items":[{"item_code":item,"t_warehouse":warehouse,"qty":1,"uom":"Nos","conversion_factor":1,
+                      "basic_rate":2,"custom_return_against_stock_entry_detail":issue.items[0].name}]}).insert().submit()
+        self.assertEqual(float(frappe.db.get_value("Bin",filters,"actual_qty")),4)
+        with self.assertRaises(frappe.ValidationError):
+            issue.cancel()
+        returned.cancel()
+        issue.reload()
+        issue.cancel()
+        self.assertEqual(float(frappe.db.get_value("Bin",filters,"actual_qty")),5)
+
     def test_project_budget_tree_independent_of_native_budget(self):
         from qorg.qorg.finance_period_control.budget_sync import sync
         company = self._prepare_stock_company()

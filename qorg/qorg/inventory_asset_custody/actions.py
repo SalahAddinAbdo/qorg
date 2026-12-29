@@ -41,8 +41,13 @@ def make_asset_custody(asset_movement):
  existing=frappe.db.get_value('Asset Custody',{'asset_movement':am.name,'docstatus':['<',2]},'name')
  if existing:
   doc=frappe.get_doc('Asset Custody',existing);doc.check_permission('read');return doc
- if len(am.assets)!=1:frappe.throw(_('Create one Asset Custody for each asset movement row.'))
- r=am.assets[0];doc=frappe.new_doc('Asset Custody');doc.company=am.company;doc.asset_movement=am.name;doc.asset=r.asset;doc.custody_type='Employee Custody';doc.custodian=getattr(r,'to_employee',None);doc.location=getattr(r,'target_location',None);doc.issue_date=am.transaction_date;return doc
+ if len(am.assets)!=1:frappe.throw(_('Create custody from a single-Asset Movement. Use separate movements for individually tracked custody.'))
+ r=am.assets[0];asset=frappe.get_doc('Asset',r.asset);asset.check_permission('read')
+ doc=frappe.new_doc('Asset Custody');doc.company=am.company;doc.asset_movement=am.name;doc.asset=r.asset
+ doc.custodian=asset.get('custodian');doc.custody_type='Employee Custody' if doc.custodian else 'Location Custody'
+ doc.location=asset.get('location');doc.issue_date=am.transaction_date
+ doc.expected_return_date=am.get('custom_expected_return_date')
+ return doc
 @frappe.whitelist()
 def make_asset_return(name):
  if not frappe.has_permission('Asset Movement','create'):frappe.throw(_('Not permitted to create Asset Movement.'),frappe.PermissionError)
@@ -51,7 +56,8 @@ def make_asset_return(name):
  existing=frappe.db.get_value('Asset Movement',{'custom_asset_custody':c.name,'custom_return_against_movement':c.asset_movement,'docstatus':['<',2],'purpose':'Receipt'},'name')
  if existing:
   doc=frappe.get_doc('Asset Movement',existing);doc.check_permission('read');return doc
- doc=frappe.new_doc('Asset Movement');doc.company=c.company;doc.purpose='Receipt';doc.custom_asset_custody=c.name;doc.custom_return_against_movement=c.asset_movement;doc.append('assets',{'asset':c.asset,'source_location':c.location,'from_employee':c.custodian});return doc
+ doc=frappe.new_doc('Asset Movement');doc.company=c.company;doc.purpose='Receipt';doc.custom_asset_custody=c.name;doc.custom_return_against_movement=c.asset_movement;asset=frappe.get_doc('Asset',c.asset);asset.check_permission('read')
+ doc.append('assets',{'asset':c.asset,'source_location':asset.get('location'),'from_employee':c.custodian});return doc
 @frappe.whitelist()
 def make_incident(source_doctype,source_name):
  

@@ -8,6 +8,12 @@ VEHICLE_METHODS = {"Organization Vehicle", "Supplier Delivery", "Third-Party Tra
 PROVIDER_METHODS = {"Third-Party Transporter", "Courier"}
 
 
+def _unit_cost(row):
+    # Native basic_rate/valuation_rate are per stock UOM, not transaction UOM.
+    conversion = flt(row.get("conversion_factor")) or 1
+    return flt(row.get("basic_rate") or row.get("valuation_rate")) * conversion
+
+
 def populate_from_stock_entry(doc):
     if not doc.stock_entry or doc.items:
         return
@@ -15,7 +21,8 @@ def populate_from_stock_entry(doc):
     if stock_entry.docstatus != 1:
         frappe.throw(_("Stock Entry must be submitted."))
     doc.company = stock_entry.company
-    doc.material_request = getattr(stock_entry, "custom_material_request", None)
+    requests = {row.get("material_request") for row in stock_entry.items if row.get("material_request")}
+    doc.material_request = stock_entry.get("custom_material_request") or (next(iter(requests)) if len(requests) == 1 else None)
     doc.project = getattr(stock_entry, "project", None)
     doc.funding_source = getattr(stock_entry, "custom_funding_source", None)
     doc.workplan_activity = getattr(stock_entry, "custom_workplan_activity", None)
@@ -31,7 +38,10 @@ def populate_from_stock_entry(doc):
         doc.issue_usage_type = request.get("custom_issue_usage_type")
         doc.issue_purpose = request.get("custom_issue_purpose")
         doc.destination_location = request.get("custom_delivery_location")
-        doc.recipient_type = request.get("custom_recipient_type")
+        recipient = request.get("custom_recipient_type")
+        # Organization is ambiguous: the handover requires Partner, Supplier or Other.
+        if recipient != "Organization":
+            doc.recipient_type = recipient
         doc.recipient_employee = request.get("custom_recipient_employee")
         doc.return_expected = request.get("custom_return_expected")
         doc.expected_return_date = request.get("custom_expected_return_date")
@@ -41,8 +51,8 @@ def populate_from_stock_entry(doc):
             "item_code": row.item_code,
             "item_name": row.item_name,
             "uom": row.uom,
-            "unit_cost": flt(getattr(row, "basic_rate", None) or getattr(row, "valuation_rate", None)),
-            "total_cost": flt(row.qty) * flt(getattr(row, "basic_rate", None) or getattr(row, "valuation_rate", None)),
+            "unit_cost": _unit_cost(row),
+            "total_cost": flt(row.qty) * _unit_cost(row),
             "issued_qty": row.qty,
             "delivered_qty": row.qty,
             "received_qty": row.qty,
@@ -83,8 +93,8 @@ def _validate_usage(doc):
         frappe.throw(_("Beneficiary List or Distribution Reference is required."))
     if doc.issue_usage_type == "Partner Handover" and doc.recipient_type != "Partner Organization":
         frappe.throw(_("Partner Handover requires Recipient Type Partner Organization."))
-    if doc.issue_usage_type == "Employee Custody" and doc.recipient_type != "Employee":
-        frappe.throw(_("Employee Custody requires Recipient Type Employee."))
+    if doc.issue_usage_type in {"Employee Custody", "Employee Use"} and doc.recipient_type != "Employee":
+        frappe.throw(_("Employee use or custody requires Recipient Type Employee."))
     if doc.issue_usage_type == "Temporary Issue":
         doc.return_expected = 1
     if doc.return_expected and not doc.expected_return_date:
@@ -140,7 +150,7 @@ def validate_source_stock_entry(doc):
             frappe.throw(_("Every handover row must uniquely match its Stock Entry item."))
         if abs(flt(item.qty) - flt(row.issued_qty)) > EPSILON:
             frappe.throw(_("Issued quantity must match the source Stock Entry."))
-        row.unit_cost = flt(item.get("basic_rate") or item.get("valuation_rate"))
+        row.unit_cost = _unit_cost(item)
         seen.add(key)
     if seen != set(rows):
         frappe.throw(_("Include every Stock Entry item in the handover."))
@@ -198,9 +208,6 @@ def validate_handover(doc):
         row.accepted_qty = accepted
         row.short_qty = short
         row.unit_cost = flt(row.unit_cost)
-        if row.unit_cost <= EPSILON and row.stock_entry_detail:
-            source_cost = frappe.db.get_value("Stock Entry Detail", row.stock_entry_detail, ["basic_rate", "valuation_rate"], as_dict=True) or {}
-            row.unit_cost = flt(source_cost.get("basic_rate") or source_cost.get("valuation_rate"))
         if row.unit_cost < 0:
             frappe.throw(_("Row {0}: Unit Cost cannot be negative.").format(row.idx))
         row.total_cost = delivered * row.unit_cost

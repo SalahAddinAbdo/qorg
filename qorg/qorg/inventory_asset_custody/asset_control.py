@@ -12,10 +12,9 @@ def validate_custody(doc):
  active=frappe.db.exists('Asset Custody',{'asset':doc.asset,'name':['!=',doc.name or ''],'docstatus':['<',2],'custody_status':['in',['Pending Handover','Active','Return Due','Overdue']]})
  if active:frappe.throw(_('Asset already has active custody {0}.').format(active))
 def sync_asset_custody(doc,active,returned=False):
- if not company_gate_enabled(doc, "enable_asset_custody_controls"):
-  return
  current=frappe.db.get_value('Asset',doc.asset,'custom_current_custody')
  if not active and current and current!=doc.name:return
+ if active and current and current!=doc.name:frappe.throw(_("Asset already points to another custody."))
  values={'custom_current_custody':doc.name if active else None,'custom_custody_status':(doc.get('custody_status') or 'Active') if active else ('Returned' if returned else 'Unassigned')}
  frappe.db.set_value('Asset',doc.asset,values,update_modified=False)
 def validate_asset(doc,method=None):
