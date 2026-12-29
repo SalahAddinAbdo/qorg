@@ -463,11 +463,13 @@ class TestRuntimeReadiness(IntegrationTestCase):
             "amount":1, "direction":"Increase", "stage":"Invoiced", "posting_date":today(), "event_key":"CI-INVALID"})
         with self.assertRaises(frappe.CancelledLinkError):
             ledger.save()
+        pr.reload()
         pr.cancel()
         pos=get_budget_position(leaves[0])
         self.assertEqual(pos["posted_actual"],0)
         self.assertEqual(pos["receipt_gl_coverage"],0)
         self.assertEqual(pos["open_commitment"],50)
+        po.reload()
         po.cancel()
         self.assertEqual(get_budget_position(leaves[0])["open_commitment"],0)
         # A real approved allocation must reserve the same budget exactly once,
@@ -560,3 +562,46 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(generate_follow_ups(event.name), {"created": [], "existing": names})
         follow = frappe.get_doc("Training Follow-up", names[0])
         self.assertEqual((follow.training_result, follow.employee), (result.name, employee))
+
+
+    def test_foreign_service_allowance_journal_roundtrip(self):
+        from qorg.qorg.doctype.service_allowance_accrual.service_allowance_accrual import create_draft_journal_entry
+        company = self._prepare_stock_company()
+        currency = frappe.db.get_value("Company", company, "default_currency")
+        foreign = "EUR" if currency != "EUR" else "USD"
+        expense = frappe.db.get_value("Account", {"company": company, "root_type": "Expense",
+            "is_group": 0, "account_currency": currency, "account_type": ["not in", ["Tax", "Depreciation", "Round Off"]]}, "name")
+        liability = frappe.db.get_value("Account", {"company": company, "root_type": "Liability",
+            "is_group": 0, "account_currency": currency, "account_type": ["not in", ["Payable", "Receivable", "Tax"]]}, "name")
+        center = frappe.db.get_value("Cost Center", {"company": company, "is_group": 0}, "name")
+        self.assertTrue(expense and liability and center)
+        person = frappe.get_doc({"doctype": "External Person", "full_name": "CI Service Payee",
+            "primary_email": "ci-service@example.invalid", "privacy_consent": 1}).insert()
+        typ = frappe.get_doc({"doctype": "Service and Allowance Type", "type_name": "CI Service Accrual",
+            "require_project": 0, "allow_shared_pool": 1}).insert()
+        accrual = frappe.get_doc({"doctype": "Service Allowance Accrual", "company": company,
+            "accrual_type": typ.name, "posting_date": today(), "period_start": today(), "period_end": today(),
+            "currency": foreign, "exchange_rate": 2,
+            "lines": [{"beneficiary_type": "External Person", "external_person": person.name,
+                "quantity": 2, "rate": 50, "deduction": 10, "expense_account": expense,
+                "payable_account": liability, "cost_center": center, "allocation_treatment": "Shared Pool", "include": 1}]}).insert().submit()
+        self.assertEqual(accrual.total_net_payable, 90)
+        self.assertEqual(accrual.lines[0].base_amount, 180)
+        journal_name = create_draft_journal_entry(accrual.name)
+        self.assertEqual(create_draft_journal_entry(accrual.name), journal_name)
+        journal = frappe.get_doc("Journal Entry", journal_name)
+        journal.submit()
+        self.assertEqual(frappe.db.get_value("Service Allowance Accrual", accrual.name, "operational_status"), "Posted")
+        gl = frappe.get_all("GL Entry", filters={"voucher_type": "Journal Entry", "voucher_no": journal.name,
+            "account": expense, "is_cancelled": 0}, pluck="debit")
+        self.assertEqual(sum(gl), 180)
+        accrual.reload()
+        with self.assertRaises(frappe.ValidationError):
+            accrual.cancel()
+        journal.reload()
+        journal.cancel()
+        accrual.reload()
+        self.assertEqual(accrual.operational_status, "Approved")
+        self.assertFalse(accrual.journal_entry)
+        accrual.cancel()
+        self.assertEqual(accrual.operational_status, "Reversed")

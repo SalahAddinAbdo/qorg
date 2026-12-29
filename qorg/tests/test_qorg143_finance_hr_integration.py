@@ -113,3 +113,38 @@ class IntegrationTests(Base):
             self.assertEqual(calculate.call_args.args[1:],(60,180))
             alloc=claim.append.call_args.args[1]
             self.assertEqual((alloc["source_amount"],alloc["source_base_amount"],alloc["exchange_rate"]),(60,180,3))
+
+
+    def test_multi_payment_return_consumed_only_once(self):
+        m=load(M+"travel_finance","employee_mobility/travel_finance.py")
+        claim=Doc(employee="E",company="C",currency="EUR")
+        payments=[Doc(unclaimed_amount=50,return_amount=60,reference_type="Payment Entry",
+                      reference_name=f"P{i}",advance_account="A",exchange_rate=2) for i in range(3)]
+        def holder(*a):
+            return Doc(advances=[Doc(**payment) for payment in payments])
+        self.f.new_doc=holder
+        with patch.dict(sys.modules,{"hrms.hr.doctype.expense_claim.expense_claim":mod("claim",get_expense_claim_advances=Mock())}):
+            rows=m._payment_rows(claim,"ADV")
+            self.assertEqual([r.return_amount for r in rows],[50,10,0])
+            claim.advances=[Doc(employee_advance="ADV",reference_type="Payment Entry",
+                reference_name="P1",advance_account="A",exchange_rate=2,allocated_amount=40)]
+            m.validate_payment_allocations(claim)
+            claim.advances.append(claim.advances[0])
+            with self.assertRaises(Denied):
+                m.validate_payment_allocations(claim)
+            claim.advances=claim.advances[:1]
+            claim.advances[0].allocated_amount=41
+            with self.assertRaises(Denied):
+                m.validate_payment_allocations(claim)
+
+    def test_accrual_split_validation_uses_net_and_base(self):
+        m=load(C+"validation","cost_distribution/validation.py")
+        self.f.db.get_value.return_value="C"
+        doc=Doc(doctype="Service Allowance Accrual",company="C",
+            cost_distributions=[Doc(source_key="K",project="P",allocated_amount=90,
+                base_amount=180,allocation_percentage=100)])
+        source=Doc(net_payable=90,gross_amount=100,base_amount=180)
+        m.validate_distribution_rows(doc,"cost_distributions",{"K":source})
+        doc.cost_distributions[0].allocated_amount=100
+        with self.assertRaises(Denied):
+            m.validate_distribution_rows(doc,"cost_distributions",{"K":source})

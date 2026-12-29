@@ -116,14 +116,48 @@ def make_claim(request,currency,report=None):
     return claim
 
 
-def _append_travel_advances(claim,travel_request,currency):
+def _payment_rows(claim, name):
     from hrms.hr.doctype.expense_claim.expense_claim import get_expense_claim_advances
+
+    holder = frappe.new_doc("Expense Claim")
+    holder.employee, holder.company, holder.currency = claim.employee, claim.company, claim.currency
+    get_expense_claim_advances(holder, frappe.get_doc("Employee Advance", name))
+    rows = holder.advances or []
+    # HRMS copies the advance-wide return onto every payment. Consume it once,
+    # in the native oldest-payment order used for unreferenced adjustments.
+    returned = flt(rows[0].return_amount) if rows else 0
+    for row in rows:
+        applied = min(max(flt(row.unclaimed_amount), 0), returned)
+        row.return_amount = applied
+        returned -= applied
+    return rows
+
+
+def validate_payment_allocations(claim):
+    """Recheck submitted travel allocations against HRMS payment references."""
+    by_advance = defaultdict(list)
+    for row in claim.advances or []:
+        if flt(row.allocated_amount) < 0:
+            frappe.throw(_("Travel advance allocation cannot be negative."))
+        if flt(row.allocated_amount):
+            by_advance[row.employee_advance].append(row)
+    for name in sorted(by_advance):
+        frappe.db.get_value("Employee Advance", name, "name", for_update=True)
+        available = {(r.reference_type, r.reference_name): r for r in _payment_rows(claim, name)}
+        for row in by_advance[name]:
+            source = available.pop((row.reference_type, row.reference_name), None)
+            if (not source or source.advance_account != row.advance_account
+                    or abs(flt(row.exchange_rate) - flt(source.exchange_rate)) > 0.000001
+                    or flt(row.allocated_amount) > flt(source.unclaimed_amount) - flt(source.return_amount) + 0.000001):
+                frappe.throw(_("Travel advance {0} has a duplicate, changed or insufficient payment. Refresh the advances.").format(name))
+
+
+def _append_travel_advances(claim,travel_request,currency):
     advances=frappe.get_all("Employee Advance",filters={"qorg_travel_request":travel_request,"employee":claim.employee,"company":claim.company,
         "currency":currency,"docstatus":1,"paid_amount":[">",0]},pluck="name")
     available=[]
     for name in advances:
-        holder=frappe.new_doc("Expense Claim");holder.employee=claim.employee;holder.company=claim.company;holder.currency=currency
-        get_expense_claim_advances(holder,frappe.get_doc("Employee Advance",name));available.extend(holder.advances or [])
+        available.extend(_payment_rows(claim,name))
     remaining=sum(flt(row.sanctioned_amount) for row in claim.expenses)
     for row in available:
         if remaining<=0:break

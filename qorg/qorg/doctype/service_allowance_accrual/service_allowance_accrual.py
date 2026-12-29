@@ -8,7 +8,7 @@ from qorg.qorg.enterprise_foundation.effective_settings import is_company_settin
 from qorg.qorg.project_management.grant_settings import validate_controlled_budget_line
 
 class ServiceAllowanceAccrual(Document):
-    def validate(self):
+    def before_validate(self):
         if not is_company_setting_enabled("enable_service_allowance", self.company, default=True):
             frappe.throw(_("Service Allowance is disabled for Company {0}.").format(self.company))
         if getdate(self.period_end) < getdate(self.period_start):
@@ -19,6 +19,13 @@ class ServiceAllowanceAccrual(Document):
         elif not self.currency or flt(self.exchange_rate)<=0:
             frappe.throw(_("A positive accrual exchange rate is required."))
         self._calculate_and_validate_lines()
+
+    def validate(self):
+        # Cost distributions are resolved by the before_validate hook after net calculation.
+        type_doc = frappe.get_cached_doc("Service and Allowance Type", self.accrual_type)
+        for row in self.lines:
+            if row.include:
+                self._validate_distribution(row, type_doc)
         self.source_hash = self.get_source_hash()
 
     def on_submit(self):
@@ -35,9 +42,16 @@ class ServiceAllowanceAccrual(Document):
         gross = deductions = net = 0
         seen=set()
         type_doc = frappe.get_cached_doc("Service and Allowance Type", self.accrual_type)
+        if not type_doc.active:
+            frappe.throw(_("Select an active service and allowance type."))
         for row in self.lines:
-            if not row.include: continue
-            party = row.external_person or row.supplier or row.employee
+            if not row.include:
+                continue
+            if row.allocation_treatment == "Split Distribution" and not type_doc.allow_split_distribution:
+                frappe.throw(_("This accrual type does not allow split distribution at row {0}.").format(row.idx))
+            if row.allocation_treatment == "Shared Pool" and not type_doc.allow_shared_pool:
+                frappe.throw(_("This accrual type does not allow shared costs at row {0}.").format(row.idx))
+            party = row.external_person or row.supplier or row.employee or row.get("volunteer_profile")
             key=(party,row.site,row.service_item,row.attendance_reference)
             if party and key in seen: frappe.throw(_("Possible duplicate entitlement at row {0}.").format(row.idx))
             seen.add(key)
@@ -52,21 +66,29 @@ class ServiceAllowanceAccrual(Document):
             if type_doc.require_budget_line and row.allocation_treatment == "Direct" and not row.budget_line: frappe.throw(_("Budget Line is required at row {0}.").format(row.idx))
             self._validate_party(row, type_doc)
             if type_doc.maximum_days and flt(row.number_of_days) > flt(type_doc.maximum_days): frappe.throw(_("Number of Days exceeds the allowed maximum at row {0}.").format(row.idx))
-            if type_doc.maximum_rate and flt(row.daily_rate or row.period_rate or row.rate) > flt(type_doc.maximum_rate): frappe.throw(_("Rate exceeds the allowed maximum at row {0}.").format(row.idx))
             qty = flt(row.number_of_days) if type_doc.calculation_method == "Days x Daily Rate" else flt(row.quantity or 1)
             unit_rate = flt(row.daily_rate or row.rate) if type_doc.calculation_method == "Days x Daily Rate" else flt(row.rate)
-            amount = flt(row.period_rate or row.rate) if type_doc.calculation_method == "Fixed Amount" else qty * unit_rate
+            fixed = type_doc.calculation_method == "Fixed Amount"
+            if fixed:
+                unit_rate = flt(row.period_rate or row.rate)
+            if type_doc.maximum_rate and unit_rate > flt(type_doc.maximum_rate):
+                frappe.throw(_("Rate exceeds the allowed maximum at row {0}.").format(row.idx))
+            amount = unit_rate if fixed else qty * unit_rate
             if qty < 0 or unit_rate < 0 or amount < 0 or flt(row.deduction)<0 or flt(row.tax_withheld)<0:
                 frappe.throw(_("Accrual amount, deductions and withholding cannot be negative at row {0}.").format(row.idx))
             row.gross_amount=amount; row.net_payable=amount-flt(row.deduction)-flt(row.tax_withheld)
             if row.net_payable < 0: frappe.throw(_("Net Payable cannot be negative at row {0}.").format(row.idx))
-            validate_controlled_budget_line(row.budget_line,self.company,row.project,"Service Allowance")
-            self._validate_distribution(row, type_doc)
+            row.currency = self.currency
+            row.base_amount = flt(row.net_payable * flt(self.exchange_rate), row.precision("base_amount"))
+            if row.allocation_treatment != "Split Distribution":
+                validate_controlled_budget_line(row.budget_line,self.company,row.project,"Service Allowance")
             gross += amount; deductions += flt(row.deduction)+flt(row.tax_withheld); net += row.net_payable
+        if self.docstatus == 1 and net <= 0:
+            frappe.throw(_("Include at least one line with a positive net payable before submission."))
         self.total_gross_amount=gross;self.total_deductions=deductions;self.total_net_payable=net
 
     def _validate_party(self, row, type_doc):
-        selected=[x for x in (row.external_person,row.supplier,row.employee,row.volunteer_profile) if x]
+        selected=[x for x in (row.external_person,row.supplier,row.employee,row.get("volunteer_profile")) if x]
         if len(selected) != 1: frappe.throw(_("Exactly one payee must be selected at row {0}.").format(row.idx))
         if row.external_person:
             person=frappe.db.get_value("External Person",row.external_person,["person_status","merged_into","identity_verification_status","payment_details_verified"],as_dict=True) or {}
@@ -75,7 +97,7 @@ class ServiceAllowanceAccrual(Document):
             if type_doc.require_payment_verification and not person.get("payment_details_verified"): frappe.throw(_("Verified payment details are required at row {0}.").format(row.idx))
 
     def _validate_distribution(self,row,type_doc=None):
-        if row.allocation_treatment == "Direct" and not row.project: frappe.throw(_("Project is required for Direct allocation at row {0}.").format(row.idx))
+        if row.allocation_treatment == "Direct" and type_doc and type_doc.require_project and not row.project: frappe.throw(_("Project is required for Direct allocation at row {0}.").format(row.idx))
         if row.project and frappe.db.get_value("Project",row.project,"company") != self.company: frappe.throw(_("Project does not belong to the selected Company at row {0}.").format(row.idx))
         if row.cost_center and frappe.db.get_value("Cost Center",row.cost_center,"company") != self.company: frappe.throw(_("Cost Center does not belong to the selected Company at row {0}.").format(row.idx))
         if row.budget_line and frappe.db.get_value("Budget Line",row.budget_line,"project") != row.project: frappe.throw(_("Budget Line does not belong to the selected Project at row {0}.").format(row.idx))
@@ -130,7 +152,7 @@ def create_draft_journal_entry(accrual):
     if meta.has_field("custom_qorg_source_name"): je.custom_qorg_source_name=doc.name
     if meta.has_field("custom_qorg_source_hash"): je.custom_qorg_source_hash=doc.get_source_hash()
     for row in doc.lines:
-        if not row.include: continue
+        if not row.include or not flt(row.net_payable): continue
         targets=[x for x in doc.cost_distributions if x.source_row == row.name] if row.allocation_treatment=="Split Distribution" else [row]
         for t in targets:
             amount=flt(t.allocated_amount) if row.allocation_treatment=="Split Distribution" else flt(row.net_payable)

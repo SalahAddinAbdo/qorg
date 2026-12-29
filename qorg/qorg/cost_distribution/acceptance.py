@@ -45,6 +45,8 @@ def audit_runtime_configuration():
     add("Expense Claim class extension",_hook_contains("extend_doctype_class","Expense Claim","ExpenseClaimCostDistributionMixin"))
     for dt in TRANSACTIONS+("Service Allowance Accrual",):
         for event in ("before_validate","before_submit","on_submit","on_cancel"):
+            if dt=="Expense Claim" and event=="before_validate":
+                event="validate"
             add(f"Hook {dt}.{event}",_event_hook_contains(dt,event,"qorg.qorg.cost_distribution.adapters.common"))
     try:
         purchase_invoice_controller=get_controller("Purchase Invoice")

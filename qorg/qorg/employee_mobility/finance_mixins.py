@@ -42,6 +42,9 @@ class ExpenseClaimTravelMixin:
         allowed={row.name for row in frappe.get_all("Employee Advance",filters={"qorg_travel_request":request.name,"employee":self.employee,"company":self.company,"currency":self.currency,"docstatus":1},fields=["name"])}
         for row in self.advances or []:
             if row.employee_advance not in allowed:frappe.throw(_("Advance {0} does not belong to this travel and currency.").format(row.employee_advance))
+        if self.docstatus == 1 and self.get("approval_status") == "Approved":
+            from .travel_finance import validate_payment_allocations
+            validate_payment_allocations(self)
         limits={r.name:(r,amount) for r,amount in employee_costs(request)}
         seen=set()
         for row in self.expenses or []:

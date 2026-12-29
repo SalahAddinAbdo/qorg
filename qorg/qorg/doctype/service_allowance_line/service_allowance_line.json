@@ -224,7 +224,7 @@
       "fieldtype": "Currency",
       "read_only": 1,
       "in_list_view": 0,
-      "options": "currency"
+      "options": "Company:company:default_currency"
     },
     {
       "fieldname": "qorg_service_section_more_1",

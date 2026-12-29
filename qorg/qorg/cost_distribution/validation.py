@@ -36,6 +36,8 @@ def validate_distribution_rows(doc,table_field,source_rows,require_all=False):
         source_amount=flt(source.get("net_amount") or source.get("amount") or source.get("base_amount"))
         if doc.get("doctype")=="Expense Claim" and doc.get("approval_status")=="Approved":
             source_amount=flt(source.get("sanctioned_amount"))
+        elif doc.get("doctype")=="Service Allowance Accrual":
+            source_amount=flt(source.get("net_payable"))
         if abs(total-source_amount)>0.01:frappe.throw(_("Distribution for source row {0} must equal {1}. Current total: {2}.").format(source.idx,source_amount,total))
         if abs(pct-100)>0.0001:frappe.throw(_("Distribution percentages for source row {0} must equal 100%. Current total: {1}%.").format(source.idx,pct))
 
