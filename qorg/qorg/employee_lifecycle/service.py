@@ -84,8 +84,10 @@ def _validate_commencement_gate(doc):
         frappe.throw(_("Supervisor confirmation is required."))
     if doc.get("job_offer"):
         offer=frappe.get_doc("Job Offer",doc.job_offer,for_update=True)
-        if offer.docstatus==2 or offer.status in ("Rejected","Cancelled") or offer.get("qorg_response_status") in ("Expired","Withdrawn","Rejected"):
-            frappe.throw(_("The linked Job Offer is no longer valid for commencement."))
+        if offer.docstatus != 1 or offer.status in ("Rejected", "Cancelled") or offer.get("qorg_response_status") in ("Expired", "Withdrawn", "Rejected"):
+            frappe.throw(_("The linked Job Offer must be submitted and valid for commencement."))
+        if offer.status != "Accepted" and offer.get("qorg_response_status") != "Accepted":
+            frappe.throw(_("Accept the linked Job Offer before commencement."))
         if offer.get("company") and offer.company!=doc.company:
             frappe.throw(_("The Job Offer must belong to the commencement company."))
         if doc.get("job_applicant") and offer.job_applicant!=doc.job_applicant:

@@ -50,8 +50,32 @@ class WorkCommencementNotice(Document):
         if not self.appointment_letter:
             return
         appointment = frappe.get_doc("Appointment Letter", self.appointment_letter)
+        # HRMS v16 stores the relationship in the native job_offer field.
+        # Retain the extension field as a fallback for historical records.
+        native_offer = appointment.get("job_offer")
+        extended_offer = appointment.get("qorg_job_offer")
+        if native_offer and extended_offer and native_offer != extended_offer:
+            frappe.throw(_("The Appointment Letter contains conflicting Job Offer links."))
+        offer_name = native_offer or extended_offer
+        if offer_name:
+            if self.job_offer and self.job_offer != offer_name:
+                frappe.throw(_("Job Offer must match the linked Appointment Letter."))
+            self.job_offer = offer_name
+            offer = frappe.get_doc("Job Offer", offer_name)
+            if self.job_applicant and self.job_applicant != offer.job_applicant:
+                frappe.throw(_("Job Applicant must match the linked Job Offer."))
+            if offer.job_applicant:
+                self.job_applicant = offer.job_applicant
+            if not self.get("designation"):
+                self.designation = offer.get("designation")
+        company = appointment.get("company")
+        if company and self.company and self.company != company:
+            frappe.throw(_("Company must match the linked Appointment Letter."))
+        if company and not self.company:
+            self.company = company
+        if not self.expected_joining_date:
+            self.expected_joining_date = appointment.get("qorg_expected_joining_date") or appointment.get("appointment_date")
         mapping = {
-            "qorg_job_offer": "job_offer",
             "qorg_job_applicant": "job_applicant",
             "qorg_project": "project",
             "qorg_branch": "branch",

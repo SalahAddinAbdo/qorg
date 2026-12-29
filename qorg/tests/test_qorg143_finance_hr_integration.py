@@ -70,6 +70,9 @@ class IntegrationTests(Base):
         doc.job_offer="O"
         self.f.get_doc.return_value=Doc(docstatus=1,status="Rejected")
         with self.assertRaises(Denied):m._validate_commencement_gate(doc)
+        for draft_status, response in ((0,"Accepted"), (1,"Awaiting Response")):
+            self.f.get_doc.return_value=Doc(docstatus=draft_status,status=response,company="C")
+            with self.assertRaises(Denied):m._validate_commencement_gate(doc)
         self.f.get_doc.return_value=Doc(docstatus=1,status="Accepted",company="C")
         m._validate_commencement_gate(doc)
 

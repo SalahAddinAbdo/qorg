@@ -639,9 +639,6 @@ def create_allocation_run(source_rule, period_start, period_end, posting_date):
         ))
 
     doc = frappe.new_doc("Shared Cost Allocation Run")
-    if frappe.get_meta("Shared Cost Allocation Run").has_field("workflow_state"):
-        doc.workflow_state = "Draft"
-    doc.flags.ignore_workflow = True
     doc.update({
         "allocation_rule": source.name,
         "company": source.company,

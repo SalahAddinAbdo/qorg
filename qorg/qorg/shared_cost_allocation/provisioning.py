@@ -36,25 +36,74 @@ def _role(name):
         frappe.get_doc({"doctype":"Role","role_name":name,"desk_access":1}).insert(ignore_permissions=True)
 
 def _workflow(name, doctype, states, transitions):
+    """Install optional approval templates; repair only the app's legacy state-field collision."""
+    # Never replace or reseed the state of another workflow configured by the site.
+    if frappe.db.exists("Workflow", {"document_type": doctype, "is_active": 1, "name": ["!=", name]}):
+        return
+    if frappe.db.exists("Workflow", name):
+        doc = frappe.get_doc("Workflow", name)
+        operational_field = "status" if doctype.endswith("Rule") else "run_status"
+        if doc.document_type != doctype or doc.workflow_state_field != operational_field:
+            return  # Preserve workflow customizations and enabled/disabled state.
+        # Preserve roles, actions, conditions and custom responsibility/signature settings.
+        # Rename the two misleading default run states only when no collision exists.
+        labels = {r.state for r in doc.states}
+        old_routes = {(r.action, r.state, r.next_state) for r in doc.transitions}
+        standard_routes = {("Preview", "Draft", "Previewed"),
+                           ("Submit", "Previewed", "Posted"),
+                           ("Cancel", "Posted", "Reversed")}
+        stock = (labels == {"Draft", "Previewed", "Posted", "Reversed"}
+                 and old_routes == standard_routes
+                 and not any(r.get("condition") or r.get("transition_tasks") for r in doc.transitions)
+                 and not any(r.get("update_field") for r in doc.states))
+        rename = {"Posted": "Approved", "Reversed": "Cancelled"} if doctype.endswith("Run") and stock else {}
+        for row in doc.states:
+            replacement = rename.get(row.state, row.state)
+            if not frappe.db.exists("Workflow State", replacement):
+                frappe.get_doc({"doctype":"Workflow State","workflow_state_name":replacement}).insert(ignore_permissions=True)
+            row.state = replacement
+        for row in doc.transitions:
+            row.state = rename.get(row.state, row.state)
+            row.next_state = rename.get(row.next_state, row.next_state)
+        current = frappe.get_all(doctype, fields=["name", "docstatus", operational_field], limit_page_length=0)
+        doc.workflow_state_field = "workflow_state"
+        doc.save(ignore_permissions=True)  # Native Workflow creates the state field.
+        valid = {(row.state, int(row.doc_status)) for row in doc.states}
+        defaults = {}
+        for row in doc.states:
+            defaults.setdefault(int(row.doc_status), row.state)
+        for row in current:
+            state = rename.get(row.get(operational_field), row.get(operational_field))
+            if (state, int(row.docstatus)) not in valid:
+                state = defaults.get(int(row.docstatus))
+            if state:
+                frappe.db.set_value(doctype, row.name, "workflow_state", state, update_modified=False)
+        frappe.clear_cache(doctype=doctype)
+        return
+
     for state, style, docstatus, role in states:
         if not frappe.db.exists("Workflow State", state):
             frappe.get_doc({"doctype":"Workflow State","workflow_state_name":state,"style":style}).insert(ignore_permissions=True)
     for action, source, target, role in transitions:
         if not frappe.db.exists("Workflow Action Master", action):
             frappe.get_doc({"doctype":"Workflow Action Master","workflow_action_name":action}).insert(ignore_permissions=True)
-    exists=frappe.db.exists("Workflow", name); doc=frappe.get_doc("Workflow",name) if exists else frappe.new_doc("Workflow")
-    if not exists: doc.workflow_name=name
-    doc.document_type=doctype; doc.is_active=1; doc.workflow_state_field="status" if doctype.endswith("Rule") else "run_status"; doc.send_email_alert=0
-    doc.set("states",[]); doc.set("transitions",[])
-    for state,style,docstatus,role in states: doc.append("states",{"state":state,"doc_status":docstatus,"allow_edit":role})
-    for action,source,target,role in transitions: doc.append("transitions",{"action":action,"state":source,"next_state":target,"allowed":role,"allow_self_approval":0})
-    doc.save(ignore_permissions=True) if exists else doc.insert(ignore_permissions=True)
+    doc=frappe.new_doc("Workflow")
+    doc.workflow_name=name
+    doc.document_type=doctype
+    doc.is_active=0
+    doc.workflow_state_field="workflow_state"
+    doc.send_email_alert=0
+    for state,style,docstatus,role in states:
+        doc.append("states",{"state":state,"doc_status":docstatus,"allow_edit":role})
+    for action,source,target,role in transitions:
+        doc.append("transitions",{"action":action,"state":source,"next_state":target,"allowed":role,"allow_self_approval":0})
+    doc.insert(ignore_permissions=True)
 
 def provision_shared_cost_allocation():
     for role in ROLES: _role(role)
     _create_custom_fields()
     _workflow("Shared Cost Rule Approval","Shared Cost Allocation Rule",[("Draft","Warning",0,"Shared Cost Allocation User"),("Active","Success",1,"Shared Cost Allocation Manager"),("Cancelled","Danger",2,"Shared Cost Allocation Manager")],[("Approve","Draft","Active","Shared Cost Allocation Manager"),("Cancel","Active","Cancelled","Shared Cost Allocation Manager")])
-    _workflow("Shared Cost Run Approval","Shared Cost Allocation Run",[("Draft","Warning",0,"Shared Cost Allocation User"),("Previewed","Info",0,"Shared Cost Allocation User"),("Posted","Success",1,"Shared Cost Allocation Manager"),("Reversed","Danger",2,"Shared Cost Allocation Manager")],[("Preview","Draft","Previewed","Shared Cost Allocation User"),("Submit","Previewed","Posted","Shared Cost Allocation Manager"),("Cancel","Posted","Reversed","Shared Cost Allocation Manager")])
+    _workflow("Shared Cost Run Approval","Shared Cost Allocation Run",[("Draft","Warning",0,"Shared Cost Allocation User"),("Previewed","Info",0,"Shared Cost Allocation User"),("Approved","Success",1,"Shared Cost Allocation Manager"),("Cancelled","Danger",2,"Shared Cost Allocation Manager")],[("Preview","Draft","Previewed","Shared Cost Allocation User"),("Submit","Previewed","Approved","Shared Cost Allocation Manager"),("Cancel","Approved","Cancelled","Shared Cost Allocation Manager")])
     _notifications()
     frappe.clear_cache()
     return {"version":VERSION,"roles":ROLES,"custom_fields":list(CUSTOM_FIELDS)}

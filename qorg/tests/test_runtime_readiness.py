@@ -490,6 +490,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
         run=frappe.get_doc({"doctype":"Shared Cost Allocation Run","allocation_rule":rule.name,
             "company":company,"period_start":today(),"period_end":today(),"posting_date":today(),
             "run_type":"Regular"}).insert().submit()
+        self.assertEqual(run.run_status, "Journal Draft Created")
         from qorg.qorg.finance_period_control.policy_v2 import evaluate
         from qorg.qorg.payroll_workforce_allocation.eligibility import available_budget
         from qorg.qorg.finance_period_control.cross_period import close_period
@@ -513,6 +514,32 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(pos["posted_actual"],0)
         self.assertEqual(pos["pending_shared_costs"],0)
         self.assertEqual(pos["available_after_expected"],150)
+        # Optional workflow: native state and actual posting status are independent.
+        from frappe.model.workflow import apply_workflow
+        from qorg.qorg.shared_cost_allocation.engine import delete_draft_allocation_journal
+        workflow = frappe.get_doc("Workflow", "Shared Cost Run Approval")
+        self.assertEqual(workflow.workflow_state_field, "workflow_state")
+        self.assertFalse(workflow.is_active)
+        workflow.is_active = 1
+        workflow.save()
+        frappe.clear_cache(doctype="Shared Cost Allocation Run")
+        second = frappe.get_doc({"doctype":"Shared Cost Allocation Run", "allocation_rule":rule.name,
+            "company":company, "period_start":today(), "period_end":today(), "posting_date":today(),
+            "run_type":"Regular"}).insert()
+        self.assertEqual((second.workflow_state,second.run_status),("Draft","Previewed"))
+        second = apply_workflow(second.as_dict(), "Preview")
+        self.assertEqual((second.workflow_state,second.run_status),("Previewed","Previewed"))
+        second = apply_workflow(second.as_dict(), "Submit")
+        self.assertEqual((second.docstatus,second.workflow_state,second.run_status),(1,"Approved","Journal Draft Created"))
+        delete_draft_allocation_journal(second.name)
+        second.reload()
+        self.assertEqual((second.workflow_state,second.run_status),("Approved","Approved"))
+        second = apply_workflow(second.as_dict(),"Cancel")
+        self.assertEqual((second.docstatus,second.workflow_state,second.run_status),(2,"Cancelled","Reversed"))
+        workflow.reload()
+        workflow.is_active = 0
+        workflow.save()
+        frappe.clear_cache(doctype="Shared Cost Allocation Run")
         with self.assertRaises(frappe.ValidationError):
             sync(project.name, fiscal.name)
         self.assertFalse(frappe.db.exists("Budget", {"project": project.name}))
@@ -620,3 +647,11 @@ class TestRuntimeReadiness(IntegrationTestCase):
         final=frappe.get_doc({"doctype":"Exit Interview","employee":employee,"company":company,
             "relieving_date":today(),"date":today(),"status":"Completed","employee_status":"Exit Confirmed"}).insert().submit()
         self.assertEqual(_linked_pending("Exit Interview",employee,final.name,True,{"Completed"},True,today()),(None,False))
+
+    def test_shared_cost_workflow_templates_are_optional(self):
+        for name, doctype in (("Shared Cost Rule Approval", "Shared Cost Allocation Rule"),
+                              ("Shared Cost Run Approval", "Shared Cost Allocation Run")):
+            workflow = frappe.get_doc("Workflow", name)
+            self.assertEqual(workflow.workflow_state_field, "workflow_state")
+            self.assertFalse(workflow.is_active)
+            self.assertTrue(frappe.get_meta(doctype).has_field("workflow_state"))
