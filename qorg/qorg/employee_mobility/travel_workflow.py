@@ -170,6 +170,31 @@ def guard_closed_travel_payment(doc,method=None):
  for travel in sorted(travel_names):
   state=frappe.db.get_value("Travel Request",travel,["workflow_state","qorg_closed_on","qorg_reopened_on"],as_dict=True,for_update=True)
   if state and travel_state.is_closed(state):frappe.throw(_("Reopen linked travel {0} before changing payment.").format(travel))
+ if method == "before_submit" and doc.doctype == "Payment Entry" and doc.get("payment_type") == "Pay" and travel_names:
+  # Recheck linked employee obligations under the same travel lock. Draft
+  # payments may have been created before another payment consumed the balance.
+  from frappe.utils import flt
+  from .travel_finance import payment_capacity, validate_payment_amount
+  amounts = {}
+  for row in doc.get("references") or []:
+   dt, name = row.get("reference_doctype"), row.get("reference_name")
+   if dt not in ("Expense Claim", "Employee Advance") or not name:
+    continue
+   travel = frappe.db.get_value(dt, name, "qorg_travel_request")
+   if travel not in travel_names:
+    continue
+   key = (dt, name)
+   amount = flt(row.allocated_amount)
+   if amount <= 0:
+    continue  # returns and other native non-disbursement paths are not changed
+   amounts[key] = amounts.get(key, 0) + amount
+  for (dt, name), amount in sorted(amounts.items()):
+   frappe.db.get_value(dt, name, "name", for_update=True)
+   source = frappe.get_doc(dt, name)
+   if source.docstatus != 1 or source.company != doc.company or source.employee != doc.party:
+    frappe.throw(_("Payment source must be a submitted document for this employee and travel."))
+   total, outstanding = payment_capacity(source)
+   validate_payment_amount(amount, outstanding, frappe.get_precision("Payment Entry Reference", "allocated_amount"))
 
 
 def guard_closed_travel_source(doc, method=None):

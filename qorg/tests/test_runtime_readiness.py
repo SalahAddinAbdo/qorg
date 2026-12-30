@@ -477,8 +477,8 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(position["available_after_expected"], 250)
         self.assertFalse(position["partial"])
         expense = frappe.db.get_value("Account", {"company":company, "root_type":"Expense",
-            "is_group":0, "account_type":["not in", ["Tax", "Depreciation", "Round Off"]]}, "name")
-        bank = frappe.db.get_value("Account", {"company":company, "is_group":0, "account_type":"Cash"}, "name")
+            "is_group":0, "account_currency":currency, "account_type":["not in", ["Tax", "Depreciation", "Round Off"]]}, "name")
+        bank = frappe.db.get_value("Account", {"company":company, "is_group":0, "account_type":"Cash", "account_currency":currency}, "name")
         center = frappe.db.get_value("Cost Center", {"company":company, "is_group":0}, "name")
         self.assertTrue(expense and bank and center)
         journal = frappe.get_doc({"doctype":"Journal Entry", "company":company, "posting_date":today(),
@@ -724,13 +724,20 @@ class TestRuntimeReadiness(IntegrationTestCase):
             "recognition_basis":"Expense Only","period_allocations":[{"budget_period":period.name,
             "allocated_amount":100}]}).insert()
         expense=frappe.db.get_value("Account",{"company":company,"is_group":0,"root_type":"Expense",
-            "account_type":["not in",["Tax","Depreciation","Round Off"]]},"name")
-        bank=frappe.db.get_value("Account",{"company":company,"is_group":0,"account_type":"Cash"},"name")
+            "account_currency":currency,"account_type":["not in",["Tax","Depreciation","Round Off"]]},"name")
+        bank=frappe.db.get_value("Account",{"company":company,"is_group":0,"account_type":"Cash","account_currency":currency},"name")
         center=frappe.db.get_value("Cost Center",{"company":company,"is_group":0},"name")
         self.assertTrue(expense and bank and center)
         # Foreign-currency native HRMS claim; actual GL replaces the draft
         # estimate and settlement does not consume the budget a second time.
         foreign = "EUR" if currency != "EUR" else "USD"
+        setting_fields = ("enable_multi_currency_expense_claim", "expense_approver_mandatory_in_expense_claim")
+        previous_settings = {field: frappe.db.get_single_value("HR Settings", field) for field in setting_fields}
+        def restore_hr_settings():
+            for field, value in previous_settings.items():
+                frappe.db.set_single_value("HR Settings", field, value)
+            frappe.clear_cache(doctype="HR Settings")
+        self.addCleanup(restore_hr_settings)
         frappe.db.set_single_value("HR Settings","enable_multi_currency_expense_claim",1)
         frappe.db.set_single_value("HR Settings","expense_approver_mandatory_in_expense_claim",0)
         frappe.clear_cache(doctype="HR Settings")
@@ -758,21 +765,41 @@ class TestRuntimeReadiness(IntegrationTestCase):
         claim.submit()
         pos=get_budget_position(line.name)
         self.assertEqual((pos["pending_expense_claims"],pos["posted_actual"]),(0,16))
+        # Use the native HRMS Payment Entry flow (the native JV validator
+        # currently compares base debit to foreign outstanding, see CI evidence).
+        # Supply dated exchange rates, without relying on an external rate service.
+        from hrms.overrides.employee_payment_entry import get_payment_entry_for_employee
+        from hrms.hr.doctype.expense_claim.expense_claim import get_outstanding_amount_for_claim
+        for from_currency, to_currency, rate in ((foreign, currency, 2), (currency, foreign, 0.5)):
+            frappe.get_doc({"doctype":"Currency Exchange","date":today(),
+                "from_currency":from_currency,"to_currency":to_currency,
+                "exchange_rate":rate,"for_buying":1,"for_selling":1}).insert()
         def settle(amount):
-            return frappe.get_doc({"doctype":"Journal Entry","company":company,"voucher_type":"Cash Entry",
-                "posting_date":today(),"multi_currency":1,"accounts":[
-                    {"account":claim_payable,"party_type":"Employee","party":manager,
-                     "debit_in_account_currency":amount,"exchange_rate":2,"reference_type":"Expense Claim",
-                     "reference_name":claim.name,"cost_center":center},
-                    {"account":bank,"credit_in_account_currency":amount*2,"exchange_rate":1,"cost_center":center}
-                ]}).insert().submit()
+            outstanding = get_outstanding_amount_for_claim(claim.name)
+            payment = get_payment_entry_for_employee("Expense Claim", claim.name,
+                bank_account=bank, bank_amount=outstanding*2)
+            self.assertEqual(payment.references[0].outstanding_amount, outstanding)
+            # As in Desk, reduce the proposed payment and allocation together.
+            payment.paid_amount = amount*2
+            payment.received_amount = amount
+            payment.source_exchange_rate = 1
+            payment.target_exchange_rate = 2
+            payment.references[0].allocated_amount = amount
+            payment.set_amounts()
+            return payment.insert().submit()
         first_payment=settle(3)
         claim.reload()
         self.assertEqual((claim.total_amount_reimbursed,claim.status),(3,"Partially Paid"))
         self.assertEqual(get_budget_position(line.name)["posted_actual"],16)
+        self.assertEqual(get_outstanding_amount_for_claim(claim.name),5)
+        from qorg.qorg.employee_mobility.travel_finance import payment_capacity, validate_payment_amount
+        self.assertEqual(payment_capacity(claim),(8,5))
+        with self.assertRaises(frappe.ValidationError):
+            validate_payment_amount(6,5,2)
         last_payment=settle(5)
         claim.reload()
         self.assertEqual((claim.total_amount_reimbursed,claim.status),(8,"Paid"))
+        self.assertEqual(get_outstanding_amount_for_claim(claim.name),0)
         self.assertEqual(get_budget_position(line.name)["posted_actual"],16)
         last_payment.cancel()
         first_payment.reload().cancel()

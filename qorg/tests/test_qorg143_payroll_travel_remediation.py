@@ -24,6 +24,53 @@ class TravelSettlementTests(Base):
     def claim(self,**kw):
         fields=dict(name="EC1",docstatus=1,status="Unpaid",approval_status="Approved",base_grand_total=200,total_amount_reimbursed=100,base_total_sanctioned_amount=470,currency="USD",employee="E1",company="C1")
         fields.update(kw);self.claims.append(Record(**fields))
+    def test_payment_amount_uses_party_currency_and_rejects_excess(self):
+        self.assertEqual(self.m.validate_payment_amount(3, 5, 2), 3)
+        self.assertEqual(self.m.validate_payment_amount(5, 5, 2), 5)
+        for amount in (0, -1, 5.01, 10, float("inf")):
+            with self.subTest(amount=amount), self.assertRaises(Denied):
+                self.m.validate_payment_amount(amount, 5, 2)
+
+    def test_payment_capacity_uses_native_party_account_currency(self):
+        doc = Record(name="EC1", currency="EUR")
+        native="hrms.overrides.employee_payment_entry"
+        utils="erpnext.accounts.utils"
+        balance=Mock(return_value=(8,5))
+        account_currency=Mock(return_value="EUR")
+        with patch.dict(sys.modules, {
+            native: mod(native, get_grand_total_and_outstanding_amount=balance,
+                        get_party_account=Mock(return_value="EUR Payable")),
+            utils: mod(utils, get_account_currency=account_currency),
+        }):
+            self.assertEqual(self.m.payment_capacity(doc),(8,5))
+        account_currency.assert_called_once_with("EUR Payable")
+        balance.assert_called_once_with(doc,None,"EUR")
+
+    def test_travel_payment_rechecks_aggregate_at_submit_and_allows_cancel(self):
+        masters=TRAVEL+".workflow_masters"
+        with patch.dict(sys.modules,{masters:mod(masters,ensure_workflow_masters=Mock())}):
+            workflow=load(TRAVEL+".travel_workflow","employee_mobility/travel_workflow.py")
+        payment=Record(doctype="Payment Entry",payment_type="Pay",company="C1",party="E1",
+                       references=[Record(reference_doctype="Expense Claim",reference_name="EC1",allocated_amount=3),
+                                   Record(reference_doctype="Expense Claim",reference_name="EC1",allocated_amount=3)])
+        source=Record(docstatus=1,company="C1",employee="E1")
+        self.f.get_doc.return_value=source
+        self.f.get_precision=Mock(return_value=2)
+        self.f.db.get_value.side_effect=lambda dt,name,field,**kw: (
+            Record(workflow_state="Approved") if dt=="Travel Request" else
+            "TR1" if field=="qorg_travel_request" else name
+        )
+        with patch.object(workflow,"linked_travel_names",return_value={"TR1"}), \
+                patch.object(self.m,"payment_capacity",return_value=(8,5)):
+            with self.assertRaises(Denied):
+                workflow.guard_closed_travel_payment(payment,"before_submit")
+            payment.references[1]["allocated_amount"]=2
+            workflow.guard_closed_travel_payment(payment,"before_submit")
+            source["docstatus"]=2
+            with self.assertRaises(Denied):
+                workflow.guard_closed_travel_payment(payment,"before_submit")
+            workflow.guard_closed_travel_payment(payment,"before_cancel")
+
     def test_returned_advance_outstanding(self):
         self.advance()
         self.assertEqual(self.m.settlement_values(self.request)["qorg_recoverable_total"],30)

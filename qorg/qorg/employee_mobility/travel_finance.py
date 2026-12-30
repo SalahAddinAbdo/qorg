@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from math import isfinite
 import frappe
 from frappe import _
 from frappe.utils import flt, getdate, nowdate
@@ -237,6 +238,30 @@ def _store_settlement(request):
     return values
 
 
+def payment_capacity(doc):
+    """Read the native outstanding amount in the employee party account currency."""
+    from erpnext.accounts.utils import get_account_currency
+    from hrms.overrides.employee_payment_entry import (
+        get_grand_total_and_outstanding_amount, get_party_account,
+    )
+    account = get_party_account(doc)
+    if not account:
+        frappe.throw(_("{0} is required.").format(_("Payment Account")))
+    total, outstanding = get_grand_total_and_outstanding_amount(
+        doc, None, get_account_currency(account)
+    )
+    return flt(total), flt(outstanding)
+
+
+def validate_payment_amount(amount, outstanding, precision):
+    amount, outstanding = flt(amount, precision), flt(outstanding, precision)
+    if not isfinite(amount) or amount <= 0:
+        frappe.throw(_("Payment amount must be greater than 0."))
+    if not isfinite(outstanding) or amount > outstanding:
+        frappe.throw(_("Amount Exceeds Available Balance") + ": " + _("Outstanding Amount") + f": {outstanding}")
+    return amount
+
+
 def payment_entry(reference_doctype,reference_name,purpose,travel_request,travel_report=None,party_amount=None):
     from hrms.overrides.employee_payment_entry import get_payment_entry_for_employee
     request=_request(travel_request)
@@ -249,7 +274,16 @@ def payment_entry(reference_doctype,reference_name,purpose,travel_request,travel
     _validate_report(request,travel_report)
     if not travel_state.is_open_submitted(request):frappe.throw(_("Payment requires an open, submitted travel request."))
     if not frappe.has_permission("Payment Entry","create"):frappe.throw(_("Payment Entry create permission is required."),frappe.PermissionError)
-    payment=get_payment_entry_for_employee(reference_doctype,reference_name,party_amount=party_amount)
+    total, outstanding = payment_capacity(doc)
+    precision = frappe.get_precision("Payment Entry Reference", "allocated_amount")
+    amount = validate_payment_amount(outstanding if party_amount is None else party_amount, outstanding, precision)
+    payment=get_payment_entry_for_employee(reference_doctype,reference_name,party_amount=amount)
+    # Native partial-payment mapping can seed total/outstanding with party_amount.
+    # Keep the actual source balance visible without changing native allocation.
+    for row in payment.references:
+        if row.reference_doctype == reference_doctype and row.reference_name == reference_name:
+            row.total_amount = total
+            row.outstanding_amount = outstanding
     payment.qorg_travel_request=travel_request;payment.qorg_travel_report=travel_report;payment.qorg_payment_purpose=purpose
     return payment
 
