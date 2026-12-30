@@ -2351,3 +2351,21 @@ class TestRuntimeReadiness(IntegrationTestCase):
         with patch("frappe.has_permission", return_value=True), patch(
                 "frappe.permissions.has_user_permission", return_value=True):
             self.assertEqual(permitted_email_recipients(doc, [email, "external@example.com"]), [email])
+
+    def test_material_request_procurement_is_scoped_to_purchase(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from qorg.qorg.procurement_contracting.material_request import apply_procurement_policy
+
+        meta = frappe.get_meta("Material Request")
+        for fieldname in (
+                "qorg_procurement_section", "qorg_procurement_requirements_section",
+                "qorg_procurement_exception_section"):
+            self.assertEqual(meta.get_field(fieldname).depends_on,
+                             'eval:doc.material_request_type == "Purchase"', fieldname)
+        with patch("qorg.qorg.procurement_contracting.material_request.is_extended_procurement_enabled") as enabled:
+            for purpose in ("Material Transfer", "Material Issue", "Manufacture",
+                            "Subcontracting", "Customer Provided"):
+                self.assertFalse(apply_procurement_policy(SimpleNamespace(material_request_type=purpose)))
+            enabled.assert_not_called()
+
