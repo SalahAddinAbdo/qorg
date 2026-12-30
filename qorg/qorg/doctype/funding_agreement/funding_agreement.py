@@ -6,7 +6,17 @@ from qorg.qorg.finance_budget_grants.currency import append_exchange_audit, prev
 from qorg.qorg.workflow.provisioning import has_active_workflow
 
 class FundingAgreement(Document):
+    def before_insert(self):
+        self.exchange_rate_locked = 0
+        self.closeout_completed = 0
+        self.set("exchange_rate_audit", [])
+        if not has_active_workflow(self.doctype):
+            self.status = "Draft"
+
     def validate(self):
+        if self.docstatus == 0 and not has_active_workflow(self.doctype):
+            self.status = "Draft"
+        self._validate_active_reference()
         if getdate(self.start_date) > getdate(self.end_date):
             frappe.throw(_("Agreement Start Date cannot be after End Date."))
         if getdate(self.eligibility_start_date) > getdate(self.eligibility_end_date):
@@ -20,6 +30,20 @@ class FundingAgreement(Document):
         if total > flt(self.agreement_amount):
             frappe.throw(_("Funding installments exceed the agreement amount."))
         self._validate_weights()
+
+    def _validate_active_reference(self):
+        if not self.agreement_reference or self.docstatus == 2:
+            return
+        # Serialize even the first use of a reference, when no matching row exists.
+        # Retain global uniqueness among live agreements, not cancelled history.
+        frappe.db.get_value("DocType", self.doctype, "name", for_update=True)
+        existing = frappe.db.get_value(self.doctype, {
+            "agreement_reference": self.agreement_reference,
+            "name": ["!=", self.name or ""],
+            "docstatus": ["<", 2],
+        }, "name", for_update=True)
+        if existing:
+            frappe.throw(_("Active document {0} already exists for this subject and type.").format(existing))
 
     def _validate_weights(self):
         weighted = [row for row in self.budget_rules if row.is_active and flt(row.weight_percent)]
@@ -56,7 +80,9 @@ class FundingAgreement(Document):
             "Closed": {"Closed"},
         }
         if self.status not in allowed.get(previous.status, set()):
-            frappe.throw(_("Invalid submitted Funding Agreement status transition."))
+            frappe.throw(_("Invalid submitted Funding Agreement status."))
+        if previous.status != self.status and not has_active_workflow(self.doctype):
+            self.check_permission("submit")
         # The reporting schedule can update existing reporting evidence but must
         # not add/delete obligations after approval.
         before_rows = {row.name: row for row in previous.get("reporting_schedule") or []}
@@ -78,3 +104,19 @@ class FundingAgreement(Document):
             self.closeout_completed = 1
         elif cint(self.closeout_completed) != cint(previous.closeout_completed):
             frappe.throw(_("Closeout Completed is controlled by the Funding Agreement closeout transition."))
+
+@frappe.whitelist(methods=["POST"])
+def transition_status(name, status):
+    """Use the same controller validations as a submitted document save."""
+    frappe.db.get_value("Funding Agreement", name, "name", for_update=True)
+    doc = frappe.get_doc("Funding Agreement", name)
+    doc.check_permission("write")
+    doc.check_permission("submit")
+    if doc.docstatus != 1:
+        frappe.throw(_("Funding Agreement {0} must be submitted.").format(name))
+    if has_active_workflow(doc.doctype):
+        frappe.throw(_("Permission Denied"), frappe.PermissionError)
+    if doc.status != status:
+        doc.status = status
+        doc.save()
+    return doc.status

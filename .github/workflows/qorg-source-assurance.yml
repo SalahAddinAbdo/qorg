@@ -23,5 +23,6 @@ jobs:
       - run: node qorg/tests/test_qorg143_theme_runtime.js
       - run: node qorg/tests/test_qorg143_time_actions.js
       - run: node qorg/tests/test_qorg143_travel_report_actions.js
+      - run: node qorg/tests/test_qorg143_funding_actions.js
       - run: python -m compileall -q qorg
       - run: python qorg/tests/check_source_contracts.py

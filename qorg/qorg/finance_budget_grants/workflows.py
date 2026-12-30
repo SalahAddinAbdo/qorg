@@ -19,6 +19,9 @@ TRANSITIONS=(
 
 )
 def provision_workflow():
+ # Existing workflows are site configuration, not disposable fixtures.
+ name="Funding Agreement Approval"
+ if frappe.db.exists("Workflow",name): return name
  for role in ROLES:
   if not frappe.db.exists("Role",role): frappe.throw(f"Required existing role is missing: {role}")
  for action,source,target,role in TRANSITIONS:
@@ -29,9 +32,9 @@ def provision_workflow():
   if not exists:
    state.style=style
    state.insert(ignore_permissions=True)
- name="Funding Agreement Approval"; exists=frappe.db.exists("Workflow",name); doc=frappe.get_doc("Workflow",name) if exists else frappe.new_doc("Workflow")
- if not exists: doc.workflow_name=name
- doc.document_type="Funding Agreement"; doc.is_active=1; doc.workflow_state_field="status"; doc.send_email_alert=0
+ doc=frappe.new_doc("Workflow")
+ doc.workflow_name=name
+ doc.document_type="Funding Agreement"; doc.is_active=0; doc.workflow_state_field="status"; doc.send_email_alert=0
  doc.set("states",[]); doc.set("transitions",[])
  transition_meta=frappe.get_meta("Workflow Transition")
  for state,style,docstatus,role in STATES: doc.append("states",{"state":state,"doc_status":docstatus,"allow_edit":role})
@@ -39,5 +42,5 @@ def provision_workflow():
   values={"action":action,"state":source,"next_state":target,"allowed":role,"allow_self_approval":0}
   if transition_meta.has_field("custom_responsibility_routing"): values["custom_responsibility_routing"]="Keep Current Responsible"
   doc.append("transitions",values)
- doc.save(ignore_permissions=True) if exists else doc.insert(ignore_permissions=True)
+ doc.insert(ignore_permissions=True)
  return name

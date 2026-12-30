@@ -24,6 +24,7 @@ class CloseoutTests(unittest.TestCase):
     def setUp(self):
         self.frappe, self.utils = fake_frappe()
         self.frappe._ = lambda x: x
+        self.frappe.whitelist = lambda **kwargs: lambda fn: fn
         self.frappe.throw = Mock(side_effect=ValueError)
         self.frappe.get_all = Mock(return_value=[])
         self.frappe.get_meta = Mock(return_value=SimpleNamespace(has_field=lambda f: True))
@@ -116,12 +117,41 @@ class CloseoutTests(unittest.TestCase):
     def funding(self, old="Closing", new="Closed", balance=0, reports=()):
         controller=load(BASE+"doctype.funding_agreement.funding_agreement","doctype/funding_agreement/funding_agreement.py")
         doc=controller.FundingAgreement()
+        doc.doctype="Funding Agreement"
         doc.status=new
         doc.refundable_balance=balance
         doc.closeout_completed=0
         doc.get=lambda k: reports if k=="reporting_schedule" else None
         doc.get_doc_before_save=lambda: Record(status=old, closeout_completed=0, reporting_schedule=list(reports))
         return doc
+
+    def test_funding_existing_workflow_is_not_overwritten(self):
+        workflow=load(FIN+"workflows", "finance_budget_grants/workflows.py")
+        self.frappe.new_doc=Mock()
+        self.assertEqual(workflow.provision_workflow(),"Funding Agreement Approval")
+        self.frappe.new_doc.assert_not_called()
+        self.frappe.db.exists.assert_called_once_with("Workflow","Funding Agreement Approval")
+
+    def test_funding_native_transition_checks_submit_permission(self):
+        doc=self.funding()
+        controller=sys.modules[BASE+"doctype.funding_agreement.funding_agreement"]
+        controller.has_active_workflow=lambda dt:False
+        doc.check_permission=Mock(side_effect=ValueError)
+        with self.assertRaises(ValueError):
+            doc.before_update_after_submit()
+        doc.check_permission.assert_called_once_with("submit")
+
+    def test_funding_reference_lock_checks_only_live_records(self):
+        doc=self.funding()
+        doc.name="F-2"
+        doc.agreement_reference="REF"
+        doc.docstatus=0
+        self.frappe.db.get_value.side_effect=["Funding Agreement", "F-1"]
+        with self.assertRaises(ValueError):
+            doc._validate_active_reference()
+        self.frappe.db.get_value.assert_any_call("Funding Agreement",
+            {"agreement_reference":"REF","name":["!=","F-2"],"docstatus":["<",2]},
+            "name",for_update=True)
 
     def test_funding_closing_to_closed(self):
         doc=self.funding()

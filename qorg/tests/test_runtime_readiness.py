@@ -63,7 +63,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
         ):
             self.assertTrue(frappe.get_meta(doctype).has_field(field), (doctype, field))
         self.assertFalse(frappe.get_meta("Physical Verification").get_field("items").reqd)
-        for doctype, field in (("Travel Report", "travel_request"), ("Vehicle Trip", "vehicle_request")):
+        for doctype, field in (("Travel Report", "travel_request"), ("Vehicle Trip", "vehicle_request"), ("Funding Agreement", "agreement_reference")):
             self.assertFalse(frappe.get_meta(doctype).get_field(field).unique)
             self.assertFalse(frappe.db.get_column_index("tab" + doctype, field, unique=True))
             self.assertTrue(frappe.db.get_column_index("tab" + doctype, field, unique=False))
@@ -1072,6 +1072,63 @@ class TestRuntimeReadiness(IntegrationTestCase):
             self.assertEqual(workflow.workflow_state_field, "workflow_state")
             self.assertFalse(workflow.is_active)
             self.assertTrue(frappe.get_meta(doctype).has_field("workflow_state"))
+
+
+    def test_funding_agreement_native_lifecycle_roundtrip(self):
+        from qorg.qorg.finance_budget_grants.workflows import provision_workflow
+        from qorg.qorg.doctype.funding_agreement.funding_agreement import transition_status
+        from frappe.utils import add_days
+        name = "Funding Agreement Approval"
+        template = frappe.get_doc("Workflow", name)
+        self.assertFalse(template.is_active)
+        before = template.as_dict()
+        provision_workflow()
+        self.assertEqual(frappe.get_doc("Workflow", name).as_dict(), before)
+        company = self._prepare_stock_company()
+        currency = frappe.db.get_value("Company", company, "default_currency")
+        project = frappe.get_doc({
+            "doctype": "Project", "project_name": "CI Funding Native Lifecycle", "company": company,
+            "custom_project_manager": self._active_employee(company), "custom_project_currency": currency,
+            "qorg_budget_control_policy": "Disabled",
+        }).insert()
+        donor_type = frappe.db.get_value("Donor Type", {}, "name")
+        if not donor_type:
+            donor_type = frappe.get_doc({"doctype":"Donor Type", "donor_type":"CI Donor Type"}).insert().name
+        donor = frappe.get_doc({"doctype": "Donor", "donor_name": "CI Funding Native Donor",
+                                "donor_type": donor_type, "email":"ci-grant@example.com"}).insert()
+        values = {
+            "doctype":"Funding Agreement", "agreement_title":"CI Grant", "company":company,
+            "project":project.name, "donor":donor.name, "agreement_reference":"CI-GRANT-REFERENCE",
+            "agreement_currency":currency, "agreement_amount":100, "start_date":today(),
+            "end_date":add_days(today(),30), "eligibility_start_date":today(),
+            "eligibility_end_date":add_days(today(),30),
+        }
+        agreement = frappe.get_doc(values).insert()
+        self.assertEqual(agreement.status, "Draft")
+        with self.assertRaises(frappe.ValidationError):
+            frappe.get_doc(values).insert()
+        agreement.submit()
+        self.assertEqual(agreement.status, "Active")
+        self.assertEqual(transition_status(agreement.name, "Suspended"), "Suspended")
+        self.assertEqual(transition_status(agreement.name, "Active"), "Active")
+        with self.assertRaises(frappe.ValidationError):
+            transition_status(agreement.name, "Closed")
+        self.assertEqual(transition_status(agreement.name, "Closing"), "Closing")
+        self.assertEqual(transition_status(agreement.name, "Active"), "Active")
+        agreement.reload().cancel()
+        self.assertEqual(agreement.reload().status, "Cancelled")
+        amended = frappe.copy_doc(agreement)
+        amended.amended_from = agreement.name
+        amended.insert()
+        self.assertEqual(amended.status, "Draft")
+        self.assertFalse(amended.exchange_rate_locked)
+        self.assertEqual(amended.agreement_reference, agreement.agreement_reference)
+        amended.submit()
+        transition_status(amended.name, "Closing")
+        transition_status(amended.name, "Closed")
+        self.assertEqual(amended.reload().status, "Closed")
+        self.assertTrue(amended.closeout_completed)
+        self.assertEqual(agreement.reload().docstatus, 2)
 
 
     def test_native_holiday_assignment_readiness_roundtrip(self):

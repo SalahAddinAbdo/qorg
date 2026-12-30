@@ -19,8 +19,8 @@ def verify():
     assert frappe.get_meta("Widget Definition").get_field("report_filter_rows").options == "Managed Report Filter"
     # Standard schema sync must remove the old single-column unique
     # constraints while preserving a normal lookup index and all history.
-    for doctype, field in (("Travel Report", "travel_request"), ("Vehicle Trip", "vehicle_request")):
+    for doctype, field in (("Travel Report", "travel_request"), ("Vehicle Trip", "vehicle_request"), ("Funding Agreement", "agreement_reference")):
         assert not frappe.get_meta(doctype).get_field(field).unique, (doctype, field)
         assert not frappe.db.get_column_index("tab" + doctype, field, unique=True), (doctype, field)
         assert frappe.db.get_column_index("tab" + doctype, field, unique=False), (doctype, field)
-    return {"verified": True, "models": len(MODEL_RENAMES), "mobility_history_indexes": 2}
+    return {"verified": True, "models": len(MODEL_RENAMES), "history_indexes": 3}
