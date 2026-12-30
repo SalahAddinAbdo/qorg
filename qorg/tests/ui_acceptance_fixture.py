@@ -97,3 +97,96 @@ def prepare_acceptance_roles():
         update_password(email, password)
         frappe.clear_cache(user=email)
     frappe.db.commit()
+
+
+def prepare_passenger_acceptance():
+    """Prepare a closed native trip and one blank, server-issued questionnaire."""
+    if (
+        frappe.local.site != "qorg-ci.localhost"
+        or not frappe.conf.get("qorg_isolated_runtime_tests")
+        or not frappe.conf.get("allow_tests")
+        or frappe.session.user != "Administrator"
+    ):
+        raise RuntimeError("Fleet fixtures are restricted to isolated CI.")
+    from frappe.utils import add_days, add_to_date, now_datetime, today
+    from frappe.utils.password import update_password
+    from qorg.qorg.employee_mobility import fleet_api
+
+    password = os.environ["QORG_CI_ROLE_PASSWORD"]
+    if len(password) < 32:
+        raise RuntimeError("Expected an ephemeral CI-generated role password.")
+    for party in ("Supplier", "Employee"):
+        if not frappe.db.exists("Party Type", party):
+            frappe.get_doc({"doctype": "Party Type", "party_type": party, "account_type": "Payable"}).insert()
+    if not frappe.db.exists("Warehouse Type", "Transit"):
+        frappe.get_doc({"doctype": "Warehouse Type"}).insert(set_name="Transit")
+    company = frappe.get_doc({"doctype": "Company", "company_name": "CI Browser Fleet Company",
+        "abbr": "CBFL", "default_currency": "USD", "country": "United States"}).insert().name
+    if not frappe.db.exists("UOM", "Nos"):
+        frappe.get_doc({"doctype": "UOM", "uom_name": "Nos", "must_be_whole_number": 1}).insert()
+    gender = frappe.db.get_value("Gender", {}, "name")
+    if not gender:
+        gender = frappe.get_doc({"doctype": "Gender", "gender": "Not Specified"}).insert().name
+
+    def employee(first_name, email=None):
+        values = {"doctype": "Employee", "first_name": first_name, "company": company,
+            "gender": gender, "date_of_birth": "1985-01-01",
+            "date_of_joining": "2020-01-01", "status": "Active"}
+        if email:
+            frappe.get_doc({"doctype": "User", "email": email, "first_name": first_name,
+                "user_type": "System User", "language": "en", "send_welcome_email": 0,
+                "roles": [{"role": "Employee"}]}).insert()
+            update_password(email, password)
+            values.update({"user_id": email, "create_user_permission": 1})
+        return frappe.get_doc(values).insert()
+
+    driver = employee("CI Browser Driver")
+    actual, absent, outsider = (
+        employee("CI Browser " + role.title(), f"ci-uat-{role}@example.com")
+        for role in ("passenger", "absent", "nonpassenger")
+    )
+    settings_name = frappe.db.get_value("Company Feature Settings", {"company": company}, "name")
+    settings = frappe.get_doc("Company Feature Settings", settings_name) if settings_name else frappe.new_doc("Company Feature Settings")
+    settings.update({"company": company, "enabled": 1, "enable_fleet_management": 1})
+    settings.save()
+    fleet = frappe.get_single("Fleet Settings")
+    fleet.update({"inspection_required": 0, "require_valid_training": 0, "require_valid_fitness": 0,
+        "require_driver_profile": 1, "request_feedback": 1, "allocation_buffer": 5,
+        "return_grace_minutes": 30, "default_fuel_uom": "Nos", "feedback_due_days": 7})
+    fleet.save()
+    for dt in ("Vehicle Request", "Vehicle Trip", "Trip Feedback"):
+        for wf in frappe.get_all("Workflow", filters={"document_type": dt, "is_active": 1}, pluck="name"):
+            frappe.db.set_value("Workflow", wf, "is_active", 0)
+        frappe.clear_cache(doctype=dt)
+    plate = "CI-BROWSER-" + frappe.generate_hash(length=8)
+    vehicle = frappe.get_doc({"doctype": "Vehicle", "license_plate": plate, "make": "CI",
+        "model": "CI", "company": company, "last_odometer": 100, "fuel_type": "Diesel", "uom": "Nos",
+        "qorg_capacity": 2, "qorg_vehicle_type": plate, "qorg_operational_status": "Available"}).insert()
+    frappe.get_doc({"doctype": "Driver Profile", "employee": driver.name, "company": company,
+        "license_number": plate, "license_expiry": add_days(today(), 30), "active": 1}).insert()
+    frappe.get_doc({"doctype": "Feedback Template", "template_name": plate, "vehicle_type": plate,
+        "active": 1, "items": [{"category": "Driver", "criterion": "Safe service", "weight": 100}]}).insert()
+    request = frappe.get_doc({"doctype": "Vehicle Request", "requester": driver.name, "company": company,
+        "request_date": today(), "request_purpose": "CI browser passenger acceptance",
+        "origin": "CI A", "destination": "CI B", "capacity_required": 2,
+        "required_from": add_to_date(now_datetime(), minutes=-1, as_datetime=True),
+        "required_until": add_to_date(now_datetime(), hours=1, as_datetime=True),
+        "vehicle": vehicle.name, "driver": driver.name,
+        "passengers": [{"passenger_type": "Employee", "employee": person.name,
+                        "full_name": person.employee_name} for person in (actual, absent)]}).insert().submit()
+    trip = frappe.get_doc("Vehicle Trip", fleet_api.make_trip(request.name))
+    trip.submit()
+    fleet_api.start_trip(trip.name)
+    fleet_api.return_trip(trip.name, 120, 0)
+    frappe.get_doc("Vehicle Log", fleet_api.make_log(trip.name)).submit()
+    fleet_api.close_trip(trip.name)
+    trip.reload()
+    actual_row = next(row for row in trip.passengers if row.employee == actual.name)
+    fleet_api.confirm_passengers(trip.name, [actual_row.name])
+    assert fleet_api.request_feedback(trip.name)["created"] == 1
+    assert fleet_api.request_feedback(trip.name)["existing"] == 1
+    assert frappe.db.get_value("Trip Feedback", {"vehicle_trip": trip.name, "reviewer": actual.name})
+    for person in (absent, outsider):
+        assert not frappe.db.exists("Trip Feedback", {"vehicle_trip": trip.name, "reviewer": person.name})
+    frappe.clear_cache()
+    frappe.db.commit()

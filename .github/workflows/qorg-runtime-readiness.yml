@@ -92,6 +92,10 @@ jobs:
           export QORG_CI_ROLE_PASSWORD="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
           echo "::add-mask::$QORG_CI_ROLE_PASSWORD"
           bench --site qorg-ci.localhost execute qorg.tests.ui_acceptance_fixture.prepare_acceptance_roles
+          # Do not hide the existing browser evidence if the new fixture fails.
+          if ! bench --site qorg-ci.localhost execute qorg.tests.ui_acceptance_fixture.prepare_passenger_acceptance; then
+            echo "::warning::Passenger acceptance fixture failed; browser checks will report the missing fixture separately."
+          fi
           python -m pip install 'playwright==1.56.0'
           python -m playwright install --with-deps chromium
           mkdir -p "$QORG_UI_EVIDENCE_DIR"

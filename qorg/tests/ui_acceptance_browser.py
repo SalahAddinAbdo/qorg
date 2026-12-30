@@ -9,6 +9,7 @@ import os
 from playwright.sync_api import sync_playwright, expect
 from ui_acceptance_lifecycle import verify_procurement_method
 from ui_acceptance_roles import verify_roles
+from ui_acceptance_passengers import verify_passenger_feedback
 
 ORIGIN = "http://qorg-ci.localhost:8000"
 SUBJECT = "CI Browser Acceptance Task"
@@ -110,6 +111,12 @@ def main():
                 verify_roles(browser, ORIGIN, output)
             except Exception as exc:
                 print(f"FAIL: first acceptance roles: {exc}", flush=True)
+                if lifecycle_error is None:
+                    lifecycle_error = exc
+            try:
+                verify_passenger_feedback(browser, ORIGIN, output)
+            except Exception as exc:
+                print(f"FAIL: passenger feedback acceptance: {exc}", flush=True)
                 if lifecycle_error is None:
                     lifecycle_error = exc
             if lifecycle_error is not None:
