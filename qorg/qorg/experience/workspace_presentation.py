@@ -7,11 +7,18 @@ def _resolve_workspace(route_key):
  if not route_key:return None
  route_key=route_key.split('/')[-1]
  rows=frappe.get_all('Workspace',fields=['name','label'],limit_page_length=0)
- normalized=_slug(route_key)
+ # Exact names take precedence over aliases. A slug collision must not
+ # silently select another workspace's presentation.
  for row in rows:
-  if route_key in (row.name,row.label) or normalized in (_slug(row.name),_slug(row.label)):
+  if route_key == row.name:
    return row.name
- return None
+ labels={row.name for row in rows if route_key == row.label}
+ if labels:
+  return next(iter(labels)) if len(labels) == 1 else None
+ normalized=_slug(route_key)
+ if not normalized:return None
+ matches={row.name for row in rows if normalized in (_slug(row.name),_slug(row.label))}
+ return next(iter(matches)) if len(matches) == 1 else None
 def _filters(row):
     """Validate simple card filters before passing them to permission-scoped queries.
 
@@ -70,13 +77,17 @@ def _metric_value(row, filters, log_title):
         return 0, True
 
 def _action(row):
- item=row.as_dict(); item['reference']=row.document_type or row.report or row.page or row.workspace or row.route
+ item=row.as_dict()
+ field={'New Document':'document_type','Open List':'document_type','Open Report':'report',
+        'Open Page':'page','Open Workspace':'workspace'}.get(row.action_type)
+ item['reference']=row.get(field) if field else None
  return item
 def _allowed(item):
     action = item.action_type
     if action in ('New Document', 'Open List'):
         target = item.document_type
-        return bool(target and frappe.has_permission(target, 'create' if action == 'New Document' else 'read'))
+        return bool(target and frappe.db.exists('DocType', target)
+                    and frappe.has_permission(target, 'create' if action == 'New Document' else 'read'))
     if action == 'Open Report':
         from qorg.qorg.design_system.api import _get_permitted_report
         return bool(item.report and _get_permitted_report(item.report))
@@ -136,14 +147,14 @@ def build_metric_rows(rows, settings=None, limit=4, log_title="Metric card faile
 @frappe.whitelist()
 def get_workspace_presentation(route_key=None,workspace=None):
  workspace=workspace or _resolve_workspace(route_key)
- if not workspace:return None
+ if not workspace or not frappe.db.exists('Workspace',workspace):return None
  if not frappe.has_permission('Workspace','read',doc=workspace):return None
  name=frappe.db.get_value('Workspace Presentation',{'workspace':workspace,'enabled':1},'name')
  if not name:return None
  doc=frappe.get_doc('Workspace Presentation',name);settings=frappe.get_cached_doc('Design System Settings')
  actions=[_action(r) for r in doc.actions if r.enabled and _allowed(r)][:3]; light=[settings.get(f'desk_light_number_widget_{i}_bg') for i in range(1,5)];dark=[settings.get(f'desk_dark_number_widget_{i}_bg') for i in range(1,5)];metrics=[]
  for i,row in enumerate(r for r in doc.metrics if r.enabled):
-  if not frappe.has_permission(row.doctype_name,'read'):continue
+  if not row.doctype_name or not frappe.db.exists('DocType',row.doctype_name) or not frappe.has_permission(row.doctype_name,'read'):continue
   try:
    filters=_filters(row)
    if row.get('only_my_records'):

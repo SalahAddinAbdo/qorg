@@ -7,17 +7,18 @@ const source = name => fs.readFileSync(path.join(__dirname, '../public/js', name
 
 async function main() {
     const workspaceCode = source('workspace_presentation_v239.js');
+    const navigation=[];
     let captured = '', requests = 0, pending = null, route = ['Workspaces', 'Management Overview'];
     const host = {isConnected:true, insertAdjacentHTML:(_, html) => {captured = html;}};
     const ctx = {
         window:{addEventListener(){}}, location:{pathname:'/desk'}, 
         document:{readyState:'loading', body:{}, getElementById:()=>null, querySelectorAll:()=>[], addEventListener(){}},
         MutationObserver:class {observe(){}}, clearTimeout(){}, requestAnimationFrame(){},
-        frappe:{get_route:()=>route, utils:{escape_html:s=>s,icon:()=>''}, router:{on(){}},
+        frappe:{get_route:()=>route, set_route:(...args)=>navigation.push(args), new_doc:(...args)=>navigation.push(args), utils:{escape_html:s=>s,icon:()=>''}, router:{on(){}},
             call:()=>{requests++; return pending || Promise.resolve({message:{value:requests}});}},
         __:s=>s,
     };
-    const exposedWorkspace = workspaceCode.replace(/\}\)\(\);\s*$/, 'window.test = {mount, request, schedule};})();');
+    const exposedWorkspace = workspaceCode.replace(/\}\)\(\);\s*$/, 'window.test = {mount, request, schedule, goMetric, goAction};})();');
     assert.notEqual(exposedWorkspace, workspaceCode);
     vm.runInNewContext(exposedWorkspace, ctx);
     const api=ctx.window.test;
@@ -44,6 +45,17 @@ async function main() {
     assert.ok(captured.includes('<strong>Unavailable</strong><span>Unavailable count</span>'));
     assert.ok(captured.includes('class="qorg-wp-header"'));
     assert.ok(captured.includes('class="qorg-wp-metric"'));
+
+    api.goAction({dataset:{type:'Open Page',reference:'allowed-page'}});
+    api.goAction({dataset:{type:'Open Page',reference:''}});
+    api.goMetric({dataset:{mode:'Open Filtered List',reference:'Task',filters:'{"status":["=","Open"]}'}});
+    assert.equal(ctx.frappe.route_options.status[1],'Open');
+    for (const filters of ['{broken', 'null', '[]', '"bad"']) {
+        api.goMetric({dataset:{mode:'Open Filtered List',reference:'Task',filters}});
+    }
+    api.goMetric({dataset:{mode:'Open Filtered List',reference:'',filters:'{}'}});
+    api.goMetric({dataset:{mode:'No Action',reference:'Task',filters:'{}'}});
+    assert.deepEqual(navigation,[['allowed-page'],['List','Task']]);
 
     // Execute the existing configured-data-view block, including actual chart and
     // list rendering. A collection with chainable methods is sufficient to catch

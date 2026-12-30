@@ -106,3 +106,28 @@ class NativeNavigationTests(Base):
         metric["unavailable"] = True
         self.m._metric_destination(metric)
         self.assertEqual(metric.click_action, "No Action")
+
+    def test_workspace_exact_name_precedes_slug_and_ambiguous_slug_fails(self):
+        self.f.get_all.return_value = [
+            Record(name="A B", label="First"), Record(name="A-B", label="Second"),
+            Record(name="Unique Name", label="Other"),
+        ]
+        self.assertEqual(self.m._resolve_workspace("A-B"), "A-B")
+        self.assertEqual(self.m._resolve_workspace("Second"), "A-B")
+        self.assertEqual(self.m._resolve_workspace("unique-name"), "Unique Name")
+        self.assertIsNone(self.m._resolve_workspace("a_b"))
+
+    def test_action_reference_follows_selected_action_type(self):
+        class Row(Record):
+            def as_dict(self):
+                return Record(self)
+        row = Row(action_type="Open Page", document_type="Task", report="Old Report",
+                  page="allowed-page", workspace="Old Workspace")
+        self.page.return_value = True
+        self.assertTrue(self.m._allowed(row))
+        self.assertEqual(self.m._action(row).reference, "allowed-page")
+
+    def test_missing_doctype_is_ignored_before_permission_lookup(self):
+        self.f.db.exists.return_value = False
+        self.assertFalse(self.m._allowed(Record(action_type="Open List", document_type="Missing")))
+        self.f.has_permission.assert_not_called()

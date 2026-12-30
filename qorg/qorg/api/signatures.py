@@ -15,6 +15,8 @@ def get_signature_dialog_context(doctype, document_name, mapping_key, print_form
         )
 
     target = frappe.get_doc(doctype, document_name)
+    if cint(target.docstatus) == 2:
+        frappe.throw(_("Cancelled documents cannot be signed."))
     _config, mapping = _get_mapping(doctype, mapping_key, target=target, print_format=print_format)
     _validate_signature_role(mapping, frappe.session.user)
     include_notes = bool(mapping.get("include_signature_notes"))

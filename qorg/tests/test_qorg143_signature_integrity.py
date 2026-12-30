@@ -55,3 +55,26 @@ class SignatureIntegrityTests(Base):
         self.assertEqual(response["signature_notes"],"Original note")
         self.f.get_roles.return_value=[]
         with self.assertRaises(Denied):self.m.get_signature_dialog_context("Task","T1","employee")
+
+    def test_cancelled_document_does_not_open_signature_context(self):
+        self.doc.docstatus=2
+        self.f.get_doc.return_value=self.doc
+        with self.assertRaises(Denied):
+            self.m.get_signature_dialog_context("Task","T1","employee")
+        self.m._get_mapping.assert_not_called()
+
+    def test_disabled_historical_default_does_not_conflict_with_active_default(self):
+        import sys
+        from unittest.mock import patch
+        from qorg.tests.test_qorg143_security_remediation import mod
+        with patch.dict(sys.modules, {"frappe.model.document": mod("document", Document=object)}):
+            m = load("qorg.qorg.doctype.employee_signature.employee_signature",
+                     "doctype/employee_signature/employee_signature.py")
+        doc = m.EmployeeSignature()
+        doc.is_employee="No"; doc.full_name="Alice"; doc.user_id="alice"
+        doc.doctype="Employee Signature"; doc.name="OLD"; doc.is_default=1; doc.disabled=1
+        m.EmployeeSignature.validate(doc)
+        self.f.db.exists.assert_called_once_with("User","alice")
+        doc.disabled=0
+        with self.assertRaises(Denied):
+            m.EmployeeSignature.validate(doc)

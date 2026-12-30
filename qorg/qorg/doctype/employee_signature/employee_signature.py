@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import frappe
 from frappe import _
+from frappe.utils import cint
 from frappe.model.document import Document
 
 
@@ -35,7 +36,7 @@ class EmployeeSignature(Document):
         if not frappe.db.exists("User", self.user_id):
             frappe.throw(_("Selected User ID does not exist."))
 
-        if self.is_default:
+        if cint(self.is_default) and not cint(self.disabled):
             duplicate = frappe.db.exists(self.doctype,
                 {"user_id": self.user_id, "is_default": 1, "disabled": 0, "name": ["!=", self.name or ""]})
             if duplicate:

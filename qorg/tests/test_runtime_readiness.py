@@ -946,6 +946,20 @@ class TestRuntimeReadiness(IntegrationTestCase):
         with self.assertRaises(frappe.ValidationError):
             validate_configuration(config)
 
+    def test_workspace_action_reference_matches_native_child_row(self):
+        from qorg.qorg.experience.workspace_presentation import _action, _allowed, get_workspace_presentation
+        parent = frappe.new_doc("Workspace Presentation")
+        row = parent.append("actions", {"action_type": "Open Page", "document_type": "Task",
+            "report": "Old Report", "page": "my-work-center", "enabled": 1})
+        self.assertEqual(_action(row)["reference"], "my-work-center")
+        row.action_type = "Open Report"
+        self.assertEqual(_action(row)["reference"], "Old Report")
+        row.action_type = "Open List"
+        self.assertEqual(_action(row)["reference"], "Task")
+        row.document_type = "__CI_MISSING_DOCTYPE__"
+        self.assertFalse(_allowed(row))
+        self.assertIsNone(get_workspace_presentation(workspace="__CI_MISSING_WORKSPACE__"))
+
     def test_design_configuration_zero_and_typography_limits(self):
         from qorg.qorg.design_system.service import get_theme_configuration, get_ui_tokens
         from qorg.qorg.experience.workspace_presentation import get_workspace_presentation
