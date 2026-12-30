@@ -707,6 +707,67 @@ class TestRuntimeReadiness(IntegrationTestCase):
                 "period_allocations":[{"budget_period":period.name,"allocated_amount":amount}]}).insert().name)
         return company,project.name,employee,department,period.name,root,leaves
 
+    def test_contract_party_models_and_native_amendment_roundtrip(self):
+        from frappe.utils import add_days
+        company = self._prepare_stock_company()
+        employee = self._active_employee(company)
+        currency = frappe.db.get_value("Company", company, "default_currency")
+        for dt in ("Contract", "Contract Amendment"):
+            for wf in frappe.get_all("Workflow", filters={"document_type": dt, "is_active": 1}, pluck="name"):
+                frappe.db.set_value("Workflow", wf, "is_active", 0)
+            frappe.clear_cache(doctype=dt)
+        no_party_type = frappe.get_doc({"doctype":"Contract Type","type_name":"CI Internal Agreement",
+            "category":"Other","party_model":"No Counterparty","is_active":1,"requires_signed_document":0}).insert()
+        extended_type = frappe.get_doc({"doctype":"Contract Type","type_name":"CI Extended Agreement",
+            "category":"Other","party_model":"Extended Party","is_active":1,"requires_signed_document":0,
+            "allowed_parties":[{"party_mode":"Extended","party_doctype":"Company","is_active":1,"is_default":1}]}).insert()
+        other_company = frappe.get_doc({"doctype":"Company","company_name":"CI Contract Counterparty",
+            "abbr":"CICC","default_currency":currency,"country":"United States"}).insert().name
+
+        def contract(**values):
+            return frappe.get_doc({"doctype":"Contract","contract_terms":"<p>CI synthetic agreement.</p>",
+                "start_date":add_days(today(),-10),"end_date":add_days(today(),60),
+                "qorg_company":company,"qorg_currency":currency,**values})
+
+        native = contract(party_type="Employee",party_name=employee).insert()
+        self.assertEqual(native.party_full_name,frappe.db.get_value("Employee",employee,"employee_name"))
+        with self.assertRaises(frappe.ValidationError):
+            contract(party_type="Customer").insert()
+        internal = contract(qorg_contract_type=no_party_type.name,party_type="Customer",
+            qorg_contract_value=100).insert()
+        self.assertFalse(internal.party_type)
+        self.assertFalse(internal.party_full_name)
+        extended = contract(qorg_contract_type=extended_type.name,party_type="Customer",
+            qorg_counterparty_doctype="Company",qorg_counterparty=other_company).insert().submit()
+        self.assertFalse(extended.party_type)
+        self.assertEqual(extended.reload().qorg_counterparty,other_company)
+        internal.submit()
+        self.assertEqual(internal.docstatus,1)
+        def amendment(effective_date, **values):
+            return frappe.get_doc({"doctype":"Contract Amendment","contract":internal.name,
+                "amendment_type":"Duration","effective_date":effective_date,"reason":"CI approved amendment",
+                "change_summary":"CI duration change",**values})
+        stale = amendment(add_days(today(),-2),new_end_date=add_days(today(),75)).insert()
+        future = frappe.get_doc({"doctype":"Contract Amendment","contract":internal.name,
+            "amendment_type":"Duration","effective_date":add_days(today(),1),"reason":"CI future amendment",
+            "change_summary":"CI future duration","new_end_date":add_days(today(),100)}).insert()
+        with self.assertRaises(frappe.ValidationError):
+            future.submit()
+        applied = amendment(add_days(today(),-1),new_end_date=add_days(today(),90)).insert().submit()
+        self.assertEqual(applied.reload().status,"Applied")
+        internal.reload()
+        self.assertEqual(getdate(internal.end_date),getdate(add_days(today(),90)))
+        self.assertEqual(float(internal.qorg_contract_value),100)
+        self.assertEqual(internal.qorg_version_number,2)
+        with self.assertRaises(frappe.ValidationError):
+            stale.submit()
+        with self.assertRaises(frappe.ValidationError):
+            applied.cancel()
+        correction = amendment(today(),new_end_date=add_days(today(),60)).insert().submit()
+        self.assertEqual(correction.reload().status,"Applied")
+        self.assertEqual(getdate(internal.reload().end_date),getdate(add_days(today(),60)))
+        self.assertEqual(internal.qorg_version_number,3)
+
     def test_budget_transfer_native_roundtrip(self):
         from qorg.qorg.project_management.services.change_control import confirm_manual_implementation
         from qorg.qorg.finance_period_control.budget_position import get_budget_position

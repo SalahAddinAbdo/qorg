@@ -47,7 +47,8 @@ extend_bootinfo = 'qorg.qorg.enterprise_foundation.boot.extend_bootinfo'
 override_whitelisted_methods = {'frappe.model.rename_doc.update_document_title': 'qorg.qorg.enterprise_foundation.overrides.update_document_title',
  'frappe.handler.upload_file': 'qorg.qorg.attachment_policy.upload.upload_file'}
 
-extend_doctype_class = {'Task': ['qorg.qorg.task_management.task_controller.TaskProjectPeriodPolicyMixin'],
+extend_doctype_class = {'Contract': ['qorg.qorg.unified_contracts.native_controller.UnifiedContractPartyMixin'],
+ 'Task': ['qorg.qorg.task_management.task_controller.TaskProjectPeriodPolicyMixin'],
  'Material Request': ['qorg.qorg.procurement_contracting.material_request.MaterialRequestProcurementMixin'],
  'Purchase Receipt': ['qorg.qorg.finance_period_control.receipt_gl.PurchaseReceiptGLReferenceMixin']}
 
