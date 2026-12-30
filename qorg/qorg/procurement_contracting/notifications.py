@@ -74,12 +74,33 @@ def provision():
         if not exists:
             doc.name = name
 
+        # On an installed site, repair only the known broken trigger and
+        # retain the administrator's delivery route, message and enabled state.
+        if exists and field == "docstatus" and value == 1:
+            if doc.event == "Value Change" and doc.value_changed == "docstatus":
+                doc.event = "Submit"
+                doc.value_changed = None
+                previous = (doc.condition or "").strip()
+                doc.condition = "doc.docstatus == 1 and doc.material_request_type == 'Purchase'"
+                if previous and previous != "doc.docstatus == 1":
+                    doc.condition = f"({doc.condition}) and ({previous})"
+                doc.save(ignore_permissions=True)
+                updated.append(name)
+            continue
         doc.document_type = doctype
         doc.channel = "Email"
         doc.enabled = 1
-        doc.event = "Value Change"
-        doc.value_changed = field
-        doc.condition = f"doc.{field} == {value!r}" if field != "docstatus" else f"doc.docstatus == {value}"
+        # docstatus is a system property, not a DocField. Frappe v16 Value
+        # Change evaluates meta.get_field(value_changed).fieldtype and crashes
+        # during native Material Request submission if docstatus is used.
+        if field == "docstatus" and value == 1:
+            doc.event = "Submit"
+            doc.value_changed = None
+            doc.condition = "doc.docstatus == 1 and doc.material_request_type == 'Purchase'"
+        else:
+            doc.event = "Value Change"
+            doc.value_changed = field
+            doc.condition = f"doc.{field} == {value!r}"
         doc.subject = template_doc.subject
         doc.message_type = "HTML"
         doc.message = body

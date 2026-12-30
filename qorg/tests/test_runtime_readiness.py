@@ -373,6 +373,14 @@ class TestRuntimeReadiness(IntegrationTestCase):
         from qorg.qorg.project_management.notification_provisioning import (
             RULES, audit_project_notification_configuration,
         )
+        # Native Material Request approval uses Submit, never Value Change
+        # on docstatus (a system property without DocField metadata).
+        approved = frappe.get_doc("Notification", "Procurement - Approved Purchase Request")
+        self.assertEqual((approved.document_type,approved.event),("Material Request","Submit"))
+        self.assertFalse(approved.value_changed)
+        self.assertTrue(frappe.safe_eval(approved.condition, None, {"doc":frappe._dict(docstatus=1,material_request_type="Purchase")}))
+        self.assertFalse(frappe.safe_eval(approved.condition, None, {"doc":frappe._dict(docstatus=1,material_request_type="Material Transfer")}))
+        self.assertFalse(frappe.safe_eval(approved.condition, None, {"doc":frappe._dict(docstatus=0,material_request_type="Purchase")}))
         # Task uses a native Value Change notification.
         name, field = "Supervisor Remark on Employee Task", "custom_supervisor_remarks"
         self.assertTrue(frappe.get_meta("Task").has_field(field))
