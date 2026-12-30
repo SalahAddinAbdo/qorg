@@ -228,6 +228,39 @@ class FeatureTests(unittest.TestCase):
         self.assertTrue(self.features.resolve_feature_state("A", key)["enabled"])
         self.assertFalse(self.features.resolve_feature_state("A", "not-real")["enabled"])
 
+    def test_resolvers_agree_on_inheritance_and_explicit_zero(self):
+        self.set_company(enable_procurement_controls="Use Global")
+        params = dict(company="A", global_doctype="Buying Settings",
+                      global_fieldname="qorg_enable_extended_procurement", default=0)
+        self.assertEqual(self.effective.get_effective_setting("enable_procurement_controls", **params), 1)
+        self.assertEqual(self.effective.get_company_effective_setting("enable_procurement_controls", **params), 1)
+        self.assertEqual(self.effective.get_effective_setting("enable_procurement_controls", document_value=0, **params), 0)
+        self.set_company(enable_procurement_controls="Enabled")
+        self.assertTrue(self.effective.is_company_feature_enabled("enable_procurement_controls", "A"))
+
+    def test_expired_inherited_override_does_not_change_site_mode_or_config(self):
+        key = "design_system"
+        site = self.row(key, mode="Extensions")
+        site["configuration"] = '{"active":1}'
+        company = self.row(key, state="Inherit", mode="Standard Only", end="2026-06-14")
+        company["configuration"] = '{"active":0,"expired":1}'
+        self.site = [site]
+        self.set_company(rows=[company])
+        result = self.features.resolve_feature_state("A", key)
+        self.assertTrue(result["enabled"])
+        self.assertEqual(result["operating_mode"], "Extensions")
+        self.assertEqual(result["configuration"], {"active":1})
+
+    def test_expired_explicit_and_site_config_not_returned(self):
+        key = "design_system"
+        row = self.row(key, end="2026-06-14")
+        row["configuration"] = {"expired":1}
+        self.set_company(rows=[row])
+        self.assertEqual(self.features.resolve_feature_state("A",key)["configuration"], {})
+        self.company = None
+        self.site = [row]
+        self.assertEqual(self.features.resolve_feature_state("A",key)["configuration"], {})
+
     def test_experience_returns_effective_operating_mode(self):
         self.set_company(mode="Extensions", rows=[self.row("design_system")])
         service = load(EXPERIENCE + ".service", "experience/service.py")

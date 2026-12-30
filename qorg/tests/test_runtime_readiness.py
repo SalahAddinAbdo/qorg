@@ -907,6 +907,20 @@ class TestRuntimeReadiness(IntegrationTestCase):
                 self.assertTrue(result[0])
                 self.assertEqual(result[1],[])
 
+    def test_feature_configuration_validation_uses_native_child_rows(self):
+        from qorg.qorg.enterprise_foundation.features import validate_feature_rows
+        parent = frappe.new_doc("Company Feature Settings")
+        row = parent.append("features", {"feature_key":"design_system", "feature_state":"Inherit",
+            "effective_from":"2026-12-31", "effective_to":"2026-12-30"})
+        with self.assertRaises(frappe.ValidationError):
+            validate_feature_rows(parent.features)
+        row.effective_to = "2026-12-31"
+        row.configuration = '{"enabled":1}'
+        validate_feature_rows(parent.features)
+        row.configuration = '["invalid"]'
+        with self.assertRaises(frappe.ValidationError):
+            validate_feature_rows(parent.features)
+
     def test_print_numbering_preserves_explicit_zero_and_signature_format_scope(self):
         from qorg.printing.browser_page_numbering import get_effective_settings
         from qorg.qorg.signatures.provisioning import validate_configuration

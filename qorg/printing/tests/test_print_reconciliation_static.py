@@ -33,7 +33,9 @@ def test_builder_formats_use_desk_runtime_without_rewriting_html():
 
 def test_generic_rule_remains_backend_fallback():
     backend = (ROOT / "printing" / "browser_page_numbering.py").read_text(encoding="utf-8")
-    assert "exact or generic or [None]" in backend
+    selector = (ROOT / "printing" / "rule_selection.py").read_text(encoding="utf-8")
+    assert "select_print_rule(settings, doctype, print_format)" in backend
+    assert "min(exact or generic" in selector
 
 
 def test_printview_uses_supported_custom_page_renderer():

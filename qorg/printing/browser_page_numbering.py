@@ -5,6 +5,7 @@ import re
 import frappe
 from frappe import _
 from frappe.utils import cint, flt
+from qorg.printing.rule_selection import select_print_rule
 
 SAFE_SELECTOR = re.compile(r"^[#.a-zA-Z0-9_\- ,>+~:()\[\]=\"\']{0,240}$")
 
@@ -132,18 +133,5 @@ def get_effective_settings(doctype=None, print_format=None):
             500,
         ),
     }
-    candidates = [
-        row
-        for row in settings.get("qorg_rules") or []
-        if row.enabled and row.document_type == doctype
-    ]
-    exact = sorted(
-        (row for row in candidates if row.target_print_format == print_format),
-        key=lambda row: row.idx,
-    )
-    generic = sorted(
-        (row for row in candidates if not row.target_print_format),
-        key=lambda row: row.idx,
-    )
-    row = (exact or generic or [None])[0]
+    row = select_print_rule(settings, doctype, print_format)
     return _row_values(row, defaults)

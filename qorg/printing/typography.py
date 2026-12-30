@@ -6,6 +6,7 @@ import re
 from urllib.parse import quote
 
 import frappe
+from qorg.printing.rule_selection import select_print_rule
 
 _MARKER = 'data-qorg-print-typography="1"'
 _SAFE = re.compile(r"^[A-Za-z][A-Za-z0-9 _-]{0,60}$")
@@ -18,12 +19,7 @@ def resolve_fonts(doctype=None, print_format=None):
     settings = frappe.get_single("Print Settings")
     result = {"ar": settings.get("qorg_print_font_ar") or "",
               "en": settings.get("qorg_print_font_en") or ""}
-    matches = [r for r in (settings.get("qorg_rules") or [])
-               if r.enabled and r.document_type == doctype]
-    exact = sorted((r for r in matches if print_format and r.target_print_format == print_format),
-                   key=lambda r: r.idx)
-    generic = sorted((r for r in matches if not r.target_print_format), key=lambda r: r.idx)
-    rule = (exact or generic or [None])[0]
+    rule = select_print_rule(settings, doctype, print_format)
     if rule:
         for lang, field in (("ar", "qorg_print_font_ar"), ("en", "qorg_print_font_en")):
             result[lang] = rule.get(field) or result[lang]

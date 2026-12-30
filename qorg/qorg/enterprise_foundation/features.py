@@ -97,10 +97,32 @@ def _configuration(row) -> dict:
     if not row or not row.configuration:
         return {}
     try:
-        value = frappe.parse_json(row.configuration)
+        value = row.configuration if isinstance(row.configuration, dict) else frappe.parse_json(row.configuration)
         return value if isinstance(value, dict) else {}
     except Exception:
         return {}
+
+
+def validate_feature_rows(rows):
+    """Reject invalid new settings without blocking historical migrations."""
+    if any(getattr(frappe.flags, flag, False) for flag in ("in_install", "in_migrate", "in_patch")):
+        return
+    from frappe import _
+    seen = set()
+    for row in rows or []:
+        key = row.feature_key
+        if key and key in seen:
+            frappe.throw(_("Duplicate feature configuration: {0}.").format(key))
+        seen.add(key)
+        if row.effective_from and row.effective_to and getdate(row.effective_from) > getdate(row.effective_to):
+            frappe.throw(_("Effective From cannot be after Effective To for {0}.").format(key))
+        if row.configuration not in (None, ""):
+            try:
+                value = row.configuration if isinstance(row.configuration, dict) else frappe.parse_json(row.configuration)
+            except (TypeError, ValueError):
+                value = None
+            if not isinstance(value, dict):
+                frappe.throw(_("Configuration must be a JSON object for {0}.").format(key))
 
 
 def resolve_feature_state(company: str | None, feature_key: str) -> dict:
@@ -115,29 +137,32 @@ def resolve_feature_state(company: str | None, feature_key: str) -> dict:
 
     site_row = get_site_feature_row(feature_key)
     site_state = _row_state(site_row, site_level=True) if site_row else "Disabled"
-    site_enabled = site_state == "Enabled" and _is_effective_now(site_row)
+    site_effective = _is_effective_now(site_row)
+    site_enabled = site_state == "Enabled" and site_effective
     site_mode = _row_mode(site_row, fallback="Standard Only") if site_enabled else "Standard Only"
 
     settings = get_company_settings(company)
     company_row = get_company_feature_row(settings, feature_key)
     company_state = _row_state(company_row, site_level=False) if company_row else "Inherit"
+    company_effective = _is_effective_now(company_row)
 
     if settings and company_state == "Enabled":
-        enabled = _is_effective_now(company_row)
+        enabled = company_effective
         mode = _row_mode(company_row, fallback=settings.operating_mode or "Standard Only") if enabled else "Standard Only"
         source = "Company Override"
-        configuration = _configuration(company_row)
+        configuration = _configuration(company_row) if company_effective else {}
     elif settings and company_state == "Disabled":
         enabled = False
         mode = "Standard Only"
         source = "Company Override"
-        configuration = _configuration(company_row)
+        configuration = _configuration(company_row) if company_effective else {}
     else:
         enabled = site_enabled
         company_mode = settings.operating_mode if settings else "Standard Only"
-        mode = _row_mode(company_row, fallback=site_mode or company_mode) if enabled else "Standard Only"
+        mode = _row_mode(company_row if company_effective else None, fallback=site_mode or company_mode) if enabled else "Standard Only"
         source = "Site Default" if site_row else "Safe Default"
-        configuration = {**_configuration(site_row), **_configuration(company_row)}
+        configuration = {**(_configuration(site_row) if site_effective else {}),
+                         **(_configuration(company_row) if company_effective else {})}
 
     # Apply the same operating-mode gate regardless of configuration source.
     # Keep the resolved mode visible even when the feature is inactive so the

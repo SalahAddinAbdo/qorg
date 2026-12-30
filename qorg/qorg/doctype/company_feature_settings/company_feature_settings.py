@@ -6,7 +6,7 @@ from frappe.model.document import Document
 from frappe.utils import flt
 
 from qorg.qorg.enterprise_foundation.constants import CONFIGURATION_VERSION
-from qorg.qorg.enterprise_foundation.features import normalize_company_feature_rows
+from qorg.qorg.enterprise_foundation.features import normalize_company_feature_rows, validate_feature_rows
 from qorg.qorg.enterprise_foundation.company_settings_links import invalid_company_links, LEGACY_VALIDATED_FIELDS
 
 
@@ -31,6 +31,7 @@ class CompanyFeatureSettings(Document):
 
         self._validate_company_scoped_defaults()
         self.configuration_version = CONFIGURATION_VERSION
+        validate_feature_rows(self.get("features"))
         normalize_company_feature_rows(self)
 
     def _validate_company_scoped_defaults(self):

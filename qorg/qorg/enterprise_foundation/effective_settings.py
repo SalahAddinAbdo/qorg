@@ -4,7 +4,7 @@ from typing import Any
 
 import frappe
 
-EMPTY_VALUES = (None, "")
+EMPTY_VALUES = (None, "", "Use Global")
 
 
 def get_company_settings(company: str | None):
@@ -47,8 +47,7 @@ def get_effective_setting(
 
 
 def is_company_feature_enabled(fieldname: str, company: str | None, *, default: bool = False) -> bool:
-    value = get_effective_setting(fieldname, company=company, default=default)
-    return bool(frappe.utils.cint(value))
+    return is_company_setting_enabled(fieldname, company, default=default)
 
 
 def get_company_effective_setting(
@@ -60,17 +59,13 @@ def get_company_effective_setting(
     global_fieldname: str | None = None,
     default: Any = None,
 ):
-    """Resolve canonical company setting with a non-destructive legacy fallback."""
-    settings = get_company_settings(company)
-    if settings and settings.meta.has_field(fieldname):
-        value = settings.get(fieldname)
-        if value not in EMPTY_VALUES and value != "Use Global":
-            return value
-    if global_doctype and frappe.db.exists("DocType", global_doctype):
-        value = frappe.get_cached_doc(global_doctype).get(global_fieldname or fieldname)
-        if value not in EMPTY_VALUES:
-            return value
-    return default
+    """Compatibility entrypoint for the canonical settings resolver.
+
+    Legacy Company fields are migrated separately; do not reactivate obsolete
+    fields at runtime. The parameter is retained for existing callers.
+    """
+    return get_effective_setting(fieldname, company=company,
+        global_doctype=global_doctype, global_fieldname=global_fieldname, default=default)
 
 
 def is_company_setting_enabled(
