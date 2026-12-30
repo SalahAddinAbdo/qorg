@@ -1829,10 +1829,17 @@ class TestRuntimeReadiness(IntegrationTestCase):
             review = frappe.get_doc("Trip Feedback", feedback_name)
             self.assertTrue(frappe.db.exists("User Permission", {"user":people[0][1],"allow":"Employee","for_value":people[0][0]}))
             self.assertTrue(frappe.has_permission("Trip Feedback","write",doc=review))
+            # The Desk savedocs endpoint reconstructs a document from JSON.
+            # Date values then arrive as strings, unlike a direct server-side
+            # get_doc followed by submit. Test that path before submission.
+            review = frappe.get_doc(frappe.parse_json(frappe.as_json(review.as_dict())))
             for row in review.items:
                 row.rating = 1.0
+            review.save()
+            self.assertEqual(review.reload().driver_rating, 5)
+            review = frappe.get_doc(frappe.parse_json(frappe.as_json(review.as_dict())))
             review.submit()
-            self.assertEqual(review.driver_rating, 5)
+            self.assertEqual(review.reload().driver_rating, 5)
         finally:
             frappe.set_user("Administrator")
         # A closed trip cannot lose its submitted mileage evidence.

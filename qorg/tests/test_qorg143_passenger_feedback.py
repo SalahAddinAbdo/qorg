@@ -8,6 +8,8 @@ class FeedbackTests(Base):
     def setUp(self):
         super().setUp()
         self.u.add_days = lambda date, days: date
+        from datetime import datetime
+        self.u.get_datetime = lambda value: value if isinstance(value, datetime) else datetime.fromisoformat(value)
         self.m = load("qorg.qorg.employee_mobility.feedback", "employee_mobility/feedback.py")
         self.trip = Doc(name="TR", docstatus=1, trip_status="Closed", driver="D", passengers_confirmed=1,
             passengers=[
@@ -151,6 +153,44 @@ class FeedbackTests(Base):
         altered.reviewer = "E2"
         with self.assertRaises(Denied):
             self.m.assert_snapshot(altered, original)
+
+
+    def test_snapshot_accepts_desk_serialized_dates_but_rejects_changed_date(self):
+        from datetime import date
+        from types import SimpleNamespace
+        class Feedback(SimpleNamespace):
+            def get(self, field, default=None):
+                return getattr(self, field, default)
+        original = Feedback(vehicle_trip="TR", reviewer="E1", reviewer_user="alice",
+            feedback_date=date(2026, 12, 27), feedback_due_date=date(2027, 1, 3),
+            items=[Record(category="Driver",criterion="Safety",weight=100)])
+        desk = Feedback(**vars(original))
+        desk.feedback_date = "2026-12-27"
+        desk.feedback_due_date = "2027-01-03"
+        self.m.assert_snapshot(desk, original)
+        desk.feedback_due_date = "2027-01-04"
+        with self.assertRaises(Denied):
+            self.m.assert_snapshot(desk, original)
+        desk.feedback_due_date = None
+        with self.assertRaises(Denied):
+            self.m.assert_snapshot(desk, original)
+
+    def test_submitted_followup_datetime_serialization_does_not_change_snapshot(self):
+        from datetime import datetime
+        from types import SimpleNamespace
+        class Feedback(SimpleNamespace):
+            def get(self, field, default=None):
+                return getattr(self, field, default)
+        original = Feedback(vehicle_trip="TR", reviewer="E1",
+            follow_up_resolved_on=datetime(2026,12,27,9,0),
+            items=[Record(category="Driver",criterion="Safety",weight=100,rating=1,weighted_score=5)])
+        doc = Feedback(**vars(original))
+        doc.get_doc_before_save = lambda: original
+        doc.follow_up_resolved_on = "2026-12-27 09:00:00"
+        self.m.assert_submitted_unchanged(doc)
+        doc.follow_up_resolved_on = "2026-12-27 10:00:00"
+        with self.assertRaises(Denied):
+            self.m.assert_submitted_unchanged(doc)
 
 
 class TravelStateTests(Base):

@@ -4,7 +4,7 @@ from math import isfinite
 
 import frappe
 from frappe import _
-from frappe.utils import flt, add_days, nowdate
+from frappe.utils import flt, add_days, nowdate, getdate, get_datetime
 
 
 MANAGEMENT_ROLES = {"Fleet Manager", "HR Manager", "System Manager"}
@@ -176,10 +176,22 @@ def calculate_scores(doc):
     doc.follow_up_resolution = doc.follow_up_resolved_by = doc.follow_up_resolved_on = None
 
 
+def _same_field(doc, previous, field, normalize=None):
+    left, right = doc.get(field), previous.get(field)
+    if not normalize:
+        return left == right
+    # Desk submits ISO strings while MariaDB returns date/datetime objects.
+    # Do not call getdate(None): Frappe would use today for an empty value.
+    return (normalize(left) if left not in (None, "") else None) == (
+        normalize(right) if right not in (None, "") else None)
+
+
 def assert_snapshot(doc, previous):
-    frozen = ("vehicle_trip", "reviewer", "reviewer_user", "driver", "vehicle", "feedback_template",
-              "feedback_date", "feedback_due_date")
-    if any(doc.get(field) != previous.get(field) for field in frozen) or criteria(doc.items) != criteria(previous.items):
+    frozen = ("vehicle_trip", "reviewer", "reviewer_user", "driver", "vehicle", "feedback_template")
+    dates = ("feedback_date", "feedback_due_date")
+    if (any(not _same_field(doc, previous, field) for field in frozen)
+        or any(not _same_field(doc, previous, field, getdate) for field in dates)
+        or criteria(doc.items) != criteria(previous.items)):
         frappe.throw(_("Trip, passenger and questionnaire are fixed when feedback is requested."))
 
 
@@ -188,8 +200,9 @@ def assert_submitted_unchanged(doc):
     if not previous:
         frappe.throw(_("Cannot verify the submitted feedback snapshot."))
     assert_snapshot(doc, previous)
-    fields = ("safety_incident", "confidential", "general_comments", "overall_rating", "driver_rating", "follow_up_required", "follow_up_status", "follow_up_resolution", "follow_up_resolved_by", "follow_up_resolved_on")
-    if any(doc.get(field) != previous.get(field) for field in fields):
+    fields = ("safety_incident", "confidential", "general_comments", "overall_rating", "driver_rating", "follow_up_required", "follow_up_status", "follow_up_resolution", "follow_up_resolved_by")
+    if (any(not _same_field(doc, previous, field) for field in fields)
+        or not _same_field(doc, previous, "follow_up_resolved_on", get_datetime)):
         frappe.throw(_("Submitted passenger evaluations cannot be changed."))
     for row, old in zip(doc.items, previous.items):
         if any(row.get(field) != old.get(field) for field in ("rating", "comments", "weighted_score")):
