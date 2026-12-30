@@ -63,8 +63,8 @@ def verify_passenger_feedback(browser, origin, output):
         page = context.new_page()
         try:
             page.goto(origin + "/desk/trip-feedback", wait_until="domcontentloaded")
-            page.wait_for_function("""() => window.frappe?.get_route?.()[0] === 'List'
-                && frappe.get_route()[1] === 'Trip Feedback'""", timeout=90_000)
+            page.wait_for_function("""() => window.frappe?.get_route?.()?.[0] === 'List'
+                && frappe.get_route()?.[1] === 'Trip Feedback'""", timeout=90_000)
             response = context.request.get(collection, params={
                 "filters": json.dumps([["vehicle_trip", "=", trip]]),
             })

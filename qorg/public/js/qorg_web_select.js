@@ -31,6 +31,7 @@
     function isExcludedSurface(select) {
         return !!select.closest(
             '.modal, .modal-dialog, .frappe-dialog, .msgprint-dialog, [role="dialog"], ' +
+            '.web-form-container, .web-list-container, ' +
             '#page-desktop, .desktop-page, .desk-page, .layout-side-section, .desk-sidebar, .body-sidebar'
         );
     }

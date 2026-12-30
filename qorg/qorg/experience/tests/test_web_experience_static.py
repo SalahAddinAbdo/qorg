@@ -6,7 +6,8 @@ def test_web_assets_and_scopes():
  for value in ('authentication','portal','web-form','print','website'): assert f'"{value}"' in j
  assert 'requestAnimationFrame' in j and 'MutationObserver' in j and 'setInterval' not in j
  assert 'frappe.call' not in j and 'document.body.innerHTML' not in j
- assert 'data-experience-web-surface' in c and 'experience-authentication' in c and 'experience-portal' in c and 'experience-print' in c
+ assert 'data-experience-web-surface' in c and 'experience-portal' in c and 'experience-print' in c
+ assert 'web_experience_v2.css' not in h.split('web_include_css',1)[0]
  assert 'safe-area-inset' in c and '@media print' in c and 'prefers-reduced-motion' in c
  assert 'overscroll-behavior-inline' in c and '!important' not in c
 

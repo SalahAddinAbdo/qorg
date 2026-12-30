@@ -190,3 +190,38 @@ def prepare_passenger_acceptance():
         assert not frappe.db.exists("Trip Feedback", {"vehicle_trip": trip.name, "reviewer": person.name})
     frappe.clear_cache()
     frappe.db.commit()
+
+
+def prepare_web_presentation():
+    """Dedicated synthetic form and portal presentation settings on CI only."""
+    if (frappe.local.site != "qorg-ci.localhost"
+        or not frappe.conf.get("qorg_isolated_runtime_tests")
+        or not frappe.conf.get("allow_tests")
+        or frappe.session.user != "Administrator"):
+        raise RuntimeError("Portal fixtures are restricted to isolated CI.")
+    from frappe.utils.password import update_password
+
+    password = os.environ["QORG_CI_ROLE_PASSWORD"]
+    for language in ("en", "ar"):
+        email = f"ci-uat-web-{language}@example.com"
+        user = frappe.get_doc("User", email) if frappe.db.exists("User", email) else frappe.new_doc("User")
+        user.update({"email": email, "first_name": "CI Portal", "enabled": 1,
+                     "user_type": "Website User", "send_welcome_email": 0, "language": language})
+        if frappe.db.exists("Role", "External Applicant"):
+            user.set("roles", [{"role": "External Applicant"}])
+        user.save()
+        update_password(email, password)
+        frappe.clear_cache(user=email)
+    frappe.db.set_single_value("Website Settings", "qorg_enable_enhanced_web_form_design", 1)
+    frappe.db.set_single_value("Website Settings", "qorg_opportunity_portal_enabled", 1)
+    for route, values in (
+        ("external-profile-form", {"qorg_web_form_design_mode": "Enhanced Design",
+          "qorg_web_form_max_content_width_override": 980,
+          "qorg_web_form_sticky_actions_mode": "Enable", "qorg_web_form_header_style_override": "Hero"}),
+        ("supplier-registration", {"qorg_web_form_design_mode": "Standard Frappe Design"}),
+    ):
+        name = frappe.db.get_value("Web Form", {"route": route}, "name")
+        frappe.db.set_value("Web Form", name, values)
+        frappe.clear_document_cache("Web Form", name)
+    frappe.clear_cache()
+    frappe.db.commit()

@@ -16,7 +16,7 @@ DESIGN_DEFAULTS = {
     "qorg_web_form_sticky_actions_mode": "Use Global Setting",
     "qorg_web_form_child_name_mode": "Use Global Setting",
     "qorg_web_form_branding_company": None,
-    "qorg_apply_managed_web_form_design": 1,
+    "qorg_apply_managed_web_form_design": 0,
     "qorg_managed_css_version": DESIGN_VERSION,
     "qorg_managed_css_update_available": 0,
     "qorg_web_form_design_enabled": 1,

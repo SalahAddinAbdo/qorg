@@ -47,7 +47,8 @@ extend_bootinfo = 'qorg.qorg.enterprise_foundation.boot.extend_bootinfo'
 override_whitelisted_methods = {'frappe.model.rename_doc.update_document_title': 'qorg.qorg.enterprise_foundation.overrides.update_document_title',
  'frappe.handler.upload_file': 'qorg.qorg.attachment_policy.upload.upload_file'}
 
-extend_doctype_class = {'Web Form': ['qorg.qorg.people_and_opportunities.web_form_request_security.ManagedPortalWebFormMixin'],
+extend_doctype_class = {'Web Form': ['qorg.qorg.people_and_opportunities.web_form_request_security.ManagedPortalWebFormMixin',
+               'qorg.qorg.people_and_opportunities.web_form_presentation.WebFormPresentationMixin'],
  'Contract': ['qorg.qorg.unified_contracts.native_controller.UnifiedContractPartyMixin'],
  'Task': ['qorg.qorg.task_management.task_controller.TaskProjectPeriodPolicyMixin'],
  'Material Request': ['qorg.qorg.procurement_contracting.material_request.MaterialRequestProcurementMixin'],
@@ -113,7 +114,6 @@ app_include_css = ['/assets/qorg/css/browser_print_page_numbering_v3.css','/asse
  '/assets/qorg/css/qorg_smart_header.css',
  '/assets/qorg/css/procurement_reports.css',
  '/assets/qorg/css/governance_reports.css',
- '/assets/qorg/css/web_experience_v2.css',
  '/assets/qorg/css/record_preview.css']
 
 # ==============================================================================
@@ -123,6 +123,7 @@ app_include_css = ['/assets/qorg/css/browser_print_page_numbering_v3.css','/asse
 web_include_css = ['/assets/qorg/css/browser_print_page_numbering_v3.css','/assets/qorg/css/qorg_ui_tokens.css',
  '/assets/qorg/css/qorg_theme_runtime.css',
  '/assets/qorg/css/qorg_portal.css',
+ '/assets/qorg/css/web_experience_v2.css',
  'qorg_login_experience.bundle.css',
  '/assets/qorg/css/qorg_field_controls.css',
  '/assets/qorg/css/procurement_portal.css']
@@ -133,8 +134,7 @@ web_include_js = ['/assets/qorg/js/browser_print_page_numbering_v3.js','/assets/
  '/assets/qorg/js/qorg_supplier_portal_nav.js',
  '/assets/qorg/js/qorg_people_portal_nav.js',
  '/assets/qorg/js/qorg_web_select.js',
- '/assets/qorg/js/web_surface_runtime.js',
- '/assets/qorg/js/portal_step_experience.js']
+ '/assets/qorg/js/web_surface_runtime.js']
 
 # Custom renderer runs before Frappe's built-in renderers and only claims the
 # standalone /printview route. It preserves Frappe's template/controller and

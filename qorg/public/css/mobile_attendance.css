@@ -15,7 +15,7 @@
 
 /* The attendance hero is intentionally compact: it is a status row, not a marketing banner. */
 @media (min-width: 761px){.qa-topbar{position:relative;flex-direction:row;}.qa-title{flex:1}.qa-clock{margin-inline-start:auto}}
-@media (max-width: 520px){.qa-topbar{align-items:center}.qa-title{flex:1}.qa-title h1{white-space:nowrap}.qa-clock{font-size:1.15rem}}
+@media (max-width: 520px){.qa-topbar{align-items:center}.qa-title{flex:1}.qa-title{min-inline-size:0}.qa-title h1{white-space:normal;overflow-wrap:anywhere}.qa-clock{font-size:1.15rem}}
 
 .qa-status[hidden],.qa-secondary[hidden]{display:none}.qa-status-warning{border-color:var(--orange-400,#e9a23b);background:var(--orange-50,#fff8eb)}.qa-status-error{border-color:var(--red-400,#d77);background:var(--red-50,#fff2f2)}.qa-status-info{border-color:var(--blue-300,#9cc5df);background:var(--blue-50,#f1f8fc)}
 

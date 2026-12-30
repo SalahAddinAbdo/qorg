@@ -96,6 +96,9 @@ jobs:
           if ! bench --site qorg-ci.localhost execute qorg.tests.ui_acceptance_fixture.prepare_passenger_acceptance; then
             echo "::warning::Passenger acceptance fixture failed; browser checks will report the missing fixture separately."
           fi
+          if ! bench --site qorg-ci.localhost execute qorg.tests.ui_acceptance_fixture.prepare_web_presentation; then
+            echo "::warning::Portal presentation fixture failed; browser checks will report it separately."
+          fi
           python -m pip install 'playwright==1.56.0'
           python -m playwright install --with-deps chromium
           mkdir -p "$QORG_UI_EVIDENCE_DIR"

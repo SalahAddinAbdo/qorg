@@ -10,6 +10,7 @@ from playwright.sync_api import sync_playwright, expect
 from ui_acceptance_lifecycle import verify_procurement_method
 from ui_acceptance_roles import verify_roles
 from ui_acceptance_passengers import verify_passenger_feedback
+from ui_acceptance_web_presentation import verify_web_presentation
 
 ORIGIN = "http://qorg-ci.localhost:8000"
 SUBJECT = "CI Browser Acceptance Task"
@@ -71,7 +72,7 @@ def main():
                 expect(root.locator(".mw-summary:visible,.mw-more:visible,.eb-metrics:visible,.experience-analytics-panel:visible")).to_have_count(0)
                 card.click()
                 page.wait_for_function(
-                    "() => window.frappe?.get_route?.()[0] === 'List' && frappe.get_route()[1] === 'Task'",
+                    "() => window.frappe?.get_route?.()?.[0] === 'List' && frappe.get_route()?.[1] === 'Task'",
                     timeout=60_000,
                 )
                 expect(page.get_by_text(SUBJECT, exact=True).first).to_be_visible(timeout=60_000)
@@ -81,7 +82,7 @@ def main():
                 )
                 action.click()
                 page.wait_for_function(
-                    "() => window.frappe?.get_route?.()[0] === 'List' && frappe.get_route()[1] === 'Task'",
+                    "() => window.frappe?.get_route?.()?.[0] === 'List' && frappe.get_route()?.[1] === 'Task'",
                     timeout=60_000,
                 )
                 print(f"PASS: {route} header, configured card, filtered navigation, action", flush=True)
@@ -92,7 +93,7 @@ def main():
             )
             card.click()
             page.wait_for_function(
-                "() => window.frappe?.get_route?.()[0] === 'List' && frappe.get_route()[1] === 'Task'",
+                "() => window.frappe?.get_route?.()?.[0] === 'List' && frappe.get_route()?.[1] === 'Task'",
                 timeout=60_000,
             )
             expect(page.get_by_text(SUBJECT, exact=True).first).to_be_visible(timeout=60_000)
@@ -103,7 +104,7 @@ def main():
             )
             action.click()
             page.wait_for_function(
-                "() => window.frappe?.get_route?.()[0] === 'List' && frappe.get_route()[1] === 'Task'",
+                "() => window.frappe?.get_route?.()?.[0] === 'List' && frappe.get_route()?.[1] === 'Task'",
                 timeout=60_000,
             )
             print("PASS: workspace header, metric and quick action", flush=True)
@@ -117,6 +118,12 @@ def main():
                 verify_passenger_feedback(browser, ORIGIN, output)
             except Exception as exc:
                 print(f"FAIL: passenger feedback acceptance: {exc}", flush=True)
+                if lifecycle_error is None:
+                    lifecycle_error = exc
+            try:
+                verify_web_presentation(browser, context, ORIGIN, output)
+            except Exception as exc:
+                print(f"FAIL: portal presentation: {exc}", flush=True)
                 if lifecycle_error is None:
                     lifecycle_error = exc
             if lifecycle_error is not None:

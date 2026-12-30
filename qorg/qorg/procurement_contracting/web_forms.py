@@ -117,7 +117,7 @@ def _apply_settings(doc, definition):
             "qorg_web_form_privacy_notice_mode": "Use Global Setting",
             "qorg_web_form_sticky_actions_mode": "Use Global Setting",
             "qorg_web_form_child_name_mode": "Use Global Setting",
-            "qorg_apply_managed_web_form_design": 1,
+            "qorg_apply_managed_web_form_design": 0,
             "qorg_managed_css_version": "4.2.0",
             "qorg_managed_css_update_available": 0,
         },

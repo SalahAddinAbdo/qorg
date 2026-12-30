@@ -26,9 +26,8 @@ html[data-qorg-scope="web"] :is(.web-page, .page_content, main) {
 .qorg-portal,
 .qorg-page-shell,
 .qorg-list-page,
-.web-form-container,
-.web-form-wrapper,
-.web-form-list-container {
+.web-form-container.qorg-managed-presentation,
+.web-form-list-container.qorg-managed-presentation {
     width: min(var(--qorg-web-content-width), calc(100% - (2 * var(--qorg-web-content-gutter))));
     max-width: none;
     margin-inline: auto;
@@ -42,8 +41,8 @@ html[data-qorg-scope="web"] :is(.web-page, .page_content, main) {
 }
 
 .qorg-portal *,
-.web-form-container *,
-.web-form-wrapper * {
+.web-form-container.qorg-managed-presentation *,
+.web-form-container.qorg-managed-presentation .web-form-wrapper * {
     box-sizing: border-box;
 }
 
@@ -120,7 +119,7 @@ html[data-qorg-scope="web"] :is(.web-page, .page_content, main) {
 
 /* Frappe buttons, token aware */
 .qorg-portal :is(.btn, .qorg-button),
-.web-form-container :is(.btn, .web-form-submit) {
+.web-form-container.qorg-managed-presentation .web-form-actions .btn {
     min-height: var(--qorg-web-button-height, 44px);
     display: inline-flex;
     align-items: center;
@@ -132,25 +131,25 @@ html[data-qorg-scope="web"] :is(.web-page, .page_content, main) {
     box-shadow: none;
 }
 .qorg-portal .btn-primary,
-.web-form-container .btn-primary {
+.web-form-container.qorg-managed-presentation .btn-primary {
     color: var(--qorg-button-text, #fff);
     background: var(--qorg-button-bg, var(--primary-color));
     border-color: var(--qorg-button-bg, var(--primary-color));
 }
 .qorg-portal .btn-primary:hover,
-.web-form-container .btn-primary:hover {
+.web-form-container.qorg-managed-presentation .btn-primary:hover {
     color: var(--qorg-button-text, #fff);
     background: var(--qorg-button-hover, var(--primary-color));
     border-color: var(--qorg-button-hover, var(--primary-color));
 }
 .qorg-portal :is(.btn-default, .btn-secondary),
-.web-form-container :is(.btn-default, .btn-secondary) {
+.web-form-container.qorg-managed-presentation :is(.btn-default, .btn-secondary) {
     color: var(--qorg-secondary-button-text, var(--text-color));
     background: var(--qorg-secondary-button-bg, var(--card-bg));
     border-color: var(--qorg-border, var(--border-color));
 }
 .qorg-portal :is(.btn-default, .btn-secondary):hover,
-.web-form-container :is(.btn-default, .btn-secondary):hover {
+.web-form-container.qorg-managed-presentation :is(.btn-default, .btn-secondary):hover {
     color: var(--qorg-secondary-button-text, var(--text-color));
     background: var(--qorg-secondary-button-hover, var(--control-bg));
 }
@@ -160,11 +159,9 @@ html[data-qorg-scope="web"] :is(.web-page, .page_content, main) {
 .qorg-section,
 .qorg-sidebar-card,
 .qorg-empty-state,
-.web-form-container .web-form,
-.web-form-container .web-form-page,
-.web-form-container .form-section,
-.web-form-container .web-form-header,
-.web-form-list-container .web-form-list-row {
+.web-form-container.qorg-managed-presentation .web-form,
+.web-form-container.qorg-managed-presentation .web-form-header,
+.web-form-list-container.qorg-managed-presentation .web-form-list-row {
     color: var(--qorg-text, var(--text-color));
     background: var(--qorg-surface-bg, var(--card-bg));
     border: 1px solid var(--qorg-border, var(--border-color));
@@ -182,11 +179,11 @@ html[data-qorg-scope="web"] :is(.web-page, .page_content, main) {
     align-items: end;
 }
 .qorg-filter-grid label,
-.web-form-container .frappe-control {
+.web-form-container.qorg-managed-presentation .frappe-control {
     min-width: 0;
 }
 .qorg-filter-grid label > span,
-.web-form-container .control-label {
+.web-form-container.qorg-managed-presentation .control-label {
     display: block;
     margin-bottom: 7px;
     color: var(--qorg-muted-text, var(--text-muted));
@@ -194,7 +191,7 @@ html[data-qorg-scope="web"] :is(.web-page, .page_content, main) {
     font-weight: 600;
 }
 .qorg-portal :is(input.form-control, select.form-control, textarea.form-control),
-.web-form-container :is(input.form-control, select.form-control, textarea.form-control, .input-with-feedback) {
+.web-form-container.qorg-managed-presentation :is(input.form-control, select.form-control, textarea.form-control, .input-with-feedback) {
     min-height: var(--qorg-web-field-height, 44px);
     color: var(--qorg-field-text, var(--text-color));
     background: var(--qorg-field-bg, var(--control-bg));
@@ -203,12 +200,12 @@ html[data-qorg-scope="web"] :is(.web-page, .page_content, main) {
     box-shadow: none;
 }
 .qorg-portal :is(input.form-control, select.form-control, textarea.form-control):focus,
-.web-form-container :is(input.form-control, select.form-control, textarea.form-control, .input-with-feedback):focus {
+.web-form-container.qorg-managed-presentation :is(input.form-control, select.form-control, textarea.form-control, .input-with-feedback):focus {
     border-color: var(--qorg-field-focus, var(--primary-color));
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--qorg-field-focus, var(--primary-color)) 16%, transparent);
 }
 .qorg-portal textarea.form-control,
-.web-form-container textarea.form-control { min-height: 112px; }
+.web-form-container.qorg-managed-presentation textarea.form-control { min-height: 112px; }
 
 /* Opportunity cards */
 .qorg-opportunity-grid {
@@ -322,67 +319,63 @@ html[data-qorg-scope="web"] :is(.web-page, .page_content, main) {
 .qorg-empty-state p { color: var(--qorg-muted-text, var(--text-muted)); }
 
 /* Managed HR Web Forms */
-.web-form-container,
-.web-form-wrapper {
-    padding-inline: var(--qorg-web-content-gutter);
-}
-.web-form-container { padding-block: clamp(20px, 4vw, 48px); }
-.web-form-container .web-form-header {
+
+.web-form-container.qorg-managed-presentation { padding-block: clamp(20px, 4vw, 48px); }
+.web-form-container.qorg-managed-presentation .web-form-header {
     display: block;
     margin-bottom: var(--qorg-web-section-gap);
-    padding: clamp(22px, 3vw, 34px);
+    padding: clamp(20px, 3vw, 30px);
+}
+.web-form-container.qorg-managed-presentation.qorg-form-hero .web-form-header {
     background:
         linear-gradient(135deg,
             color-mix(in srgb, var(--qorg-brand-primary, var(--primary-color)) 9%, var(--qorg-surface-bg, var(--card-bg))),
             var(--qorg-surface-bg, var(--card-bg)) 64%);
 }
-.web-form-container .web-form-header h1,
-.web-form-container .web-form-header .web-form-title {
+.web-form-container.qorg-managed-presentation .web-form-header h1,
+.web-form-container.qorg-managed-presentation .web-form-header .web-form-title {
     margin: 0 0 8px;
     color: var(--qorg-text, var(--text-color));
 }
-.web-form-container .web-form-header :is(.web-form-introduction, .description, p) {
+.web-form-container.qorg-managed-presentation .web-form-header :is(.web-form-introduction, .description, p) {
     margin-bottom: 0;
     color: var(--qorg-muted-text, var(--text-muted));
 }
-.web-form-container .web-form,
-.web-form-container .web-form-page {
-    padding: clamp(18px, 3vw, 32px);
+.web-form-container.qorg-managed-presentation .web-form-body {
+    padding: clamp(16px, 2.5vw, 28px);
 }
-.web-form-container .form-section {
+.web-form-container.qorg-managed-presentation .form-section {
     margin-bottom: 16px;
-    padding: clamp(16px, 2vw, 24px);
+    padding: 0;
     box-shadow: none;
 }
-.web-form-container :is(.section-head, .form-section-heading) {
+.web-form-container.qorg-managed-presentation :is(.section-head, .form-section-heading) {
     margin-bottom: 15px;
     color: var(--qorg-text, var(--text-color));
     font-size: var(--font-size-lg, 16px);
     font-weight: 700;
 }
-.web-form-container .web-form-actions,
-.web-form-container .web-form-footer {
+.web-form-container.qorg-managed-presentation .web-form-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
     justify-content: flex-end;
-    padding-top: 18px;
 }
-.web-form-container .form-message,
-.web-form-container .alert {
+.web-form-container.qorg-managed-presentation .form-message,
+.web-form-container.qorg-managed-presentation .alert {
     border-radius: var(--qorg-web-field-radius, var(--border-radius));
 }
-.web-form-container .table,
-.web-form-container .grid-body,
-.web-form-container .grid-row {
+.web-form-container.qorg-managed-presentation .table,
+.web-form-container.qorg-managed-presentation .grid-body,
+.web-form-container.qorg-managed-presentation .grid-row {
     color: var(--qorg-text, var(--text-color));
     border-color: var(--qorg-border, var(--border-color));
 }
-.web-form-container .grid-heading-row,
-.web-form-container .grid-footer {
+.web-form-container.qorg-managed-presentation .grid-heading-row,
+.web-form-container.qorg-managed-presentation .grid-footer {
     background: var(--qorg-control-bg, var(--control-bg));
 }
-.web-form-list-container .web-form-list-row {
+.web-form-list-container.qorg-managed-presentation .web-form-list-row {
     margin-bottom: 10px;
     padding: 14px 18px;
 }
@@ -414,7 +407,7 @@ html[data-qorg-scope="web"] :is(.web-page, .page_content, main) {
 
 /* Logical properties provide RTL without duplicating the component system. */
 [dir="rtl"] .qorg-portal,
-html[dir="rtl"] .web-form-container { text-align: start; }
+html[dir="rtl"] .web-form-container.qorg-managed-presentation { text-align: start; }
 
 @media (max-width: 991px) {
     .qorg-hero { grid-template-columns: 1fr; }
@@ -426,9 +419,8 @@ html[dir="rtl"] .web-form-container { text-align: start; }
 }
 
 @media (max-width: 575px) {
-    .qorg-portal,
-    .web-form-container,
-    .web-form-wrapper { padding-inline: 12px; }
+    .qorg-portal { padding-inline: 12px; }
+    .web-form-container.qorg-managed-presentation { padding-inline: 0; }
     .qorg-hero,
     .qorg-detail-hero,
     .qorg-filter-card,
@@ -439,13 +431,11 @@ html[dir="rtl"] .web-form-container { text-align: start; }
     .qorg-hero-actions,
     .qorg-detail-actions,
     .qorg-filter-actions,
-    .web-form-container .web-form-actions { align-items: stretch; flex-direction: column; }
-    .qorg-portal .btn,
-    .web-form-container .btn { width: 100%; }
+    .web-form-container.qorg-managed-presentation .web-form-actions { align-items: stretch; flex-direction: column; }
+    .qorg-portal .btn { width: 100%; }
     .qorg-meta-list > div { grid-template-columns: 1fr; gap: 3px; }
     .qorg-meta-list dd { text-align: start; }
-    .web-form-container .web-form,
-    .web-form-container .web-form-page { padding: 14px; }
+    .web-form-container.qorg-managed-presentation .web-form-body { padding: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -552,18 +542,18 @@ html[dir="rtl"] .web-form-container { text-align: start; }
 .qorg-inline-alert{margin-bottom:var(--qorg-web-section-gap);padding:14px 16px;color:var(--qorg-text,var(--text-color));background:color-mix(in srgb,var(--qorg-brand-secondary,var(--secondary-color)) 10%,var(--qorg-surface-bg,var(--card-bg)));border:1px solid color-mix(in srgb,var(--qorg-brand-secondary,var(--secondary-color)) 28%,var(--qorg-border,var(--border-color)));border-radius:var(--qorg-web-field-radius,var(--border-radius))}
 
 /* Native Web Form and list normalization. */
-.web-form-container,.web-form-list-container{padding-block:clamp(20px,4vw,48px) clamp(40px,6vw,72px)}
-.web-form-list-container .web-form-list-row{margin-bottom:12px;padding:16px 18px}
-.web-form-container .form-section{margin-bottom:16px}
-.web-form-container .form-column{min-width:0}
-.web-form-container .control-label{color:var(--qorg-text,var(--text-color));font-weight:600}
-.web-form-container .control-label .reqd,
-.web-form-container .control-label .mandatory,
-.web-form-container .control-label .text-danger,
-.web-form-container .control-label .required{color:var(--red-500,#dc3545);font-weight:800}
-.web-form-container [data-fieldname].has-error .control-label{color:var(--red-600,#c92a2a)}
-.web-form-container .help-box,.web-form-container .description{color:var(--qorg-muted-text,var(--text-muted));font-size:var(--font-size-sm,12px)}
-.web-form-container .web-form-actions{gap:10px}
+.web-form-container.qorg-managed-presentation,.web-form-list-container.qorg-managed-presentation{padding-block:clamp(20px,4vw,48px) clamp(40px,6vw,72px)}
+.web-form-list-container.qorg-managed-presentation .web-form-list-row{margin-bottom:12px;padding:16px 18px}
+.web-form-container.qorg-managed-presentation .form-section{margin-bottom:16px}
+.web-form-container.qorg-managed-presentation .form-column{min-width:0}
+.web-form-container.qorg-managed-presentation .control-label{color:var(--qorg-text,var(--text-color));font-weight:600}
+.web-form-container.qorg-managed-presentation .control-label .reqd,
+.web-form-container.qorg-managed-presentation .control-label .mandatory,
+.web-form-container.qorg-managed-presentation .control-label .text-danger,
+.web-form-container.qorg-managed-presentation .control-label .required{color:var(--red-500,#dc3545);font-weight:800}
+.web-form-container.qorg-managed-presentation [data-fieldname].has-error .control-label{color:var(--red-600,#c92a2a)}
+.web-form-container.qorg-managed-presentation .help-box,.web-form-container.qorg-managed-presentation .description{color:var(--qorg-muted-text,var(--text-muted));font-size:var(--font-size-sm,12px)}
+.web-form-container.qorg-managed-presentation .web-form-actions{gap:10px}
 @media(max-width:991px){.qorg-filter-grid.qorg-filter-grid-wide{grid-template-columns:repeat(2,minmax(0,1fr))}.qorg-filter-grid.qorg-filter-grid-wide .qorg-filter-actions{grid-column:1/-1}}
 @media(max-width:767px){:root{--qorg-web-content-gutter:12px}.qorg-filter-grid.qorg-filter-grid-wide{grid-template-columns:1fr}.qorg-filter-grid.qorg-filter-grid-wide .qorg-filter-actions{grid-column:auto}.qorg-page-heading,.qorg-results-heading{align-items:flex-start}.qorg-card-actions .btn{width:100%}}
 
@@ -584,7 +574,7 @@ html[dir="rtl"] .web-form-container { text-align: start; }
     border-radius:var(--qorg-web-card-radius,var(--card-border-radius));
     box-shadow:var(--qorg-web-soft-shadow);
 }
-.web-list-container,.web-form-list,.web-list{
+.web-list-container.qorg-managed-presentation{
     width:min(var(--qorg-web-content-width),calc(100% - (2 * var(--qorg-web-content-gutter))));
     max-width:none;
     margin-inline:auto;
@@ -706,3 +696,68 @@ html[dir="rtl"] .web-form-container { text-align: start; }
   background: var(--gray-100, #f3f3f3);
   color: var(--text-muted, #6b7280);
 }
+
+
+/* Native Frappe v16 form and list presentation — layout only, no widget or
+   button visibility overrides. Keep popups, dialogs and child grids usable. */
+.web-form-container.qorg-managed-presentation,
+.web-list-container.qorg-managed-presentation {
+    max-inline-size: var(--qorg-web-content-width);
+    min-inline-size: 0;
+    text-align: start;
+}
+.qorg-managed-presentation .web-form-wrapper { width: 100%; min-inline-size: 0; max-inline-size: none; }
+.qorg-managed-presentation .web-form { overflow: visible; }
+.qorg-managed-presentation .web-form-head,
+.qorg-managed-presentation .web-list-header { flex-wrap: wrap; gap: 12px; }
+.qorg-managed-presentation .web-form-title,
+.qorg-managed-presentation .web-list-title { min-inline-size: 0; }
+.qorg-managed-presentation .web-form-title h1,
+.qorg-managed-presentation .web-list-title h1 { white-space: normal; overflow-wrap: anywhere; }
+.qorg-managed-presentation .web-form-footer { padding: 12px 16px; }
+.qorg-managed-presentation .web-form-footer .web-form-actions { justify-content: space-between; align-items: center; flex-direction: row; }
+.qorg-managed-presentation.qorg-form-sticky .web-form-footer {
+    position: sticky; inset-block-end: 0; z-index: 2;
+    background: var(--qorg-surface-bg, var(--card-bg));
+    border-block-start: 1px solid var(--qorg-border, var(--border-color));
+}
+.qorg-managed-presentation .web-form-actions :is(.left-area,.right-area) {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+}
+.qorg-managed-presentation .web-form-actions :is(.left-area,.right-area) > .btn {
+    margin-inline: 0;
+}
+.qorg-managed-presentation .web-form-stepper { max-inline-size: 100%; overflow-x: auto; }
+.qorg-managed-presentation .form-column { min-inline-size: 0; }
+.qorg-managed-presentation .web-list-table { overflow-x: auto; }
+.qorg-managed-presentation.qorg-form-hide-child-name :is(.grid-row,.grid-heading-row) [data-fieldname="name"] { display: none; }
+.qorg-managed-presentation .qorg-form-privacy-notice {
+    margin-block: 12px 0; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.qorg-managed-presentation :is(a,button,input,select,textarea):focus-visible {
+    outline: 2px solid var(--qorg-field-focus, var(--primary-color)); outline-offset: 2px;
+}
+@media (max-width: 575px) {
+    .qorg-managed-presentation .web-form-footer { padding: 10px; }
+    .qorg-managed-presentation .web-form-actions :is(.left-area,.right-area) { justify-content: flex-start; }
+    .qorg-managed-presentation .web-form-header { padding: 16px; }
+}
+@media print {
+    .qorg-managed-presentation.qorg-form-sticky .web-form-footer { position: static; }
+}
+
+/* Public intake/tracking is an ordinary website page, not a Web Form. */
+.qorg-accountability-page { max-inline-size: 54rem; }
+.qorg-accountability-page > h1 { margin-block: 0 1rem; overflow-wrap: anywhere; }
+.qorg-accountability-form {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem;
+}
+.qorg-accountability-field, .qorg-accountability-wide { min-inline-size: 0; }
+.qorg-accountability-wide { grid-column: 1/-1; }
+.qorg-accountability-form :is(.qorg-accountability-field,.qorg-accountability-wide) > label {
+    display: block; margin-block-end: .4rem; font-weight: 600;
+}
+.qorg-accountability-check { display:flex; align-items:center; gap:.5rem; }
+.qorg-accountability-check label { margin:0; }
+.qorg-accountability-page code { overflow-wrap:anywhere; }
+@media(max-width:575px){.qorg-accountability-form{grid-template-columns:minmax(0,1fr)}}

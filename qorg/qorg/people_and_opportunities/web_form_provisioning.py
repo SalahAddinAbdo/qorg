@@ -34,12 +34,40 @@ def provision_standard_opportunity_web_forms():
     return result
 
 
-def _create_custom_fields_if_changed():
+def merged_web_form_custom_fields():
+    """Preserve established final definitions but provision each field once.
+
+    Earlier releases processed both overlapping JSON sources on every migrate,
+    causing the same fields to be updated twice. Resolve their existing
+    precedence first, then order internal insert_after dependencies.
+    """
     data_dir = Path(__file__).resolve().parent / "data"
+    merged = {}
     for filename in ("web_form_architecture_custom_fields.json", "web_form_design_custom_fields.json"):
         path = data_dir / filename
         if path.exists():
-            create_custom_fields_if_changed(json.loads(path.read_text(encoding="utf-8")), update=True)
+            for doctype, fields in json.loads(path.read_text(encoding="utf-8")).items():
+                definitions = merged.setdefault(doctype, {})
+                for field in fields:
+                    definitions[field["fieldname"]] = field
+
+    result = {}
+    for doctype, definitions in merged.items():
+        pending = dict(definitions)
+        ordered = []
+        while pending:
+            ready = [name for name, field in pending.items()
+                     if field.get("insert_after") not in pending]
+            if not ready:
+                raise ValueError(f"Cyclic Web Form custom field ordering for {doctype}")
+            for name in ready:
+                ordered.append(pending.pop(name))
+        result[doctype] = ordered
+    return result
+
+
+def _create_custom_fields_if_changed():
+    create_custom_fields_if_changed(merged_web_form_custom_fields(), update=True)
 
 
 def _provision_one(definition, result):

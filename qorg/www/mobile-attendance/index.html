@@ -1,7 +1,7 @@
 {% extends "templates/web.html" %}
 {% block page_content %}
 <link rel="stylesheet" href="/assets/qorg/css/mobile_attendance.css">
-<main id="qorg-attendance" class="qorg-page-shell qa-shell" aria-busy="true">
+<div id="qorg-attendance" class="qorg-page-shell qa-shell" aria-busy="true">
   <section class="qorg-card qa-hero qa-topbar">
     <div class="qa-title"><span class="qorg-badge qa-kicker">{{ _("Secure attendance") }}</span><div><h1>{{ _("Check in or out") }}</h1><p>{{ _("Server-verified time and location") }}</p></div></div>
     <time class="qa-clock" data-clock aria-label="{{ _('Official server time') }}">--:--:--</time>
@@ -40,6 +40,6 @@
       <div class="qa-log-list" data-logs><p class="qa-empty">{{ _("No attendance activity loaded.") }}</p></div>
     </section>
   </div>
-</main>
+</div>
 <script src="/assets/qorg/js/mobile_attendance.js"></script>
 {% endblock %}

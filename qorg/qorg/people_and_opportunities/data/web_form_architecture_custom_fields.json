@@ -117,7 +117,7 @@
       "depends_on": "eval:doc.qorg_web_form_design_mode!='Standard Frappe Design'",
       "module": "QOrg",
       "is_system_generated": 1,
-      "description": "Optional company whose managed branding colors override the global Web Form company for this form."
+      "description": "Optional company whose managed primary and accent communication colors override the global Web Form company."
     },
     {
       "fieldname": "qorg_web_form_max_content_width_override",
@@ -164,9 +164,10 @@
       "fieldtype": "Check",
       "default": "0",
       "insert_after": "qorg_web_form_child_name_mode",
-      "description": "Replace the current Custom CSS with the managed design during the next save.",
+      "description": "Legacy compatibility field. Managed presentation is resolved at render time without replacing Custom CSS.",
       "module": "QOrg",
-      "is_system_generated": 1
+      "is_system_generated": 1,
+      "hidden": 1
     },
     {
       "fieldname": "qorg_managed_css_version",
