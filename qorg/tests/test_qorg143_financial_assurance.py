@@ -137,10 +137,66 @@ class TransferTests(Base):
             self.t.apply_approved_budget_transfer(doc)
 
     def test_existing_agreement_is_not_overwritten(self):
-        self.f.get_all.return_value=["OTHER-ROW"]
-        self.f.db.get_value.return_value="OTHER-AGREEMENT"
+        project=Doc(custom_funding_sources=[Doc(name="OTHER-ROW",donor="D",funding_agreement="OTHER-AGREEMENT")])
+        self.f.get_doc.side_effect=None
+        self.f.get_doc.return_value=project
         self.t.sync_funding_agreement_to_project(Doc(name="AG",docstatus=1,project="P",donor="D"))
         self.f.db.set_value.assert_not_called()
+
+
+class ProjectFundingCurrencyTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.u.flt=lambda v,p=None: round(float(v or 0),p) if p is not None else float(v or 0)
+        self.rate=Mock(return_value=Doc(rate=0.5))
+        self.patch=patch.dict("sys.modules", {FIN+"currency":mod("currency",
+            company_currency=lambda company:"USD",currency_precision=lambda *a:2,
+            quantize=lambda amount,precision:round(amount,precision),resolve_exchange_rate=self.rate)})
+        self.patch.start()
+        self.addCleanup(self.patch.stop)
+        self.m=load(FIN+"project_funding","finance_budget_grants/project_funding.py")
+        self.agreement=Doc(name="A",company="C",project="P",donor="D",agreement_currency="EUR",
+                           agreement_amount=100,exchange_rate=2,exchange_rate_date="2026-01-01")
+
+    def row(self, **kw):
+        return Doc(**(dict(name="R",idx=1,funding_status="Approved",donor_currency="EUR",
+            approved_amount_donor_currency=100,exchange_rate=2)|kw))
+
+    def test_rate_is_in_project_currency_not_company_currency(self):
+        for currency,rate in (("EUR",1),("USD",2),("GBP",1)):
+            project=Doc(name="P",company="C",custom_project_currency=currency)
+            row=self.row()
+            self.m.hydrate_source_row(row,self.agreement,project)
+            self.assertEqual(row.exchange_rate,rate)
+            self.assertEqual(row.project_currency,currency)
+        self.rate.assert_called_once_with("USD","GBP","2026-01-01")
+
+    def test_approved_total_and_proportions_exclude_potential_rows(self):
+        rows=[self.row(name="A"),self.row(name="B",approved_amount_donor_currency=50,funding_status="Partially Approved"),
+              self.row(name="C",approved_amount_donor_currency=999,funding_status="Potential")]
+        project=Doc(name="P",company="C",custom_project_currency="USD",custom_funding_sources=rows)
+        self.m.recalculate_project_funding(project)
+        self.assertEqual(project.custom_approved_funding_amount,300)
+        self.assertEqual([r.approved_amount_project_currency for r in rows],[200,100,1998])
+        self.assertEqual([r.contribution_percentage for r in rows],[66.6667,33.3333,0])
+        rows[0].funding_status="Withdrawn"
+        self.m.recalculate_project_funding(project)
+        self.assertEqual(project.custom_approved_funding_amount,100)
+        self.assertEqual([r.contribution_percentage for r in rows],[0,100,0])
+
+    def test_last_source_removed_resets_total_but_preserves_legacy_project(self):
+        project=Doc(company="C",custom_funding_sources=[],custom_approved_funding_amount=100)
+        project.get_doc_before_save=lambda:None
+        self.m.recalculate_project_funding(project)
+        self.assertEqual(project.custom_approved_funding_amount,100)
+        project.get_doc_before_save=lambda:Doc(custom_funding_sources=[self.row()])
+        self.m.recalculate_project_funding(project)
+        self.assertEqual(project.custom_approved_funding_amount,0)
+
+    def test_missing_rate_rejected(self):
+        project=Doc(company="C",custom_project_currency="USD",custom_funding_sources=[self.row(exchange_rate=0)])
+        with self.assertRaises(Denied):
+            self.m.recalculate_project_funding(project)
 
 
 class PeriodStatusTests(Base):

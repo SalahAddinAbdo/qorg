@@ -186,6 +186,23 @@ class CloseoutTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             grant.validate_budget_line("L","C","P","B")
 
+    def test_funding_amend_clears_generated_audit_before_native_link_checks(self):
+        class NativeDocument:
+            def set(self, field, value):
+                setattr(self,field,value)
+            def insert(self, *args, **kwargs):
+                if self.exchange_rate_audit:
+                    raise ValueError("cancelled audit link")
+                self.checked_native_links=True
+                return self
+        with patch.dict(sys.modules, {"frappe.model.document":module("document",Document=NativeDocument)}):
+            controller=load(BASE+"doctype.funding_agreement.funding_agreement","doctype/funding_agreement/funding_agreement.py")
+            amended=controller.FundingAgreement()
+            amended.exchange_rate_audit=[Record(reference_name="CANCELLED-FA")]
+            self.assertIs(amended.insert(),amended)
+            self.assertTrue(amended.checked_native_links)
+            self.assertEqual(amended.exchange_rate_audit,[])
+
     def test_funding_native_transition_checks_submit_permission(self):
         doc=self.funding()
         controller=sys.modules[BASE+"doctype.funding_agreement.funding_agreement"]

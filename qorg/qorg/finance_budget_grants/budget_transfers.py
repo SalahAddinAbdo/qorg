@@ -248,24 +248,31 @@ def apply_approved_budget_transfer(doc):
             "source_new_amount", "target_previous_amount", "target_new_amount", "flexibility_percent",
             "transfer_percent", "exceeds_flexibility")})
 def sync_funding_agreement_to_project(doc, method=None):
+    """Synchronize an unambiguous funding row and its derived project totals."""
     if int(doc.docstatus) != 1 or not doc.get("project") or not doc.get("donor"):
         return
-    rows = frappe.get_all("Project Funding Source", filters={
-        "parent": doc.project, "parenttype": "Project", "parentfield": "custom_funding_sources", "donor": doc.donor,
-    }, pluck="name")
-    exact = [name for name in rows if frappe.db.get_value("Project Funding Source", name, "funding_agreement") == doc.name]
-    unlinked = [name for name in rows if not frappe.db.get_value("Project Funding Source", name, "funding_agreement")]
-    matches = exact or (unlinked if len(rows) == 1 else [])
-    if len(matches) == 1:
-        frappe.db.set_value("Project Funding Source", matches[0], {
-            "funding_agreement": doc.name,
-            "agreement_reference": doc.agreement_reference,
-            "donor_currency": doc.agreement_currency,
-            "approved_amount_donor_currency": doc.agreement_amount,
-            "exchange_rate": doc.exchange_rate,
-            "funding_start_date": doc.start_date,
-            "funding_end_date": doc.end_date,
-            "eligibility_start_date": doc.eligibility_start_date,
-            "eligibility_end_date": doc.eligibility_end_date,
-            "flexibility_percent": doc.flexibility_percent,
-        }, update_modified=False)
+    project = frappe.get_doc("Project", doc.project, for_update=True)
+    rows = project.get("custom_funding_sources") or []
+    candidates = [row for row in rows if row.donor == doc.donor]
+    exact = [row for row in candidates if row.funding_agreement == doc.name]
+    unlinked = [row for row in candidates if not row.funding_agreement]
+    matches = exact or (unlinked if len(candidates) == 1 else [])
+    if len(matches) != 1:
+        return
+    from .project_funding import SYNC_FIELDS, hydrate_source_row, recalculate_project_funding
+    if project.company != doc.company:
+        frappe.throw(_("Funding Agreement {0} does not belong to Company {1}.").format(doc.name, project.company))
+    previous = {row.name: {field: row.get(field) for field in SYNC_FIELDS} for row in rows}
+    old_total = project.get("custom_approved_funding_amount")
+    hydrate_source_row(matches[0], doc, project)
+    recalculate_project_funding(project)
+    changed = False
+    for row in rows:
+        values = {field: row.get(field) for field in SYNC_FIELDS if row.get(field) != previous[row.name][field]}
+        if values:
+            frappe.db.set_value("Project Funding Source", row.name, values, update_modified=False)
+            changed = True
+    if changed or old_total != project.custom_approved_funding_amount:
+        # Change parent's modified timestamp too, so an already-open Project
+        # cannot silently overwrite the synchronized child values.
+        frappe.db.set_value("Project", project.name, "custom_approved_funding_amount", project.custom_approved_funding_amount)

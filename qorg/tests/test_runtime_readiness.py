@@ -1130,7 +1130,14 @@ class TestRuntimeReadiness(IntegrationTestCase):
         amended = frappe.copy_doc(agreement)
         amended.docstatus = 0
         amended.amended_from = agreement.name
+        # Native Amend can copy no_copy child rows. Exercise that path
+        # explicitly, and verify the original audit is not mutated.
+        old_audit = [row.name for row in agreement.exchange_rate_audit]
+        self.assertTrue(old_audit)
         amended.insert()
+        self.assertTrue(amended.exchange_rate_audit)
+        self.assertTrue(all(row.reference_name == amended.name for row in amended.exchange_rate_audit))
+        self.assertEqual([row.name for row in agreement.reload().exchange_rate_audit], old_audit)
         self.assertEqual(amended.status, "Draft")
         self.assertFalse(amended.exchange_rate_locked)
         self.assertEqual(amended.agreement_reference, agreement.agreement_reference)
@@ -1141,6 +1148,50 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertTrue(amended.closeout_completed)
         self.assertEqual(agreement.reload().docstatus, 2)
 
+
+    def test_project_funding_reporting_currency_sync(self):
+        from frappe.utils import add_days
+        company=self._prepare_stock_company()
+        base=frappe.db.get_value("Company",company,"default_currency")
+        foreign="EUR" if base!="EUR" else "USD"
+        self._ensure_ci_exchange_rates(base,foreign)
+        donor_type=frappe.db.get_value("Donor Type",{},"name")
+        if not donor_type:
+            donor_type=frappe.get_doc({"doctype":"Donor Type","donor_type":"CI Reporting Donor Type"}).insert().name
+        donor=frappe.get_doc({"doctype":"Donor","donor_name":"CI Reporting Donor","donor_type":donor_type,
+                              "email":"ci-reporting@example.com"}).insert().name
+        project=frappe.get_doc({"doctype":"Project","project_name":"CI Grant Reporting Currency",
+            "company":company,"custom_project_manager":self._active_employee(company),
+            "custom_project_currency":foreign,"qorg_budget_control_policy":"Disabled",
+            "custom_funding_sources":[{"donor":donor,"funding_status":"Potential",
+                "donor_currency":base,"exchange_rate":1}]}).insert()
+        agreement=frappe.get_doc({"doctype":"Funding Agreement","agreement_title":"CI Reporting Grant",
+            "company":company,"project":project.name,"donor":donor,
+            "agreement_reference":"CI-GRANT-REPORTING-CURRENCY","agreement_currency":base,
+            "agreement_amount":100,"start_date":today(),"end_date":add_days(today(),30),
+            "eligibility_start_date":today(),"eligibility_end_date":add_days(today(),30)}).insert().submit()
+        project.reload()
+        row=project.custom_funding_sources[0]
+        self.assertEqual(row.funding_agreement,agreement.name)
+        self.assertEqual((row.project_currency,row.exchange_rate,row.approved_amount_project_currency),(foreign,0.5,50))
+        self.assertEqual(project.custom_approved_funding_amount,0)
+        row.funding_status="Approved"
+        project.save().reload()
+        self.assertEqual((project.custom_approved_funding_amount,project.custom_funding_sources[0].contribution_percentage),(50,100))
+        from qorg.qorg.finance_budget_grants.services import get_budget_line_finance_defaults
+        name=frappe.db.get_value("Company Feature Settings",{"company":company},"name")
+        settings=frappe.get_doc("Company Feature Settings",name) if name else frappe.new_doc("Company Feature Settings")
+        settings.update({"company":company,"enabled":1,"enable_grants_controls":1,
+                         "default_funding_agreement_behavior":"Explicit Only"})
+        settings.save()
+        frappe.clear_document_cache(settings.doctype,settings.name)
+        self.assertEqual(get_budget_line_finance_defaults(project.name,on_date=today()),{})
+        self.assertEqual(get_budget_line_finance_defaults(project.name,agreement.name)["funding_agreement"],agreement.name)
+        settings.default_funding_agreement_behavior="Use Sole Eligible Agreement"
+        settings.save()
+        frappe.clear_document_cache(settings.doctype,settings.name)
+        self.assertEqual(get_budget_line_finance_defaults(project.name,on_date=today())["funding_agreement"],agreement.name)
+        self.assertEqual(get_budget_line_finance_defaults(project.name,allow_automatic=0,on_date=today()),{})
 
     def test_native_holiday_assignment_readiness_roundtrip(self):
         from qorg.qorg.employee_lifecycle.activation import _holiday_list

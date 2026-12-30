@@ -316,6 +316,38 @@ class FinanceTests(unittest.TestCase):
         services.validate_accounting_document(doc)
         check.assert_called_once_with("BL","C","P","Accounting")
 
+    def test_budget_line_default_policy_and_existing_line(self):
+        gs="qorg.qorg.project_management.grant_settings"
+        cfg=Row(enabled=1,agreement_behavior="Explicit Only")
+        resolve=Mock(return_value="A")
+        sys.modules[gs]=mod("grant_settings",validate_controlled_budget_line=Mock(),
+            grant_settings=lambda c:cfg,resolve_funding_agreement=resolve)
+        services=load(G+"services","finance_budget_grants/services.py")
+        source=Row(name="R",donor="D",funding_agreement="A",cost_category="Direct Cost",
+                   flexibility_percent=10,allow_budget_transfer=1)
+        services._select_source=Mock(return_value=source)
+        project=Row(name="P",company="C",expected_start_date="2026-06-01")
+        self.assertEqual(services._budget_line_finance_defaults(project),{})
+        services._select_source.assert_not_called()
+        resolve.assert_not_called()
+        self.assertEqual(services._budget_line_finance_defaults(project,"A")["funding_agreement"],"A")
+        cfg.agreement_behavior="Use Sole Eligible Agreement"
+        self.assertEqual(services._budget_line_finance_defaults(project,allow_automatic=False),{})
+        self.assertEqual(services._budget_line_finance_defaults(project)["funding_agreement"],"A")
+        resolve.assert_called_once_with("C","P","2026-06-01")
+        cfg.enabled=0
+        self.assertEqual(services._budget_line_finance_defaults(project)["funding_agreement"],"A")
+
+    def test_budget_line_default_rpc_requires_project_read_permission(self):
+        gs="qorg.qorg.project_management.grant_settings"
+        sys.modules[gs]=mod("grant_settings",validate_controlled_budget_line=Mock(),grant_settings=Mock(),resolve_funding_agreement=Mock())
+        services=load(G+"services","finance_budget_grants/services.py")
+        self.fr.get_doc.return_value=Row(check_permission=Mock(side_effect=ValueError))
+        services._budget_line_finance_defaults=Mock()
+        with self.assertRaises(ValueError):
+            services.get_budget_line_finance_defaults("P")
+        services._budget_line_finance_defaults.assert_not_called()
+
     def test_new_procurement_checks_grant_window_but_settlement_does_not(self):
         gs="qorg.qorg.project_management.grant_settings"
         check=Mock(return_value=Row(name="A",status="Active"))

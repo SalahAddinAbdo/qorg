@@ -64,19 +64,57 @@ def _select_source(project, agreement=None):
         return approved[0]
     return None
 
+def _budget_line_finance_defaults(project, funding_agreement=None, *, allow_automatic=True, on_date=None):
+    from qorg.qorg.project_management.grant_settings import grant_settings, resolve_funding_agreement
+    cfg = grant_settings(project.company)
+    if cfg.enabled and not funding_agreement:
+        if not allow_automatic or cfg.agreement_behavior != "Use Sole Eligible Agreement":
+            return {}
+        funding_agreement = resolve_funding_agreement(
+            project.company, project.name, on_date or project.expected_start_date or frappe.utils.nowdate())
+        if not funding_agreement:
+            return {}
+    row = _select_source(project.name, funding_agreement)
+    if row:
+        return {"project_funding_source_row": row.name, "source_donor": row.donor,
+                "funding_agreement": row.funding_agreement, "cost_category": row.cost_category or "Direct Cost",
+                "allow_budget_transfer": int(row.allow_budget_transfer or 0),
+                "flexibility_percent": flt(row.flexibility_percent if row.flexibility_percent is not None else settings()["flexibility"]),
+                "eligibility_start_date": row.eligibility_start_date or row.funding_start_date,
+                "eligibility_end_date": row.eligibility_end_date or row.funding_end_date}
+    if cfg.enabled and funding_agreement:
+        # A submitted agreement can exist before a Project Funding Source is
+        # linked. It supplies only the fields it actually owns.
+        agreement = frappe.get_doc("Funding Agreement", funding_agreement)
+        if agreement.company != project.company or agreement.project != project.name:
+            frappe.throw(_("Budget Line project must match the Funding Agreement project."))
+        return {"project_funding_source_row": None, "source_donor": agreement.donor,
+                "funding_agreement": agreement.name, "flexibility_percent": agreement.flexibility_percent,
+                "eligibility_start_date": agreement.eligibility_start_date,
+                "eligibility_end_date": agreement.eligibility_end_date}
+    return {}
+
+
 @frappe.whitelist()
-def get_budget_line_finance_defaults(project, funding_agreement=None):
- row=_select_source(project,funding_agreement)
- if not row:return {}
- return {"project_funding_source_row":row.name,"source_donor":row.donor,"funding_agreement":row.funding_agreement,"cost_category":row.cost_category or "Direct Cost","allow_budget_transfer":int(row.allow_budget_transfer or 0),"flexibility_percent":flt(row.flexibility_percent if row.flexibility_percent is not None else settings()["flexibility"]),"eligibility_start_date":row.eligibility_start_date or row.funding_start_date,"eligibility_end_date":row.eligibility_end_date or row.funding_end_date}
+def get_budget_line_finance_defaults(project, funding_agreement=None, allow_automatic=1, on_date=None):
+    from frappe.utils import cint
+    project_doc = frappe.get_doc("Project", project)
+    project_doc.check_permission("read")
+    values = _budget_line_finance_defaults(project_doc, funding_agreement,
+                                           allow_automatic=bool(cint(allow_automatic)), on_date=on_date)
+    if values.get("funding_agreement"):
+        frappe.get_doc("Funding Agreement", values["funding_agreement"]).check_permission("read")
+    return values
+
 
 def apply_budget_line_defaults(doc,method=None):
- if not doc.get("project") or doc.get("is_group") or doc.get("finance_values_overridden"): return
- values=get_budget_line_finance_defaults(doc.project,doc.get("funding_agreement"))
- if not values:return
- for field,value in values.items():
-  # Once a source is selected, its control values are authoritative unless explicitly overridden.
-  doc.set(field,value)
+    if not doc.get("project") or doc.get("is_group") or doc.get("finance_values_overridden"):
+        return
+    project = frappe.get_doc("Project", doc.project)
+    values = _budget_line_finance_defaults(project, doc.get("funding_agreement"),
+                                           allow_automatic=doc.is_new(), on_date=doc.get("eligibility_start_date"))
+    for field, value in values.items():
+        doc.set(field, value)
 
 def _legacy_validate_project_funding_source(parent,method=None):
  rows=parent.get("custom_funding_sources") or []
@@ -155,30 +193,16 @@ def validate_accounting_document(doc,method=None):
             if data.eligibility_start_date and getdate(date)<getdate(data.eligibility_start_date):frappe.throw(_("Transaction date is before the Budget Line eligibility period."))
             if data.eligibility_end_date and getdate(date)>getdate(data.eligibility_end_date):frappe.throw(_("Transaction date is after the Budget Line eligibility period."))
 
-def apply_funding_agreement_to_source_row(row, agreement):
-    """Copy authoritative agreement values to a Project Funding Source row."""
-    mapping = {
-        "donor": "donor",
-        "agreement_reference": "agreement_reference",
-        "agreement_currency": "donor_currency",
-        "agreement_amount": "approved_amount_donor_currency",
-        "exchange_rate": "exchange_rate",
-        "start_date": "funding_start_date",
-        "end_date": "funding_end_date",
-        "eligibility_start_date": "eligibility_start_date",
-        "eligibility_end_date": "eligibility_end_date",
-        "flexibility_percent": "flexibility_percent",
-    }
-    for source, target in mapping.items():
-        if row.meta.has_field(target):
-            row.set(target, agreement.get(source))
-
-
 def validate_project_funding_source(doc, method=None):
-    """Validate and hydrate funding rows from their selected agreements."""
+    """Validate, hydrate and recalculate all project funding rows on save."""
+    from .project_funding import hydrate_source_row, recalculate_project_funding
+    seen = set()
     for row in doc.get("custom_funding_sources") or []:
         if not row.get("funding_agreement"):
             continue
+        if row.funding_agreement in seen:
+            frappe.throw(_("Duplicate entry") + ": " + row.funding_agreement)
+        seen.add(row.funding_agreement)
         agreement = frappe.get_doc("Funding Agreement", row.funding_agreement)
         if agreement.company != doc.company:
             frappe.throw(_("Funding Agreement {0} does not belong to Company {1}.").format(agreement.name, doc.company))
@@ -186,4 +210,5 @@ def validate_project_funding_source(doc, method=None):
             frappe.throw(_("Funding Agreement {0} does not belong to Project {1}.").format(agreement.name, doc.name))
         if row.donor and row.donor != agreement.donor:
             frappe.throw(_("Funding Agreement {0} belongs to donor {1}, not {2}.").format(agreement.name, agreement.donor, row.donor))
-        apply_funding_agreement_to_source_row(row, agreement)
+        hydrate_source_row(row, agreement, doc)
+    recalculate_project_funding(doc)

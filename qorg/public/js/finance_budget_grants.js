@@ -57,7 +57,7 @@ async function qorg_apply_finance_defaults(frm, options = {}) {
 
   const response = await frappe.call({
     method: "qorg.qorg.finance_budget_grants.services.get_budget_line_finance_defaults",
-    args: { project, funding_agreement: agreement },
+    args: { project, funding_agreement: agreement, allow_automatic: frm.is_new() ? 1 : 0, on_date: frm.doc.eligibility_start_date || null },
     freeze: false
   });
 

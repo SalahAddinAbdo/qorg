@@ -75,8 +75,13 @@ jobs:
         working-directory: ${{ runner.temp }}/bench-qorg-ci
         run: |
           bench --site qorg-ci.localhost run-tests --app qorg --test-category all --module qorg.tests.test_runtime_readiness
+      - name: Mobility database and lifecycle tests
+        if: ${{ !cancelled() && steps.clean_install.outcome == 'success' }}
+        working-directory: ${{ runner.temp }}/bench-qorg-ci
+        run: |
           bench --site qorg-ci.localhost run-tests --app qorg --test-category all --module qorg.qorg.employee_mobility.tests.test_runtime_transactions
       - name: Browser acceptance — configured pages and workspace
+        if: ${{ !cancelled() && steps.clean_install.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/bench-qorg-ci
         env:
           QORG_CI_ADMIN_PASSWORD: ci_only_admin

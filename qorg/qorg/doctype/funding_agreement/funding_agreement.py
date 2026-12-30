@@ -6,6 +6,13 @@ from qorg.qorg.finance_budget_grants.currency import append_exchange_audit, prev
 from qorg.qorg.workflow.provisioning import has_active_workflow
 
 class FundingAgreement(Document):
+    def insert(self, *args, **kwargs):
+        # Frappe v16 checks links before before_insert and native Amend copies
+        # child tables even when no_copy is set. These rows are generated
+        # evidence of the original document, never input for a new agreement.
+        self.set("exchange_rate_audit", [])
+        return super().insert(*args, **kwargs)
+
     def before_insert(self):
         self.exchange_rate_locked = 0
         self.closeout_completed = 0
