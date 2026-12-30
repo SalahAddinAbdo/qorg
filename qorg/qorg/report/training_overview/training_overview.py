@@ -12,14 +12,16 @@ def _rows(f,view):
  events=frappe.get_list('Training Event',limit_page_length=0,filters=cond,fields=['name','event_name','training_program','company','start_time','end_time','event_status','qorg_project','qorg_funding_agreement','qorg_budget_line'],order_by='start_time desc')
  result=[]
  for e in events:
+  if not frappe.has_permission("Training Event", "read", doc=e.name, print_logs=False):continue
   if f.training_event and e.name!=f.training_event:continue
   if f.training_program and e.training_program!=f.training_program:continue
   if f.project and e.qorg_project!=f.project:continue
   if f.from_date and e.end_time and str(e.end_time)[:10]<str(f.from_date):continue
   if f.to_date and e.start_time and str(e.start_time)[:10]>str(f.to_date):continue
   can_read_results=frappe.has_permission('Training Result','read')
-  result_names=frappe.get_list('Training Result',filters={'training_event':e.name,'docstatus':['<',2]},pluck='name',order_by='docstatus desc,modified desc',limit_page_length=1) if can_read_results else []
-  result_name=result_names[0] if result_names else None
+  result_names=frappe.get_list('Training Result',filters={'training_event':e.name,'docstatus':['<',2]},pluck='name',order_by='docstatus desc,modified desc',limit_page_length=0) if can_read_results else []
+  result_name=next((name for name in result_names if frappe.has_permission('Training Result','read',doc=name,print_logs=False)),None)
+  result_unavailable=bool(result_names and not result_name)
   participants=frappe.get_all('Training Event Employee',filters={'parent':e.name,'parenttype':'Training Event'},fields=['employee','qorg_attendance_percentage'])
   result_rows={r.employee:r for r in frappe.get_all('Training Result Employee',filters={'parent':result_name,'parenttype':'Training Result'},fields=['employee','qorg_attendance_percentage','qorg_pre_score','qorg_post_score','qorg_practical_score','qorg_trainer_score','qorg_cert_score','qorg_assessment_completion','qorg_final_score','qorg_result','qorg_result_notes','qorg_certificate_eligible'])} if result_name else {}
   for p in participants:
@@ -28,7 +30,7 @@ def _rows(f,view):
    if f.department and p.department!=f.department:continue
    rr=result_rows.get(p.employee,frappe._dict());followups=frappe.get_list('Training Follow-up',filters={'training_event':e.name,'employee':p.employee,'status':['!=','Cancelled']},fields=['name','status','due_date'],order_by='modified desc',limit_page_length=1) if frappe.has_permission('Training Follow-up','read') else []
    fu=followups[0] if followups else frappe._dict()
-   status=rr.qorg_result or ('Pending' if can_read_results else 'Not Available')
+   status=rr.qorg_result or ('Pending' if can_read_results and not result_unavailable else 'Not Available')
    if f.status and f.status not in {status,fu.status}:continue
    row={'training_event':e.name,'event_name':e.event_name,'training_program':e.training_program,'project':e.qorg_project,'funding_agreement':e.qorg_funding_agreement,'budget_line':e.qorg_budget_line,'company':e.company,'start_date':e.start_time,'employee':p.employee,'employee_name':p.employee_name,'department':p.department,'attendance':p.qorg_attendance_percentage,'pre_score':rr.qorg_pre_score,'post_score':rr.qorg_post_score,'practical_score':rr.qorg_practical_score,'trainer_score':rr.qorg_trainer_score,'cert_score':rr.qorg_cert_score,'assessment_completion':rr.qorg_assessment_completion,'final_score':rr.qorg_final_score,'result':status,'result_notes':rr.qorg_result_notes,'certificate':rr.qorg_certificate_eligible,'follow_up':fu.name,'follow_up_status':fu.status or 'Not Required','due_date':fu.due_date}
    if view=='Exceptions' and status not in {'Incomplete','Failed','Not Eligible','Pending'} and fu.status!='Overdue':continue
@@ -52,7 +54,10 @@ def _columns(view):
 
 def _summary(rows):
  if rows and 'training_need_title' in rows[0]:return [{'label':_('Needs'),'value':len(rows),'indicator':'blue'},{'label':_('Approved'),'value':sum(r.status=='Approved' for r in rows),'indicator':'green'},{'label':_('Pending'),'value':sum(r.status in {'Draft','Pending HR Review','Pending Approval'} for r in rows),'indicator':'orange'},{'label':_('Critical'),'value':sum(r.priority=='Critical' for r in rows),'indicator':'red'}]
- return [{'label':_('Participants'),'value':len(rows),'indicator':'blue'},{'label':_('Passed'),'value':sum(r['result']=='Passed' for r in rows),'indicator':'green'},{'label':_('Exceptions'),'value':sum(r['result'] in {'Incomplete','Failed','Not Eligible','Pending'} or r['follow_up_status']=='Overdue' for r in rows),'indicator':'red'},{'label':_('Average Score'),'value':round(sum(float(r['final_score'] or 0) for r in rows)/len(rows),1) if rows else 0,'indicator':'orange','datatype':'Percent'}]
+ result=[{'label':_('Participants'),'value':len(rows),'indicator':'blue'},{'label':_('Passed'),'value':sum(r['result']=='Passed' for r in rows),'indicator':'green'},{'label':_('Exceptions'),'value':sum(r['result'] in {'Incomplete','Failed','Not Eligible','Pending'} or r['follow_up_status']=='Overdue' for r in rows),'indicator':'red'}]
+ scores=[float(r['final_score']) for r in rows if r.get('final_score') not in (None,'')]
+ if scores:result.append({'label':_('Average Score'),'value':round(sum(scores)/len(scores),1),'indicator':'orange','datatype':'Percent'})
+ return result
 
 def _chart(rows,view):
  field={'Needs':'status','Department':'department','Event':'event_name','Program':'training_program','Project / Funding':'funding_agreement','Employee':'result','Exceptions':'result'}.get(view,'result');counts={}

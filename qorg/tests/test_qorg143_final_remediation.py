@@ -162,6 +162,29 @@ class ReportTests(Base):
         self.assertEqual(result[0]["result"],"Not Available")
         self.assertFalse(any(call.args[0]=="Training Result" for call in self.f.get_list.call_args_list))
 
+    def test_training_result_record_scope_blocks_child_scores(self):
+        self.f.get_list.side_effect = lambda dt, **kw: [Record(name="TE")] if dt == "Training Event" else ["DENIED"] if dt == "Training Result" else []
+        self.f.has_permission.side_effect = lambda dt, *a, **kw: kw.get("doc") != "DENIED"
+        self.f.get_all.return_value = [Record(employee="E1")]
+        self.f.db.get_value.return_value = Record(employee_name="Employee", department="D1")
+        m = self.report("training_overview")
+        rows = m._rows(Record(), "Summary")
+        self.assertEqual(rows[0]["result"], "Not Available")
+        self.assertFalse(any(call.args[0] == "Training Result Employee" for call in self.f.get_all.call_args_list))
+        self.assertFalse(any(item["label"] == "Average Score" for item in m._summary(rows)))
+
+    def test_training_average_uses_zero_not_missing_score(self):
+        m = self.report("training_overview")
+        rows = [dict(result="Pending", follow_up_status="", final_score=None), dict(result="Failed", follow_up_status="", final_score=0), dict(result="Passed", follow_up_status="", final_score=80)]
+        self.assertEqual(next(x["value"] for x in m._summary(rows) if x["label"] == "Average Score"), 40)
+
+    def test_grant_forecast_does_not_read_children_of_denied_parent(self):
+        self.f.get_list.side_effect = None
+        self.f.get_list.return_value = [Record(name="FA")]
+        self.f.has_permission.side_effect = lambda *a, **kw: kw.get("doc") != "FA"
+        self.assertEqual(self.report("grant_cash_forecast").execute({})[1], [])
+        self.f.get_all.assert_not_called()
+
     def test_release_probe_not_whitelisted(self):
         import ast
         p=APP/"enterprise_foundation/release_acceptance.py"

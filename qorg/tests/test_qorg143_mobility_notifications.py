@@ -43,6 +43,20 @@ class NotificationTriggerTests(Base):
         self.assertEqual(self.helper.repair_default_trigger(self.spec,self.old),"unchanged")
         self.f.db.set_value.assert_not_called()
 
+    def test_vehicle_assignment_trigger_is_submit_and_legacy_upgrade_is_safe(self):
+        fleet = load(M + ".fleet_notify", "employee_mobility/fleet_notify.py")
+        spec = next(s for s in fleet.NOTICES if s["name"] == "Vehicle Assignment")
+        old = fleet.LEGACY_TRIGGERS["Vehicle Assignment"]
+        row = Record(module="QOrg", is_standard=0, document_type="Vehicle Request", condition_type="Python", **old)
+        self.f.db.get_value.return_value = row
+        self.assertEqual(self.helper.repair_default_trigger(spec, old), "updated")
+        self.f.db.set_value.assert_called_once_with("Notification", "Vehicle Assignment", {
+            "event":"Submit", "value_changed":"", "condition":"doc.docstatus == 1 and doc.vehicle and doc.driver"})
+        self.f.db.set_value.reset_mock()
+        row["condition"] = "custom condition"
+        self.assertEqual(self.helper.repair_default_trigger(spec, old), "customized")
+        self.f.db.set_value.assert_not_called()
+
     def test_report_due_uses_draft_only_and_travel_ready_uses_submission(self):
         specs = {s["name"]:s for s in self.config.NOTIFICATIONS}
         self.assertEqual(specs["Report Due"]["condition"],"doc.docstatus == 0")

@@ -33,8 +33,8 @@ NOTICES = (
         "recipients": ({"receiver_by_role": "Fleet Manager"},),
     },
     {
-        "name": "Vehicle Assignment", "doctype": "Vehicle Request", "event": "Value Change", "value_changed": "vehicle",
-        "condition": "doc.vehicle and doc.driver", "subject": "{{ _('Vehicle Assigned') }} {{ doc.name }}",
+        "name": "Vehicle Assignment", "doctype": "Vehicle Request", "event": "Submit",
+        "condition": "doc.docstatus == 1 and doc.vehicle and doc.driver", "subject": "{{ _('Vehicle Assigned') }} {{ doc.name }}",
         "message": "<p>{{ _('A vehicle and driver were assigned to the request.') }}</p>",
         "recipients": ({"receiver_by_document_field": "requester_user"}, {"receiver_by_document_field": "custom_current_responsible_user"}, {"receiver_by_role": "Fleet User"}),
     },

@@ -31,6 +31,8 @@ def _rows(filters):
     rows = []
     agreements = frappe.get_list("Funding Agreement", limit_page_length=0, filters=_agreement_filters(filters), fields=["name", "project", "donor", "agreement_currency"])
     for agreement in agreements:
+        if not frappe.has_permission("Funding Agreement", "read", doc=agreement.name, print_logs=False):
+            continue
         child_filters = {"parent": agreement.name, "parenttype": "Funding Agreement"}
         if filters.get("from_date"):
             child_filters["due_date"] = [">=", filters.from_date]

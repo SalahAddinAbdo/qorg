@@ -80,15 +80,17 @@ def execute(filters=None):
     ]
     indicator_filters = {}
     project_values = filters.get("project") or []
-    if project_values:
-        indicator_filters["project"] = ["in", project_values]
+    # Scope the secondary Project reads to projects visible to the session.
+    project_scope = {"name": ["in", project_values]} if project_values else {}
+    readable_projects = frappe.get_list("Project", filters=project_scope, pluck="name", limit_page_length=0)
+    indicator_filters["project"] = ["in", readable_projects]
     indicator_values = filters.get("indicator") or []
     if indicator_values:
         indicator_filters["name"] = ["in", indicator_values]
     indicator_type_values = filters.get("indicator_type") or []
     if indicator_type_values:
         indicator_filters["indicator_level"] = ["in", indicator_type_values]
-    indicators = frappe.get_list("Project Indicator", filters=indicator_filters, fields=indicator_fields, order_by="project asc, sequence asc, indicator_code asc", limit_page_length=0)
+    indicators = frappe.get_list("Project Indicator", filters=indicator_filters, fields=indicator_fields, order_by="project asc, sequence asc, indicator_code asc", limit_page_length=0) if readable_projects else []
 
     rows = []
     for indicator in indicators:

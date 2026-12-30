@@ -49,15 +49,21 @@ def execute(filters=None):
         eligible_project_names.append(ep.name)
         eligible_project_map[ep.name] = ep
 
-    plan_filters = []
-    if not include_cancelled:
-        plan_filters.append(["Project Beneficiary Plan", "docstatus", "<", 2])
-    if not include_drafts:
-        plan_filters.append(["Project Beneficiary Plan", "docstatus", "=", 1])
-    if eligible_project_names:
-        plan_filters.append(["Project Beneficiary Plan", "project", "in", eligible_project_names])
-    elif projects_filter:
-        plan_filters.append(["Project Beneficiary Plan", "project", "in", projects_filter])
+    # Existing plans remain reportable for readable projects even when
+    # beneficiary tracking is no longer required. Eligibility only controls
+    # bootstrapping projects without a plan; it is not an authorization rule.
+    project_scope_filters = {"name": ["in", projects_filter]} if projects_filter else {}
+    readable_projects = frappe.get_list("Project", filters=project_scope_filters,
+                                        pluck="name", limit_page_length=0)
+    states = [1]
+    if include_drafts:
+        states.append(0)
+    if include_cancelled:
+        states.append(2)
+    plan_filters = [
+        ["Project Beneficiary Plan", "docstatus", "in", states],
+        ["Project Beneficiary Plan", "project", "in", readable_projects],
+    ]
     if statuses_filter:
         plan_filters.append(["Project Beneficiary Plan", "status", "in", statuses_filter])
     if tracking_filter:
@@ -73,15 +79,9 @@ def execute(filters=None):
                 "actuals_finalized","actuals_finalized_on","actuals_finalized_by","modified","remarks"],
         order_by="project asc, modified desc",
         limit_page_length=0
-    )
+    ) if readable_projects else []
 
-    # Keep one current active plan per project and flag duplicates.
-    plan_by_project = {}
-    active_counts = {}
-    for p in plans:
-        active_counts[p.project] = active_counts.get(p.project, 0) + 1
-        if not plan_by_project.get(p.project):
-            plan_by_project[p.project] = p
+    plan_by_project, active_counts = _current_plans(plans)
 
     project_names = []
     for project_name in eligible_project_names:
@@ -166,8 +166,9 @@ def execute(filters=None):
     # Child rows belong to submitted plans; cancelled parents are already excluded.
     breakdown_rows = []
     plan_names = []
-    for project_name in plan_by_project:
-        plan_names.append(plan_by_project[project_name].name)
+    for project_name in project_names:
+        if project_name in plan_by_project:
+            plan_names.append(plan_by_project[project_name].name)
     if plan_names:
         breakdown_filters = [["Beneficiary Breakdown","parent","in",plan_names],
                              ["Beneficiary Breakdown","parenttype","=","Project Beneficiary Plan"],
@@ -223,7 +224,7 @@ def execute(filters=None):
     for r in breakdown_rows:
         if r.sector and r.sector not in sector_link_ids: sector_link_ids.append(r.sector)
     if sector_link_ids:
-        for x in frappe.get_all("Project Sector", filters={"name":["in",sector_link_ids]}, fields=["name","sector"], limit_page_length=0):
+        for x in frappe.get_all("Project Sector", filters={"name":["in",sector_link_ids],"parent":["in",project_names],"parenttype":"Project"}, fields=["name","sector"], limit_page_length=0):
             sector_name_map[x.name] = x.sector or x.name
     if sectors_filter:
         filtered_breakdown = []
@@ -548,3 +549,16 @@ def execute(filters=None):
     message = _("Executive totals use submitted Project Beneficiary Plan summaries; when a detail dimension or date filter is active, totals are recalculated from matching Breakdown rows. Detail views use Beneficiary Breakdown rows. Activity Reach, Service Contacts, and Indirect Reach are not treated as unique people; review Quality Flags before aggregation.")
     data = (columns, rows, message, chart, report_summary, 1)
     return finalize_report_result(data or ([], []))
+
+
+def _current_plans(plans):
+    """Choose the latest active plan; use a cancelled plan only as history."""
+    selected = {}
+    active_counts = {}
+    for plan in plans:
+        if plan.docstatus != 2:
+            active_counts[plan.project] = active_counts.get(plan.project, 0) + 1
+        current = selected.get(plan.project)
+        if not current or (current.docstatus == 2 and plan.docstatus != 2):
+            selected[plan.project] = plan
+    return selected, active_counts

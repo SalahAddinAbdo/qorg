@@ -70,3 +70,42 @@ class NativeProjectReports(Base):
                 self.assertFalse(any(r.get("name")==record.name or r.get("change_request")==record.name or r.get("deliverable")==record.name for r in result[1]))
                 included=module.execute({"include_completed":1,"view":view})
                 self.assertNotEqual(result[1],included[1])
+
+    def test_empty_scope_never_reads_related_records(self):
+        for report in ("change_control", "closure_readiness", "compliance_assurance", "beneficiary_reach", "indicator_performance"):
+            with self.subTest(report=report):
+                self.f.get_list.reset_mock()
+                self.f.get_all.reset_mock()
+                result = self.module(report).execute({})
+                self.assertEqual(result[1], [])
+                self.assertTrue(all(call.args[0] == "Project" for call in self.f.get_list.call_args_list))
+                self.f.get_all.assert_not_called()
+
+    def test_manager_filter_eliminating_projects_never_broadens_scope(self):
+        for report in ("change_control", "closure_readiness", "compliance_assurance"):
+            with self.subTest(report=report):
+                self.f.get_list.reset_mock()
+                self.f.get_list.side_effect = lambda dt, **kw: [Record(name="P1", status="Open", custom_project_manager="E1")] if dt == "Project" else [Record(name="Hidden")]
+                result = self.module(report).execute({"project_managers": ["E2"]})
+                self.assertEqual(result[1], [])
+                self.assertTrue(all(call.args[0] == "Project" for call in self.f.get_list.call_args_list))
+
+    def test_beneficiary_scope_and_independent_cancelled_filter(self):
+        self.f.get_list.side_effect = lambda dt, **kw: ["P1"] if dt == "Project" and kw.get("pluck") else []
+        self.module("beneficiary_reach").execute({"projects":["P1","P2"],"include_cancelled":1})
+        query = next(call.kwargs["filters"] for call in self.f.get_list.call_args_list if call.args[0] == "Project Beneficiary Plan")
+        self.assertIn(["Project Beneficiary Plan", "docstatus", "in", [1,2]], query)
+        self.assertIn(["Project Beneficiary Plan", "project", "in", ["P1"]], query)
+
+    def test_cancelled_plan_does_not_displace_active_plan_or_count_as_duplicate(self):
+        m = self.module("beneficiary_reach")
+        selected, counts = m._current_plans([Record(name="C", project="P1", docstatus=2), Record(name="A", project="P1", docstatus=1), Record(name="H", project="P2", docstatus=2)])
+        self.assertEqual(selected["P1"].name, "A")
+        self.assertEqual(selected["P2"].name, "H")
+        self.assertEqual(counts, {"P1": 1})
+
+    def test_indicator_scope_only_permitted_project(self):
+        self.f.get_list.side_effect = lambda dt, **kw: ["P1"] if dt == "Project" else []
+        self.module("indicator_performance").execute({"project":["P1","P2"]})
+        query = next(call.kwargs["filters"] for call in self.f.get_list.call_args_list if call.args[0] == "Project Indicator")
+        self.assertEqual(query["project"], ["in", ["P1"]])

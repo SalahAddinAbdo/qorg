@@ -82,9 +82,9 @@ def execute(filters=None):
     for f in ["deliverable_code","deliverable_title","deliverable_type","description","special_instructions","responsible_employee","responsible_department","review_responsible","review_department","reporting_period_start","reporting_period_end","internal_review_due_date","submission_due_date","revision_due_date","submission_date","submitted_by","response_date","approval_date","response_notes","workflow_state","status","monitoring_status","monitoring_days","monitoring_message","creation"]:
         if dmeta.has_field(f): dfields.append(f)
     dfilters={"docstatus":["<",2]}
-    if pnames: dfilters["project"]=["in",pnames]
-    elif selected.get("projects"): dfilters["project"]=["in",["__none__"]]
-    dels=frappe.get_list("Project Compliance Deliverable",filters=dfilters,fields=dfields,order_by="submission_due_date asc, modified desc",limit_page_length=0)
+    # An empty permitted/filtered project set never broadens the report.
+    dfilters["project"]=["in",pnames]
+    dels=frappe.get_list("Project Compliance Deliverable",filters=dfilters,fields=dfields,order_by="submission_due_date asc, modified desc",limit_page_length=0) if pnames else []
 
     anames=[]
     for d in dels: anames.append(d.get("name"))

@@ -84,9 +84,9 @@ def execute(filters=None):
             fd=clmeta.get_field(f)
             if fd and fd.fieldtype not in layout_types and int(fd.is_virtual or 0)==0: cf.append(f)
     clfilters={"docstatus":["<",2]}
-    if pnames: clfilters["project"]=["in",pnames]
-    elif selected.get("projects"): clfilters["project"]=["in",["__none__"]]
-    closures=frappe.get_list("Project Closure",filters=clfilters,fields=cf,order_by="modified desc",limit_page_length=0)
+    # An empty permitted/filtered project set never broadens the report.
+    clfilters["project"]=["in",pnames]
+    closures=frappe.get_list("Project Closure",filters=clfilters,fields=cf,order_by="modified desc",limit_page_length=0) if pnames else []
     closure_by_project={}; closure_names=[]
     for c in closures:
         pn=c.get("project") or ""

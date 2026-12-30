@@ -1118,6 +1118,28 @@ class TestRuntimeReadiness(IntegrationTestCase):
             frappe.clear_document_cache("Notification", name)
             frappe.client_cache.delete_keys("notifications::")
 
+    def test_vehicle_assignment_notification_repairs_only_legacy_trigger(self):
+        from qorg.qorg.employee_mobility.fleet_notify import NOTICES, LEGACY_TRIGGERS
+        from qorg.qorg.employee_mobility.notify_setup import repair_default_trigger
+        name = "Vehicle Assignment"
+        spec = next(s for s in NOTICES if s["name"] == name)
+        original = frappe.get_doc("Notification", name)
+        try:
+            frappe.db.set_value("Notification", name, dict(LEGACY_TRIGGERS[name], enabled=0))
+            self.assertEqual(repair_default_trigger(spec, LEGACY_TRIGGERS[name]), "updated")
+            actual = frappe.get_doc("Notification", name)
+            self.assertEqual(actual.event, "Submit")
+            self.assertFalse(actual.value_changed)
+            self.assertEqual(actual.condition, spec["condition"])
+            self.assertFalse(actual.enabled)
+            self.assertEqual(original.message, actual.message)
+            self.assertEqual(repair_default_trigger(spec, LEGACY_TRIGGERS[name]), "unchanged")
+        finally:
+            frappe.db.set_value("Notification", name, {
+                key: original.get(key) for key in ("enabled", "event", "condition", "value_changed")})
+            frappe.clear_document_cache("Notification", name)
+            frappe.client_cache.delete_keys("notifications::")
+
     def test_mobility_notification_events_and_scoped_controller(self):
         from qorg.qorg.employee_mobility.notification_dispatch import (
             MobilityNotificationMixin, report_due_date, permitted_email_recipients)

@@ -76,9 +76,9 @@ def execute(filters=None):
             if field_definition and field_definition.fieldtype not in ["Table","Table MultiSelect","Section Break","Column Break","Tab Break","HTML","Button","Heading","Fold"] and int(field_definition.is_virtual or 0)==0 and f not in cfields:
                 cfields.append(f)
     cf={"docstatus":["<",2]}
-    if pnames: cf["project"]=["in",pnames]
-    elif selected.get("projects"): cf["project"]=["in",["__none__"]]
-    changes=frappe.get_list("Project Change Request",filters=cf,fields=cfields,order_by="modified desc",limit_page_length=0)
+    # An empty permitted/filtered project set never broadens the report.
+    cf["project"]=["in",pnames]
+    changes=frappe.get_list("Project Change Request",filters=cf,fields=cfields,order_by="modified desc",limit_page_length=0) if pnames else []
 
     # Discover the affected-item child table and fields dynamically.
     child_dt=""; child_parentfield=""
