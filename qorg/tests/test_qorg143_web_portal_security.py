@@ -66,3 +66,76 @@ class WebPortalRequestTests(Base):
         self.request.owner = "bob"
         with self.assertRaises(Denied):
             form.get_web_form_request("key")
+
+
+class ProfileLifecycleTests(Base):
+    def setUp(self):
+        super().setUp()
+        from qorg.tests.test_qorg143_remediation import ROOT
+        import ast
+        import sys
+        from types import ModuleType
+        path = ROOT / "qorg/people_and_opportunities/web_form_services.py"
+        nodes = [n for n in ast.parse(path.read_text()).body
+                 if isinstance(n, ast.FunctionDef) and n.name in
+                 {"validate_external_person_portal_access", "_set", "_maintain_lock_audit"}]
+        self.config = SimpleNamespace(allow_profile_web_update=1)
+        settings = ModuleType("qorg.qorg.people_and_opportunities.settings")
+        settings.settings = lambda: self.config
+        patcher = patch.dict(sys.modules, {settings.__name__: settings})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.env = {"frappe": self.f, "_": self.f._, "cint": self.u.cint,
+                    "now_datetime": self.u.now_datetime, "_is_website_user": lambda: True}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), "exec"), self.env)
+        self.validate = self.env["validate_external_person_portal_access"]
+        self.fields = ("user", "primary_email", "source", "person_status", "allow_portal_editing",
+                       "identity_verification_status", "payment_details_verified")
+
+    def new_profile(self, consent=1):
+        doc = Doc(self.fields, user="other", first_name="  CI ", last_name="Profile",
+                  full_name="Forged", privacy_consent=consent,
+                  identity_verification_status="Verified", payment_details_verified=1)
+        doc.is_new.return_value = True
+        self.f.db.get_value.side_effect = ["alice", None]
+        return doc
+
+    def test_new_identity_name_and_consent_are_server_owned(self):
+        doc = self.new_profile()
+        self.validate(doc)
+        self.assertEqual(doc.user, "alice")
+        self.assertEqual(doc.primary_email, "alice")
+        self.assertEqual(doc.full_name, "CI Profile")
+        self.assertEqual(doc.source, "Portal Registration")
+        self.assertEqual(doc.identity_verification_status, "Not Verified")
+        self.assertEqual(doc.payment_details_verified, 0)
+        self.assertEqual(doc.privacy_consent_source, "Portal")
+
+    def test_rejects_missing_consent_and_duplicate(self):
+        with self.assertRaises(Denied):
+            self.validate(self.new_profile(consent=0))
+        doc = self.new_profile()
+        self.f.db.get_value.side_effect = ["alice", "existing"]
+        with self.assertRaises(Denied):
+            self.validate(doc)
+
+    def test_existing_profile_checks_original_owner_and_lock(self):
+        old = Doc(self.fields, user="alice", full_name="CI Profile", allow_portal_editing=1,
+                  source="Portal Registration", person_status="Active", privacy_consent_on="original")
+        doc = Doc(self.fields, user="other", first_name="CI", last_name="Updated", privacy_consent=1)
+        doc.get_doc_before_save = Mock(return_value=old)
+        self.validate(doc)
+        self.assertEqual(doc.user, "alice")
+        self.assertEqual(doc.full_name, "CI Updated")
+        self.assertEqual(doc.privacy_consent_on, "original")
+        old.allow_portal_editing = 0
+        with self.assertRaises(Denied):
+            self.validate(doc)
+        old.allow_portal_editing = 1
+        self.config.allow_profile_web_update = 0
+        with self.assertRaises(Denied):
+            self.validate(doc)
+        self.config.allow_profile_web_update = 1
+        old.user = "other"
+        with self.assertRaises(Denied):
+            self.validate(doc)

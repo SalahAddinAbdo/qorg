@@ -10,6 +10,10 @@ from qorg.qorg.people_and_opportunities.services.people import (
 
 
 class ExternalPerson(Document):
+    def before_validate(self):
+        from qorg.qorg.people_and_opportunities.web_form_services import validate_external_person_portal_access
+        validate_external_person_portal_access(self)
+
     def validate(self):
         validate_external_person(self)
         update_profile_metrics(self)

@@ -53,6 +53,57 @@ class TestRuntimeReadiness(IntegrationTestCase):
         finally:
             frappe.set_user("Administrator")
 
+    def test_native_external_profile_web_form_accept_and_lock(self):
+        import json
+        from frappe.website.doctype.web_form.web_form import accept
+        token = frappe.generate_hash(length=8)
+        users = []
+        for suffix in ("owner", "other"):
+            user = frappe.get_doc({"doctype": "User",
+                "email": f"ci-profile-{suffix}-{token}@example.com",
+                "first_name": suffix, "user_type": "Website User",
+                "send_welcome_email": 0}).insert()
+            users.append(user.name)
+        form = frappe.db.get_value("Web Form", {"route": "external-profile-form"}, "name")
+        self.assertTrue(form)
+        payload = {"first_name": "CI", "last_name": "Profile",
+                   "primary_email": users[0], "privacy_consent": 1,
+                   "education": [], "experience": [], "skills": [], "languages": [],
+                   "training": [], "volunteer_experience": [], "references": []}
+        old_web_form_flag = frappe.flags.in_web_form
+        old_web_form_doc = frappe.flags.web_form_doc
+        try:
+            frappe.set_user(users[0])
+            with self.assertRaises(frappe.ValidationError):
+                accept(form, json.dumps(dict(payload, privacy_consent=0)))
+            self.assertFalse(frappe.db.exists("External Person", {"user": users[0]}))
+            created = accept(form, json.dumps(dict(payload, full_name="Forged name", user=users[1])))
+            stored = frappe.get_doc("External Person", created.name)
+            self.assertEqual(stored.user, users[0])
+            self.assertEqual(stored.primary_email, users[0])
+            self.assertEqual(stored.full_name, "CI Profile")
+            self.assertEqual(stored.source, "Portal Registration")
+            self.assertTrue(stored.privacy_consent_on)
+            self.assertEqual(stored.privacy_consent_source, "Portal")
+            with self.assertRaises(frappe.ValidationError):
+                accept(form, json.dumps(payload))
+            updated = accept(form, json.dumps(dict(payload, name=created.name, last_name="Updated")))
+            self.assertEqual(updated.full_name, "CI Updated")
+            self.assertEqual(frappe.db.get_value("External Person", created.name, "full_name"), "CI Updated")
+            frappe.set_user(users[1])
+            with self.assertRaises(frappe.PermissionError):
+                accept(form, json.dumps(dict(payload, name=created.name, last_name="Other")))
+            frappe.set_user("Administrator")
+            frappe.db.set_value("External Person", created.name, "allow_portal_editing", 0)
+            frappe.set_user(users[0])
+            with self.assertRaises(frappe.PermissionError):
+                accept(form, json.dumps(dict(payload, name=created.name, last_name="Locked")))
+            self.assertEqual(frappe.db.get_value("External Person", created.name, "full_name"), "CI Updated")
+        finally:
+            frappe.set_user("Administrator")
+            frappe.flags.in_web_form = old_web_form_flag
+            frappe.flags.web_form_doc = old_web_form_doc
+
     def _prepare_stock_company(self):
         # A bench install without the ERPNext setup wizard does not create
         # all stock/accounting masters. Seed only the disposable CI fixture.

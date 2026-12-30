@@ -77,12 +77,14 @@ def _provision_one(definition, result):
         before_state = normalized_document_state(doc)
         preserve_existing_web_form(doc, definition.get("managed_version"))
         _ensure_required_profile_confirmation(doc)
+        _configure_profile_fields(doc)
         if save_document_if_changed(doc, before_state):
             result["preserved"].append(definition["route"])
         return
 
     _apply_settings(doc, definition)
     _rebuild_fields(doc, definition)
+    _configure_profile_fields(doc)
     if doc.meta.has_field("client_script"):
         doc.client_script = ""
     doc.insert(ignore_permissions=True)
@@ -161,3 +163,12 @@ def _ensure_required_profile_confirmation(doc):
         return
     row = doc.append("web_form_fields", {})
     synchronize_web_form_field(row, frappe.get_meta("Web Form Field"), target)
+
+
+def _configure_profile_fields(doc):
+    """Only correct the managed fields whose values are required or server-derived."""
+    if doc.route != "external-profile-form" or doc.doc_type != "External Person":
+        return
+    for row in doc.web_form_fields:
+        if row.fieldname in {"first_name", "primary_email", "privacy_consent", "full_name"}:
+            row.reqd = int(row.fieldname != "full_name")

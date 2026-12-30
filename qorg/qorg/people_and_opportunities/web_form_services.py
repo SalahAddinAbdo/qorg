@@ -19,32 +19,60 @@ def validate_external_person_portal_access(doc, method=None):
         _maintain_lock_audit(doc)
         return
 
+    from qorg.qorg.people_and_opportunities.settings import settings
+
     if doc.is_new():
-        existing = frappe.db.get_value("External Person", {"user": frappe.session.user}, "name")
+        # Serialize profile creation for the same authenticated account.
+        frappe.db.get_value("User", frappe.session.user, "name", for_update=True)
+        existing = frappe.db.get_value("External Person", {"user": frappe.session.user}, "name", for_update=True)
         if existing:
-            frappe.throw(_("This account already has an external profile: {0}").format(existing))
+            frappe.throw(_("This account already has an external profile."))
         _set(doc, "user", frappe.session.user)
         _set(doc, "primary_email", frappe.session.user)
+        _set(doc, "source", "Portal Registration")
+        _set(doc, "person_status", "Active")
         _set(doc, "allow_portal_editing", 1)
-        return
+        for fieldname in ("contact", "address", "employee", "supplier", "merged_into",
+                          "source_reference_doctype", "source_reference_name",
+                          "portal_edit_lock_reason", "portal_edit_locked_by", "portal_edit_locked_on",
+                          "identity_verified_by", "identity_verified_on", "payment_verified_by",
+                          "payment_verified_on", "payment_verification_reference", "identity_verification_notes"):
+            if doc.meta.has_field(fieldname):
+                doc.set(fieldname, None)
+        _set(doc, "identity_verification_status", "Not Verified")
+        _set(doc, "payment_details_verified", 0)
+        doc.set("external_roles", [])
+        old = None
+    else:
+        old = doc.get_doc_before_save()
+        if not old or old.get("user") != frappe.session.user:
+            frappe.throw(_("You can update only your own external profile."), frappe.PermissionError)
+        if not cint(settings().allow_profile_web_update) or not cint(old.get("allow_portal_editing")) or old.get("person_status") in {"Inactive", "Deceased", "Do Not Contact", "Merged"}:
+            frappe.throw(old.get("portal_edit_lock_reason") or _("Profile editing is locked by the organization."), frappe.PermissionError)
+        protected = (
+            "user", "contact", "address", "employee", "supplier", "merged_into",
+            "person_status", "source", "source_reference_doctype", "source_reference_name",
+            "allow_portal_editing", "portal_edit_lock_reason", "portal_edit_locked_by",
+            "portal_edit_locked_on", "identity_verified_by", "identity_verified_on",
+            "payment_verified_by", "payment_verified_on", "payment_details_verified",
+            "identity_verification_status", "identity_verification_notes", "payment_verification_reference",
+        )
+        for fieldname in protected:
+            if doc.meta.has_field(fieldname):
+                doc.set(fieldname, old.get(fieldname))
 
-    if doc.get("user") != frappe.session.user:
-        frappe.throw(_("You can update only your own external profile."), frappe.PermissionError)
-
-    old = doc.get_doc_before_save()
-    if old and not cint(old.get("allow_portal_editing")):
-        frappe.throw(old.get("portal_edit_lock_reason") or _("Profile editing is locked by the organization."))
-
-    protected = (
-        "user", "contact", "address", "employee", "supplier", "merged_into",
-        "person_status", "source", "source_reference_doctype", "source_reference_name",
-        "allow_portal_editing", "portal_edit_lock_reason", "portal_edit_locked_by",
-        "portal_edit_locked_on", "identity_verified_by", "identity_verified_on",
-        "payment_verified_by", "payment_verified_on",
-    )
-    for fieldname in protected:
-        if old and doc.get(fieldname) != old.get(fieldname):
-            doc.set(fieldname, old.get(fieldname))
+    # The native form uses split names and a computed read-only full name.
+    names = [str(doc.get(field) or "").strip() for field in ("first_name", "middle_name", "last_name")]
+    if not names[0] and (doc.is_new() or not old.get("full_name")):
+        frappe.throw(_("First Name is required."))
+    if names[0]:
+        doc.full_name = " ".join(name for name in names if name)
+    else:
+        doc.full_name = old.full_name
+    if not cint(doc.get("privacy_consent")):
+        frappe.throw(_("Privacy Consent is required."))
+    doc.privacy_consent_on = (old and old.get("privacy_consent_on")) or now_datetime()
+    doc.privacy_consent_source = (old and old.get("privacy_consent_source")) or "Portal"
 
 
 def validate_participation_application_portal(doc, method=None):
