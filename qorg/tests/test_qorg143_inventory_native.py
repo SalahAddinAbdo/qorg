@@ -111,3 +111,87 @@ class AssetCustodyTests(Base):
         self.assertEqual(service.due_status("2026-12-29","2026-12-29",0),"Return Due")
         self.assertEqual(service.due_status("2026-12-28","2026-12-29",0),"Overdue")
         self.assertEqual(service.due_status("2026-12-30","2026-12-29",0),"Active")
+
+
+class IncidentActionTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.m = load(INV+".actions", "inventory_asset_custody/actions.py")
+        self.f.new_doc = Mock(side_effect=lambda dt: Doc(doctype=dt))
+        self.row = Doc(item_code="ITEM", issued_qty=5, delivered_qty=4,
+                       short_qty=1, damaged_qty=0, rejected_qty=0)
+        self.source = Doc(name="H", docstatus=0, company="C", project="P",
+                          discrepancy_status="Open", stock_entry="SE", items=[self.row])
+        self.f.get_doc.return_value = self.source
+
+    def test_saved_draft_with_discrepancy_can_seed_one_incident(self):
+        incident = self.m.make_incident("Stock Handover", "H")
+        self.assertEqual((incident.stock_handover, incident.item_code, incident.quantity),
+                         ("H", "ITEM", 2))
+        self.source.check_permission.assert_called_once_with("read")
+
+    def test_closed_or_cancelled_handover_rejected(self):
+        self.source.discrepancy_status = "None"
+        with self.assertRaises(Denied):
+            self.m.make_incident("Stock Handover", "H")
+        self.source.discrepancy_status = "Open"
+        self.source.docstatus = 2
+        with self.assertRaises(Denied):
+            self.m.make_incident("Stock Handover", "H")
+        self.f.new_doc.assert_not_called()
+
+    def test_multiple_differences_never_guess_item_or_quantity(self):
+        self.source.get("items").append(Doc(item_code="OTHER", issued_qty=2,
+                                     delivered_qty=2, short_qty=0, damaged_qty=1, rejected_qty=0))
+        incident = self.m.make_incident("Stock Handover", "H")
+        self.assertIsNone(incident.item_code)
+        self.assertIsNone(incident.quantity)
+
+    def test_custody_requires_submission_and_difference(self):
+        self.f.get_doc.return_value = Doc(name="CUST",docstatus=0,company="C",
+                                          difference_found=1,asset="A",custodian="E")
+        with self.assertRaises(Denied):
+            self.m.make_incident("Asset Custody","CUST")
+        self.f.get_doc.return_value.docstatus=1
+        self.assertEqual(self.m.make_incident("Asset Custody","CUST").asset,"A")
+        self.f.get_doc.return_value.difference_found=0
+        with self.assertRaises(Denied):
+            self.m.make_incident("Asset Custody","CUST")
+
+    def test_repair_requires_active_repair_decision_and_reuses_link(self):
+        source=Doc(docstatus=2,asset="A",decision="Repair",company="C",incident_date="2026-12-29")
+        self.f.get_doc.return_value=source
+        with self.assertRaises(Denied):
+            self.m.make_asset_repair("I")
+        source.docstatus=0; source.decision="No Action"
+        with self.assertRaises(Denied):
+            self.m.make_asset_repair("I")
+        source.decision="Repair"
+        repair=self.m.make_asset_repair("I")
+        self.assertEqual((repair.asset,repair.company,repair.failure_date),("A","C","2026-12-29"))
+        source.asset_repair="R"
+        existing=Doc(docstatus=0,asset="A")
+        self.f.get_doc.side_effect=lambda dt,name: source if dt=="Asset Incident" else existing
+        self.assertIs(self.m.make_asset_repair("I"),existing)
+        existing.check_permission.assert_called_once_with("read")
+        existing.asset="OTHER"
+        with self.assertRaises(Denied):
+            self.m.make_asset_repair("I")
+
+    def test_cancelled_incident_cannot_send_email(self):
+        self.f.get_doc.return_value=Doc(docstatus=2,responsible_person="E")
+        self.m._email=Mock()
+        with self.assertRaises(Denied):
+            self.m.send_incident_email("I")
+        self.m._email.assert_not_called()
+
+    def test_amended_incident_resets_cancelled_status_and_requires_decision(self):
+        with patch.dict(sys.modules, {"frappe.model.document": mod("document", Document=object)}):
+            controller=load("qorg.qorg.doctype.asset_incident.asset_incident","doctype/asset_incident/asset_incident.py")
+        incident=controller.AssetIncident()
+        incident.amended_from="OLD";incident.incident_status="Cancelled"
+        incident.before_insert()
+        self.assertEqual(incident.incident_status,"Draft")
+        incident.decision=None
+        with self.assertRaises(Denied):
+            incident.before_submit()

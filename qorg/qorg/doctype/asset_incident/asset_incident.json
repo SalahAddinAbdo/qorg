@@ -298,6 +298,7 @@
       "fieldname": "incident_status",
       "label": "Incident Status",
       "fieldtype": "Select",
+      "no_copy": 1,
       "options": "Draft\nReported\nUnder Investigation\nDecision Pending\nResolved\nClosed\nCancelled",
       "default": "Draft",
       "read_only": 1,

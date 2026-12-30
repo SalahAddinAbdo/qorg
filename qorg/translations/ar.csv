@@ -31899,3 +31899,9 @@ The approved indirect recovery exceeds the remaining total recovery cap.,يتج�
 Total Recovery Cap cannot be negative.,لا يجوز أن يكون الحد الأقصى الإجمالي للاسترداد سالباً.
 Period Cap cannot be negative.,لا يجوز أن يكون حد الفترة سالباً.
 Post or cancel approved shared cost allocations before closing this Budget Period,رحّل أو ألغِ توزيعات التكاليف المشتركة المعتمدة قبل إغلاق فترة الميزانية.
+Only stock handovers with an open discrepancy can create an incident.,لا يمكن إنشاء حادث إلا من تسليم مخزني يتضمن اختلافًا مفتوحًا.
+Only submitted asset custody with a recorded difference can create an incident.,لا يمكن إنشاء حادث إلا من عهدة أصل معتمدة تتضمن اختلافًا مسجلًا.
+Only an active asset incident with a Repair decision can create an Asset Repair.,لا يمكن إنشاء إصلاح أصل إلا من حادث أصل غير ملغى يتضمن قرار الإصلاح.
+The linked Asset Repair belongs to another asset.,إصلاح الأصل المرتبط يخص أصلًا آخر.
+Only active incidents with a responsible person can send an incident email.,يمكن إرسال إشعار الحادث فقط من حادث غير ملغى يتضمن شخصًا مسؤولًا.
+Open Asset Repair,فتح إصلاح الأصل

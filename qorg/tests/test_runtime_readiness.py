@@ -301,6 +301,43 @@ class TestRuntimeReadiness(IntegrationTestCase):
         issue.cancel()
         self.assertEqual(float(frappe.db.get_value("Bin",filters,"actual_qty")),5)
 
+    def test_asset_incident_native_decision_cancel_and_amend_roundtrip(self):
+        company = self._prepare_stock_company()
+        item_group = frappe.db.get_value("Item Group", {"is_group": 0}, "name")
+        item = frappe.get_doc({"doctype": "Item", "item_code": "QORG-CI-INCIDENT",
+            "item_name": "QOrg CI Incident Item", "item_group": item_group,
+            "stock_uom": "Nos", "is_stock_item": 1}).insert().name
+        # Verify native submit/cancel, independently of an optional Workflow.
+        for workflow in frappe.get_all("Workflow", filters={"document_type": "Asset Incident",
+                "is_active": 1}, pluck="name"):
+            frappe.db.set_value("Workflow", workflow, "is_active", 0)
+        frappe.clear_cache(doctype="Asset Incident")
+        incident = frappe.get_doc({"doctype": "Asset Incident", "company": company,
+            "item_code": item, "quantity": 1, "incident_type": "Damage",
+            "incident_date": today(), "incident_description": "Synthetic CI incident",
+            "decision": "Pending"}).insert()
+        self.assertEqual((incident.docstatus, incident.incident_status), (0, "Draft"))
+        with self.assertRaises(frappe.ValidationError):
+            incident.submit()
+        incident.reload()
+        incident.decision = "No Action"
+        incident.save()
+        incident.submit()
+        incident.reload()
+        self.assertEqual((incident.docstatus, incident.incident_status), (1, "Resolved"))
+        incident.cancel()
+        incident.reload()
+        self.assertEqual((incident.docstatus, incident.incident_status), (2, "Cancelled"))
+        amended = frappe.copy_doc(incident)
+        amended.docstatus = 0
+        amended.amended_from = incident.name
+        amended.insert()
+        self.assertEqual((amended.docstatus, amended.incident_status), (0, "Draft"))
+        amended.submit()
+        amended.reload()
+        self.assertEqual((amended.docstatus, amended.incident_status), (1, "Resolved"))
+        self.assertEqual(frappe.db.get_value("Asset Incident", incident.name, "docstatus"), 2)
+
     def test_project_budget_tree_independent_of_native_budget(self):
         from qorg.qorg.finance_period_control.budget_sync import sync
         company = self._prepare_stock_company()

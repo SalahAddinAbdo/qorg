@@ -7,6 +7,7 @@ from pathlib import Path
 import os
 
 from playwright.sync_api import sync_playwright, expect
+from ui_acceptance_lifecycle import verify_procurement_method
 
 ORIGIN = "http://qorg-ci.localhost:8000"
 SUBJECT = "CI Browser Acceptance Task"
@@ -36,6 +37,16 @@ def main():
             )
             if not response.ok:
                 raise AssertionError(f"Isolated CI login failed: HTTP {response.status}")
+
+            lifecycle_error = None
+            try:
+                verify_procurement_method(page, context, ORIGIN, output)
+            except Exception as exc:
+                # Continue with the separate presentation smoke so one failed
+                # document does not hide evidence from the other four surfaces.
+                lifecycle_error = exc
+                page.screenshot(path=str(output / "lifecycle-failure.png"), full_page=True)
+                print(f"FAIL: document lifecycle: {exc}", flush=True)
 
             def open_surface(route, root_selector, metric_selector, action_selector):
                 page.goto(f"{ORIGIN}/desk/{route}", wait_until="domcontentloaded")
@@ -94,6 +105,8 @@ def main():
                 timeout=60_000,
             )
             print("PASS: workspace header, metric and quick action", flush=True)
+            if lifecycle_error is not None:
+                raise lifecycle_error
         except Exception:
             page.screenshot(path=str(output / "failure.png"), full_page=True)
             raise

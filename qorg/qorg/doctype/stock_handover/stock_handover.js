@@ -34,7 +34,8 @@ frappe.ui.form.on("Stock Handover", {
         });
       }, __("Communication"));
     }
-    if (frm.doc.discrepancy_status === "Open") {
+    if (!frm.is_new() && frm.doc.docstatus < 2 && frm.doc.discrepancy_status === "Open"
+        && frappe.model.can_create("Asset Incident")) {
       frm.add_custom_button(__("Create Incident"), () => {
         frappe.call({
           method: "qorg.qorg.inventory_asset_custody.actions.make_incident",
