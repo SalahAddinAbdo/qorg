@@ -120,7 +120,8 @@
       "label": "Purchase Order",
       "fieldtype": "Link",
       "options": "Purchase Order",
-      "read_only": 1
+      "read_only": 1,
+      "no_copy": 1
     },
     {
       "fieldname": "status",

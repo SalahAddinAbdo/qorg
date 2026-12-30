@@ -50,7 +50,7 @@ def _procurement_route_fields():
     common = [
         {"fieldname":"procurement_route_section","label":"Procurement Route and Approval","fieldtype":"Section Break","insert_after":"procurement_control_tab"},
         {"fieldname":"qorg_procurement_method","label":"Approved Procurement Method","fieldtype":"Link","options":"Procurement Method","in_standard_filter":1,"read_only_depends_on":"eval:doc.qorg_route_inherited","insert_after":"procurement_route_section"},
-        {"fieldname":"qorg_route_source","label":"Route Source","fieldtype":"Select","options":"Material Request\nProcurement Process\nAward Decision\nPurchase Order\nStandalone Document","read_only":1,"insert_after":"qorg_procurement_method"},
+        {"fieldname":"qorg_route_source","label":"Route Source","fieldtype":"Select","options":"Material Request\nProcurement Process\nAward Decision\nPurchase Order\nStandalone Document\nFramework Call Off","read_only":1,"insert_after":"qorg_procurement_method"},
         {"fieldname":"qorg_route_inherited","label":"Route Inherited","fieldtype":"Check","read_only":1,"hidden":1,"insert_after":"qorg_route_source"},
         {"fieldname":"route_source_column","label":"","fieldtype":"Column Break","insert_after":"qorg_route_inherited"},
         {"fieldname":"qorg_procurement_process","label":"Procurement Process","fieldtype":"Link","options":"Procurement Process","read_only":1,"in_standard_filter":1,"insert_after":"route_source_column"},
@@ -156,10 +156,11 @@ def provision_active_control_fields():
                 ) and not meta.has_field("procurement_control_tab"):
                     row["insert_after"] = meta.fields[-1].fieldname
                 pending.setdefault(dt, []).append(row)
-            elif row["fieldname"] == "qorg_route_source" and "Purchase Order" not in (existing.options or "").splitlines():
+            elif row["fieldname"] == "qorg_route_source" and any(value not in (existing.options or "").splitlines() for value in ("Purchase Order", "Framework Call Off")):
                 field = frappe.db.get_value("Custom Field", {"dt":dt,"fieldname":row["fieldname"]}, "name")
                 if field:
                     current = frappe.get_doc("Custom Field", field)
-                    current.options = "\n".join([*(current.options or "").splitlines(), "Purchase Order"])
+                    options = (current.options or "").splitlines()
+                    current.options = "\n".join([*options, *(value for value in ("Purchase Order", "Framework Call Off") if value not in options)])
                     current.save(ignore_permissions=True)
     return create_custom_fields_if_changed(pending, update=True)

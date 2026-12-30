@@ -1452,3 +1452,9 @@ for _event, _handler in (
     ("on_trash", "release_repair"),
 ):
     _qorg_add_doc_event("Asset Repair", _event, "qorg.qorg.inventory_asset_custody.incident_repair." + _handler)
+
+# Explicit framework call-off link on native orders, including draft removal and reversals.
+_framework_order_module = "qorg.qorg.procurement_contracting.framework_order."
+for _event, _handler in (("validate", "validate_order"), ("before_update_after_submit", "validate_order"),
+                         ("on_update", "link_order"), ("before_cancel", "release_order"), ("on_trash", "release_order")):
+    _qorg_add_doc_event("Purchase Order", _event, _framework_order_module + _handler)

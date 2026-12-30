@@ -10,6 +10,8 @@ class FrameworkCallOff(Document):
     def validate(self):
         validate_framework_call_off(self)
         if self.docstatus == 0:
+            if self.purchase_order:
+                frappe.throw(_("Create the Purchase Order from the submitted Framework Call Off."))
             self.status = "Draft"
 
     def before_submit(self):

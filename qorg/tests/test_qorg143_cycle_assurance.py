@@ -102,6 +102,63 @@ class FrameworkTests(Base):
         self.f.db.set_value.assert_any_call("Framework Supplier", "FS1", "consumed_amount", 20, update_modified=False)
 
 
+class FrameworkOrderTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.m = load("qorg.qorg.procurement_contracting.framework_order",
+                      "procurement_contracting/framework_order.py")
+        self.co = Doc(name="CO",docstatus=1,status="Validated",purchase_order=None,
+                      company="C",supplier="S",currency="USD",project="P",
+                      material_request="MR",call_off_date="2026-01-05",amount=60)
+        self.co.check_permission=Mock()
+        self.agreement = Doc(name="FA",valid_to="2026-12-31")
+        self.agreement.check_permission=Mock()
+        self.m._locked_call_off=Mock(return_value=(self.co,self.agreement))
+        self.m.validate_framework_call_off=Mock()
+        self.order=Doc(name="PO",docstatus=0,custom_framework_call_off="CO",
+                       company="C",supplier="S",currency="USD",transaction_date="2026-01-06",
+                       grand_total=60,items=[Record(project="P",material_request="MR")])
+        self.order.is_new=Mock(return_value=True)
+        self.order.precision=Mock(return_value=2)
+        self.m.flt=lambda x,precision=None: round(float(x or 0),precision) if precision is not None else float(x or 0)
+
+    def test_valid_order_and_amount_guard(self):
+        self.m.validate_order(self.order)
+        self.order.grand_total=61
+        with self.assertRaises(Denied):
+            self.m.validate_order(self.order)
+
+    def test_wrong_supplier_project_request_and_existing_order(self):
+        self.order.supplier="Other"
+        with self.assertRaises(Denied):
+            self.m.validate_order(self.order)
+        self.order.supplier="S"
+        self.order["items"][0]["project"]="Other"
+        with self.assertRaises(Denied):
+            self.m.validate_order(self.order)
+        self.order["items"][0]["project"]="P"
+        self.order["items"][0]["material_request"]="Other"
+        with self.assertRaises(Denied):
+            self.m.validate_order(self.order)
+        self.order["items"][0]["material_request"]="MR"
+        self.co.purchase_order="Other"
+        with self.assertRaises(Denied):
+            self.m.validate_order(self.order)
+
+    def test_link_and_release_only_matching_order(self):
+        self.m.link_order(self.order)
+        self.f.db.set_value.assert_called_with("Framework Call Off","CO",
+            {"purchase_order":"PO","status":"Purchase Order Created"})
+        self.co.purchase_order="Other"
+        self.f.db.set_value.reset_mock()
+        self.m.release_order(self.order)
+        self.f.db.set_value.assert_not_called()
+        self.co.purchase_order="PO"
+        self.m.release_order(self.order)
+        self.f.db.set_value.assert_called_with("Framework Call Off","CO",
+            {"purchase_order":None,"status":"Validated"})
+
+
 class TrainingTests(Base):
     def setUp(self):
         super().setUp()

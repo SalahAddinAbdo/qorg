@@ -166,6 +166,40 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(first.status,"Validated")
         self.assertEqual(float(agreement.reload().consumed_amount),60)
         self.assertEqual(float(agreement.suppliers[0].consumed_amount),60)
+        # The new mapped draft stays native. The framework cap is reserved once,
+        # and a draft or submitted order may not be duplicated or exceed it.
+        from qorg.qorg.procurement_contracting.framework_order import make_purchase_order
+        settings_name = frappe.db.get_value("Company Feature Settings", {"company":company}, "name")
+        settings = frappe.get_doc("Company Feature Settings",settings_name) if settings_name else frappe.new_doc("Company Feature Settings")
+        settings.update({"company":company,"enabled":1,"enable_procurement_controls":"Disabled"})
+        settings.save()
+        item = frappe.get_doc({"doctype":"Item","item_code":"CI-FRAMEWORK-ORDER","item_name":"CI Framework Order Item",
+            "item_group":frappe.db.get_value("Item Group",{"is_group":0},"name"),
+            "stock_uom":"Nos","is_stock_item":0}).insert().name
+        order = make_purchase_order(first.name)
+        order.transaction_date = today()
+        order.schedule_date = today()
+        order.append("items", {"item_code":item,"qty":1,"rate":61,"schedule_date":today(),
+                              "uom":"Nos","conversion_factor":1})
+        with self.assertRaises(frappe.ValidationError):
+            order.insert()
+        order = make_purchase_order(first.name)
+        order.transaction_date = today()
+        order.schedule_date = today()
+        order.append("items", {"item_code":item,"qty":1,"rate":60,"schedule_date":today(),
+                              "uom":"Nos","conversion_factor":1})
+        order.insert()
+        self.assertEqual(first.reload().purchase_order,order.name)
+        self.assertEqual(first.status,"Purchase Order Created")
+        with self.assertRaises(frappe.ValidationError):
+            make_purchase_order(first.name)
+        order.submit()
+        with self.assertRaises(frappe.ValidationError):
+            first.cancel()
+        order.cancel()
+        self.assertFalse(first.reload().purchase_order)
+        self.assertEqual(first.status,"Validated")
+        self.assertEqual(float(agreement.reload().consumed_amount),60)
         with self.assertRaises(frappe.ValidationError):
             call_off(suppliers[0],11).insert()
         with self.assertRaises(frappe.ValidationError):

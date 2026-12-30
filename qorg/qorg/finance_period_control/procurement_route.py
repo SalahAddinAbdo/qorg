@@ -50,12 +50,26 @@ def validate_material_request(doc, method=None):
 def validate_purchase_order(doc,method=None):
  if not is_extended_procurement_enabled(doc):return
  linked=_all_linked(doc,"PO")
+ if doc.get("custom_framework_call_off"):
+  from qorg.qorg.procurement_contracting.framework_order import validate_order
+  call_off,agreement=validate_order(doc)
+  methods={frappe.db.get_value("Material Request",x,"custom_procurement_method") for x in _mr_names(doc)} if linked else {doc.get("qorg_procurement_method")}
+  if len(methods)!=1:frappe.throw(_("All Material Requests must use the same Framework procurement method."))
+  method_name=methods.pop()
+  spec=_method(method_name)
+  if not method_name or spec.procurement_mode!="Framework" or frappe.db.get_value("Procurement Method",method_name,"docstatus")!=1 or frappe.db.get_value("Procurement Method",method_name,"disabled"):
+   frappe.throw(_("Select an active submitted Framework Procurement Method for this Call Off."))
+  if not linked and any(not (r.get("project") or doc.get("project")) or not r.get("budget_line") for r in doc.items):
+   frappe.throw(_("Project and Budget Line are required for standalone Purchase Order rows."))
+  _apply(doc,{"qorg_procurement_method":method_name,"qorg_route_source":"Framework Call Off","qorg_route_inherited":int(linked),"qorg_procurement_process":agreement.procurement_process,"qorg_award_decision":None,"qorg_route_approval_status":"Not Required","qorg_route_reason":None,"qorg_route_approval_reference":None,"qorg_route_approved_by":None,"qorg_route_approved_on":None})
+  return
  if linked:
   mrs=_mr_names(doc)
   if not mrs:frappe.throw(_("Linked Material Request could not be resolved."))
   methods={frappe.db.get_value("Material Request",x,"custom_procurement_method") for x in mrs}
   if len(methods)!=1:frappe.throw(_("All Material Requests in a Purchase Order must use the same Procurement Method."))
   method_name=methods.pop();spec=_method(method_name)
+  if spec.procurement_mode=="Framework":frappe.throw(_("Select the approved Framework Call Off before saving this Purchase Order."))
   processes=frappe.get_all("Procurement Process",filters={"material_request":["in",mrs],"docstatus":["<",2]},fields=["name","status","procurement_method","company","currency"])
   if len(processes)>1:frappe.throw(_("The Purchase Order cannot combine more than one Procurement Process."))
   process=frappe._dict(processes[0]) if processes else frappe._dict()
