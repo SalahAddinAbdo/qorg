@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/qorg-runtime-readiness.yml'
-      - 'qorg/tests/test_runtime_readiness.py'
+      - 'qorg/**'
 permissions:
   contents: read
 concurrency:
@@ -76,6 +76,39 @@ jobs:
         run: |
           bench --site qorg-ci.localhost run-tests --app qorg --test-category all --module qorg.tests.test_runtime_readiness
           bench --site qorg-ci.localhost run-tests --app qorg --test-category all --module qorg.qorg.employee_mobility.tests.test_runtime_transactions
+      - name: Browser acceptance — configured pages and workspace
+        working-directory: ${{ runner.temp }}/bench-qorg-ci
+        env:
+          QORG_CI_ADMIN_PASSWORD: ci_only_admin
+          QORG_UI_EVIDENCE_DIR: ${{ runner.temp }}/qorg-ui-evidence
+        run: |
+          set -euo pipefail
+          bench --site qorg-ci.localhost execute qorg.tests.ui_acceptance_fixture.prepare
+          python -m pip install 'playwright==1.56.0'
+          python -m playwright install --with-deps chromium
+          mkdir -p "$QORG_UI_EVIDENCE_DIR"
+          echo "127.0.0.1 qorg-ci.localhost" | sudo tee -a /etc/hosts > /dev/null
+          bench --site qorg-ci.localhost serve --port 8000 > "$QORG_UI_EVIDENCE_DIR/bench-serve.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=0
+          for attempt in $(seq 1 60); do
+            if curl -fsS --resolve qorg-ci.localhost:8000:127.0.0.1 http://qorg-ci.localhost:8000/api/method/ping > /dev/null; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          test "$ready" = 1
+          python "$GITHUB_WORKSPACE/qorg/tests/ui_acceptance_browser.py"
+      - name: Retain browser acceptance evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: qorg-ui-acceptance
+          path: ${{ runner.temp }}/qorg-ui-evidence
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upgrade previous QOrg schema with stored data
         if: ${{ !cancelled() && steps.clean_install.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/bench-qorg-ci

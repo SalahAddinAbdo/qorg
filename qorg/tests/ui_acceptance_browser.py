@@ -1,0 +1,106 @@
+"""Actual Chromium smoke test against the disposable CI site, not a production URL.
+
+Authentication uses the native login endpoint; the navigation, cards and action
+buttons are exercised in rendered Desk pages. No production records are modified.
+"""
+from pathlib import Path
+import os
+
+from playwright.sync_api import sync_playwright, expect
+
+ORIGIN = "http://qorg-ci.localhost:8000"
+SUBJECT = "CI Browser Acceptance Task"
+OTHER_SUBJECT = "CI Browser Excluded Task"
+METRIC_LABEL = "CI Filtered Task Count"
+ACTION_LABEL = "CI Open Tasks"
+PAGES = (
+    ("my-work-center", ".experience-my-work"),
+    ("executive-brief", ".experience-executive-brief"),
+    ("experience-preview", ".experience-profile-preview-page"),
+)
+
+
+def main():
+    output = Path(os.environ.get("QORG_UI_EVIDENCE_DIR", "ui-evidence"))
+    output.mkdir(parents=True, exist_ok=True)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(
+            headless=True, args=["--host-resolver-rules=MAP qorg-ci.localhost 127.0.0.1"]
+        )
+        context = browser.new_context(viewport={"width": 1440, "height": 1000})
+        page = context.new_page()
+        try:
+            response = context.request.post(
+                ORIGIN + "/api/method/login",
+                form={"usr": "Administrator", "pwd": os.environ["QORG_CI_ADMIN_PASSWORD"]},
+            )
+            if not response.ok:
+                raise AssertionError(f"Isolated CI login failed: HTTP {response.status}")
+
+            def open_surface(route, root_selector, metric_selector, action_selector):
+                page.goto(f"{ORIGIN}/desk/{route}", wait_until="domcontentloaded")
+                root = page.locator(root_selector).filter(visible=True)
+                expect(root).to_be_visible(timeout=90_000)
+                expect(root.locator("header").first).to_be_visible(timeout=90_000)
+                card = root.locator(metric_selector).filter(has_text=METRIC_LABEL)
+                expect(card).to_have_count(1, timeout=90_000)
+                expect(card.locator("strong")).to_have_text("1")
+                action = root.locator(action_selector).filter(has_text=ACTION_LABEL)
+                expect(action).to_be_visible()
+                page.screenshot(path=str(output / f"{route}.png"), full_page=True)
+                return root, card, action
+
+            for route, root_selector in PAGES:
+                root, card, _action = open_surface(
+                    route, root_selector, ".experience-configured-metric", ".experience-configured-action"
+                )
+                # Native operational indicators must not be shown in parallel.
+                expect(root.locator(".mw-summary:visible,.mw-more:visible,.eb-metrics:visible,.experience-analytics-panel:visible")).to_have_count(0)
+                card.click()
+                page.wait_for_function(
+                    "() => window.frappe?.get_route?.()[0] === 'List' && frappe.get_route()[1] === 'Task'",
+                    timeout=60_000,
+                )
+                expect(page.get_by_text(SUBJECT, exact=True).first).to_be_visible(timeout=60_000)
+                expect(page.get_by_text(OTHER_SUBJECT, exact=True)).to_have_count(0)
+                _root, _card, action = open_surface(
+                    route, root_selector, ".experience-configured-metric", ".experience-configured-action"
+                )
+                action.click()
+                page.wait_for_function(
+                    "() => window.frappe?.get_route?.()[0] === 'List' && frappe.get_route()[1] === 'Task'",
+                    timeout=60_000,
+                )
+                print(f"PASS: {route} header, configured card, filtered navigation, action", flush=True)
+
+            _root, card, action = open_surface(
+                "management-overview", "#qorg-workspace-presentation",
+                ".qorg-wp-metric", ".qorg-wp-action",
+            )
+            card.click()
+            page.wait_for_function(
+                "() => window.frappe?.get_route?.()[0] === 'List' && frappe.get_route()[1] === 'Task'",
+                timeout=60_000,
+            )
+            expect(page.get_by_text(SUBJECT, exact=True).first).to_be_visible(timeout=60_000)
+            expect(page.get_by_text(OTHER_SUBJECT, exact=True)).to_have_count(0)
+            _root, _card, action = open_surface(
+                "management-overview", "#qorg-workspace-presentation",
+                ".qorg-wp-metric", ".qorg-wp-action",
+            )
+            action.click()
+            page.wait_for_function(
+                "() => window.frappe?.get_route?.()[0] === 'List' && frappe.get_route()[1] === 'Task'",
+                timeout=60_000,
+            )
+            print("PASS: workspace header, metric and quick action", flush=True)
+        except Exception:
+            page.screenshot(path=str(output / "failure.png"), full_page=True)
+            raise
+        finally:
+            context.close()
+            browser.close()
+
+
+if __name__ == "__main__":
+    main()
