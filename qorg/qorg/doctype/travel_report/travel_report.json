@@ -67,7 +67,7 @@
       "reqd": 1,
       "in_list_view": 1,
       "in_standard_filter": 1,
-      "unique": 1
+      "search_index": 1
     },
     {
       "fieldname": "employee",
@@ -167,8 +167,7 @@
     {
       "fieldname": "executive_summary",
       "label": "Executive Summary",
-      "fieldtype": "Text Editor",
-      "reqd": 1
+      "fieldtype": "Text Editor"
     },
     {
       "fieldname": "achievements",
@@ -285,14 +284,16 @@
       "label": "Accepted On",
       "fieldtype": "Datetime",
       "read_only": 1,
-      "allow_on_submit": 1
+      "allow_on_submit": 1,
+      "no_copy": 1
     },
     {
       "fieldname": "closed_on",
       "label": "Closed On",
       "fieldtype": "Datetime",
       "read_only": 1,
-      "allow_on_submit": 1
+      "allow_on_submit": 1,
+      "no_copy": 1
     },
     {
       "fieldname": "workflow_state",

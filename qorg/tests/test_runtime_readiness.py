@@ -63,6 +63,10 @@ class TestRuntimeReadiness(IntegrationTestCase):
         ):
             self.assertTrue(frappe.get_meta(doctype).has_field(field), (doctype, field))
         self.assertFalse(frappe.get_meta("Physical Verification").get_field("items").reqd)
+        for doctype, field in (("Travel Report", "travel_request"), ("Vehicle Trip", "vehicle_request")):
+            self.assertFalse(frappe.get_meta(doctype).get_field(field).unique)
+            self.assertFalse(frappe.db.get_column_index("tab" + doctype, field, unique=True))
+            self.assertTrue(frappe.db.get_column_index("tab" + doctype, field, unique=False))
 
     def test_budget_line_dimension_is_ready_before_posting(self):
         from qorg.qorg.accounting_dimensions.provisioning import provision_budget_line_dimension
@@ -701,6 +705,107 @@ class TestRuntimeReadiness(IntegrationTestCase):
         for fieldname in ("recognition_basis", "commitment_amount_basis", "charge_allocation_basis"):
             self.assertFalse(meta.get_field(fieldname).hidden)
 
+    def _ensure_ci_exchange_rates(self, currency, foreign):
+        for from_currency, to_currency, rate in ((foreign, currency, 2), (currency, foreign, 0.5)):
+            filters = {"date":today(),"from_currency":from_currency,"to_currency":to_currency,
+                "for_buying":1,"for_selling":1}
+            existing = frappe.db.get_value("Currency Exchange", filters, "name")
+            if existing:
+                self.assertEqual(frappe.db.get_value("Currency Exchange",existing,"exchange_rate"),rate)
+            else:
+                frappe.get_doc({"doctype":"Currency Exchange",**filters,"exchange_rate":rate}).insert()
+
+    def test_foreign_employee_advance_payment_return_and_claim_roundtrip(self):
+        from hrms.overrides.employee_payment_entry import get_payment_entry_for_employee
+        from hrms.hr.doctype.employee_advance.employee_advance import make_return_entry
+        from qorg.qorg.employee_mobility.travel_finance import _payment_rows, validate_payment_allocations, payment_capacity
+        company = self._prepare_stock_company()
+        currency = frappe.db.get_value("Company",company,"default_currency")
+        foreign = "EUR" if currency != "EUR" else "USD"
+        self._ensure_ci_exchange_rates(currency,foreign)
+        employee = self._active_employee(company)
+        center = frappe.db.get_value("Cost Center",{"company":company,"is_group":0},"name")
+        def foreign_account(label, account_type=None, root_type=None):
+            filters={"company":company,"is_group":0,"account_currency":currency}
+            if account_type: filters["account_type"]=account_type
+            if root_type: filters["root_type"]=root_type
+            parent=frappe.db.get_value("Account",filters,"parent_account")
+            self.assertTrue(parent)
+            values={"doctype":"Account","account_name":label,"company":company,
+                "parent_account":parent,"account_currency":foreign,"is_group":0}
+            if account_type: values["account_type"]=account_type
+            return frappe.get_doc(values).insert().name
+        advance_account=foreign_account("CI Foreign Employee Advance","Receivable")
+        foreign_cash=foreign_account("CI Foreign Advance Cash","Cash")
+        expense=foreign_account("CI Foreign Advance Expense",root_type="Expense")
+        payable=foreign_account("CI Foreign Advance Payable","Payable")
+        typ=frappe.get_doc({"doctype":"Expense Claim Type","expense_type":"CI Advance Settlement",
+            "accounts":[{"company":company,"default_account":expense}]}).insert().name
+        previous={field:frappe.db.get_single_value("HR Settings",field) for field in
+                  ("enable_multi_currency_expense_claim","expense_approver_mandatory_in_expense_claim")}
+        def restore():
+            for field,value in previous.items(): frappe.db.set_single_value("HR Settings",field,value)
+            frappe.clear_cache(doctype="HR Settings")
+        self.addCleanup(restore)
+        frappe.db.set_single_value("HR Settings","enable_multi_currency_expense_claim",1)
+        frappe.db.set_single_value("HR Settings","expense_approver_mandatory_in_expense_claim",0)
+        frappe.clear_cache(doctype="HR Settings")
+        advance=frappe.get_doc({"doctype":"Employee Advance","employee":employee,"company":company,
+            "purpose":"CI foreign advance","posting_date":today(),"currency":foreign,
+            "advance_account":advance_account,"advance_amount":12}).insert().submit()
+        self.assertEqual(payment_capacity(advance),(12,12))
+        def pay(amount):
+            payment=get_payment_entry_for_employee("Employee Advance",advance.name,bank_account=foreign_cash)
+            payment.paid_amount=payment.received_amount=amount
+            payment.references[0].allocated_amount=amount
+            payment.source_exchange_rate=payment.target_exchange_rate=2
+            payment.set_amounts()
+            return payment.insert().submit()
+        first=pay(7)
+        advance.reload()
+        self.assertEqual((advance.paid_amount,advance.base_paid_amount,advance.status),(7,14,"Partially Paid"))
+        self.assertEqual(payment_capacity(advance),(12,5))
+        second=pay(5)
+        advance.reload()
+        self.assertEqual((advance.paid_amount,advance.base_paid_amount,advance.status),(12,24,"Paid"))
+        returned=frappe.get_doc(make_return_entry(employee,company,advance.name,2,advance_account,foreign,
+            bank_account=foreign_cash))
+        for row in returned.accounts: row.exchange_rate=2
+        returned.insert().submit()
+        advance.reload()
+        self.assertEqual(advance.return_amount,2)
+        claim=frappe.get_doc({"doctype":"Expense Claim","company":company,"employee":employee,
+            "currency":foreign,"exchange_rate":2,"payable_account":payable,"posting_date":today(),
+            "approval_status":"Approved","cost_center":center,
+            "expenses":[{"expense_date":today(),"expense_type":typ,"default_account":expense,
+                "amount":10,"sanctioned_amount":10,"cost_center":center}]})
+        rows=_payment_rows(claim,advance.name)
+        self.assertEqual(len(rows),2)
+        self.assertEqual(sum(row.return_amount for row in rows),2)
+        for row in rows:
+            amount=row.unclaimed_amount-row.return_amount
+            if amount>0:
+                values=row.as_dict()
+                values.pop("name",None)
+                values["allocated_amount"]=amount
+                claim.append("advances",values)
+        validate_payment_allocations(claim)
+        claim.insert().submit()
+        advance.reload()
+        self.assertEqual((advance.claimed_amount,advance.return_amount,advance.status),(10,2,"Partly Claimed and Returned"))
+        self.assertEqual((claim.grand_total,claim.status),(0,"Paid"))
+        claim.cancel()
+        advance.reload()
+        self.assertEqual(advance.claimed_amount,0)
+        returned.cancel()
+        advance.reload()
+        self.assertEqual(advance.return_amount,0)
+        second.cancel()
+        first.reload().cancel()
+        advance.reload()
+        self.assertEqual((advance.paid_amount,advance.base_paid_amount,advance.status),(0,0,"Unpaid"))
+        advance.cancel()
+
     def test_foreign_employee_claim_budget_partial_settlement_roundtrip(self):
         from qorg.qorg.finance_period_control.budget_position import get_budget_position
         company = self._prepare_stock_company()
@@ -770,10 +875,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
         # Supply dated exchange rates, without relying on an external rate service.
         from hrms.overrides.employee_payment_entry import get_payment_entry_for_employee
         from hrms.hr.doctype.expense_claim.expense_claim import get_outstanding_amount_for_claim
-        for from_currency, to_currency, rate in ((foreign, currency, 2), (currency, foreign, 0.5)):
-            frappe.get_doc({"doctype":"Currency Exchange","date":today(),
-                "from_currency":from_currency,"to_currency":to_currency,
-                "exchange_rate":rate,"for_buying":1,"for_selling":1}).insert()
+        self._ensure_ci_exchange_rates(currency,foreign)
         def settle(amount):
             outstanding = get_outstanding_amount_for_claim(claim.name)
             payment = get_payment_entry_for_employee("Expense Claim", claim.name,
@@ -828,6 +930,61 @@ class TestRuntimeReadiness(IntegrationTestCase):
             company=self._prepare_stock_company(), employee="CI-NOBODY", qorg_returned=1,
             costings=[], qorg_funding=[])
         self.assertEqual(settlement_values(request)["qorg_settlement_status"], "Settled")
+
+    def test_travel_report_native_draft_cancel_amend_and_replacement(self):
+        from frappe.utils import add_to_date
+        from qorg.qorg.employee_mobility import travel_api
+        import time
+        company = self._prepare_stock_company()
+        employee = self._active_employee(company)
+        currency = frappe.db.get_value("Company", company, "default_currency")
+        settings_name = frappe.db.get_value("Company Feature Settings", {"company": company}, "name")
+        settings = frappe.get_doc("Company Feature Settings", settings_name) if settings_name else frappe.new_doc("Company Feature Settings")
+        settings.update({"company": company, "enabled": 1, "enable_travel_management": 1})
+        settings.save()
+        for dt in ("Travel Request", "Travel Report"):
+            for wf in frappe.get_all("Workflow", filters={"document_type": dt, "is_active": 1}, pluck="name"):
+                frappe.db.set_value("Workflow", wf, "is_active", 0)
+            frappe.clear_cache(doctype=dt)
+        purpose = frappe.get_doc({"doctype":"Purpose of Travel", "purpose_of_travel":"CI Report Lifecycle"}).insert().name
+        expense = frappe.get_doc({"doctype":"Expense Claim Type","expense_type":"CI No Cost Travel"}).insert().name
+        request = frappe.get_doc({"doctype":"Travel Request","company":company,"employee":employee,
+            "travel_type":"Domestic","purpose_of_travel":purpose,
+            "itinerary":[{"travel_from":"CI A","travel_to":"CI B",
+                "departure_date":add_to_date(now_datetime(),minutes=-5,as_datetime=True),
+                "arrival_date":add_to_date(now_datetime(),hours=1,as_datetime=True)}],
+            "costings":[{"expense_type":expense,"qorg_method":"No Cost","qorg_currency":currency,
+                "qorg_exchange_rate":1,"qorg_zero_reason":"Synthetic no-cost travel"}]}).insert().submit()
+        travel_api.mark_departed(request.name)
+        time.sleep(1.1)
+        travel_api.mark_returned(request.name)
+        self.assertEqual(frappe.db.get_value("Travel Request",request.name,"qorg_settlement_status"),"Settled")
+        report = frappe.get_doc("Travel Report", travel_api.make_report(request.name))
+        self.assertEqual(report.docstatus, 0)
+        self.assertEqual(travel_api.make_report(request.name), report.name)
+        self.assertEqual(frappe.db.get_value("Travel Request",request.name,"qorg_travel_report"),report.name)
+        with self.assertRaises(frappe.ValidationError):
+            frappe.copy_doc(report).insert()
+        with self.assertRaises(frappe.ValidationError):
+            report.submit()
+        report.reload()
+        report.executive_summary="<p>Completed synthetic field visit.</p>"
+        report.save().submit()
+        report.cancel()
+        self.assertFalse(frappe.db.get_value("Travel Request",request.name,"qorg_travel_report"))
+        amended = frappe.copy_doc(report)
+        amended.docstatus=0
+        amended.amended_from=report.name
+        amended.insert().submit()
+        self.assertEqual(frappe.db.get_value("Travel Request",request.name,"qorg_travel_report"),amended.name)
+        amended.cancel()
+        discarded=frappe.get_doc("Travel Report",travel_api.make_report(request.name))
+        discarded.discard()
+        self.assertFalse(frappe.db.get_value("Travel Request",request.name,"qorg_travel_report"))
+        draft=frappe.get_doc("Travel Report",travel_api.make_report(request.name))
+        frappe.delete_doc("Travel Report",draft.name)
+        self.assertFalse(frappe.db.get_value("Travel Request",request.name,"qorg_travel_report"))
+        self.assertEqual(frappe.db.get_value("Travel Report",report.name,"docstatus"),2)
 
     def test_training_result_follow_up_roundtrip(self):
         from qorg.qorg.employee_lifecycle.training import generate_follow_ups
@@ -978,7 +1135,17 @@ class TestRuntimeReadiness(IntegrationTestCase):
             "required_until": add_to_date(now_datetime(), hours=1, as_datetime=True),
             "capacity_required": 2, "vehicle": vehicle.name, "driver": driver,
             "passengers": [{"passenger_type": "Employee", "employee": e, "full_name": n} for e, _, n in people]}).insert().submit()
-        trip = frappe.get_doc("Vehicle Trip", fleet_api.make_trip(req.name))
+        original = frappe.get_doc("Vehicle Trip", fleet_api.make_trip(req.name))
+        original.submit().cancel()
+        self.assertEqual((original.docstatus,original.trip_status),(2,"Cancelled"))
+        trip = frappe.copy_doc(original)
+        trip.docstatus=0
+        trip.amended_from=original.name
+        trip.insert()
+        self.assertEqual(trip.trip_status,"Prepared")
+        self.assertEqual(fleet_api.make_trip(req.name),trip.name)
+        with self.assertRaises(frappe.ValidationError):
+            frappe.copy_doc(trip).insert()
         supplier_group=frappe.db.get_value("Supplier Group",{"is_group":0},"name")
         if not supplier_group:
             root=frappe.db.get_value("Supplier Group",{"is_group":1},"name")

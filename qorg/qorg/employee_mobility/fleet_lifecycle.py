@@ -71,7 +71,7 @@ def request_transition(doc):
 
 
 def validate_trip_source(trip):
-    request=frappe.get_doc("Vehicle Request",trip.vehicle_request)
+    request=frappe.get_doc("Vehicle Request",trip.vehicle_request, for_update=True)
     lock_resources(trip.vehicle,trip.driver)
     if request.docstatus!=1 or (has_active_workflow(request.doctype) and request.workflow_state not in ("Assigned","Trip Created")):
         frappe.throw(_("Trip requires an active assigned Vehicle Request."))
@@ -79,7 +79,7 @@ def validate_trip_source(trip):
         if (trip.get(field) or "")!=(request.get(field) or ""):frappe.throw(_("Trip {0} must match the allocated request.").format(field))
     if get_datetime(trip.planned_departure)!=get_datetime(request.required_from) or get_datetime(trip.planned_return)!=get_datetime(request.required_until):
         frappe.throw(_("Trip planned dates must match the approved allocation."))
-    if frappe.db.exists("Vehicle Trip",{"vehicle_request":request.name,"name":["!=",trip.name or ""],"docstatus":["<",2]}):
+    if frappe.db.get_value("Vehicle Trip",{"vehicle_request":request.name,"name":["!=",trip.name or ""],"docstatus":["<",2]},"name",for_update=True):
         frappe.throw(_("An active trip already exists for this request."))
     return request
 

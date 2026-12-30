@@ -17,4 +17,10 @@ def verify():
     assert any(r.title == "Identity upgrade child probe" for r in frappe.get_single("Design System Settings").login_slides)
     assert frappe.get_meta("Contract").get_field("qorg_contract_type").options == "Contract Type"
     assert frappe.get_meta("Widget Definition").get_field("report_filter_rows").options == "Managed Report Filter"
-    return {"verified": True, "models": len(MODEL_RENAMES)}
+    # Standard schema sync must remove the old single-column unique
+    # constraints while preserving a normal lookup index and all history.
+    for doctype, field in (("Travel Report", "travel_request"), ("Vehicle Trip", "vehicle_request")):
+        assert not frappe.get_meta(doctype).get_field(field).unique, (doctype, field)
+        assert not frappe.db.get_column_index("tab" + doctype, field, unique=True), (doctype, field)
+        assert frappe.db.get_column_index("tab" + doctype, field, unique=False), (doctype, field)
+    return {"verified": True, "models": len(MODEL_RENAMES), "mobility_history_indexes": 2}

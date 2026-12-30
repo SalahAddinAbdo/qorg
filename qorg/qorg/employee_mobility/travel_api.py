@@ -7,8 +7,12 @@ from qorg.qorg.employee_mobility import travel_finance, travel_state
 def mark_returned(name):
  doc=travel_finance._request(name,"write",lock=True)
  if not travel_state.can_return(doc):frappe.throw(_("Travel must depart before returning."))
- if doc.qorg_returned:return True
- frappe.db.set_value(doc.doctype,doc.name,{"qorg_returned":1,"qorg_actual_return":now_datetime()},update_modified=True);return True
+ if not doc.qorg_returned:
+  frappe.db.set_value(doc.doctype,doc.name,{"qorg_returned":1,"qorg_actual_return":now_datetime()},update_modified=True)
+ # Returning changes the settlement predicate even when there are no payments.
+ # Recalculate now, not when the user next opens the form or clicks Refresh.
+ travel_finance._store_settlement(doc.reload())
+ return True
 @frappe.whitelist()
 def get_advance_options(name):
  doc=frappe.get_doc("Travel Request",name);doc.check_permission("read");return travel_finance.advance_options(name)
@@ -45,14 +49,17 @@ def make_report(name):
  if not travel_state.can_claim(request):frappe.throw(_("Mark the submitted Travel Request returned first."))
  existing=frappe.db.exists("Travel Report",{"travel_request":name,"docstatus":["<",2]})
  if existing:
-  frappe.get_doc("Travel Report",existing).check_permission("read");return existing
+  frappe.get_doc("Travel Report",existing).check_permission("read")
+  if request.qorg_travel_report != existing:
+   frappe.db.set_value(request.doctype,request.name,"qorg_travel_report",existing)
+  return existing
  settings=frappe.get_single("Travel Settings")
  report=frappe.get_doc({"doctype":"Travel Report","travel_request":name,"employee":request.employee,"company":request.company,
   "project":request.qorg_project,"report_date":nowdate(),"actual_departure":request.qorg_actual_departure or request.qorg_departure,
   "actual_return":request.qorg_actual_return or request.qorg_return,"actual_origin":request.qorg_origin,"actual_destination":request.qorg_destination,
   "report_due":report_due_date(request.qorg_actual_return or nowdate(),settings.report_due_days)})
  for row in request.qorg_assignments or []:report.append("results",{"travel_task":row.name,"task_date":row.task_date,"activity":row.activity,"planned_output":row.expected_output,"owner_user":row.responsible_person})
- report.insert();frappe.db.set_value(request.doctype,request.name,{"qorg_travel_report":report.name},update_modified=True);return report.name
+ report.insert();return report.name
 
 
 @frappe.whitelist(methods=["POST"])

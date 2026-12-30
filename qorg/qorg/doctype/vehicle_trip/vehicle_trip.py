@@ -5,6 +5,12 @@ from frappe.utils import flt
 from qorg.qorg.employee_mobility.fleet_engine import calculate_trip
 from qorg.qorg.employee_mobility.fleet_lifecycle import validate_trip_source, trip_transition, check_ready, refresh_request_vehicle, validate_passengers
 class VehicleTrip(Document):
+ def before_insert(self):
+  if self.amended_from:
+   self.trip_status="Prepared"
+   for field in ("actual_departure","actual_return","closing_odometer","closing_fuel","vehicle_log","released_by","accepted_on","pretrip_inspection","posttrip_inspection"):
+    self.set(field,None)
+   self.opening_odometer=frappe.db.get_value("Vehicle",self.vehicle,"last_odometer") or 0
  def validate(self):
   request=validate_trip_source(self)
   validate_passengers(self,request.capacity_required)
@@ -46,5 +52,11 @@ class VehicleTrip(Document):
   if self.trip_status=="In Progress":frappe.throw(_("Return an active trip before cancellation."))
   if self.vehicle_log and frappe.db.get_value("Vehicle Log",self.vehicle_log,"docstatus")!=2:frappe.throw(_("Cancel or remove the linked Vehicle Log first."))
   if frappe.db.exists("Trip Feedback",{"vehicle_trip":self.name,"docstatus":["<",2]}):frappe.throw(_("Cancel or remove linked feedback first."))
+ def before_discard(self):
+  self.before_cancel()
  def on_cancel(self):
+  self.db_set("trip_status","Cancelled")
+  refresh_request_vehicle(self)
+ def on_discard(self):
+  self.db_set("trip_status","Cancelled")
   refresh_request_vehicle(self)
