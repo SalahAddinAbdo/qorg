@@ -193,7 +193,17 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(first.status,"Purchase Order Created")
         with self.assertRaises(frappe.ValidationError):
             make_purchase_order(first.name)
-        order.submit()
+        order.discard()
+        self.assertEqual(frappe.db.get_value("Purchase Order",order.name,"docstatus"),2)
+        self.assertFalse(first.reload().purchase_order)
+        self.assertEqual(first.status,"Validated")
+        self.assertEqual(float(agreement.reload().consumed_amount),60)
+        order = make_purchase_order(first.name)
+        order.transaction_date = today()
+        order.schedule_date = today()
+        order.append("items", {"item_code":item,"qty":1,"rate":60,"schedule_date":today(),
+                              "uom":"Nos","conversion_factor":1})
+        order.insert().submit()
         with self.assertRaises(frappe.ValidationError):
             first.cancel()
         order.cancel()
@@ -535,9 +545,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
         draft.reload()
         self.assertEqual((draft.docstatus, draft.incident_status), (2, "Cancelled"))
 
-    def test_asset_incident_native_repair_link_draft_cancel_roundtrip(self):
-        from qorg.qorg.inventory_asset_custody.actions import make_asset_repair
-        company = self._prepare_stock_company()
+    def _existing_ci_asset(self, company, label):
         account = frappe.db.get_value("Account", {"company":company,"is_group":0,"account_type":"Fixed Asset"}, "name")
         if not account:
             parent = frappe.db.get_value("Account", {"company":company,"is_group":1,"account_type":"Fixed Asset"}, "name")
@@ -546,18 +554,24 @@ class TestRuntimeReadiness(IntegrationTestCase):
                     "parent_account":["is","not set"]}, "name")
             account = frappe.get_doc({"doctype":"Account","account_name":"CI Fixed Equipment",
                 "company":company,"parent_account":parent,"account_type":"Fixed Asset","is_group":0}).insert().name
-        category = frappe.get_doc({"doctype":"Asset Category","asset_category_name":"CI Repair Category",
+        category = frappe.get_doc({"doctype":"Asset Category","asset_category_name":"CI "+label+" Category",
             "non_depreciable_category":1,"enable_cwip_accounting":0,
             "accounts":[{"company_name":company,"fixed_asset_account":account}]}).insert().name
-        item = frappe.get_doc({"doctype":"Item","item_code":"CI-REPAIR-ASSET","item_name":"CI Repair Asset",
+        item = frappe.get_doc({"doctype":"Item","item_code":"CI-"+label.upper()+"-ASSET","item_name":"CI "+label+" Asset",
             "item_group":frappe.db.get_value("Item Group",{"is_group":0},"name"), "stock_uom":"Nos",
             "is_fixed_asset":1,"is_stock_item":0,"asset_category":category}).insert().name
-        location = frappe.get_doc({"doctype":"Location","location_name":"CI Repair Location"}).insert().name
-        asset = frappe.get_doc({"doctype":"Asset","asset_name":"CI Existing Repair Asset",
+        location = frappe.get_doc({"doctype":"Location","location_name":"CI "+label+" Location"}).insert().name
+        asset = frappe.get_doc({"doctype":"Asset","asset_name":"CI Existing "+label+" Asset",
             "item_code":item,"asset_category":category,"company":company,"asset_type":"Existing Asset",
             "location":location,"purchase_date":today(),"available_for_use_date":today(),
             "net_purchase_amount":100,"purchase_amount":100,"calculate_depreciation":0,
             "asset_owner":"Company","asset_quantity":1}).insert().submit()
+        return asset
+
+    def test_asset_incident_native_repair_link_draft_cancel_roundtrip(self):
+        from qorg.qorg.inventory_asset_custody.actions import make_asset_repair
+        company = self._prepare_stock_company()
+        asset = self._existing_ci_asset(company, "Repair")
         incident = frappe.get_doc({"doctype":"Asset Incident","company":company,"asset":asset.name,
             "incident_type":"Damage","incident_date":today(),"incident_description":"CI repair incident",
             "decision":"Repair","corrective_action":"Repair without capitalized or stock costs"}).insert().submit()
@@ -589,6 +603,65 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertFalse(frappe.db.get_value("Asset Incident",incident.name,"asset_repair"))
         incident.reload().cancel()
         self.assertEqual(incident.incident_status,"Cancelled")
+
+    def test_native_asset_custody_issue_return_and_reversal(self):
+        from qorg.qorg.inventory_asset_custody.actions import make_asset_custody, make_asset_return
+
+        company = self._prepare_stock_company()
+        asset = self._existing_ci_asset(company, "Custody")
+        employee = self._active_employee(company)
+        location = frappe.get_doc({"doctype":"Location","location_name":"CI Custody Return Store"}).insert().name
+        for workflow in frappe.get_all("Workflow", filters={"document_type":"Asset Custody","is_active":1}, pluck="name"):
+            frappe.db.set_value("Workflow",workflow,"is_active",0)
+        frappe.clear_cache(doctype="Asset Custody")
+        # Native Asset Movement owns the location and custodian; QOrg owns
+        # the custody document and reciprocal references.
+        issue = frappe.get_doc({"doctype":"Asset Movement","company":company,"purpose":"Issue",
+            "transaction_date":now_datetime(),"assets":[{"asset":asset.name,"to_employee":employee}]}).insert().submit()
+        self.assertEqual(asset.reload().custodian,employee)
+        custody = make_asset_custody(issue.name)
+        self.assertEqual((custody.asset,custody.custodian,custody.company),(asset.name,employee,company))
+        custody.condition_at_issue = "Good"
+        custody.insert()
+        with self.assertRaises(frappe.ValidationError):
+            custody.submit()
+        custody.reload()
+        custody.recipient_declaration = 1
+        custody.save().submit()
+        self.assertEqual(custody.reload().custody_status,"Active")
+        self.assertEqual(asset.reload().custom_current_custody,custody.name)
+        self.assertEqual(issue.reload().custom_asset_custody,custody.name)
+        with self.assertRaises(frappe.ValidationError):
+            issue.cancel()
+        issue.reload()
+        # Direct native receipt without the matching custody is not allowed.
+        ordinary = frappe.get_doc({"doctype":"Asset Movement","company":company,"purpose":"Receipt",
+            "transaction_date":now_datetime(),"assets":[{"asset":asset.name,"from_employee":employee,
+            "target_location":location}]})
+        with self.assertRaises(frappe.ValidationError):
+            ordinary.insert()
+        returned = make_asset_return(custody.name)
+        returned.transaction_date = now_datetime()
+        returned.assets[0].target_location = location
+        returned.insert().submit()
+        self.assertEqual((custody.reload().custody_status,custody.return_movement),("Returned",returned.name))
+        self.assertFalse(asset.reload().custodian)
+        self.assertEqual(asset.location,location)
+        self.assertFalse(asset.custom_current_custody)
+        with self.assertRaises(frappe.ValidationError):
+            custody.cancel()
+        custody.reload()
+        returned.cancel()
+        self.assertEqual(custody.reload().custody_status,"Active")
+        self.assertFalse(custody.return_movement)
+        self.assertEqual(asset.reload().custodian,employee)
+        self.assertEqual(asset.custom_current_custody,custody.name)
+        custody.cancel()
+        self.assertEqual(custody.reload().custody_status,"Cancelled")
+        self.assertFalse(asset.reload().custom_current_custody)
+        self.assertFalse(issue.reload().custom_asset_custody)
+        issue.cancel()
+        self.assertFalse(asset.reload().custodian)
 
     def test_project_budget_tree_independent_of_native_budget(self):
         from qorg.qorg.finance_period_control.budget_sync import sync
