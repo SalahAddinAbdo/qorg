@@ -46,6 +46,63 @@ class TestRuntimeReadiness(IntegrationTestCase):
         frappe.clear_cache(doctype="Physical Verification")
         return company
 
+    def test_acceptance_budget_scope_two_companies_three_projects(self):
+        """Native list and document/RPC permissions with a restricted finance role."""
+        from qorg.qorg.finance_period_control.budget_position import get_budget_position
+
+        first = self._prepare_stock_company()
+        second = frappe.get_doc({
+            "doctype": "Company", "company_name": "CI Acceptance Second Company",
+            "abbr": "CASC", "default_currency": "USD", "country": "United States",
+        }).insert().name
+        lines = []
+        projects = []
+        for label, company in (("Allowed", first), ("Other Project", first), ("Other Company", second)):
+            currency = frappe.db.get_value("Company", company, "default_currency")
+            project = frappe.get_doc({
+                "doctype": "Project", "project_name": "CI Acceptance " + label, "company": company,
+                "custom_project_manager": self._active_employee(company),
+                "custom_project_currency": currency, "qorg_budget_control_policy": "Disabled",
+            }).insert()
+            projects.append(project.name)
+            root = frappe.db.get_value("Budget Line", {
+                "project": project.name, "is_group": 1, "parent_budget_line": ["is", "not set"],
+            }, "name")
+            if not root:
+                root = frappe.get_doc({
+                    "doctype": "Budget Line", "project": project.name, "name1": "CI Scope Root",
+                    "currency": currency, "is_group": 1, "status": "Draft",
+                }).insert().name
+            lines.append(root)
+        user = frappe.get_doc({
+            "doctype": "User", "email": "ci-acceptance-budget-" + frappe.generate_hash(length=8) + "@example.com",
+            "first_name": "CI Scoped Accounts Manager", "send_welcome_email": 0,
+            "user_type": "System User", "roles": [{"role": "Accounts Manager"}],
+        }).insert().name
+        for link, value in (("Company", first), ("Project", projects[0])):
+            frappe.get_doc({
+                "doctype": "User Permission", "user": user, "allow": link, "for_value": value,
+                "apply_to_all_doctypes": 1,
+            }).insert()
+        frappe.clear_cache(user=user)
+        try:
+            frappe.set_user(user)
+            self.assertNotIn("System Manager", frappe.get_roles())
+            visible = frappe.get_list("Budget Line", filters={"name": ["in", lines]},
+                                      pluck="name", limit_page_length=0)
+            self.assertEqual(set(visible), {lines[0]})
+            allowed = frappe.get_doc("Budget Line", lines[0])
+            allowed.check_permission("read")
+            self.assertIn("approved_budget", get_budget_position(allowed.name))
+            for name in lines[1:]:
+                restricted = frappe.get_doc("Budget Line", name)
+                with self.assertRaises(frappe.PermissionError):
+                    restricted.check_permission("read")
+                with self.assertRaises(frappe.PermissionError):
+                    get_budget_position(name)
+        finally:
+            frappe.set_user("Administrator")
+
     def test_required_schema_after_migrate(self):
         for app in ("frappe", "erpnext", "hrms", "qorg"):
             self.assertIn(app, frappe.get_installed_apps())
