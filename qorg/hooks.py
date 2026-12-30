@@ -1438,3 +1438,16 @@ _qorg_add_doc_event("Stock Entry", "before_cancel", "qorg.qorg.inventory_asset_c
 
 for _event in ("validate", "before_submit"):
     _qorg_add_doc_event("Asset Movement", _event, "qorg.qorg.inventory_asset_custody.custody_lifecycle.guard_active_custody_movement")
+
+
+# Incident-originated Asset Repair: preserve ERPNext's native accounting and
+# stock lifecycle; synchronize only the reciprocal incident reference.
+for _event, _handler in (
+    ("before_validate", "validate_repair"),
+    ("before_update_after_submit", "validate_repair"),
+    ("on_update", "link_repair"),
+    ("on_update_after_submit", "link_repair"),
+    ("before_cancel", "release_repair"),
+    ("on_trash", "release_repair"),
+):
+    _qorg_add_doc_event("Asset Repair", _event, "qorg.qorg.inventory_asset_custody.incident_repair." + _handler)

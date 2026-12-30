@@ -125,6 +125,7 @@ def make_asset_repair(name):
             return repair
     doc = frappe.new_doc("Asset Repair")
     doc.asset = incident.asset
+    doc.custom_asset_incident = incident.name
     doc.company = incident.company
     doc.failure_date = incident.incident_date
     return doc

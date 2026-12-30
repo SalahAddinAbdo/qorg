@@ -31905,3 +31905,7 @@ Only an active asset incident with a Repair decision can create an Asset Repair.
 The linked Asset Repair belongs to another asset.,إصلاح الأصل المرتبط يخص أصلًا آخر.
 Only active incidents with a responsible person can send an incident email.,يمكن إرسال إشعار الحادث فقط من حادث غير ملغى يتضمن شخصًا مسؤولًا.
 Open Asset Repair,فتح إصلاح الأصل
+Cancel the linked Asset Repair before changing its incident.,ألغِ إصلاح الأصل المرتبط قبل تغيير الحادث المرتبط به.
+The linked Asset Repair belongs to another asset or company.,إصلاح الأصل المرتبط يخص أصلًا أو شركةً أخرى.
+The incident already has an active Asset Repair.,يوجد بالفعل إصلاح أصل نشط لهذا الحادث.
+Cancel or delete the linked Asset Repair before cancelling the incident.,ألغِ أو احذف مسودة إصلاح الأصل المرتبط قبل إلغاء الحادث.

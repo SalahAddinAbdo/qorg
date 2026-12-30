@@ -301,6 +301,18 @@ class TestRuntimeReadiness(IntegrationTestCase):
         issue.cancel()
         self.assertEqual(float(frappe.db.get_value("Bin",filters,"actual_qty")),5)
 
+    def test_native_asset_repair_incident_reference_is_provisioned(self):
+        from qorg.qorg.inventory_asset_custody.incident_repair import validate_repair, link_repair, release_repair
+        field = frappe.get_meta("Asset Repair").get_field("custom_asset_incident")
+        self.assertIsNotNone(field)
+        self.assertEqual((field.fieldtype, field.options), ("Link", "Asset Incident"))
+        # A standard native repair unrelated to an incident must not need
+        # any incident settings, links or records.
+        repair = frappe.new_doc("Asset Repair")
+        validate_repair(repair)
+        link_repair(repair)
+        release_repair(repair)
+
     def test_asset_incident_native_decision_cancel_and_amend_roundtrip(self):
         company = self._prepare_stock_company()
         item_group = frappe.db.get_value("Item Group", {"is_group": 0}, "name")

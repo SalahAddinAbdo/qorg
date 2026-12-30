@@ -195,3 +195,66 @@ class IncidentActionTests(Base):
         incident.decision=None
         with self.assertRaises(Denied):
             incident.before_submit()
+
+
+class IncidentRepairLinkTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.m = load(INV+".incident_repair", "inventory_asset_custody/incident_repair.py")
+        self.incident = Doc(name="I", asset="A", company="C", decision="Repair",
+                            docstatus=1, asset_repair=None)
+        self.f.get_doc.return_value = self.incident
+        self.m._lock_incident = Mock(return_value=self.incident)
+        self.m._active_repair = Mock(return_value=None)
+        self.repair = Doc(name="R", docstatus=0, asset="A", company="C",
+                          custom_asset_incident="I", get_doc_before_save=Mock(return_value=None))
+
+    def test_validation_and_link_uses_saved_document(self):
+        self.m.validate_repair(self.repair)
+        self.incident.check_permission.assert_called_once_with("read")
+        self.m.link_repair(self.repair)
+        self.f.db.set_value.assert_called_once_with("Asset Incident","I","asset_repair","R",update_modified=False)
+
+    def test_duplicate_and_legacy_repair_are_blocked(self):
+        self.m._active_repair.return_value="OTHER"
+        with self.assertRaises(Denied): self.m.validate_repair(self.repair)
+        self.m._active_repair.return_value=None
+        self.incident.asset_repair="OLD"
+        self.f.db.get_value.return_value=0
+        with self.assertRaises(Denied): self.m.validate_repair(self.repair)
+        self.f.db.get_value.return_value=2
+        self.m.validate_repair(self.repair)
+
+    def test_cancelled_or_mismatched_source_rejected(self):
+        self.incident.docstatus=2
+        with self.assertRaises(Denied): self.m.validate_repair(self.repair)
+        self.incident.docstatus=1
+        self.repair.company="OTHER"
+        with self.assertRaises(Denied): self.m.validate_repair(self.repair)
+
+    def test_unlink_or_reassign_saved_repair_is_blocked(self):
+        self.repair.get_doc_before_save.return_value=Doc(custom_asset_incident="I")
+        self.repair.custom_asset_incident=None
+        with self.assertRaises(Denied): self.m.validate_repair(self.repair)
+
+    def test_release_only_matching_link_and_not_replacement(self):
+        self.incident.asset_repair="REPLACEMENT"
+        self.m.release_repair(self.repair)
+        self.f.db.set_value.assert_not_called()
+        self.incident.asset_repair="R"
+        self.m.release_repair(self.repair)
+        self.f.db.set_value.assert_called_once_with("Asset Incident","I","asset_repair",None,update_modified=False)
+
+    def test_incident_cancel_requires_unwinding_active_repair(self):
+        self.m._active_repair.return_value="R"
+        with self.assertRaises(Denied): self.m.guard_cancel_incident(self.incident)
+        self.m._active_repair.return_value=None
+        self.m.guard_cancel_incident(self.incident)
+
+    def test_standard_repair_without_incident_untouched(self):
+        self.repair.custom_asset_incident=None
+        self.m.validate_repair(self.repair)
+        self.m.link_repair(self.repair)
+        self.m.release_repair(self.repair)
+        self.m._lock_incident.assert_not_called()
+        self.f.db.set_value.assert_not_called()

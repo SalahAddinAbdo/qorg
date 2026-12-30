@@ -255,6 +255,7 @@
       "fieldname": "asset_repair",
       "label": "Asset Repair",
       "fieldtype": "Link",
+      "no_copy": 1,
       "options": "Asset Repair"
     },
     {
