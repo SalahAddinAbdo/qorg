@@ -1130,6 +1130,8 @@ elif not isinstance(_qorg_project_assets, list):
     _qorg_project_assets = []
 if _qorg_project_task_asset not in _qorg_project_assets:
     _qorg_project_assets.append(_qorg_project_task_asset)
+if "public/js/project_budget_line_actions.js" not in _qorg_project_assets:
+    _qorg_project_assets.append("public/js/project_budget_line_actions.js")
 doctype_js["Project"] = _qorg_project_assets
 
 

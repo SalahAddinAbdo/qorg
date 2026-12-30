@@ -37,6 +37,9 @@ frappe.treeview_settings["Budget Line"] = {
     breadcrumb: "QOrg",
     title: __("Budget Lines"),
     root_label: __("Budget Lines"),
+    get_tree_nodes: "qorg.qorg.doctype.budget_line.budget_line.get_budget_line_tree_children",
+    // Keep a virtual root instead of caching the first real project root.
+    get_tree_root: false,
     filters: [
         {
             fieldname: "project",
@@ -49,6 +52,8 @@ frappe.treeview_settings["Budget Line"] = {
     // is redirected to the full Budget Line form by the handlers below.
     fields: [],
     onload(treeview) {
+        treeview.root_value = "";
+        treeview.make_tree();
         qorg_bind_budget_line_tree_actions(treeview);
     },
     post_render(treeview) {

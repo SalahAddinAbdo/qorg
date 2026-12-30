@@ -320,3 +320,25 @@ class BudgetLine(NestedSet):
         reconcile_document_projects(self)
 
 # Period allocation validation is also registered in hooks; this import is intentionally avoided here to preserve the existing controller.
+
+@frappe.whitelist()
+def get_budget_line_tree_children(doctype="Budget Line", parent="", project=None, is_root=False, **filters):
+    """Return permission-checked nodes without carrying a previous project's root."""
+    if doctype != "Budget Line":
+        frappe.throw(_("Invalid Budget Line tree DocType."))
+    # The framework may retain its initial root_value after the user changes
+    # the project filter. A selected project's canonical root is its Project ID.
+    if frappe.sbool(is_root):
+        parent = project or ""
+    conditions = {"docstatus": ["<", 2]}
+    if project:
+        conditions["project"] = project
+    conditions["parent_budget_line"] = parent or ["is", "not set"]
+    return frappe.get_list(
+        "Budget Line",
+        filters=conditions,
+        fields=["name as value", "name1 as title", "is_group as expandable", "project"],
+        order_by="name asc",
+        limit_page_length=0,
+    )
+

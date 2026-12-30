@@ -2369,3 +2369,35 @@ class TestRuntimeReadiness(IntegrationTestCase):
                 self.assertFalse(apply_procurement_policy(SimpleNamespace(material_request_type=purpose)))
             enabled.assert_not_called()
 
+    def test_budget_line_tree_project_filter_and_stale_root(self):
+        from qorg.qorg.doctype.budget_line.budget_line import get_budget_line_tree_children
+        company = self._prepare_stock_company()
+        currency = frappe.db.get_value("Company", company, "default_currency")
+        manager = self._active_employee(company)
+        suffix = frappe.generate_hash(length=8)
+        projects = []
+        for label in ("A", "B"):
+            project = frappe.get_doc({
+                "doctype": "Project", "project_name": f"CI Tree Scope {label} {suffix}",
+                "company": company, "custom_project_manager": manager,
+                "custom_project_currency": currency, "qorg_budget_control_policy": "Disabled",
+            }).insert()
+            projects.append(project.name)
+        a, b = projects
+        for project in projects:
+            if not frappe.db.exists("Budget Line", project):
+                frappe.get_doc({"doctype": "Budget Line", "project": project,
+                    "name1": "CI Root", "currency": currency, "is_group": 1, "status": "Draft"}).insert()
+        leaf = frappe.get_doc({"doctype": "Budget Line", "project": a,
+            "parent_budget_line": a, "name1": "CI Leaf", "currency": currency,
+            "is_group": 0, "status": "Draft"}).insert()
+        def values(**kwargs):
+            return {row.value for row in get_budget_line_tree_children(**kwargs)}
+        self.assertEqual(values(project=a, parent=b, is_root=True), {leaf.name})
+        self.assertEqual(values(project=b, parent=a, is_root=True), set())
+        self.assertEqual(values(project=b, parent=a, is_root=False), set())
+        self.assertEqual(values(project=a, parent=a, is_root=False), {leaf.name})
+        self.assertTrue({a, b}.issubset(values(is_root=True, parent=a)))
+        with self.assertRaises(frappe.ValidationError):
+            get_budget_line_tree_children(doctype="Project")
+
