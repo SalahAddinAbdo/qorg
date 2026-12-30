@@ -35,7 +35,9 @@ class TestRuntimeReadiness(IntegrationTestCase):
             year = getdate(today()).year
             frappe.get_doc({"doctype": "Fiscal Year", "year": str(year),
                             "year_start_date": f"{year}-01-01", "year_end_date": f"{year}-12-31"}).insert()
-        company = frappe.db.get_value("Company", {}, "name")
+        # Use a deterministic shared stock fixture. Never select a company
+        # created by a separate budget-period or permissions scenario.
+        company = frappe.db.exists("Company", "QOrg CI Company")
         if not company:
             company = frappe.get_doc({
                 "doctype":"Company", "company_name":"QOrg CI Company", "abbr":"QCI",
@@ -714,12 +716,14 @@ class TestRuntimeReadiness(IntegrationTestCase):
         frappe.clear_cache(doctype="Project Change Request")
 
         def request(source,target,amount):
+            current = frappe.db.get_value("Budget Line", source, "line_cost")
             return frappe.get_doc({"doctype":"Project Change Request","project":project,
                 "change_title":"CI Budget Transfer","requested_by":employee,"change_type":"Budget Change",
                 "change_category":"Project Budget","current_situation":"Synthetic original budget",
                 "proposed_change":"Transfer between approved lines","change_justification":"CI acceptance",
                 "impact_analysis":"No change in approved total","budget_transfer_required":1,
                 "affected_items":[{"reference_doctype":"Budget Line","reference_document":source,
+                    "current_approved_value":str(current),"proposed_value":str(current-amount),
                     "change_description":"Budget transfer"}],
                 "budget_transfer_rows":[{"source_budget_line":source,"target_budget_line":target,
                     "budget_period":period,"transfer_amount":amount}]})
@@ -1411,7 +1415,8 @@ class TestRuntimeReadiness(IntegrationTestCase):
 
         def promotion(date,current,new,label="Designation"):
             return frappe.get_doc({"doctype":"Employee Promotion","employee":employee.name,"company":company,
-                "promotion_date":date,"promotion_details":[{"property":label,"fieldname":"designation",
+                "promotion_date":date,"qorg_movement_reason":"CI approved promotion",
+                "promotion_details":[{"property":label,"fieldname":"designation",
                     "current":current,"new":new}]})
 
         first=promotion(add_days(today(),-2),designations[0],designations[1]).insert().submit()

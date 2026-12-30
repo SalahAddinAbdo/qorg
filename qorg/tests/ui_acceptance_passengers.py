@@ -35,6 +35,11 @@ def verify_passenger_feedback(browser, origin, output):
         box = star.bounding_box()
         star.click(position={"x": box["width"] * 0.75, "y": box["height"] * 0.5})
         page.wait_for_function("() => cur_frm.doc.items[0].rating === 1")
+        # The native v16 grid form freezes the parent toolbar until collapsed.
+        # Close it as a user would instead of bypassing the backdrop.
+        grid.locator(".grid-row-open .grid-collapse-row:visible").click()
+        expect(grid.locator(".grid-row-open")).to_have_count(0, timeout=30_000)
+        expect(page.locator("#freeze.grid-form:visible")).to_have_count(0, timeout=30_000)
         page.locator(".page-actions:visible").get_by_role("button", name="Save", exact=True).click()
         page.wait_for_function("() => !cur_frm.is_dirty() && cur_frm.doc.driver_rating === 5", timeout=60_000)
         page.locator(".page-actions:visible").get_by_role("button", name="Submit", exact=True).click()
