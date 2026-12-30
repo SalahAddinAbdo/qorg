@@ -350,6 +350,69 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual((amended.docstatus, amended.incident_status), (1, "Resolved"))
         self.assertEqual(frappe.db.get_value("Asset Incident", incident.name, "docstatus"), 2)
 
+        draft = frappe.get_doc({"doctype": "Asset Incident", "company": company,
+            "item_code": item, "quantity": 1, "incident_type": "Damage",
+            "incident_date": today(), "incident_description": "Synthetic discarded incident",
+            "decision": "No Action"}).insert()
+        draft.discard()
+        draft.reload()
+        self.assertEqual((draft.docstatus, draft.incident_status), (2, "Cancelled"))
+
+    def test_asset_incident_native_repair_link_draft_cancel_roundtrip(self):
+        from qorg.qorg.inventory_asset_custody.actions import make_asset_repair
+        company = self._prepare_stock_company()
+        account = frappe.db.get_value("Account", {"company":company,"is_group":0,"account_type":"Fixed Asset"}, "name")
+        if not account:
+            parent = frappe.db.get_value("Account", {"company":company,"is_group":1,"account_type":"Fixed Asset"}, "name")
+            if not parent:
+                parent = frappe.db.get_value("Account", {"company":company,"is_group":1,"root_type":"Asset",
+                    "parent_account":["is","not set"]}, "name")
+            account = frappe.get_doc({"doctype":"Account","account_name":"CI Fixed Equipment",
+                "company":company,"parent_account":parent,"account_type":"Fixed Asset","is_group":0}).insert().name
+        category = frappe.get_doc({"doctype":"Asset Category","asset_category_name":"CI Repair Category",
+            "non_depreciable_category":1,"enable_cwip_accounting":0,
+            "accounts":[{"company_name":company,"fixed_asset_account":account}]}).insert().name
+        item = frappe.get_doc({"doctype":"Item","item_code":"CI-REPAIR-ASSET","item_name":"CI Repair Asset",
+            "item_group":frappe.db.get_value("Item Group",{"is_group":0},"name"), "stock_uom":"Nos",
+            "is_fixed_asset":1,"is_stock_item":0,"asset_category":category}).insert().name
+        location = frappe.get_doc({"doctype":"Location","location_name":"CI Repair Location"}).insert().name
+        asset = frappe.get_doc({"doctype":"Asset","asset_name":"CI Existing Repair Asset",
+            "item_code":item,"asset_category":category,"company":company,"asset_type":"Existing Asset",
+            "location":location,"purchase_date":today(),"available_for_use_date":today(),
+            "net_purchase_amount":100,"purchase_amount":100,"calculate_depreciation":0,
+            "asset_owner":"Company","asset_quantity":1}).insert().submit()
+        incident = frappe.get_doc({"doctype":"Asset Incident","company":company,"asset":asset.name,
+            "incident_type":"Damage","incident_date":today(),"incident_description":"CI repair incident",
+            "decision":"Repair","corrective_action":"Repair without capitalized or stock costs"}).insert().submit()
+        repair = make_asset_repair(incident.name)
+        self.assertEqual(repair.custom_asset_incident,incident.name)
+        duplicate = make_asset_repair(incident.name)
+        repair.insert()
+        self.assertEqual(frappe.db.get_value("Asset Incident",incident.name,"asset_repair"),repair.name)
+        self.assertEqual(make_asset_repair(incident.name).name,repair.name)
+        with self.assertRaises(frappe.ValidationError):
+            duplicate.insert()
+        with self.assertRaises(frappe.ValidationError):
+            incident.reload().cancel()
+        incident.reload()
+        self.assertEqual(incident.docstatus,1)
+        frappe.delete_doc("Asset Repair",repair.name)
+        self.assertFalse(frappe.db.get_value("Asset Incident",incident.name,"asset_repair"))
+        discarded = make_asset_repair(incident.name).insert()
+        discarded.discard()
+        self.assertEqual(frappe.db.get_value("Asset Repair",discarded.name,"docstatus"),2)
+        self.assertFalse(frappe.db.get_value("Asset Incident",incident.name,"asset_repair"))
+        replacement = make_asset_repair(incident.name)
+        replacement.repair_status = "Completed"
+        replacement.completion_date = now_datetime()
+        replacement.insert().submit()
+        self.assertEqual(frappe.db.get_value("Asset Incident",incident.name,"asset_repair"),replacement.name)
+        self.assertFalse(frappe.db.exists("GL Entry",{"voucher_type":"Asset Repair","voucher_no":replacement.name}))
+        replacement.cancel()
+        self.assertFalse(frappe.db.get_value("Asset Incident",incident.name,"asset_repair"))
+        incident.reload().cancel()
+        self.assertEqual(incident.incident_status,"Cancelled")
+
     def test_project_budget_tree_independent_of_native_budget(self):
         from qorg.qorg.finance_period_control.budget_sync import sync
         company = self._prepare_stock_company()
@@ -637,6 +700,87 @@ class TestRuntimeReadiness(IntegrationTestCase):
             self.assertTrue(meta.get_field(fieldname).hidden)
         for fieldname in ("recognition_basis", "commitment_amount_basis", "charge_allocation_basis"):
             self.assertFalse(meta.get_field(fieldname).hidden)
+
+    def test_foreign_employee_claim_budget_partial_settlement_roundtrip(self):
+        from qorg.qorg.finance_period_control.budget_position import get_budget_position
+        company = self._prepare_stock_company()
+        currency = frappe.db.get_value("Company",company,"default_currency")
+        manager = self._active_employee(company)
+        fiscal = frappe.db.get_value("Fiscal Year",{"year_start_date":["<=",today()],
+            "year_end_date":[">=",today()]},["name","year_start_date","year_end_date"],as_dict=True)
+        project = frappe.get_doc({"doctype":"Project","project_name":"CI Foreign Claim Budget",
+            "company":company,"custom_project_manager":manager,"custom_project_currency":currency,
+            "qorg_budget_control_policy":"Disabled"}).insert()
+        period = frappe.get_doc({"doctype":"Budget Period","period_code":"CI-CLAIM-BUDGET-PERIOD",
+            "period_name":"CI Claim Budget Period","company":company,"fiscal_year":fiscal.name,
+            "from_date":fiscal.year_start_date,"to_date":fiscal.year_end_date,"status":"Draft"}).insert()
+        root = frappe.db.get_value("Budget Line",{"project":project.name,"is_group":1,
+            "parent_budget_line":["is","not set"]},"name")
+        if not root:
+            root=frappe.get_doc({"doctype":"Budget Line","project":project.name,"name1":"Claim Root",
+                "currency":currency,"is_group":1,"status":"Draft"}).insert().name
+        line=frappe.get_doc({"doctype":"Budget Line","project":project.name,"name1":"Claim Expense",
+            "parent_budget_line":root,"is_group":0,"currency":currency,"status":"Approved",
+            "recognition_basis":"Expense Only","period_allocations":[{"budget_period":period.name,
+            "allocated_amount":100}]}).insert()
+        expense=frappe.db.get_value("Account",{"company":company,"is_group":0,"root_type":"Expense",
+            "account_type":["not in",["Tax","Depreciation","Round Off"]]},"name")
+        bank=frappe.db.get_value("Account",{"company":company,"is_group":0,"account_type":"Cash"},"name")
+        center=frappe.db.get_value("Cost Center",{"company":company,"is_group":0},"name")
+        self.assertTrue(expense and bank and center)
+        # Foreign-currency native HRMS claim; actual GL replaces the draft
+        # estimate and settlement does not consume the budget a second time.
+        foreign = "EUR" if currency != "EUR" else "USD"
+        frappe.db.set_single_value("HR Settings","enable_multi_currency_expense_claim",1)
+        frappe.db.set_single_value("HR Settings","expense_approver_mandatory_in_expense_claim",0)
+        frappe.clear_cache(doctype="HR Settings")
+        payable_base = frappe.db.get_value("Account",{"company":company,"is_group":0,"account_type":"Payable"},
+            "parent_account")
+        expense_parent = frappe.db.get_value("Account",expense,"parent_account")
+        claim_expense = frappe.get_doc({"doctype":"Account","account_name":"CI Foreign Claim Expense",
+            "company":company,"parent_account":expense_parent,"account_currency":foreign,"is_group":0}).insert().name
+        claim_payable = frappe.get_doc({"doctype":"Account","account_name":"CI Foreign Claim Payable",
+            "company":company,"parent_account":payable_base,"account_currency":foreign,
+            "account_type":"Payable","is_group":0}).insert().name
+        expense_type = frappe.get_doc({"doctype":"Expense Claim Type","expense_type":"CI Foreign Claim",
+            "accounts":[{"company":company,"default_account":claim_expense}]}).insert().name
+        claim = frappe.get_doc({"doctype":"Expense Claim","company":company,"employee":manager,
+            "currency":foreign,"exchange_rate":2,"payable_account":claim_payable,"posting_date":today(),
+            "approval_status":"Draft","project":project.name,"cost_center":center,
+            "expenses":[{"expense_date":today(),"expense_type":expense_type,"default_account":claim_expense,
+                "amount":10,"sanctioned_amount":8,"project":project.name,"budget_line":line.name,
+                "cost_center":center}]}).insert()
+        pos=get_budget_position(line.name)
+        self.assertEqual((pos["pending_expense_claims"],pos["posted_actual"]),(20,0))
+        claim.approval_status="Approved"
+        claim.save()
+        self.assertEqual(get_budget_position(line.name)["pending_expense_claims"],16)
+        claim.submit()
+        pos=get_budget_position(line.name)
+        self.assertEqual((pos["pending_expense_claims"],pos["posted_actual"]),(0,16))
+        def settle(amount):
+            return frappe.get_doc({"doctype":"Journal Entry","company":company,"voucher_type":"Cash Entry",
+                "posting_date":today(),"multi_currency":1,"accounts":[
+                    {"account":claim_payable,"party_type":"Employee","party":manager,
+                     "debit_in_account_currency":amount,"exchange_rate":2,"reference_type":"Expense Claim",
+                     "reference_name":claim.name,"cost_center":center},
+                    {"account":bank,"credit_in_account_currency":amount*2,"exchange_rate":1,"cost_center":center}
+                ]}).insert().submit()
+        first_payment=settle(3)
+        claim.reload()
+        self.assertEqual((claim.total_amount_reimbursed,claim.status),(3,"Partially Paid"))
+        self.assertEqual(get_budget_position(line.name)["posted_actual"],16)
+        last_payment=settle(5)
+        claim.reload()
+        self.assertEqual((claim.total_amount_reimbursed,claim.status),(8,"Paid"))
+        self.assertEqual(get_budget_position(line.name)["posted_actual"],16)
+        last_payment.cancel()
+        first_payment.reload().cancel()
+        claim.reload()
+        self.assertEqual((claim.total_amount_reimbursed,claim.status),(0,"Unpaid"))
+        claim.cancel()
+        pos=get_budget_position(line.name)
+        self.assertEqual((pos["posted_actual"],pos["pending_expense_claims"],pos["available_after_expected"]),(0,0,100))
 
     def _active_employee(self, company):
         manager = frappe.db.get_value("Employee", {"company": company, "status": "Active"}, "name")

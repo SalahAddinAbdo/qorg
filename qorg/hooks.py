@@ -1448,6 +1448,7 @@ for _event, _handler in (
     ("on_update", "link_repair"),
     ("on_update_after_submit", "link_repair"),
     ("before_cancel", "release_repair"),
+    ("before_discard", "release_repair"),
     ("on_trash", "release_repair"),
 ):
     _qorg_add_doc_event("Asset Repair", _event, "qorg.qorg.inventory_asset_custody.incident_repair." + _handler)

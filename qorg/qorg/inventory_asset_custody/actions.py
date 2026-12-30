@@ -120,8 +120,10 @@ def make_asset_repair(name):
         repair = frappe.get_doc("Asset Repair", incident.asset_repair)
         repair.check_permission("read")
         if repair.docstatus != 2:
-            if repair.asset != incident.asset:
-                frappe.throw(_("The linked Asset Repair belongs to another asset."))
+            if repair.asset != incident.asset or repair.company != incident.company:
+                frappe.throw(_("The linked Asset Repair belongs to another asset or company."))
+            if repair.get("custom_asset_incident") not in (None, "", incident.name):
+                frappe.throw(_("The incident already has an active Asset Repair."))
             return repair
     doc = frappe.new_doc("Asset Repair")
     doc.asset = incident.asset

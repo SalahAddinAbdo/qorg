@@ -14,4 +14,6 @@ class AssetIncident(Document):
   if self.decision!="No Action" and not self.corrective_action: frappe.throw(_("Corrective Action is required."))
  def on_submit(self): self.db_set("incident_status","Resolved")
  def before_cancel(self): guard_cancel_incident(self)
+ def before_discard(self): guard_cancel_incident(self)
  def on_cancel(self): self.db_set("incident_status","Cancelled")
+ def on_discard(self): self.db_set("incident_status","Cancelled")

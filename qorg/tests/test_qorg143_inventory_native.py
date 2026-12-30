@@ -159,7 +159,7 @@ class IncidentActionTests(Base):
             self.m.make_incident("Asset Custody","CUST")
 
     def test_repair_requires_active_repair_decision_and_reuses_link(self):
-        source=Doc(docstatus=2,asset="A",decision="Repair",company="C",incident_date="2026-12-29")
+        source=Doc(name="I",docstatus=2,asset="A",decision="Repair",company="C",incident_date="2026-12-29")
         self.f.get_doc.return_value=source
         with self.assertRaises(Denied):
             self.m.make_asset_repair("I")
@@ -170,10 +170,14 @@ class IncidentActionTests(Base):
         repair=self.m.make_asset_repair("I")
         self.assertEqual((repair.asset,repair.company,repair.failure_date),("A","C","2026-12-29"))
         source.asset_repair="R"
-        existing=Doc(docstatus=0,asset="A")
+        existing=Doc(docstatus=0,asset="A",company="C")
         self.f.get_doc.side_effect=lambda dt,name: source if dt=="Asset Incident" else existing
         self.assertIs(self.m.make_asset_repair("I"),existing)
         existing.check_permission.assert_called_once_with("read")
+        existing.custom_asset_incident="OTHER-INCIDENT"
+        with self.assertRaises(Denied):
+            self.m.make_asset_repair("I")
+        existing.custom_asset_incident="I"
         existing.asset="OTHER"
         with self.assertRaises(Denied):
             self.m.make_asset_repair("I")
