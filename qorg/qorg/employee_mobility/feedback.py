@@ -189,10 +189,13 @@ def _same_field(doc, previous, field, normalize=None):
 def assert_snapshot(doc, previous):
     frozen = ("vehicle_trip", "reviewer", "reviewer_user", "driver", "vehicle", "feedback_template")
     dates = ("feedback_date", "feedback_due_date")
-    if (any(not _same_field(doc, previous, field) for field in frozen)
-        or any(not _same_field(doc, previous, field, getdate) for field in dates)
-        or criteria(doc.items) != criteria(previous.items)):
-        frappe.throw(_("Trip, passenger and questionnaire are fixed when feedback is requested."))
+    changed = [field for field in frozen if not _same_field(doc, previous, field)]
+    changed.extend(field for field in dates if not _same_field(doc, previous, field, getdate))
+    if criteria(doc.items) != criteria(previous.items):
+        changed.append("items")
+    if changed:
+        labels = [_(doc.meta.get_label(field)) if getattr(doc, "meta", None) else field for field in changed]
+        frappe.throw(_("Trip, passenger and questionnaire are fixed when feedback is requested. Changed fields: {0}.").format(", ".join(labels)))
 
 
 def assert_submitted_unchanged(doc):

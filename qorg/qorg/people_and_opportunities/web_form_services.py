@@ -67,8 +67,13 @@ def reconcile_participation_application_capacity(doc, method=None):
 
 
 def reconcile_job_applicant_capacity(doc, method=None):
+    from qorg.qorg.doctype.participation_application.participation_application import sync_opportunity_application_stats
     fieldname = "qorg_external_opportunity"
-    _reconcile(doc.get(fieldname) if doc.meta.has_field(fieldname) else None)
+    current = doc.get(fieldname) if doc.meta.has_field(fieldname) else None
+    sync_opportunity_application_stats(current)
+    previous = doc.get_doc_before_save()
+    if previous and previous.get(fieldname) != current:
+        sync_opportunity_application_stats(previous.get(fieldname))
 
 
 def count_opportunity_applications(opportunity_name):

@@ -47,7 +47,8 @@ extend_bootinfo = 'qorg.qorg.enterprise_foundation.boot.extend_bootinfo'
 override_whitelisted_methods = {'frappe.model.rename_doc.update_document_title': 'qorg.qorg.enterprise_foundation.overrides.update_document_title',
  'frappe.handler.upload_file': 'qorg.qorg.attachment_policy.upload.upload_file'}
 
-extend_doctype_class = {'Contract': ['qorg.qorg.unified_contracts.native_controller.UnifiedContractPartyMixin'],
+extend_doctype_class = {'Web Form': ['qorg.qorg.people_and_opportunities.web_form_request_security.ManagedPortalWebFormMixin'],
+ 'Contract': ['qorg.qorg.unified_contracts.native_controller.UnifiedContractPartyMixin'],
  'Task': ['qorg.qorg.task_management.task_controller.TaskProjectPeriodPolicyMixin'],
  'Material Request': ['qorg.qorg.procurement_contracting.material_request.MaterialRequestProcurementMixin'],
  'Purchase Receipt': ['qorg.qorg.finance_period_control.receipt_gl.PurchaseReceiptGLReferenceMixin']}
@@ -231,7 +232,9 @@ doc_events = {
  'Job Applicant': {'before_validate': ['qorg.qorg.people_and_opportunities.integrations.sync_job_applicant_person',
                                        'qorg.qorg.recruitment_extensions.defaults.validate_job_applicant_policy',
                                        'qorg.qorg.recruitment_extensions.events.applicant_validate'],
-                   'on_update': 'qorg.qorg.people_and_opportunities.integrations.sync_job_applicant_person',
+                   'on_update': ['qorg.qorg.people_and_opportunities.integrations.sync_job_applicant_person',
+                                 'qorg.qorg.people_and_opportunities.web_form_services.reconcile_job_applicant_capacity'],
+                   'after_delete': 'qorg.qorg.people_and_opportunities.web_form_services.reconcile_job_applicant_capacity',
                    'validate': 'qorg.qorg.people_and_opportunities.cycle_integrity.validate_job_applicant_person'},
  'Interview Type': {'validate': ['qorg.qorg.recruitment_extensions.defaults.apply_interview_type_defaults',
                                  'qorg.qorg.recruitment_extensions.events.interview_type_validate',

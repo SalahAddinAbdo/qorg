@@ -197,7 +197,10 @@ def count_capacity_applications(opportunity: str, exclude_name=None) -> int:
         """,
         tuple(values),
     )
-    return int(result[0][0] or 0)
+    count = int(result[0][0] or 0)
+    if frappe.db.exists("DocType", "Job Applicant") and frappe.get_meta("Job Applicant").has_field("qorg_external_opportunity"):
+        count += frappe.db.count("Job Applicant", {"qorg_external_opportunity": opportunity})
+    return count
 
 
 def sync_opportunity_application_stats(opportunity_name: str | None):

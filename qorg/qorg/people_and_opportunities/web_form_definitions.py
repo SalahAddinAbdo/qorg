@@ -93,6 +93,7 @@ WEB_FORMS = [
             field("available_from"), field("available_to"), field("hours_per_week"),
             section("Application Details"),
             field("motivation", required=True), field("relevant_experience"), field("accommodation_needs"),
+            section("Profile Confirmation"), field("profile_review_confirmed", required=True),
         ],
     },
     {

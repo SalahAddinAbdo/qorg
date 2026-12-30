@@ -42,12 +42,16 @@ def _resolve_notice(notice: str | None = None, route: str | None = None):
 
 
 def _create_web_form_request(values: dict, reference_docname: str | None = None):
-    web_form = frappe.db.get_value("Web Form", {"route": "tender-submission"}, "name")
+    web_form = frappe.db.get_value("Web Form", {"route": "tender-submission", "published": 1}, "name")
     if not web_form:
         frappe.throw(_("Tender Submission Web Form is not configured."))
+    form = frappe.get_doc("Web Form", web_form)
+    if form.doc_type != "Procurement Submission" or not form.login_required:
+        frappe.throw(_("Tender Submission Web Form security settings are not configured correctly."))
+    form_fields = {row.fieldname for row in form.web_form_fields}
     request = frappe.new_doc("Web Form Request")
     request.web_form = web_form
-    request.web_form_values = json.dumps(values or {})
+    request.web_form_values = json.dumps({k: v for k, v in (values or {}).items() if k in form_fields})
     request.doc_values = json.dumps(values or {})
     if reference_docname:
         request.append("references", {

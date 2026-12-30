@@ -48,6 +48,7 @@ def _provision_one(definition, result):
     if name:
         before_state = normalized_document_state(doc)
         preserve_existing_web_form(doc, definition.get("managed_version"))
+        _ensure_required_profile_confirmation(doc)
         if save_document_if_changed(doc, before_state):
             result["preserved"].append(definition["route"])
         return
@@ -119,3 +120,16 @@ def _rebuild_fields(doc, definition):
 
 def _set(row, meta, fieldname, value):
     set_if_supported(row, meta, fieldname, value)
+
+
+def _ensure_required_profile_confirmation(doc):
+    """Append only the missing mandatory confirmation; preserve all other layout."""
+    if doc.route != "participation-application" or doc.doc_type != "Participation Application":
+        return
+    if any(row.fieldname == "profile_review_confirmed" for row in doc.web_form_fields):
+        return
+    target = frappe.get_meta(doc.doc_type).get_field("profile_review_confirmed")
+    if not target:
+        return
+    row = doc.append("web_form_fields", {})
+    synchronize_web_form_field(row, frappe.get_meta("Web Form Field"), target)

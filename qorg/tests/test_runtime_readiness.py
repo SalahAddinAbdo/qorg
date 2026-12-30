@@ -11,6 +11,48 @@ class TestRuntimeReadiness(IntegrationTestCase):
             self.skipTest("Requires the explicitly designated disposable QOrg CI site.")
         frappe.set_user("Administrator")
 
+    def test_managed_web_form_request_is_bound_to_account(self):
+        from frappe.utils import add_to_date
+        from qorg.qorg.people_and_opportunities.web_form_request_security import MANAGED_FORMS
+        token = frappe.generate_hash(length=8)
+        users = []
+        for suffix in ("owner", "other"):
+            user = frappe.get_doc({"doctype": "User",
+                "email": f"ci-web-{suffix}-{token}@example.com",
+                "first_name": suffix, "user_type": "Website User",
+                "send_welcome_email": 0}).insert()
+            users.append(user.name)
+        forms = {}
+        for route, doctype in MANAGED_FORMS.items():
+            name = frappe.db.get_value("Web Form", {"route": route}, "name")
+            self.assertTrue(name, route)
+            form = frappe.get_doc("Web Form", name)
+            self.assertEqual(form.doc_type, doctype)
+            self.assertTrue(form.published and form.login_required)
+            forms[route] = form
+        participation = forms["participation-application"]
+        self.assertTrue(participation.key_required)
+        self.assertTrue(any(row.fieldname == "profile_review_confirmed" and row.reqd
+                            for row in participation.web_form_fields))
+        self.assertTrue(forms["employment-application"].key_required)
+        self.assertFalse(forms["tender-submission"].key_required)
+        try:
+            for route in ("participation-application", "employment-application", "tender-submission"):
+                form = forms[route]
+                frappe.set_user(users[0])
+                request = frappe.get_doc({"doctype": "Web Form Request", "web_form": form.name,
+                    "web_form_values": "{}", "doc_values": "{}",
+                    "expires_on": add_to_date(now_datetime(), hours=2)}).insert(ignore_permissions=True)
+                self.assertEqual(form.get_web_form_request(request.key).name, request.name)
+                frappe.set_user(users[1])
+                with self.assertRaises(frappe.PermissionError):
+                    form.get_web_form_request(request.key)
+                frappe.set_user("Guest")
+                with self.assertRaises(frappe.PermissionError):
+                    form.get_web_form_request(request.key)
+        finally:
+            frappe.set_user("Administrator")
+
     def _prepare_stock_company(self):
         # A bench install without the ERPNext setup wizard does not create
         # all stock/accounting masters. Seed only the disposable CI fixture.

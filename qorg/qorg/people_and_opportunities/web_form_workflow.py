@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import json
+from urllib.parse import quote
 
 import frappe
 from frappe import _
 from frappe.utils import add_to_date, now_datetime, today
 
-from qorg.qorg.people_and_opportunities.portal import is_opportunity_open
+from qorg.qorg.people_and_opportunities.portal import get_public_opportunity
 from qorg.qorg.people_and_opportunities.portal_ownership import (
     get_external_person_for_user,
     portal_owned_reference,
@@ -39,8 +40,7 @@ def start_participation_application(
     if not opportunity_name:
         frappe.throw(_("The selected external opportunity does not exist."))
     opportunity_doc = frappe.get_doc("External Opportunity", opportunity_name)
-    if not is_opportunity_open(opportunity_doc):
-        frappe.throw(_("Applications are closed for this opportunity."))
+    assert_public_application(opportunity_doc, {"Volunteering", "Internship"})
     person = get_external_person_for_user()
     if not person:
         frappe.local.response["type"] = "redirect"
@@ -74,6 +74,46 @@ def start_participation_application(
     values = {"opportunity": opportunity_doc.name, "external_person": person.name, "participation_type": participation_type, "application_date": today(), "status": "Draft"}
     request = _create_web_form_request(values=values)
     _redirect_to_participation_form(request)
+
+
+def assert_public_application(opportunity, behaviors):
+    """Recheck publication, visibility, portal switch, dates and capacity."""
+    public = get_public_opportunity(opportunity.get("route"))
+    if public["application_kind"] not in behaviors or not public["is_open"]:
+        frappe.throw(_("Applications are closed or unavailable for this route."))
+
+
+@frappe.whitelist()
+def start_employment_application(opportunity: str):
+    if frappe.session.user == "Guest":
+        frappe.throw(_("Please sign in before applying."), frappe.PermissionError)
+    opportunity_doc = frappe.get_doc("External Opportunity", opportunity)
+    assert_public_application(opportunity_doc, {"Employment"})
+    person = get_external_person_for_user()
+    if not person:
+        frappe.local.response.update(type="redirect", location="/external-profile-form")
+        return
+    person = get_external_person_for_user(required=True, active_only=True)
+    validate_profile_for_opportunity(person, opportunity_doc)
+    existing = frappe.db.get_value("Job Applicant", {
+        "qorg_external_opportunity": opportunity_doc.name,
+        "qorg_external_person": person.name,
+    }, "name")
+    values = {} if existing else {
+        "qorg_external_opportunity": opportunity_doc.name,
+        "qorg_external_person": person.name,
+        "job_title": opportunity_doc.get("job_opening"),
+        "applicant_name": person.get("full_name"),
+        "email_id": person.get("primary_email"),
+        "phone_number": person.get("mobile_no"),
+        "status": "Open",
+        "source": "Portal",
+    }
+    request = _create_web_form_request(
+        values, "Job Applicant" if existing else None, existing,
+        route="employment-application",
+    )
+    _redirect_to_participation_form(request, existing, route="employment-application")
 
 
 def redirect_to_my_participation_applications():
@@ -116,7 +156,7 @@ def redirect_to_my_participation_applications():
 
     key = request.get("key") or request.name
     frappe.local.flags.redirect_location = (
-        f"/participation-application/list?web_form_request_key={key}"
+        f"/participation-application/list?web_form_request_key={quote(key, safe='')}"
     )
     raise frappe.Redirect
 
@@ -125,16 +165,22 @@ def _create_web_form_request(
     values: dict,
     reference_doctype: str | None = None,
     reference_docname: str | None = None,
+    *, route: str = "participation-application",
 ):
     web_form = frappe.db.get_value(
-        "Web Form", {"route": "participation-application"}, "name"
+        "Web Form", {"route": route, "published": 1}, "name"
     )
     if not web_form:
-        frappe.throw(_("Participation Application Web Form is not configured."))
+        frappe.throw(_("Application Web Form is not published."))
+    form = frappe.get_doc("Web Form", web_form)
+    expected = "Job Applicant" if route == "employment-application" else "Participation Application"
+    if form.doc_type != expected or not form.key_required or not form.login_required:
+        frappe.throw(_("Application Web Form security settings are not configured correctly."))
+    form_fields = {row.fieldname for row in form.web_form_fields}
 
     request = frappe.new_doc("Web Form Request")
     request.web_form = web_form
-    request.web_form_values = json.dumps(values or {})
+    request.web_form_values = json.dumps({k: v for k, v in (values or {}).items() if k in form_fields})
     request.doc_values = json.dumps(values or {})
 
     if reference_doctype and reference_docname:
@@ -157,13 +203,13 @@ def _create_web_form_request(
     return request
 
 
-def _redirect_to_participation_form(request, docname: str | None = None):
+def _redirect_to_participation_form(request, docname: str | None = None, *, route="participation-application"):
     key = request.get("key") or request.name
-    path = "/participation-application"
-    path += f"/{docname}" if docname else "/new"
+    path = f"/{route}"
+    path += f"/{quote(docname, safe='')}" if docname else "/new"
 
     frappe.local.response["type"] = "redirect"
-    frappe.local.response["location"] = f"{path}?web_form_request_key={key}"
+    frappe.local.response["location"] = f"{path}?web_form_request_key={quote(key, safe='')}"
 
 
 @frappe.whitelist()

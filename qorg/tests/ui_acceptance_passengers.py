@@ -52,6 +52,7 @@ def verify_passenger_feedback(browser, origin, output):
         page.screenshot(path=str(output / "trip-feedback-confirmed-passenger.png"), full_page=True)
         print("PASS: confirmed passenger rated five stars in Desk and submitted", flush=True)
     except Exception:
+        print("Passenger Desk validation message:", page.locator(".modal:visible").all_inner_texts(), flush=True)
         page.screenshot(path=str(output / "trip-feedback-passenger-failure.png"), full_page=True)
         raise
     finally:

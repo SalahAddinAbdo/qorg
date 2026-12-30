@@ -83,23 +83,31 @@ def get_opportunity_context(context):
         context.application_action_url = "/external-profile-form"
         return context
 
-    existing = frappe.db.get_value(
-        "Participation Application",
-        {
-            "opportunity": opportunity.name,
-            "external_person": ["in", profile_names],
-            "status": ["!=", "Cancelled"],
-        },
-        "name",
-    ) or frappe.db.get_value(
-        "Participation Application",
-        {
-            "opportunity": opportunity.name,
-            "owner": frappe.session.user,
-            "status": ["!=", "Cancelled"],
-        },
-        "name",
-    )
+    if opportunity.get("application_doctype") == "Job Applicant":
+        existing = frappe.db.get_value("Job Applicant", {
+            "qorg_external_opportunity": opportunity.name,
+            "qorg_external_person": ["in", profile_names],
+        }, "name")
+    elif opportunity.get("application_doctype") == "Participation Application":
+        existing = frappe.db.get_value(
+            "Participation Application",
+            {
+                "opportunity": opportunity.name,
+                "external_person": ["in", profile_names],
+                "status": ["!=", "Cancelled"],
+            },
+            "name",
+        ) or frappe.db.get_value(
+            "Participation Application",
+            {
+                "opportunity": opportunity.name,
+                "owner": frappe.session.user,
+                "status": ["!=", "Cancelled"],
+            },
+            "name",
+        )
+    else:
+        return context
     if existing:
         context.apply_action = "existing"
         context.application_action_url = opportunity.get("apply_url")

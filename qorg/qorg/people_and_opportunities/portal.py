@@ -279,12 +279,13 @@ def get_public_opportunity(route):
     if not _viewer_can_see(doc):
         raise frappe.PermissionError
     result = _sanitize_doc(doc)
-    result["is_open"] = is_opportunity_open(doc)
+    result["is_open"] = bool(settings.applications_enabled and is_opportunity_open(doc))
     behavior = _opportunity_behavior(doc)
     result["application_kind"] = behavior
     if behavior == "Employment":
         result["application_doctype"] = "Job Applicant"
-        result["apply_url"] = f"/employment-application/new?qorg_external_opportunity={quote(doc.name)}"
+        result["apply_url"] = ("/api/method/qorg.qorg.people_and_opportunities.web_form_workflow."
+                               f"start_employment_application?opportunity={quote(doc.name, safe='')}")
     elif behavior in ("Volunteering", "Internship"):
         result["application_doctype"] = "Participation Application"
         result["apply_url"] = (
