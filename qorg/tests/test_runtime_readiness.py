@@ -103,6 +103,88 @@ class TestRuntimeReadiness(IntegrationTestCase):
         finally:
             frappe.set_user("Administrator")
 
+    def test_framework_call_off_ceiling_and_cancellation_roundtrip(self):
+        from frappe.utils import add_days
+
+        company = self._prepare_stock_company()
+        currency = frappe.db.get_value("Company", company, "default_currency")
+        supplier_group = frappe.db.get_value("Supplier Group", {"is_group":0}, "name")
+        if not supplier_group:
+            root = frappe.db.get_value("Supplier Group", {"is_group":1}, "name")
+            if not root:
+                root = frappe.get_doc({"doctype":"Supplier Group", "supplier_group_name":"All Supplier Groups",
+                                       "is_group":1}).insert().name
+            supplier_group = frappe.get_doc({"doctype":"Supplier Group", "supplier_group_name":"CI Framework Suppliers",
+                                             "parent_supplier_group":root,"is_group":0}).insert().name
+        suppliers = [frappe.get_doc({"doctype":"Supplier","supplier_name":"CI Framework "+label,
+                       "supplier_type":"Company","supplier_group":supplier_group}).insert().name
+                     for label in ("A","B","Excluded")]
+        naming = "PRO-.YYYY.-.#####"
+        method = frappe.get_doc({
+            "doctype":"Procurement Method","naming_series":naming,"method_name":"CI Framework Method",
+            "procurement_mode":"Framework","allows_direct_purchase_order":1,
+        }).insert().submit()
+        process = frappe.get_doc({
+            "doctype":"Procurement Process","naming_series":naming,"title":"CI Framework Process",
+            "company":company,"currency":currency,"estimated_value":100,"procurement_type":"Goods",
+            "procurement_method":method.name,"status":"Draft Setup",
+        }).insert()
+        # Stage transitions may not skip the documented native sequence.
+        process.status = "Closed"
+        with self.assertRaises(frappe.ValidationError):
+            process.save()
+        process.reload()
+        process.status = "Setup Approved"
+        process.save()
+        self.assertTrue(process.setup_frozen)
+        process.submit()
+        self.assertEqual(int(process.docstatus),1)
+        agreement = frappe.get_doc({
+            "doctype":"Framework Agreement","naming_series":"FRA-.YYYY.-.#####",
+            "agreement_title":"CI Framework Ceiling","procurement_process":process.name,
+            "company":company,"currency":currency,"valid_from":today(),"valid_to":add_days(today(),30),
+            "total_ceiling":100,"selection_method":"Ranked Cascade",
+            "call_off_rules":"CI synthetic agreement","agreement_document":"/assets/qorg/images/qorg_project_cycle.png",
+            "suppliers":[{"supplier":suppliers[0],"rank":1,"active":1,"ceiling_amount":70},
+                         {"supplier":suppliers[1],"rank":2,"active":1,"ceiling_amount":60}],
+        }).insert().submit()
+        self.assertEqual(agreement.status,"Active")
+
+        def call_off(supplier, amount, date=None):
+            return frappe.get_doc({
+                "doctype":"Framework Call Off","naming_series":"FRA-.YYYY.-.#####",
+                "framework_agreement":agreement.name,"supplier":supplier,"company":company,
+                "currency":currency,"call_off_date":date or today(),"amount":amount,
+                "selection_justification":"CI synthetic selection",
+            })
+
+        with self.assertRaises(frappe.ValidationError):
+            call_off(suppliers[2],1).insert()
+        with self.assertRaises(frappe.ValidationError):
+            call_off(suppliers[0],1,add_days(today(),31)).insert()
+        first = call_off(suppliers[0],60).insert().submit()
+        self.assertEqual(first.status,"Validated")
+        self.assertEqual(float(agreement.reload().consumed_amount),60)
+        self.assertEqual(float(agreement.suppliers[0].consumed_amount),60)
+        with self.assertRaises(frappe.ValidationError):
+            call_off(suppliers[0],11).insert()
+        with self.assertRaises(frappe.ValidationError):
+            call_off(suppliers[1],41).insert()
+        second = call_off(suppliers[1],40).insert().submit()
+        self.assertEqual(float(agreement.reload().consumed_amount),100)
+        with self.assertRaises(frappe.ValidationError):
+            agreement.cancel()
+        first.cancel()
+        self.assertEqual(float(agreement.reload().consumed_amount),40)
+        self.assertEqual(float(agreement.suppliers[0].consumed_amount),0)
+        replacement = call_off(suppliers[0],60).insert().submit()
+        self.assertEqual(float(agreement.reload().consumed_amount),100)
+        replacement.cancel()
+        second.cancel()
+        self.assertEqual(float(agreement.reload().consumed_amount),0)
+        agreement.cancel()
+        self.assertEqual(agreement.reload().status,"Cancelled")
+
     def test_required_schema_after_migrate(self):
         for app in ("frappe", "erpnext", "hrms", "qorg"):
             self.assertIn(app, frappe.get_installed_apps())
@@ -653,6 +735,21 @@ class TestRuntimeReadiness(IntegrationTestCase):
         pos=get_budget_position(leaves[0])
         self.assertEqual(pos["posted_actual"],20)
         self.assertEqual(pos["open_commitment"],30)
+        # Settlement of the supplier's posted invoice must not consume the
+        # budget a second time. Pay half, then reverse the native Payment Entry.
+        from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
+        payment = get_payment_entry("Purchase Invoice", pi.name, bank_account=bank)
+        payment.paid_amount = 5
+        payment.received_amount = 5
+        payment.references[0].allocated_amount = 5
+        payment.insert().submit()
+        self.assertEqual(float(pi.reload().outstanding_amount), 5)
+        paid_position = get_budget_position(leaves[0])
+        self.assertEqual(paid_position["posted_actual"], 20)
+        self.assertEqual(paid_position["open_commitment"], 30)
+        payment.cancel()
+        self.assertEqual(float(pi.reload().outstanding_amount), 10)
+        self.assertEqual(get_budget_position(leaves[0])["posted_actual"], 20)
         pi.cancel()
         history = frappe.get_all("Commitment Entry", filters={"reference_doctype":"Purchase Invoice",
             "reference_name":pi.name}, fields=["parent", "event_key", "reverses_event_key", "adjustment_type"])
@@ -675,6 +772,35 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(pos["open_commitment"],50)
         po.reload()
         po.cancel()
+        self.assertEqual(get_budget_position(leaves[0])["open_commitment"],0)
+        # Separate standard purchase request -> partial order, and reverse.
+        # 12 x 5 = 60 reserved; ordering only ten units may replace 50 of
+        # that reservation, never add another 50.
+        mr = frappe.get_doc({
+            "doctype":"Material Request", "company":company,
+            "material_request_type":"Purchase", "transaction_date":today(),
+            "schedule_date":today(),
+            "items":[{"item_code":item,"warehouse":warehouse,"qty":12,
+                      "schedule_date":today(),"uom":"Nos","stock_uom":"Nos",
+                      "conversion_factor":1,"project":project.name,"budget_line":leaves[0],
+                      "custom_estimated_unit_cost":5,"custom_estimated_amount":60,"rate":5}]
+        }).insert().submit()
+        self.assertEqual(get_budget_position(leaves[0])["open_commitment"],60)
+        from_mr = frappe.get_doc({
+            "doctype":"Purchase Order","company":company,"supplier":supplier,
+            "transaction_date":today(),"schedule_date":today(),"currency":currency,
+            "items":[{"item_code":item,"warehouse":warehouse,"qty":10,"rate":5,
+                      "schedule_date":today(),"uom":"Nos","conversion_factor":1,
+                      "material_request":mr.name,"material_request_item":mr.items[0].name,
+                      "project":project.name,"budget_line":leaves[0],"cost_center":center}]
+        }).insert().submit()
+        pos = get_budget_position(leaves[0])
+        self.assertEqual(pos["open_commitment"],60)
+        self.assertEqual(pos["posted_actual"],0)
+        self.assertEqual(pos["available_after_expected"],40)
+        from_mr.cancel()
+        self.assertEqual(get_budget_position(leaves[0])["open_commitment"],60)
+        mr.reload().cancel()
         self.assertEqual(get_budget_position(leaves[0])["open_commitment"],0)
         # A real approved allocation must reserve the same budget exactly once,
         # then disappear from forecast when the generated native journal posts.
