@@ -50,6 +50,10 @@ def calculate_row(row):
     else:
         calculated = flt(row.qorg_requested_amount)
     row.qorg_calculated_amount = flt(calculated, 2)
+    # A newly constructed Frappe child row may contain None until database
+    # serialization applies numeric defaults. Normalize at the source.
+    row.qorg_requested_amount = flt(row.qorg_requested_amount)
+    row.qorg_approved_amount = flt(row.qorg_approved_amount)
     if method != "Manual Amount" and not flt(row.qorg_requested_amount) and not row.qorg_optional_item:
         row.qorg_requested_amount = row.qorg_calculated_amount
     if flt(row.qorg_approved_amount) > flt(row.qorg_requested_amount) and not row.qorg_approval_remarks:

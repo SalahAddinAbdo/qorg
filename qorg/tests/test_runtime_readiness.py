@@ -1077,10 +1077,12 @@ class TestRuntimeReadiness(IntegrationTestCase):
     def test_funding_agreement_native_lifecycle_roundtrip(self):
         from qorg.qorg.finance_budget_grants.workflows import provision_workflow
         from qorg.qorg.doctype.funding_agreement.funding_agreement import transition_status
+        from qorg.qorg.project_management.grant_settings import validate_funding_agreement
         from frappe.utils import add_days
         name = "Funding Agreement Approval"
         template = frappe.get_doc("Workflow", name)
         self.assertFalse(template.is_active)
+        self.assertFalse(frappe.db.exists("Workflow", {"name":"Cancelled","document_type":"Funding Agreement"}))
         before = template.as_dict()
         provision_workflow()
         self.assertEqual(frappe.get_doc("Workflow", name).as_dict(), before)
@@ -1100,8 +1102,8 @@ class TestRuntimeReadiness(IntegrationTestCase):
             "doctype":"Funding Agreement", "agreement_title":"CI Grant", "company":company,
             "project":project.name, "donor":donor.name, "agreement_reference":"CI-GRANT-REFERENCE",
             "agreement_currency":currency, "agreement_amount":100, "start_date":today(),
-            "end_date":add_days(today(),30), "eligibility_start_date":today(),
-            "eligibility_end_date":add_days(today(),30),
+            "end_date":add_days(today(),30), "eligibility_start_date":add_days(today(),2),
+            "eligibility_end_date":add_days(today(),20),
         }
         agreement = frappe.get_doc(values).insert()
         self.assertEqual(agreement.status, "Draft")
@@ -1109,7 +1111,15 @@ class TestRuntimeReadiness(IntegrationTestCase):
             frappe.get_doc(values).insert()
         agreement.submit()
         self.assertEqual(agreement.status, "Active")
+        eligible_date=add_days(today(),3)
+        self.assertEqual(validate_funding_agreement(agreement.name,company,project.name,eligible_date,
+            new_commitment=True,enforce_eligibility=True).name,agreement.name)
+        with self.assertRaises(frappe.ValidationError):
+            validate_funding_agreement(agreement.name,company,project.name,today(),
+                new_commitment=True,enforce_eligibility=True)
         self.assertEqual(transition_status(agreement.name, "Suspended"), "Suspended")
+        with self.assertRaises(frappe.ValidationError):
+            validate_funding_agreement(agreement.name,company,project.name,eligible_date,new_commitment=True)
         self.assertEqual(transition_status(agreement.name, "Active"), "Active")
         with self.assertRaises(frappe.ValidationError):
             transition_status(agreement.name, "Closed")
@@ -1118,6 +1128,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
         agreement.reload().cancel()
         self.assertEqual(agreement.reload().status, "Cancelled")
         amended = frappe.copy_doc(agreement)
+        amended.docstatus = 0
         amended.amended_from = agreement.name
         amended.insert()
         self.assertEqual(amended.status, "Draft")

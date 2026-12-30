@@ -132,6 +132,60 @@ class CloseoutTests(unittest.TestCase):
         self.frappe.new_doc.assert_not_called()
         self.frappe.db.exists.assert_called_once_with("Workflow","Funding Agreement Approval")
 
+    def test_funding_new_workflow_uses_stable_template_name(self):
+        workflow=load(FIN+"workflows", "finance_budget_grants/workflows.py")
+        self.frappe.db.exists.side_effect=lambda dt, name: dt != "Workflow"
+        self.frappe.get_doc=Mock()
+        doc=Mock()
+        self.frappe.new_doc=Mock(return_value=doc)
+        self.assertEqual(workflow.provision_workflow(),"Funding Agreement Approval")
+        self.assertEqual(doc.workflow_name,"Funding Agreement Approval")
+        self.assertEqual(doc.document_type,"Funding Agreement")
+        self.assertEqual(doc.is_active,0)
+        self.assertEqual(doc.workflow_state_field,"status")
+        self.assertEqual(doc.append.call_count,len(workflow.STATES)+len(workflow.TRANSITIONS))
+        doc.insert.assert_called_once_with(ignore_permissions=True)
+
+    def test_new_grant_commitment_requires_active_and_eligible(self):
+        grant=load(PM+"grant_settings","project_management/grant_settings.py")
+        self.frappe.get_doc=Mock(return_value=Record(name="FA",company="C",project="P",docstatus=1,
+            status="Active",start_date="2026-01-01",end_date="2026-12-31",
+            eligibility_start_date="2026-02-01",eligibility_end_date="2026-11-30"))
+        self.assertEqual(grant.validate_funding_agreement("FA","C","P","2026-06-01",
+            new_commitment=True,enforce_eligibility=True).name,"FA")
+        for day in ("2026-01-15","2026-12-01"):
+            with self.assertRaises(ValueError):
+                grant.validate_funding_agreement("FA","C","P",day,new_commitment=True,enforce_eligibility=True)
+        for status in ("Suspended","Closing","Closed","Cancelled"):
+            self.frappe.get_doc.return_value["status"]=status
+            with self.assertRaises(ValueError):
+                grant.validate_funding_agreement("FA","C","P","2026-06-01",new_commitment=True)
+        # A historical reference is not a new commitment.
+        self.frappe.get_doc.return_value["status"]="Closed"
+        self.assertEqual(grant.validate_funding_agreement("FA","C","P").name,"FA")
+
+    def test_eligible_agreement_resolver_uses_active_eligible_window(self):
+        grant=load(PM+"grant_settings","project_management/grant_settings.py")
+        grant.grant_settings=lambda company: Record(enabled=True,agreement_behavior="Use Sole Eligible Agreement")
+        self.frappe.get_all.return_value=[
+            Record(name="A",start_date="2026-01-01",end_date="2026-12-31",
+                   eligibility_start_date="2026-02-01",eligibility_end_date="2026-10-01"),
+            Record(name="B",start_date="2026-01-01",end_date="2026-12-31",
+                   eligibility_start_date="2026-07-01",eligibility_end_date="2026-12-01"),
+        ]
+        self.assertEqual(grant.resolve_funding_agreement("C","P","2026-06-15"),"A")
+        self.assertEqual(self.frappe.get_all.call_args.kwargs["filters"]["status"],"Active")
+        with self.assertRaises(ValueError):
+            grant.resolve_funding_agreement("C","P","2026-08-15")
+
+    def test_budget_line_requires_selected_grant_match(self):
+        grant=load(PM+"grant_settings","project_management/grant_settings.py")
+        self.frappe.get_doc=Mock(return_value=Record(project="P",funding_agreement="A"))
+        self.frappe.db.get_value.return_value="C"
+        self.assertEqual(grant.validate_budget_line("L","C","P","A").funding_agreement,"A")
+        with self.assertRaises(ValueError):
+            grant.validate_budget_line("L","C","P","B")
+
     def test_funding_native_transition_checks_submit_permission(self):
         doc=self.funding()
         controller=sys.modules[BASE+"doctype.funding_agreement.funding_agreement"]

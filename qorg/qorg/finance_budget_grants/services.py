@@ -140,7 +140,15 @@ def validate_accounting_document(doc,method=None):
         if grant_cfg.enabled and grant_cfg.require_funding_agreement and not data.funding_agreement:
             frappe.throw(_("Budget Line {0} requires a Funding Agreement.").format(line))
         if grant_cfg.enabled and data.funding_agreement and not doc.get("is_return") and doc.doctype!="Payment Entry":
-            agreement=validate_funding_agreement(data.funding_agreement,row_company,project or data.project,None)
+            # Reserving new procurement costs is different from settling an
+            # existing obligation during closeout. Do not block a return or PE.
+            new_commitment = doc.doctype in ("Material Request", "Purchase Order")
+            agreement=validate_funding_agreement(
+                data.funding_agreement,row_company,project or data.project,
+                date if new_commitment and cfg["eligibility"] else None,
+                new_commitment=new_commitment,
+                enforce_eligibility=bool(new_commitment and cfg["eligibility"]),
+            )
             if agreement.status in ("Closed","Cancelled"):
                 frappe.throw(_("Funding Agreement {0} is not available for new transactions.").format(agreement.name))
         if cfg["eligibility"] and date and not doc.get("is_return") and doc.doctype!="Payment Entry":
@@ -172,6 +180,8 @@ def validate_project_funding_source(doc, method=None):
         if not row.get("funding_agreement"):
             continue
         agreement = frappe.get_doc("Funding Agreement", row.funding_agreement)
+        if agreement.company != doc.company:
+            frappe.throw(_("Funding Agreement {0} does not belong to Company {1}.").format(agreement.name, doc.company))
         if agreement.project != doc.name:
             frappe.throw(_("Funding Agreement {0} does not belong to Project {1}.").format(agreement.name, doc.name))
         if row.donor and row.donor != agreement.donor:

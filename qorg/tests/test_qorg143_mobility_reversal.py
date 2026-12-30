@@ -81,3 +81,28 @@ class TravelReportReplacementTests(Base):
         fields = {f["fieldname"]:f for f in json.loads(
             (APP/"doctype"/"travel_report"/"travel_report.json").read_text())["fields"]}
         self.assertFalse(fields["executive_summary"].get("reqd"))
+
+
+class TravelNullableCostTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.u.flt=lambda value, precision=None: round(float(value or 0),precision) if precision is not None else float(value or 0)
+        self.engine=load(M+".cost_engine","employee_mobility/cost_engine.py")
+
+    def test_no_cost_with_unset_monetary_fields(self):
+        row=Doc(idx=1,qorg_method="No Cost",qorg_zero_reason="No fee",qorg_exchange_rate=2)
+        self.engine.calculate_row(row)
+        self.assertEqual((row.qorg_base_calculated,row.qorg_base_requested,row.qorg_base_approved), (0,0,0))
+        self.assertEqual((row.total_amount,row.funded_amount),(0,0))
+
+    def test_fixed_amount_unapproved_row_and_optional_requested_amount(self):
+        for optional,expected in ((0,20),(1,0)):
+            row=Doc(idx=1,qorg_method="Fixed Amount",qorg_unit_rate=10,qorg_exchange_rate=2,
+                    qorg_optional_item=optional)
+            self.engine.calculate_row(row)
+            self.assertEqual((row.qorg_base_calculated,row.qorg_base_requested,row.qorg_base_approved),(20,expected,0))
+
+    def test_manual_amount_retains_approved_value(self):
+        row=Doc(idx=1,qorg_method="Manual Amount",qorg_requested_amount=10,qorg_approved_amount=8,qorg_exchange_rate=2)
+        self.engine.calculate_row(row)
+        self.assertEqual((row.qorg_base_calculated,row.qorg_base_requested,row.qorg_base_approved),(20,20,16))

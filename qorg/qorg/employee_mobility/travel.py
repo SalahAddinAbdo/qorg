@@ -25,18 +25,43 @@ class TravelRequestMixin:
                 self.set(field,0)
             for field in ("qorg_actual_departure","qorg_actual_return","qorg_closed_on","qorg_reopened_on","qorg_reopen_reason","qorg_travel_report","qorg_vehicle_request","qorg_missing_report_reminder_on"):
                 self.set(field,None)
+        # Derive authoritative itinerary dates before date-dependent checks.
+        self._qorg_validate_itinerary()
         validate_project(self.qorg_project,self.company)
         validate_task(self.qorg_task,self.qorg_project,self.qorg_departure)
         validate_budget_line(self.qorg_budget_line,self.qorg_project)
         validate_controlled_budget_line(self.qorg_budget_line,self.company,self.qorg_project,"Travel")
         validate_funding_agreement(self.qorg_funding_agreement,self.qorg_project,self.qorg_departure)
+        if self.docstatus == 0 or (previous and previous.docstatus == 0):
+            self._qorg_validate_new_funding_links()
         super().validate()
-        self._qorg_validate_itinerary()
         self._qorg_validate_tasks()
         self._qorg_calculate_costs()
         self._qorg_validate_funding()
         self._qorg_validate_advance()
         self._qorg_validate_workflow_requirements()
+
+    def _qorg_validate_new_funding_links(self):
+        from qorg.qorg.project_management.grant_settings import (
+            grant_settings, validate_funding_agreement as validate_agreement,
+            validate_budget_line as validate_line,
+        )
+        if not grant_settings(self.company).enabled:
+            return
+        # Explicit funding allocations can refer to a different project than
+        # the header. Validate each allocation against its own project.
+        links = [(self.qorg_project, self.qorg_budget_line, self.qorg_funding_agreement)]
+        links.extend((row.project or self.qorg_project, row.budget_line, row.funding_agreement)
+                     for row in self.qorg_funding or [])
+        for project, budget_line, agreement in links:
+            if not agreement:
+                continue
+            validate_agreement(agreement, self.company, project, self.qorg_departure,
+                               new_commitment=True, enforce_eligibility=True)
+            validate_agreement(agreement, self.company, project, self.qorg_return,
+                               new_commitment=True, enforce_eligibility=True)
+            if budget_line:
+                validate_line(budget_line, self.company, project, agreement)
 
     def _qorg_validate_itinerary(self):
         rows = list(self.itinerary or [])

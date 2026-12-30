@@ -316,6 +316,29 @@ class FinanceTests(unittest.TestCase):
         services.validate_accounting_document(doc)
         check.assert_called_once_with("BL","C","P","Accounting")
 
+    def test_new_procurement_checks_grant_window_but_settlement_does_not(self):
+        gs="qorg.qorg.project_management.grant_settings"
+        check=Mock(return_value=Row(name="A",status="Active"))
+        sys.modules[gs]=mod("grant_settings",validate_controlled_budget_line=Mock(),
+            grant_settings=lambda c:Row(enabled=1,require_funding_agreement=1),validate_funding_agreement=check)
+        services=load(G+"services","finance_budget_grants/services.py")
+        services.settings=lambda:{"eligibility":1}
+        self.fr.db.get_value.return_value=Row(project="P",status="Approved",funding_agreement="A")
+        row=Row(name="I",budget_line="BL",meta=Row(has_field=lambda f:f=="budget_line"))
+        doc=Row(doctype="Purchase Order",company="C",project="P",transaction_date="2026-06-01",
+            items=[row],meta=Row(fields=[Row(fieldtype="Table",fieldname="items")]))
+        services.validate_accounting_document(doc)
+        check.assert_called_once_with("A","C","P","2026-06-01",new_commitment=True,enforce_eligibility=True)
+        check.reset_mock()
+        doc.doctype="Purchase Invoice"
+        check.return_value=Row(name="A",status="Closing")
+        services.validate_accounting_document(doc)
+        check.assert_called_once_with("A","C","P",None,new_commitment=False,enforce_eligibility=False)
+        check.reset_mock()
+        doc.is_return=1
+        services.validate_accounting_document(doc)
+        check.assert_not_called()
+
     def test_cancel_invoice_reverses_gl_match_and_original(self):
         m=load(F+"settlement_v2","finance_period_control/settlement_v2.py")
         original=event("I",amount=100)
