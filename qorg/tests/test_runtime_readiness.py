@@ -198,6 +198,40 @@ class TestRuntimeReadiness(IntegrationTestCase):
         finally:
             frappe.set_user("Administrator")
 
+    def test_procurement_dashboard_and_contract_reporting_native_links(self):
+        from frappe.desk.notifications import get_open_count
+        from qorg.qorg.procurement_contracting import reporting
+
+        company = self._prepare_stock_company()
+        currency = frappe.db.get_value("Company", company, "default_currency")
+        method = frappe.get_doc({
+            "doctype": "Procurement Method", "naming_series": "PRO-.YYYY.-.#####",
+            "method_name": "CI dashboard link " + frappe.generate_hash(length=8),
+            "procurement_mode": "Direct",
+        }).insert().submit()
+        process = frappe.get_doc({
+            "doctype": "Procurement Process", "naming_series": "PRO-.YYYY.-.#####",
+            "title": "CI procurement dashboard links", "company": company,
+            "currency": currency, "estimated_value": 100, "procurement_type": "Goods",
+            "procurement_method": method.name, "status": "Draft Setup",
+        }).insert()
+        dashboard = frappe.get_meta("Procurement Process").get_dashboard_data()
+        self.assertEqual(dashboard["non_standard_fieldnames"]["Contract"], "qorg_procurement_process")
+        for group in dashboard["transactions"]:
+            for doctype in group["items"]:
+                fieldname = dashboard["non_standard_fieldnames"].get(doctype, dashboard["fieldname"])
+                field = frappe.get_meta(doctype).get_field(fieldname)
+                self.assertTrue(field, (doctype, fieldname))
+                self.assertEqual((field.fieldtype, field.options), ("Link", "Procurement Process"))
+        result = get_open_count("Procurement Process", process.name)
+        counts = result["count"]["external_links_found"]
+        contract_count = next(item for item in counts if item["doctype"] == "Contract")
+        self.assertEqual(contract_count["fieldname"], "qorg_procurement_process")
+        self.assertEqual(contract_count["count"], 0)
+        # Execute the real report queries, including the formerly invalid Contract columns.
+        self.assertTrue(reporting.commitments({"procurement_process": process.name})[0])
+        self.assertTrue(any(row.name == process.name for row in reporting.leadtime({"status": "Draft Setup"})[1]))
+
     def test_framework_call_off_ceiling_and_cancellation_roundtrip(self):
         from frappe.utils import add_days
 
