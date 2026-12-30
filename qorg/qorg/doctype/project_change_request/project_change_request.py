@@ -10,6 +10,27 @@ from qorg.qorg.project_management.services.project_reconciliation import reconci
 class ProjectChangeRequest(Document):
     def before_insert(self):
         self.request_date=self.request_date or nowdate()
+    def before_validate(self):
+        if self.is_new():
+            # Use the native naming series rather than demanding user input
+            # into a mandatory read-only Code field.
+            self.change_request_code = self.name
+            self.request_date = self.request_date or nowdate()
+        if not self.requested_by and self.project:
+            company = frappe.db.get_value("Project", self.project, "company")
+            employee = frappe.db.get_value("Employee", {
+                "user_id": frappe.session.user, "company": company, "status": "Active",
+            }, "name")
+            if employee and frappe.db.exists("Project Core Team Assignment", {
+                "parent": self.project, "parenttype": "Project", "parentfield": "custom_project_core_team",
+                "employee": employee, "active": 1,
+            }):
+                self.requested_by = employee
+        if self.requested_by and (self.is_new() or self.has_value_changed("requested_by") or not self.requesting_department):
+            self.requesting_department = frappe.db.get_value("Employee", self.requested_by, "department")
+            if not self.requesting_department:
+                frappe.throw(_("Assign a Department to the requesting Employee before saving the Change Request."))
+
     def validate(self):
         validate_dates(self.current_project_end_date,self.proposed_project_end_date,"Current Project End Date","Proposed Project End Date")
         if self.current_project_end_date and self.proposed_project_end_date: self.schedule_change_days=date_diff(self.proposed_project_end_date,self.current_project_end_date)

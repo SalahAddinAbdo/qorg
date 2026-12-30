@@ -156,14 +156,19 @@ def _plan(doc, lock=False):
         total = rnd(total + amount)
 
     from qorg.qorg.shared_cost_allocation.forecast import pending_shared_cost
+    from qorg.qorg.finance_period_control.budget_position import pending_document_estimates
+    # Protect the same expected outgoings displayed in Budget Line. These
+    # remain estimates, separate from accounting and submitted commitments.
     # Incoming transfers cannot finance outgoing transfers in the same request.
     # Compare both the full line and each affected period in the line currency.
     for name, amount in outgoing.items():
         line = lines[name]
         actual = get_posted_actual(project=doc.project, budget_line=name, company=company, to_date="9999-12-31")
         commitment = get_open_commitments(project=doc.project, budget_line=name, company=company, currency=currency).get("open_commitment", 0)
-        shared = pending_shared_cost(company, name) / line_rate(line, base)
-        if amount > rnd(flt(line.line_cost) - actual - commitment - shared):
+        rate = line_rate(line, base)
+        shared = pending_shared_cost(company, name) / rate
+        estimates = pending_document_estimates(company, {name}, base) / rate
+        if amount > rnd(flt(line.line_cost) - actual - commitment - shared - estimates):
             frappe.throw(_("Transfer exceeds available balance for {0}.").format(name))
     for (name, period), amount in period_out.items():
         line, p = lines[name], periods[period]
@@ -171,7 +176,8 @@ def _plan(doc, lock=False):
         actual = actual_for_line(company, name, p.from_date, p.to_date)
         commitment = open_commitment_for_period(name, period, company)
         shared = pending_shared_cost(company, name, p.from_date, p.to_date)
-        available = rnd(flt(allocations[name][period].allocated_amount) - (actual + commitment + shared) / rate)
+        estimates = pending_document_estimates(company, {name}, base, p.from_date, p.to_date)
+        available = rnd(flt(allocations[name][period].allocated_amount) - (actual + commitment + shared + estimates) / rate)
         if amount > available:
             frappe.throw(_("Transfer exceeds uncommitted balance for {0} in {1}.").format(name, period))
     doc.budget_transfer_required = 1

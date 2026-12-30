@@ -671,6 +671,112 @@ class TestRuntimeReadiness(IntegrationTestCase):
         issue.cancel()
         self.assertFalse(asset.reload().custodian)
 
+    def _ci_change_project(self, label, abbr):
+        self._prepare_stock_company()
+        company = frappe.get_doc({"doctype":"Company","company_name":"CI Budget "+label+" Company",
+            "abbr":abbr,"default_currency":"USD","country":"United States"}).insert().name
+        currency = frappe.db.get_value("Company",company,"default_currency")
+        employee = self._active_employee(company)
+        department = frappe.db.get_value("Department", {"company":company,"is_group":0},"name")
+        if not department:
+            root = frappe.db.get_value("Department", {"is_group":1,"parent_department":["is","not set"]},"name")
+            department = frappe.get_doc({"doctype":"Department","company":company,"department_name":"CI "+label+" Department",
+                "parent_department":root,"is_group":0}).insert().name
+        emp=frappe.get_doc("Employee",employee)
+        emp.department=department
+        emp.save()
+        project=frappe.get_doc({"doctype":"Project","project_name":"CI Controlled Budget "+label,"company":company,
+            "custom_project_manager":employee,"custom_project_currency":currency,"qorg_budget_control_policy":"Disabled",
+            "custom_project_core_team":[{"employee":employee,"project_role":"Project Manager","active":1}]}).insert()
+        fiscal=frappe.db.get_value("Fiscal Year",{"year_start_date":["<=",today()],"year_end_date":[">=",today()]},
+            ["name","year_start_date","year_end_date"],as_dict=True)
+        period=frappe.get_doc({"doctype":"Budget Period","company":company,"period_code":"CI-"+label.upper()+"-PERIOD",
+            "period_name":"CI "+label+" Period","fiscal_year":fiscal.name,"from_date":fiscal.year_start_date,
+            "to_date":fiscal.year_end_date,"status":"Open","allow_commitments":1,"allow_actuals":1}).insert()
+        root=frappe.db.get_value("Budget Line",{"project":project.name,"is_group":1,"parent_budget_line":["is","not set"]},"name")
+        if not root:
+            root=frappe.get_doc({"doctype":"Budget Line","project":project.name,"name1":"CI Transfer Root",
+                "currency":currency,"is_group":1,"status":"Draft"}).insert().name
+        leaves=[]
+        for label,amount in (("CI Source",100),("CI Target",150)):
+            leaves.append(frappe.get_doc({"doctype":"Budget Line","project":project.name,"name1":label,
+                "parent_budget_line":root,"is_group":0,"currency":currency,"status":"Approved",
+                "allow_budget_transfer":1,"flexibility_percent":10,
+                "period_allocations":[{"budget_period":period.name,"allocated_amount":amount}]}).insert().name)
+        return company,project.name,employee,department,period.name,root,leaves
+
+    def test_budget_transfer_native_roundtrip(self):
+        from qorg.qorg.project_management.services.change_control import confirm_manual_implementation
+        from qorg.qorg.finance_period_control.budget_position import get_budget_position
+        company,project,employee,department,period,root,leaves=self._ci_change_project("Change","CBCH")
+        for workflow in frappe.get_all("Workflow", filters={"document_type":"Project Change Request","is_active":1},pluck="name"):
+            frappe.db.set_value("Workflow",workflow,"is_active",0)
+        frappe.clear_cache(doctype="Project Change Request")
+
+        def request(source,target,amount):
+            return frappe.get_doc({"doctype":"Project Change Request","project":project,
+                "change_title":"CI Budget Transfer","requested_by":employee,"change_type":"Budget Change",
+                "change_category":"Project Budget","current_situation":"Synthetic original budget",
+                "proposed_change":"Transfer between approved lines","change_justification":"CI acceptance",
+                "impact_analysis":"No change in approved total","budget_transfer_required":1,
+                "affected_items":[{"reference_doctype":"Budget Line","reference_document":source,
+                    "change_description":"Budget transfer"}],
+                "budget_transfer_rows":[{"source_budget_line":source,"target_budget_line":target,
+                    "budget_period":period,"transfer_amount":amount}]})
+
+        draft=request(leaves[0],leaves[1],5).insert()
+        self.assertEqual((draft.change_request_code,draft.requesting_department),(draft.name,department))
+        draft.submit()
+        self.assertEqual(draft.reload().status,"Approved")
+        self.assertEqual(get_budget_position(leaves[0])["approved_budget"],100)
+        draft.cancel()
+        self.assertEqual(draft.reload().status,"Cancelled")
+
+        transfer=request(leaves[0],leaves[1],5).insert().submit()
+        confirm_manual_implementation(transfer.name,"CI approval evidence")
+        transfer.reload()
+        self.assertEqual((transfer.status,transfer.change_applied),("Implemented",1))
+        audit=frappe.get_doc("Budget Transfer Audit",transfer.budget_transfer_audit)
+        self.assertEqual(float(audit.total_transferred),5)
+        self.assertEqual((float(audit.rows[0].source_previous_amount),float(audit.rows[0].source_new_amount)),(100,95))
+        self.assertEqual((get_budget_position(leaves[0])["approved_budget"],get_budget_position(leaves[1])["approved_budget"]),(95,155))
+        self.assertEqual(float(frappe.db.get_value("Budget Line",root,"line_cost")),250)
+        confirm_manual_implementation(transfer.name,"Repeat CI call")
+        self.assertEqual(frappe.db.count("Budget Transfer Audit",{"project_change_request":transfer.name}),1)
+        with self.assertRaises(frappe.ValidationError):
+            transfer.cancel()
+        transfer.reload()
+        correction=request(leaves[1],leaves[0],5).insert().submit()
+        confirm_manual_implementation(correction.name,"CI compensating change")
+        self.assertEqual((get_budget_position(leaves[0])["approved_budget"],get_budget_position(leaves[1])["approved_budget"]),(100,150))
+
+    def test_shared_cost_rule_version_native_roundtrip(self):
+        from frappe.utils import add_days
+        from qorg.qorg.shared_cost_allocation.engine import create_changed_rule
+        company,project,employee,department,period,root,leaves=self._ci_change_project("Version","CBVR")
+        center=frappe.db.get_value("Cost Center",{"company":company,"is_group":0},"name")
+        rule=frappe.get_doc({"doctype":"Shared Cost Allocation Rule","rule_name":"CI Versioned Rule",
+            "company":company,"allocation_category":"Shared Operating Cost","allocation_method":"Fixed Percentage",
+            "source_selection_mode":"Filtered GL Entries","source_cost_center":center,
+            "effective_from":add_days(today(),-10),"effective_to":add_days(today(),10),
+            "justification":"CI rule revision",
+            "targets":[{"project":project,"cost_center":center,"budget_line":leaves[1],
+                        "allow_allocation":1,"allocation_percentage":100}]}).insert().submit()
+        original_end=getdate(rule.effective_to)
+        successor=frappe.get_doc("Shared Cost Allocation Rule",create_changed_rule(rule.name,
+            change_effective_date=today(),change_reason="CI prospective version"))
+        self.assertEqual((successor.docstatus,successor.rule_version),(0,"1.1"))
+        self.assertEqual(rule.reload().status,"Active")
+        successor.submit()
+        self.assertEqual(rule.reload().status,"Superseded")
+        self.assertEqual(getdate(rule.effective_to),getdate(add_days(today(),-1)))
+        with self.assertRaises(frappe.ValidationError):
+            rule.cancel()
+        rule.reload()
+        successor.cancel()
+        self.assertEqual(rule.reload().status,"Active")
+        self.assertEqual(getdate(rule.effective_to),original_end)
+
     def test_project_budget_tree_independent_of_native_budget(self):
         from qorg.qorg.finance_period_control.budget_sync import sync
         company = self._prepare_stock_company()
@@ -1162,6 +1268,11 @@ class TestRuntimeReadiness(IntegrationTestCase):
                 "cost_center":center}]}).insert()
         pos=get_budget_position(line.name)
         self.assertEqual((pos["pending_expense_claims"],pos["posted_actual"]),(20,0))
+        from frappe.utils import add_days
+        from qorg.qorg.finance_period_control.budget_position import pending_document_estimates
+        self.assertEqual(pending_document_estimates(company,{line.name},currency,today(),today()),20)
+        yesterday=add_days(today(),-1)
+        self.assertEqual(pending_document_estimates(company,{line.name},currency,yesterday,yesterday),0)
         claim.approval_status="Approved"
         claim.save()
         self.assertEqual(get_budget_position(line.name)["pending_expense_claims"],16)
@@ -1283,6 +1394,41 @@ class TestRuntimeReadiness(IntegrationTestCase):
         frappe.delete_doc("Travel Report",draft.name)
         self.assertFalse(frappe.db.get_value("Travel Request",request.name,"qorg_travel_report"))
         self.assertEqual(frappe.db.get_value("Travel Report",report.name,"docstatus"),2)
+
+    def test_native_employee_promotion_history_and_reverse_order(self):
+        import json
+        from frappe.utils import add_days
+
+        company=self._prepare_stock_company()
+        gender=frappe.db.get_value("Gender",{},"name")
+        if not gender:
+            gender=frappe.get_doc({"doctype":"Gender","gender":"Not Specified"}).insert().name
+        designations=[frappe.get_doc({"doctype":"Designation","designation_name":"CI Movement "+label}).insert().name
+                      for label in ("Original","First","Second")]
+        employee=frappe.get_doc({"doctype":"Employee","first_name":"CI Movement Employee","company":company,
+            "gender":gender,"date_of_birth":"1985-01-01","date_of_joining":"2020-01-01",
+            "status":"Active","designation":designations[0]}).insert()
+
+        def promotion(date,current,new,label="Designation"):
+            return frappe.get_doc({"doctype":"Employee Promotion","employee":employee.name,"company":company,
+                "promotion_date":date,"promotion_details":[{"property":label,"fieldname":"designation",
+                    "current":current,"new":new}]})
+
+        first=promotion(add_days(today(),-2),designations[0],designations[1]).insert().submit()
+        self.assertEqual(employee.reload().designation,designations[1])
+        self.assertEqual(json.loads(first.reload().qorg_previous_values)["designation"],designations[0])
+        self.assertEqual(json.loads(first.qorg_new_values),{"designation":designations[1]})
+        with self.assertRaises(frappe.ValidationError):
+            promotion(add_days(today(),-2),designations[1],designations[2],"Translated label").insert()
+        second=promotion(add_days(today(),-1),designations[1],designations[2]).insert().submit()
+        self.assertEqual(employee.reload().designation,designations[2])
+        with self.assertRaises(frappe.ValidationError):
+            first.cancel()
+        first.reload()
+        second.cancel()
+        self.assertEqual(employee.reload().designation,designations[1])
+        first.cancel()
+        self.assertEqual(employee.reload().designation,designations[0])
 
     def test_training_result_follow_up_roundtrip(self):
         from qorg.qorg.employee_lifecycle.training import generate_follow_ups

@@ -57,7 +57,7 @@ def _claim_amounts(doc, company_currency):
                    or doc.get("budget_line") or doc.get("custom_budget_line") or doc.get("qorg_budget_line")), flt(amount)
 
 
-def _pending_claims(company, names, currency):
+def _pending_claims(company, names, currency, from_date=None, to_date=None):
     if not frappe.db.exists("DocType", "Expense Claim"):
         return 0
     candidates = _candidate_parents("Expense Claim Detail", "Expense Claim", "expenses", names,
@@ -70,9 +70,11 @@ def _pending_claims(company, names, currency):
                 "docstatus":0, field:["in", sorted(names)]}, pluck="name"))
     if not candidates:
         return 0
-    claims = frappe.get_all("Expense Claim", filters={"name":["in", sorted(candidates)],
-        "company":company, "docstatus":0, "approval_status":["not in", ["Rejected", "Cancelled"]]},
-        pluck="name")
+    filters = {"name":["in", sorted(candidates)], "company":company, "docstatus":0,
+               "approval_status":["not in", ["Rejected", "Cancelled"]]}
+    if from_date and to_date:
+        filters["posting_date"] = ["between", [from_date, to_date]]
+    claims = frappe.get_all("Expense Claim", filters=filters, pluck="name")
     return sum(amount for name in claims for line, amount in _claim_amounts(
         frappe.get_doc("Expense Claim", name), currency) if line in names)
 
@@ -92,7 +94,7 @@ def _accrual_amounts(doc, currency):
             yield row.budget_line, flt(row.net_payable) * rate
 
 
-def _pending_accruals(company, names, currency):
+def _pending_accruals(company, names, currency, from_date=None, to_date=None):
     if not frappe.db.exists("DocType", "Service Allowance Accrual"):
         return 0
     candidates = _candidate_parents("Service Allowance Line", "Service Allowance Accrual", "lines",
@@ -102,13 +104,25 @@ def _pending_accruals(company, names, currency):
     if not candidates:
         return 0
     total = 0
-    for name in frappe.get_all("Service Allowance Accrual", filters={"company":company,
-                  "docstatus":1, "name":["in", sorted(candidates)]}, pluck="name"):
+    filters = {"company":company, "docstatus":1, "name":["in", sorted(candidates)]}
+    if from_date and to_date:
+        filters["posting_date"] = ["between", [from_date, to_date]]
+    for name in frappe.get_all("Service Allowance Accrual", filters=filters, pluck="name"):
         doc = frappe.get_doc("Service Allowance Accrual", name)
         if doc.journal_entry and frappe.db.get_value("Journal Entry", doc.journal_entry, "docstatus") == 1:
             continue
         total += sum(amount for line, amount in _accrual_amounts(doc, currency) if line in names)
     return total
+
+
+def pending_document_estimates(company, names, currency, from_date=None, to_date=None):
+    """Unposted expected expenses in company currency, optionally by posting date.
+
+    Kept separate from the submitted commitment ledger: budget transfers protect
+    the expected balance, but ordinary purchase commitment policy is unchanged.
+    """
+    return (_pending_claims(company, names, currency, from_date, to_date)
+            + _pending_accruals(company, names, currency, from_date, to_date))
 
 
 POSITION_FIELDS = {

@@ -88,6 +88,22 @@ class MovementIntegrityTests(Base):
         self.doc = Doc(self.fields, employee="EMP-1")
         self.doc.meta.get_label = lambda field: field
 
+    def test_native_property_uses_fieldname_not_label_and_ignores_header_context(self):
+        doc=Doc(("promotion_details","company","department"), doctype="Employee Promotion",
+                company="C", department="Current", promotion_details=[
+                    Doc(property="Designation", fieldname="designation", current="Old",new="New")])
+        self.assertEqual(self.m._changed_properties(doc),{"designation":"New"})
+        doc.promotion_details=[]
+        doc.revised_ctc=120
+        doc.current_ctc=100
+        self.assertEqual(self.m._changed_properties(doc),{"ctc":120})
+
+    def test_native_transfer_company_requires_actual_new_company(self):
+        doc=Doc(("transfer_details","company","department"),doctype="Employee Transfer",
+                company="A",department="Current",new_company="B",transfer_details=[
+                    Doc(property="Department",fieldname="department",current="Current",new="New")])
+        self.assertEqual(self.m._changed_properties(doc),{"department":"New","company":"B"})
+
     def test_service_assignment_after_relieving_date_blocked(self):
         self.f.get_doc.return_value=Doc(date_of_joining="2026-01-01",relieving_date="2026-06-30")
         with self.assertRaisesRegex(Denied, "Relieving Date"):

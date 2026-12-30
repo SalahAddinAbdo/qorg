@@ -20,6 +20,7 @@ class TransferTests(Base):
             PER+"actuals": mod(PER+"actuals", actual_for_line=Mock(return_value=0)),
             PER+"currency_basis": mod(PER+"currency_basis", line_rate=lambda line, base: line.get("exchange_rate") or 1),
             PER+"period_balances": mod(PER+"period_balances", open_commitment_for_period=Mock(return_value=0)),
+            PER+"budget_position": mod(PER+"budget_position", pending_document_estimates=Mock(return_value=0)),
         }
         self.patch = patch.dict("sys.modules", modules)
         self.patch.start()
@@ -78,6 +79,19 @@ class TransferTests(Base):
             with self.assertRaises(Denied):
                 self.t.validate_budget_transfer(self.request(("A","B",10)))
         pending.assert_called_once_with("COMP","A")
+
+    def test_transfer_protects_expected_expenses_in_line_currency_and_period(self):
+        from qorg.qorg.finance_period_control.budget_position import pending_document_estimates
+        pending_document_estimates.return_value=190
+        self.lines["A"].exchange_rate=2
+        self.lines["B"].exchange_rate=2
+        with self.assertRaises(Denied):
+            self.t.validate_budget_transfer(self.request(("A","B",10)))
+        pending_document_estimates.assert_called_with("COMP", {"A"}, "USD")
+        pending_document_estimates.side_effect=lambda company,names,currency,*dates: 190 if dates else 0
+        with self.assertRaises(Denied):
+            self.t.validate_budget_transfer(self.request(("A","B",10)))
+        pending_document_estimates.assert_called_with("COMP", {"A"}, "USD", "2026-01-01", "2026-12-31")
 
     def test_zero_flexibility_and_evidence(self):
         self.lines["A"].flexibility_percent=0

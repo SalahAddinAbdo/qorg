@@ -31,7 +31,9 @@ def validate_employee_movement(doc, method=None):
     _prevent_same_day_conflict(doc, employee, effective_date, changed)
     _validate_impact_links(doc)
     if doc.meta.has_field("qorg_previous_values"):
-        doc.qorg_previous_values = json.dumps({field: employee_doc.get(field) for field in changed}, ensure_ascii=False, default=str)
+        salary_context = {"base": "current_base", "salary_structure": "current_salary_structure"} if doc.doctype == "Employee Promotion" else {}
+        doc.qorg_previous_values = json.dumps({field: doc.get(salary_context[field]) if field in salary_context
+                                               else employee_doc.get(field) for field in changed}, ensure_ascii=False, default=str)
     if doc.meta.has_field("qorg_new_values"):
         doc.qorg_new_values = json.dumps(changed, ensure_ascii=False, default=str)
 
@@ -145,13 +147,27 @@ def _changed_properties(doc):
         if not doc.meta.has_field(table_field):
             continue
         for row in doc.get(table_field) or []:
-            fieldname = row.get("property") or row.get("fieldname")
+            fieldname = row.get("fieldname") or row.get("property")
             value = row.get("new") if row.get("new") is not None else row.get("new_value")
             if fieldname:
                 changed[fieldname] = value
-    for fieldname in ("designation", "department", "branch", "reports_to", "grade", "employment_type", "company", "cost_center"):
-        if doc.meta.has_field(fieldname) and doc.get(fieldname) not in (None, ""):
-            changed[fieldname] = doc.get(fieldname)
+    # Native HRMS headers contain current identity/context, not proposed
+    # employee values. The child table is authoritative for property changes.
+    # Treating the fetched Company or Department as a change creates false
+    # conflicts between unrelated movements and overwrites snapshots.
+    if doc.doctype in MOVEMENT_DOCTYPES:
+        if doc.doctype == "Employee Transfer" and doc.get("new_company") and doc.get("new_company") != doc.get("company"):
+            changed["company"] = doc.new_company
+        if doc.doctype == "Employee Promotion":
+            for fieldname, revised, current in (("ctc","revised_ctc","current_ctc"),
+                    ("base","revised_base","current_base"), ("salary_structure","salary_structure","current_salary_structure")):
+                value=doc.get(revised)
+                if value not in (None, "", 0) and value != doc.get(current):
+                    changed[fieldname]=value
+    else:
+        for fieldname in ("designation", "department", "branch", "reports_to", "grade", "employment_type", "company", "cost_center"):
+            if doc.meta.has_field(fieldname) and doc.get(fieldname) not in (None, ""):
+                changed.setdefault(fieldname, doc.get(fieldname))
     return changed
 
 
