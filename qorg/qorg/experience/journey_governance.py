@@ -86,6 +86,7 @@ def _managed_doc_to_definition(doc):
     definition = {
         "label": doc.label, "stages": tuple(stages),
         "transitions": tuple(transitions), "source": "managed",
+        "definition_source": doc.get("definition_source"),
         "version": doc.version, "journey_key": doc.journey_key,
         "company": doc.company, "root_doctype": doc.reference_document_type,
         "priority": doc.priority or 100,

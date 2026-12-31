@@ -13,7 +13,7 @@ from frappe import _
 
 from qorg.qorg.experience.service import resolve_experience_feature
 from qorg.qorg.experience.journeys import get_project_journey
-from qorg.qorg.experience.journey_evidence import resolve_stage_evidence, summarize_evidence
+from qorg.qorg.experience.journey_evidence import resolve_project_task_stage, resolve_stage_evidence, summarize_evidence
 from qorg.qorg.experience.journey_domain_adapters import resolve_domain_evidence
 from qorg.qorg.experience.journey_governance import load_managed_definition, get_applicable_managed_definitions, apply_override
 from qorg.qorg.experience.journey_route_resolver import resolve_route, apply_route_projection
@@ -25,8 +25,11 @@ from qorg.qorg.experience.journey_applicability import evaluate_applicability
 CONTRACT_VERSION = "generic-journey-v2"
 
 
-def _stage(key, label, doctype, *, feature=None, kind="standard"):
-    return {"key": key, "label": label, "doctype": doctype, "feature": feature, "kind": kind}
+def _stage(key, label, doctype, *, feature=None, kind="standard", completion_policy=None):
+    stage = {"key": key, "label": label, "doctype": doctype, "feature": feature, "kind": kind}
+    if completion_policy:
+        stage["completion_policy"] = completion_policy
+    return stage
 
 
 GENERIC_JOURNEY_REGISTRY = {
@@ -69,7 +72,7 @@ GENERIC_JOURNEY_REGISTRY = {
             _stage("results", "Results Framework", "Project Results Framework", feature="project_results_framework", kind="extension"),
             _stage("workplan", "Workplan", "Project Workplan", feature="project_results_framework", kind="extension"),
             _stage("activity", "Activities", "Project Activity", feature="project_results_framework", kind="extension"),
-            _stage("task", "Tasks", "Task"),
+            _stage("task", "Tasks", "Task", completion_policy="Workflow or Status"),
             _stage("change", "Change Control", "Project Change Request", feature="budget_control", kind="extension"),
             _stage("closure", "Close-out", "Project Closure", feature="shared_cost_allocation", kind="extension"),
         ),
@@ -309,6 +312,14 @@ def get_document_journey_payload(doctype, name, persist=False):
                 direct_evidence.setdefault(stage_key, []).extend(items)
         for index, stage in enumerate(stages):
             stage["sequence"] = (index + 1) * 10
+            if (
+                key == "project_lifecycle"
+                and (definition.get("source") != "managed" or definition.get("definition_source") == "Built-in")
+                and stage["key"] == "task" and stage["doctype"] == "Task"
+                and stage.get("completion_policy") in (None, "Saved Document", "Workflow or Status")
+            ):
+                stage.update(resolve_project_task_stage(doc, project))
+                continue
             stage_items = direct_evidence.get(stage["key"]) or []
             if stage_items:
                 stage["state"] = summarize_evidence(stage_items, stage.get("completion_policy"))

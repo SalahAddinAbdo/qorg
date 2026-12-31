@@ -137,3 +137,46 @@ def summarize_evidence(items, policy=None):
     if "completed" in states:
         return "partial"
     return "active"
+
+
+def resolve_project_task_stage(doc, project):
+    """Summarize readable project tasks by native Task status, not workflow.
+
+    Limit displayed evidence only; an older unfinished task must still affect
+    completion. The caller has already verified read access to the root.
+    """
+    rows = []
+    if project and _can_read("Task"):
+        rows = frappe.get_list(
+            "Task", filters={"project": project},
+            fields=["name", "status", "docstatus", "modified"],
+            order_by="modified desc", limit_page_length=0,
+        )
+    if doc.doctype == "Task":
+        # Include the current readable document even when it is not returned
+        # by list permissions (or when it is a standalone task).
+        rows = _deduplicate([doc, *rows])
+    items = [
+        {
+            "doctype": "Task",
+            "name": row.get("name"),
+            "state": _task_state(row),
+            "modified": row.get("modified"),
+            "metrics": {},
+        }
+        for row in rows
+    ]
+    return {
+        "state": summarize_evidence(items, "Workflow or Status"),
+        "count": len(items),
+        "evidence": items[:MAX_EVIDENCE_PER_STAGE],
+    }
+
+
+def _task_state(row):
+    status = str(row.get("status") or "").strip().lower()
+    if int(row.get("docstatus") or 0) == 2 or status in CANCELLED:
+        return "cancelled"
+    if status in BLOCKED:
+        return "blocked"
+    return "completed" if status == "completed" else "active"

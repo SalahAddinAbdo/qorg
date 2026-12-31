@@ -11,6 +11,21 @@ def _completion_policy(doctype):
     return "Submitted Document" if cint(frappe.get_meta(doctype).is_submittable) else "Saved Document"
 
 
+def _reconcile_builtin_task_policy(doc, journey_key):
+    # Correct only the obsolete built-in policy without replacing the route,
+    # user overrides, stage identities or transition configuration.
+    if journey_key != "project_lifecycle":
+        return
+    changed = False
+    for row in doc.get("stages") or []:
+        if row.stage_key == "task" and row.document_type == "Task" and row.completion_policy == "Saved Document":
+            row.completion_policy = "Workflow or Status"
+            changed = True
+    if changed:
+        doc.flags.qorg_allow_builtin_update = True
+        doc.save(ignore_permissions=True)
+
+
 def provision_builtin_document_journeys():
     if not frappe.db.exists("DocType", "Document Journey"):
         return
@@ -26,9 +41,9 @@ def provision_builtin_document_journeys():
         doc = frappe.get_doc("Document Journey", existing) if existing else frappe.new_doc("Document Journey")
         if existing and doc.definition_source not in (None, "", "Built-in"):
             continue
-        # True idempotency: an equal or newer managed definition is not saved,
-        # so repeated migrate runs do not change modified timestamps.
+        # Preserve existing definitions; reconcile the obsolete task policy once.
         if existing and doc.definition_source == "Built-in" and cint(doc.version) >= target_version:
+            _reconcile_builtin_task_policy(doc, journey_key)
             continue
         doc.flags.qorg_allow_builtin_update = True
         doc.journey_key = journey_key
@@ -55,7 +70,7 @@ def provision_builtin_document_journeys():
                 "label": stage.get("label") or stage["doctype"],
                 "document_type": stage["doctype"],
                 "required_stage": 0 if stage.get("feature") else 1,
-                "completion_policy": _completion_policy(stage["doctype"]),
+                "completion_policy": stage.get("completion_policy") or _completion_policy(stage["doctype"]),
                 "stage_type": "Extension" if stage.get("kind") == "extension" else "Standard",
                 "sequence": index * 10,
                 "enabled": 1,
