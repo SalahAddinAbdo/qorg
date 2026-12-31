@@ -237,7 +237,7 @@ def provision_procurement_contracting():
                              'insert_after': 'qorg_estimate_column_2'},
                             {'fieldname': 'custom_estimate_exchange_rate',
                              'label': 'Buying Exchange Rate',
-                             'fieldtype': 'Float', 'precision': '12',
+                             'fieldtype': 'Float', 'precision': '9',
                              'description': 'Company currency per unit of estimate currency, on the request date.',
                              'read_only': 1, 'no_copy': 1,
                              'insert_after': 'custom_estimate_currency'},
