@@ -101,11 +101,14 @@ async function wf_show_standard_actions(states, workflow) {
     const request_id = (states.__qorg_actions_request_id || 0) + 1;
     states.__qorg_actions_request_id = request_id;
     frm.page?.clear_actions_menu?.();
-    if (frm.is_dirty()) return;
+    if (frm.is_dirty() || !wf_can_execute_workflow(frm)) return;
 
     let allowed;
     try {
-        allowed = await frappe.xcall("frappe.model.workflow.get_transitions", {doc: frm.doc});
+        allowed = await frappe.xcall("qorg.qorg.workflow.actions.get_assigned_workflow_actions", {
+            doctype: frm.doctype,
+            document_name: frm.doc.name
+        });
     } catch (error) {
         console.error("Unable to load workflow transitions", error);
         frappe.show_alert({

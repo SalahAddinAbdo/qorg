@@ -30,6 +30,21 @@ ROUTING_CLEAR = "Clear Responsibility"
 
 
 @frappe.whitelist(methods=["POST"])
+def get_assigned_workflow_actions(doctype: str, document_name: str) -> list[dict[str, str]]:
+    """List actions that pass the same actor checks as the atomic executor."""
+    doctype = _clean_required(doctype, _("Document Type"))
+    document_name = _clean_required(document_name, _("Document Name"))
+    doc = frappe.get_doc(doctype, document_name)
+    _validate_document_access(doc)
+    _validate_current_responsible_user(doc)
+    return [
+        {"action": _clean(row.get("action"))}
+        for row in (get_transitions(doc) or [])
+        if has_approval_access(frappe.session.user, doc, row)
+    ]
+
+
+@frappe.whitelist(methods=["POST"])
 def apply_assigned_workflow_action(
     doctype: str,
     document_name: str,
