@@ -252,6 +252,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
         method = frappe.get_doc({
             "doctype":"Procurement Method","naming_series":naming,"method_name":"CI Framework Method",
             "procurement_mode":"Framework","allows_direct_purchase_order":1,
+            "requires_procurement_process":1,
         }).insert().submit()
         process = frappe.get_doc({
             "doctype":"Procurement Process","naming_series":naming,"title":"CI Framework Process",
@@ -1318,6 +1319,34 @@ class TestRuntimeReadiness(IntegrationTestCase):
         from_mr.cancel()
         self.assertEqual(get_budget_position(leaves[0])["open_commitment"],60)
         mr.reload().cancel()
+        self.assertEqual(get_budget_position(leaves[0])["open_commitment"],0)
+        # Mixed-currency request: 6 x 2.5 foreign at 2:1, plus 6 x 5 local.
+        # The request must reserve 60 in company currency, not nominal 45.
+        foreign = "EUR" if currency != "EUR" else "USD"
+        self._ensure_ci_exchange_rates(currency, foreign)
+        mixed_rows = [
+            {"item_code":item,"warehouse":warehouse,"qty":6,"schedule_date":today(),
+             "uom":"Nos","stock_uom":"Nos","conversion_factor":1,"project":project.name,
+             "budget_line":leaves[0],"custom_estimate_currency":source,
+             "custom_estimated_unit_cost":cost,"rate":5}
+            for source, cost in ((foreign,2.5),(currency,5))
+        ]
+        mixed = frappe.get_doc({"doctype":"Material Request","company":company,
+            "material_request_type":"Purchase","transaction_date":today(),
+            "schedule_date":today(),"items":mixed_rows}).insert().submit()
+        mixed.reload()
+        self.assertEqual(float(mixed.custom_estimated_procurement_value),60)
+        self.assertEqual([float(row.custom_estimated_amount) for row in mixed.items],[15,30])
+        self.assertEqual([float(row.custom_estimate_exchange_rate) for row in mixed.items],[2,1])
+        self.assertEqual([float(row.custom_estimated_base_amount) for row in mixed.items],[30,30])
+        self.assertEqual(get_budget_position(leaves[0])["open_commitment"],60)
+        entries = frappe.get_all("Commitment Entry", filters={"reference_doctype":"Material Request",
+            "reference_name":mixed.name,"direction":"Increase"},
+            fields=["transaction_currency","transaction_amount","base_amount","conversion_rate","company_currency"])
+        self.assertEqual(sorted((entry.transaction_currency,float(entry.transaction_amount),
+            float(entry.base_amount),float(entry.conversion_rate),entry.company_currency) for entry in entries),
+            sorted([(foreign,15,30,2,currency),(currency,30,30,1,currency)]))
+        mixed.cancel()
         self.assertEqual(get_budget_position(leaves[0])["open_commitment"],0)
         # A real approved allocation must reserve the same budget exactly once,
         # then disappear from forecast when the generated native journal posts.
