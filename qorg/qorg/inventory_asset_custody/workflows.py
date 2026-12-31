@@ -94,6 +94,15 @@ WORKFLOWS = {
 }
 
 
+INTAKE_TRANSITIONS = {
+    "Stock Handover Approval": {("Draft", "Prepare Handover", "Pending Handover")},
+    "Asset Custody Approval": {("Draft", "Prepare Handover", "Pending Handover")},
+    "Verification Approval": {("Draft", "Start Counting", "Counting"),
+        ("Counting", "Submit for Approval", "Pending Approval"),
+        ("Recount Required", "Complete Recount", "Pending Approval")},
+}
+
+
 def _ensure_workflow_state(name: str, style: str) -> None:
     if style not in VALID_WORKFLOW_STYLES:
         frappe.throw(f"Unsupported Workflow State style: {style}")
@@ -196,7 +205,7 @@ def _build_workflow(name: str, definition: dict):
             "next_state": next_state,
             "allowed": role,
             "condition": condition,
-            "allow_self_approval": 0,
+            "allow_self_approval": int((state, action, next_state) in INTAKE_TRANSITIONS.get(name, set())),
         }
         if routing_enabled:
             routing = _routing_for(next_state)

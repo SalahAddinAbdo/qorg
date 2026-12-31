@@ -19,6 +19,11 @@ WORKFLOWS={
   "transitions":(("Draft","Submit","Employee Submitted","Employee",""),("Employee Submitted","Send Review","Supervisor Review","Employee",""),("Supervisor Review","Require Follow-up","Follow-up Pending","HR User","doc.follow_up_status == 'Pending'"),("Supervisor Review","Accept","Accepted","HR User","doc.follow_up_status != 'Pending'"),("Supervisor Review","Reject","Rejected","HR User",""),("Rejected","Resubmit","Employee Submitted","Employee",""),("Follow-up Pending","Accept","Accepted","HR User","doc.follow_up_status == 'Completed'"),("Accepted","Close","Closed","HR Manager",""),("Closed","Cancel","Cancelled","HR Manager",""))},
 }
 
+INTAKE_TRANSITIONS = {
+ "Travel Request Flow": {("Draft","Submit","Supervisor Review"),("Rejected","Resubmit","Supervisor Review")},
+ "Travel Report Flow": {("Draft","Submit","Employee Submitted"),("Rejected","Resubmit","Employee Submitted"),("Employee Submitted","Send Review","Supervisor Review")},
+}
+
 def provision():
  states = {row[0] for spec in WORKFLOWS.values() for row in spec["states"]}
  roles = {row[2] for spec in WORKFLOWS.values() for row in spec["states"]}
@@ -42,7 +47,7 @@ def _provision_one(name,spec):
  for state,status,role in spec["states"]:doc.append("states",{"state":state,"doc_status":status,"allow_edit":role})
  meta=frappe.get_meta("Workflow Transition")
  for state,action,next_state,role,condition in spec["transitions"]:
-  row={"state":state,"action":action,"next_state":next_state,"allowed":role,"condition":condition,"allow_self_approval":0}
+  row={"state":state,"action":action,"next_state":next_state,"allowed":role,"condition":condition,"allow_self_approval":int((state,action,next_state) in INTAKE_TRANSITIONS.get(name,set()))}
   if meta.has_field("custom_responsibility_routing"):
    final=next_state in {"Closed","Rejected","Cancelled"};row["custom_responsibility_routing"]="Clear Responsibility" if final else "Select Next User"
    if not final and meta.has_field("custom_target_role"):row["custom_target_role"]=state_roles[next_state]

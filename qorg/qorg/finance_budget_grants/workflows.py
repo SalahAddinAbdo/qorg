@@ -18,6 +18,8 @@ TRANSITIONS=(
  ("Cancel","Closing","Cancelled","Accounts Manager"),
 
 )
+INTAKE_TRANSITIONS = {("Draft", "Submit for Review", "Under Review")}
+
 def provision_workflow():
  # Existing workflows are site configuration, not disposable fixtures.
  workflow_name="Funding Agreement Approval"
@@ -39,7 +41,7 @@ def provision_workflow():
  transition_meta=frappe.get_meta("Workflow Transition")
  for state,style,docstatus,role in STATES: doc.append("states",{"state":state,"doc_status":docstatus,"allow_edit":role})
  for action,source,target,role in TRANSITIONS:
-  values={"action":action,"state":source,"next_state":target,"allowed":role,"allow_self_approval":0}
+  values={"action":action,"state":source,"next_state":target,"allowed":role,"allow_self_approval":int((source,action,target) in INTAKE_TRANSITIONS)}
   if transition_meta.has_field("custom_responsibility_routing"): values["custom_responsibility_routing"]="Keep Current Responsible"
   doc.append("transitions",values)
  doc.insert(ignore_permissions=True)

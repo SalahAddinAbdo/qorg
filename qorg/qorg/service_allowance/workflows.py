@@ -21,7 +21,7 @@ def provision_cost_workflows():
       {"state":"Cancelled","doc_status":"2","allow_edit":"Accounts Manager"},
     ]
     transitions=[
-      {"state":"Draft","action":"Submit for Review","next_state":"Under Review","allowed":"Accounts User","allow_self_approval":0},
+      {"state":"Draft","action":"Submit for Review","next_state":"Under Review","allowed":"Accounts User","allow_self_approval":1},
       {"state":"Under Review","action":"Approve","next_state":"Approved","allowed":"Accounts Manager","allow_self_approval":0},
       {"state":"Under Review","action":"Return to Draft","next_state":"Draft","allowed":"Accounts Manager","allow_self_approval":1},
       {"state":"Under Review","action":"Reject","next_state":"Rejected","allowed":"Accounts Manager","allow_self_approval":1},
@@ -37,4 +37,4 @@ def provision_cost_workflows():
         # Fresh templates are optional; preserve the existing activation and
         # let the managed workflow service detect conflicting custom workflows.
         active = int(frappe.db.get_value("Workflow", {"workflow_name": title}, "is_active") or 0)
-        ensure_managed_workflow({"workflow_name":title,"document_type":doctype,"is_active":active,"workflow_state_field":"workflow_state","send_email_alert":0,"states":doctype_states,"transitions":doctype_transitions},version="1.2.0")
+        ensure_managed_workflow({"workflow_name":title,"document_type":doctype,"is_active":active,"workflow_state_field":"workflow_state","send_email_alert":0,"states":doctype_states,"transitions":doctype_transitions},version="1.2.1")

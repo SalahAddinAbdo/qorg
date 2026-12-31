@@ -1815,6 +1815,33 @@ class TestRuntimeReadiness(IntegrationTestCase):
             self.assertTrue(frappe.get_meta(doctype).has_field("workflow_state"))
 
 
+    def test_funding_workflow_intake_repair_preserves_approval(self):
+        from frappe.model.workflow import has_approval_access
+        from qorg.qorg.patches.v6_16.repair_workflow_intake_transitions import repair_funding_agreement
+        name = "Funding Agreement Approval"
+        template = frappe.get_doc("Workflow", name)
+        initial_active = template.is_active
+        review = next(row for row in template.transitions if row.action == "Submit for Review")
+        approve = next(row for row in template.transitions if row.action == "Activate")
+        self.assertEqual(int(review.allow_self_approval), 1)
+        self.assertEqual(int(approve.allow_self_approval), 0)
+        # Reproduce the old provisioned value, then test the real migration.
+        review.allow_self_approval = 0
+        template.save()
+        self.assertTrue(repair_funding_agreement())
+        template.reload()
+        review = next(row for row in template.transitions if row.action == "Submit for Review")
+        approve = next(row for row in template.transitions if row.action == "Activate")
+        owner = "ci-workflow-owner@example.com"
+        doc = frappe._dict(owner=owner)
+        self.assertTrue(has_approval_access(owner, doc, review))
+        self.assertFalse(has_approval_access(owner, doc, approve))
+        self.assertTrue(has_approval_access("ci-other-approver@example.com", doc, approve))
+        self.assertEqual(template.is_active, initial_active)
+        self.assertEqual(review.allowed, "Projects Manager")
+        self.assertEqual(approve.allowed, "Accounts Manager")
+        self.assertFalse(repair_funding_agreement())
+
     def test_funding_agreement_native_lifecycle_roundtrip(self):
         from qorg.qorg.finance_budget_grants.workflows import provision_workflow
         from qorg.qorg.doctype.funding_agreement.funding_agreement import transition_status
