@@ -22,7 +22,8 @@ def _approval_payload(doc):
          "custom_procurement_policy_rule","custom_procurement_method","qorg_procurement_method",
          "qorg_route_reason","qorg_route_approval_reference")
  rows=("item_code","qty","rate","amount","project","custom_project","budget_line","custom_budget_line",
-       "custom_estimated_unit_cost","custom_estimated_amount","custom_estimate_currency")
+       "custom_estimated_unit_cost","custom_estimated_amount","custom_estimate_currency",
+       "custom_estimate_exchange_rate","custom_estimated_base_amount","custom_estimate_base_currency")
  return ([doc.get(key) for key in fields], [[row.get(key) for key in rows] for row in (doc.get("items") or [])])
 
 def _preserve_local_approval(doc):

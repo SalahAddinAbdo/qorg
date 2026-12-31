@@ -70,7 +70,7 @@ def validate_framework_call_off(doc, method=None):
         # A multi-project request may support a project-specific call-off,
         # but a request explicitly scoped entirely to another project may not.
         if doc.get("project"):
-            from .material_request import material_request_header_project, material_request_row_project
+            from .request_scope import material_request_header_project, material_request_row_project
             projects = {material_request_row_project(request, row)
                         for row in request.get("items") or []} - {None, ""}
             if not projects and material_request_header_project(request):

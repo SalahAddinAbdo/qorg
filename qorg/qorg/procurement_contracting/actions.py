@@ -173,7 +173,7 @@ def create_or_open_procurement_process(material_request):
         frappe.throw(_("Not permitted to create Procurement Process."), frappe.PermissionError)
 
     from .doctype_validators import require_active_procurement_method
-    from .material_request import resolve_material_request_project
+    from .request_scope import resolve_material_request_project
 
     method = frappe.get_doc("Procurement Method", doc.custom_procurement_method)
     require_active_procurement_method(method, doc.custom_procurement_method)

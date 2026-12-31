@@ -1,7 +1,10 @@
 import frappe
 from frappe import _
-from frappe.utils import flt, getdate, nowdate
+from frappe.utils import getdate, nowdate
 
+from .request_scope import (material_request_header_project, material_request_row_project,
+                            resolve_material_request_project)
+from .estimate_currency import company_currency, request_estimate, apply_estimate, total_base_amount
 from .classification import resolve_procurement_type
 from .doctype_validators import require_active_procurement_method
 from .policy_engine import PolicyContext, PolicyRule, PolicyResolutionError, resolve_policy
@@ -22,55 +25,29 @@ def is_extended_procurement_enabled(doc):
     )
 
 
-def material_request_header_project(doc):
-    """Return the unambiguous header project; support native and QOrg fields."""
-    headers = {doc.get("project"), doc.get("custom_project")} - {None, ""}
-    return next(iter(headers)) if len(headers) == 1 else None
-
-
-def material_request_row_project(doc, row):
-    """Resolve a row's project with header fallback, not another row's project."""
-    projects = {row.get("project"), row.get("custom_project")} - {None, ""}
-    if projects:
-        return next(iter(projects)) if len(projects) == 1 else None
-    return material_request_header_project(doc)
-
-
-def resolve_material_request_project(doc):
-    """Return a project only when the entire request has an unambiguous scope.
-
-    QOrg uses custom_project on the header and ERPNext project on item rows.
-    A mixed or partially assigned request without a header must not inherit
-    one item's project-specific policy.
-    """
-    headers = {doc.get("project"), doc.get("custom_project")} - {None, ""}
-    if len(headers) > 1:
-        return None
-    header = next(iter(headers), None)
-    projects = set(headers)
-    for row in doc.get("items") or []:
-        row_projects = {row.get("project"), row.get("custom_project")} - {None, ""}
-        projects.update(row_projects or {header})
-    return next(iter(projects)) if len(projects) == 1 else None
-
-
 def apply_procurement_policy(doc):
     """Resolve and apply the effective procurement policy to a Purchase MR."""
-    if doc.material_request_type != "Purchase" or not is_extended_procurement_enabled(doc):
+    if doc.material_request_type != "Purchase":
         return False
 
-    total = 0
-    for row in doc.items:
-        row.custom_estimated_amount = flt(row.qty) * flt(
-            getattr(row, "custom_estimated_unit_cost", 0)
-        )
-        total += flt(row.custom_estimated_amount)
+    currency = company_currency(doc)
+    rates = {}
+    estimates = []
+    for row in doc.get("items") or []:
+        estimate = request_estimate(doc, row, currency=currency, rates=rates)
+        apply_estimate(row, estimate)
+        estimates.append(estimate)
 
-    procurement_type = doc.get("custom_procurement_type") or resolve_procurement_type(doc.items)
+    total = total_base_amount(estimates)
+    doc.custom_estimated_procurement_value = total
+    if not is_extended_procurement_enabled(doc):
+        return False
+
+    procurement_type = doc.get("custom_procurement_type") or resolve_procurement_type(doc.get("items") or [])
     doc.custom_procurement_type = procurement_type
     context = PolicyContext(
         doc.company,
-        frappe.get_cached_value("Company", doc.company, "default_currency"),
+        currency,
         procurement_type,
         total,
         getdate(doc.transaction_date or nowdate()),
@@ -130,7 +107,6 @@ def apply_procurement_policy(doc):
     # A previously valid rule can outlive cancellation or disabling of its
     # method. Fail closed instead of silently using a now-ineligible route.
     require_active_procurement_method(method, result["method"])
-    doc.custom_estimated_procurement_value = total
     doc.custom_procurement_policy_rule = result["rule"]
     doc.custom_procurement_method = result["method"]
     doc.custom_requires_procurement_process = method.requires_procurement_process

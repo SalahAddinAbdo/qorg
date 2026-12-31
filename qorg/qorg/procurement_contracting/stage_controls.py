@@ -50,7 +50,7 @@ def validate_process_progress(doc):
         if not method.requires_procurement_process:
             frappe.throw(_("This procurement method does not require a managed Procurement Process."))
         if doc.get("material_request"):
-            from .material_request import resolve_material_request_project
+            from .request_scope import resolve_material_request_project
             request = frappe.get_doc("Material Request", doc.material_request)
             if (request.docstatus != 1 or request.material_request_type != "Purchase"
                     or request.get("status") == "Stopped"

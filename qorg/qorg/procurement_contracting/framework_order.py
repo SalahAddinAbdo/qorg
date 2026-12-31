@@ -92,7 +92,7 @@ def make_purchase_order(source_name):
         request.check_permission("read")
         order = map_request(request.name, args={"supplier":call_off.supplier})
         if call_off.project:
-            from .material_request import material_request_row_project
+            from .request_scope import material_request_row_project
             source_rows = {row.name: row for row in request.get("items") or []}
             order.set("items", [
                 row for row in order.items

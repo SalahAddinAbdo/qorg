@@ -60,8 +60,9 @@ ISSUE_FIELDS = (
 ITEM_ESTIMATE_FIELDS = (
     "qorg_estimate_section",
     "custom_estimated_unit_cost", "custom_estimated_amount",
+    "custom_estimated_base_amount", "custom_estimate_base_currency",
     "qorg_estimate_column_2",
-    "custom_estimate_currency", "custom_estimate_source",
+    "custom_estimate_currency", "custom_estimate_exchange_rate", "custom_estimate_source",
     "qorg_estimate_column_3",
     "custom_estimate_reference", "custom_non_stock_procurement_type",
     "qorg_specification_section", "custom_required_specification",

@@ -44,10 +44,16 @@ def calculate_row_amount(doc,row,budget_line=None):
     basis=policy.get("commitment_amount_basis") or "Net Amount";allocation=policy.get("charge_allocation_basis") or "By Net Amount";rate=flt(doc.get("conversion_rate") or 1)
     first = lambda *values: next((value for value in values if value not in (None,"")),0)
     if doc.doctype=="Material Request":
-        # MR has estimated rather than invoice amounts.
-        txn_net=abs(flt(row.get("custom_estimated_amount") or flt(row.get("custom_estimated_unit_cost") or row.get("rate"))*flt(row.get("qty"))))
-        net=txn_net*rate
+        from qorg.qorg.procurement_contracting.estimate_currency import request_estimate
+        estimate = request_estimate(doc, row, historical=doc.get("docstatus") == 1 or doc.get("docstatus") is None)
+        txn_net = estimate["transaction_amount"]
+        net = estimate["base_amount"]
+        rate = estimate["conversion_rate"]
+        transaction_currency = estimate["transaction_currency"]
+        company_currency = estimate["company_currency"]
     else:
+        transaction_currency = doc.get("currency")
+        company_currency = doc.get("company_currency") or frappe.get_cached_value("Company",doc.company,"default_currency")
         txn_net=abs(flt(first(row.get("net_amount"),row.get("amount"))))
         net=abs(flt(first(row.get("base_net_amount"),row.get("base_amount"),txn_net*rate)))
     eligible_tax=0;all_tax=0;seen=set()
@@ -65,4 +71,4 @@ def calculate_row_amount(doc,row,budget_line=None):
     elif basis=="Grand Total":base=max(net+all_tax+all_charge-discount,0);tax=all_tax;charge=all_charge;disc=discount
     else:frappe.throw(f"Unsupported commitment amount basis: {basis}")
     txn_amount=base/rate if rate else txn_net
-    return {"base_amount":base,"transaction_amount":txn_amount,"transaction_currency":doc.get("currency"),"company_currency":doc.get("company_currency") or frappe.get_cached_value("Company",doc.company,"default_currency"),"conversion_rate":rate,"net_base_amount":net,"tax_base_amount":tax,"charge_base_amount":charge,"discount_base_amount":disc,"amount_policy":f"{basis}; {allocation}"}
+    return {"base_amount":base,"transaction_amount":txn_amount,"transaction_currency":transaction_currency,"company_currency":company_currency,"conversion_rate":rate,"net_base_amount":net,"tax_base_amount":tax,"charge_base_amount":charge,"discount_base_amount":disc,"amount_policy":f"{basis}; {allocation}"}
