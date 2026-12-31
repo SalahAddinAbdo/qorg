@@ -1,7 +1,7 @@
 import re
 import frappe
 from frappe import _
-from frappe.utils import flt, getdate
+from frappe.utils import cint, flt, getdate
 from .decimal_utils import require_exact_hundred
 from .committee_engine import CommitteeMandate, CommitteeMember, validate_mandate
 from .policy_engine import PolicyRule, validate_no_ambiguous_overlap
@@ -18,7 +18,16 @@ def validate_method(doc):
         frappe.throw(_("A method cannot allow direct Purchase Order and require competition simultaneously."))
 
 
+def require_active_procurement_method(method, name):
+    if not method or cint(method.get("docstatus")) != 1 or cint(method.get("disabled")):
+        frappe.throw(_("Procurement Method {0} must be submitted and enabled before it can be used by an active rule.").format(name))
+
+
 def validate_policy_rule(doc):
+    if cint(doc.get("docstatus")) == 1 and not cint(doc.get("disabled")):
+        method = frappe.db.get_value("Procurement Method", doc.procurement_method,
+                                    ["docstatus", "disabled"], as_dict=True)
+        require_active_procurement_method(method, doc.procurement_method)
     if flt(doc.maximum_amount) and flt(doc.maximum_amount)<flt(doc.minimum_amount):
         frappe.throw(_("Maximum amount cannot be lower than minimum amount."))
     if doc.effective_from and doc.effective_to and getdate(doc.effective_to)<getdate(doc.effective_from):

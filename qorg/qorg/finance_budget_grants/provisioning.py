@@ -45,7 +45,7 @@ CUSTOM_FIELDS={
   {"fieldname":"custom_financial_closeout_section","label":"Financial and Grant Closeout","fieldtype":"Section Break","insert_after":"actual_closure_date"},
   {"fieldname":"open_commitments_amount","label":"Open Commitments","fieldtype":"Currency","read_only":1,"insert_after":"custom_financial_closeout_section"},
   {"fieldname":"unsettled_advances_amount","label":"Unsettled Advances","fieldtype":"Currency","read_only":1,"insert_after":"open_commitments_amount"},
-  {"fieldname":"financial_closeout_status","label":"Financial and Grant Closeout Gate","fieldtype":"Select","options":"Passed\nWarning\nBlocked","read_only":1,"insert_after":"unsettled_advances_amount"},
+  {"fieldname":"financial_closeout_status","label":"Financial and Grant Closeout Gate","fieldtype":"Select","options":"Not Assessed\nPassed\nWarning\nBlocked","default":"Not Assessed","read_only":1,"insert_after":"unsettled_advances_amount","description":"Calculated from the selected project on validation. Not Assessed does not confirm financial closeout."},
   {"fieldname":"financial_closeout_completed","label":"Financial Closeout Completed","fieldtype":"Check","default":"0","insert_after":"financial_closeout_status"},
   {"fieldname":"grant_closeout_completed","label":"Grant Closeout Completed","fieldtype":"Check","default":"0","insert_after":"financial_closeout_completed"},
  ]

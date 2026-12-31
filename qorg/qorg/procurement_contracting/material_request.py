@@ -3,6 +3,7 @@ from frappe import _
 from frappe.utils import flt, getdate, nowdate
 
 from .classification import resolve_procurement_type
+from .doctype_validators import require_active_procurement_method
 from .policy_engine import PolicyContext, PolicyRule, PolicyResolutionError, resolve_policy
 from qorg.qorg.enterprise_foundation.effective_settings import get_company_effective_setting
 from qorg.qorg.procurement_contracting.settings import get_setting
@@ -112,6 +113,9 @@ def apply_procurement_policy(doc):
             "reason": "Matched the configured fallback procurement policy after no higher-precedence rule matched.",
         }
     method = frappe.get_doc("Procurement Method", result["method"])
+    # A previously valid rule can outlive cancellation or disabling of its
+    # method. Fail closed instead of silently using a now-ineligible route.
+    require_active_procurement_method(method, result["method"])
     doc.custom_estimated_procurement_value = total
     doc.custom_procurement_policy_rule = result["rule"]
     doc.custom_procurement_method = result["method"]

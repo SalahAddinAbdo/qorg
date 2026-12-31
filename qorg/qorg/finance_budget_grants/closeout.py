@@ -92,7 +92,12 @@ def _reporting_checks(project,add):
     add("REFUNDABLE_BALANCE","Blocked" if refundable else "Passed","Refundable donor balance must be cleared before closeout.",amount=refundable)
 
 def refresh_project_closeout(doc,method=None):
-    if not doc.get("project"): return
+    if not doc.get("project"):
+        for field, value in (("open_commitments_amount", 0), ("unsettled_advances_amount", 0),
+                             ("financial_closeout_status", "Not Assessed")):
+            if doc.meta.has_field(field):
+                doc.set(field, value)
+        return
     gate=closeout_gate(doc.project)
     for field,code in (("open_commitments_amount","OPEN_COMMITMENTS"),("unsettled_advances_amount","UNSETTLED_ADVANCES")):
         if doc.meta.has_field(field): doc.set(field,next(x["amount"] for x in gate["checks"] if x["code"]==code))

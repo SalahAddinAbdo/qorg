@@ -1011,7 +1011,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
             minimum_amount=0,maximum_amount=1000,procurement_method="Direct",priority=0, emergency_only=0)
         high = frappe._dict(general)
         high.update({"name": "High risk", "risk_level": "High", "procurement_method": "RFQ"})
-        method = frappe._dict(requires_procurement_process=0, uses_standard_rfq=0)
+        method = frappe._dict(docstatus=1, disabled=0, requires_procurement_process=0, uses_standard_rfq=0)
         with (
              patch.object(procurement, "is_extended_procurement_enabled", return_value=True),
              patch.object(procurement.frappe, "get_cached_value", return_value="USD"),
@@ -1023,6 +1023,42 @@ class TestRuntimeReadiness(IntegrationTestCase):
                 request.custom_procurement_risk_level = risk
                 self.assertTrue(procurement.apply_procurement_policy(request))
                 self.assertEqual(request.custom_procurement_policy_rule, expected)
+            for status, disabled in ((0, 0), (2, 0), (1, 1)):
+                method.docstatus, method.disabled = status, disabled
+                with self.assertRaises(frappe.ValidationError):
+                    procurement.apply_procurement_policy(request)
+
+    def test_active_procurement_policy_requires_submitted_enabled_method(self):
+        from unittest.mock import patch
+        from qorg.qorg.procurement_contracting import doctype_validators as validators
+        rule = frappe._dict(name="Probe", company="CI", currency="USD", procurement_type="Services",
+            minimum_amount=0, maximum_amount=1000, procurement_method="Direct", priority=0,
+            docstatus=1, disabled=0)
+        for method in (None, frappe._dict(docstatus=0, disabled=0),
+                       frappe._dict(docstatus=2, disabled=0), frappe._dict(docstatus=1, disabled=1)):
+            with patch.object(validators.frappe.db, "get_value", return_value=method):
+                with self.assertRaises(frappe.ValidationError):
+                    validators.validate_policy_rule(rule)
+        with (
+            patch.object(validators.frappe.db, "get_value", return_value=frappe._dict(docstatus=1, disabled=0)),
+            patch.object(validators.frappe, "get_all", return_value=[]),
+        ):
+            validators.validate_policy_rule(rule)
+
+    def test_project_closure_has_unassessed_gate_without_project(self):
+        from qorg.qorg.finance_budget_grants.closeout import refresh_project_closeout
+        field = frappe.get_meta("Project Closure").get_field("financial_closeout_status")
+        self.assertEqual(field.default, "Not Assessed")
+        self.assertIn("Not Assessed", field.options.split("\n"))
+        doc = frappe.new_doc("Project Closure")
+        doc.project = None
+        doc.financial_closeout_status = "Passed"
+        doc.open_commitments_amount = 5
+        doc.unsettled_advances_amount = 10
+        self.assertIsNone(refresh_project_closeout(doc))
+        self.assertEqual(doc.financial_closeout_status, "Not Assessed")
+        self.assertEqual(doc.open_commitments_amount, 0)
+        self.assertEqual(doc.unsettled_advances_amount, 0)
 
     def test_policy_overlap_excludes_cancelled_rules(self):
         from unittest.mock import patch

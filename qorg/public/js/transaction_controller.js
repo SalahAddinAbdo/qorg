@@ -346,12 +346,13 @@ window.qorg_initialize_transaction_controller = async function (frm) {
     }
 
     function configure_budget_queries() {
-        const project = parent_project();
         const header_budget = parent_budget_field();
 
         if (header_budget) {
+            // Evaluate the live project on every search, even when form events
+            // are still synchronizing the child rows or have not fired yet.
             frm.set_query(header_budget, () =>
-                budget_query(frm.meta, header_budget, project)
+                budget_query(frm.meta, header_budget, parent_project())
             );
         }
 
@@ -369,7 +370,7 @@ window.qorg_initialize_transaction_controller = async function (frm) {
                 return budget_query(
                     child_meta,
                     child_budget,
-                    child_project ? row[child_project] || "" : project
+                    child_project ? row[child_project] || "" : parent_project()
                 );
             };
         });
