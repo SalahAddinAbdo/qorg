@@ -1465,3 +1465,10 @@ for _event, _handler in (("validate", "validate_order"), ("before_update_after_s
                          ("on_update", "link_order"), ("before_cancel", "release_order"),
                          ("before_discard", "release_order"), ("on_trash", "release_order")):
     _qorg_add_doc_event("Purchase Order", _event, _framework_order_module + _handler)
+
+
+# Native Material Request presentation must be reconciled after all metadata provisioning.
+_qorg_material_request_layout = "qorg.qorg.layout_closure.material_request_layout.reconcile_material_request_layout"
+for _qorg_lifecycle_hooks in (after_install, after_migrate):
+    if _qorg_material_request_layout not in _qorg_lifecycle_hooks:
+        _qorg_lifecycle_hooks.append(_qorg_material_request_layout)

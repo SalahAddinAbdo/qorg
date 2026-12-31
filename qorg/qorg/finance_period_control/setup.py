@@ -68,9 +68,8 @@ def _procurement_route_fields():
 
 def _material_request_route_fields():
     return [
-        {"fieldname":"procurement_planning_tab","label":"Procurement Planning","fieldtype":"Tab Break","insert_after":"terms_tab"},
-        {"fieldname":"route_planning_section","label":"Procurement Route","fieldtype":"Section Break","insert_after":"procurement_planning_tab"},
-        {"fieldname":"qorg_route_approval_status","label":"Route Approval Status","fieldtype":"Select","options":"Not Required\nPending\nApproved\nRejected","read_only":1,"in_standard_filter":1,"insert_after":"custom_procurement_method"},
+        {"fieldname":"route_planning_section","label":"Procurement Route","fieldtype":"Section Break","insert_after":"custom_procurement_process","depends_on":'eval:doc.material_request_type == "Purchase"'},
+        {"fieldname":"qorg_route_approval_status","label":"Route Approval Status","fieldtype":"Select","options":"Not Required\nPending\nApproved\nRejected","read_only":1,"in_standard_filter":1,"insert_after":"route_planning_section"},
         {"fieldname":"qorg_route_reason","label":"Exception Reason","fieldtype":"Small Text","insert_after":"qorg_route_approval_status"},
         {"fieldname":"route_planning_column","label":"","fieldtype":"Column Break","insert_after":"qorg_route_reason"},
         {"fieldname":"qorg_route_approval_reference","label":"Approval Reference","fieldtype":"Data","insert_after":"route_planning_column"},
