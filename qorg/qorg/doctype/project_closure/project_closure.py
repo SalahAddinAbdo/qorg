@@ -11,10 +11,14 @@ from qorg.qorg.project_management.services.common import average_ratings, valida
 from qorg.qorg.project_management.services.project_reconciliation import reconcile_document_projects, reconcile_deleted_document, reconcile_project
 class ProjectClosure(Document):
     def validate(self):
+        # Naming series is assigned before server validation on insert. The
+        # read-only display code must not be required by Desk before saving.
+        if not self.closure_code:
+            self.closure_code = self.name
         validate_dates(self.planned_closure_date,self.actual_closure_date,"Planned Closure Date","Actual Closure Date")
         self.coordinator_department=validate_team_employee(self.project,self.closure_coordinator,"Closure Coordinator")
-        unique_child_rows(self,"checklist_items",("item","description"),"Checklist Item")
-        unique_child_rows(self,"outstanding_actions",("action","responsible_employee","due_date"),"Outstanding Action")
+        unique_child_rows(self,"checklist_items",("closure_domain","item_code"),"Checklist Item")
+        unique_child_rows(self,"outstanding_actions",("action_title","responsible_employee","due_date"),"Outstanding Action")
         for row in self.get("outstanding_actions") or []:
             if row.responsible_employee: validate_team_employee(self.project,row.responsible_employee,"Outstanding Action Responsible Employee")
         self.overall_evaluation_score=average_ratings(self,("relevance_rating","effectiveness_rating","efficiency_rating","impact_rating","sustainability_rating","compliance_rating"))
@@ -47,7 +51,9 @@ class ProjectClosure(Document):
         reconcile_document_projects(self)
     def _readiness(self):
         assessment = assess_closure(self.project)
-        checklist=self.get("checklist_items") or []; incomplete=[r for r in checklist if not r.get("completed")]
+        checklist = self.get("checklist_items") or []
+        resolved = {"Complete", "Complete with Exception", "Not Applicable"}
+        incomplete = [r for r in checklist if r.get("status") not in resolved]
         open_actions=[r for r in self.get("outstanding_actions") or [] if r.get("status") not in ("Completed","Cancelled")]
         settings=get_project_cycle_settings()
         required_docs=(not settings.require_final_technical_report or bool(self.final_technical_report)) and (not settings.require_final_financial_report or bool(self.final_financial_report)) and (not settings.require_archive_reference or bool(self.archive_reference))
