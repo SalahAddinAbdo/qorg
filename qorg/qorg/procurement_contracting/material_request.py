@@ -21,6 +21,24 @@ def is_extended_procurement_enabled(doc):
     )
 
 
+def resolve_material_request_project(doc):
+    """Return a project only when the entire request has an unambiguous scope.
+
+    QOrg uses custom_project on the header and ERPNext project on item rows.
+    A mixed or partially assigned request without a header must not inherit
+    one item's project-specific policy.
+    """
+    headers = {doc.get("project"), doc.get("custom_project")} - {None, ""}
+    if len(headers) > 1:
+        return None
+    header = next(iter(headers), None)
+    projects = set(headers)
+    for row in doc.get("items") or []:
+        row_projects = {row.get("project"), row.get("custom_project")} - {None, ""}
+        projects.update(row_projects or {header})
+    return next(iter(projects)) if len(projects) == 1 else None
+
+
 def apply_procurement_policy(doc):
     """Resolve and apply the effective procurement policy to a Purchase MR."""
     if doc.material_request_type != "Purchase" or not is_extended_procurement_enabled(doc):
@@ -41,7 +59,7 @@ def apply_procurement_policy(doc):
         procurement_type,
         total,
         getdate(doc.transaction_date or nowdate()),
-        project=doc.get("project"),
+        project=resolve_material_request_project(doc),
     )
     rules = [
         PolicyRule(

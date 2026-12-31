@@ -11,3 +11,9 @@ def test_temporary_html_assets_are_retired():
     assert not (ROOT/'public/css/project_insights.css').exists()
     text=(Path(__file__).parents[1]/'island_provisioning.py').read_text()
     assert 'TEMPORARY_FIELDS' in text and 'frappe.delete_doc' in text
+
+
+def test_project_finance_available_card_uses_api_key():
+    source = (ROOT.parent / "islands/src/project_finance/Root.vue").read_text()
+    assert "formatCurrency(k.available_balance,g.currency)" in source
+    assert "formatCurrency(k.available,g.currency)" not in source

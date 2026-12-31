@@ -969,6 +969,31 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(rule.reload().status,"Active")
         self.assertEqual(getdate(rule.effective_to),original_end)
 
+    def test_material_request_policy_project_scope(self):
+        from decimal import Decimal
+        from qorg.qorg.procurement_contracting.material_request import resolve_material_request_project
+        from qorg.qorg.procurement_contracting.policy_engine import PolicyContext, PolicyRule, resolve_policy
+
+        general = PolicyRule("general", "CI", "USD", "Services", 0, None, "Direct")
+        scoped = PolicyRule("scoped", "CI", "USD", "Services", 0, None, "RFQ", project="P-1")
+        cases = (
+            ({"custom_project": "P-1"}, [{"project": "P-1"}, {}], "P-1", "scoped"),
+            ({"project": "P-1"}, [{"project": "P-1"}], "P-1", "scoped"),
+            ({}, [{"project": "P-1"}, {"project": "P-1"}], "P-1", "scoped"),
+            ({}, [{"project": "P-1"}, {}], None, "general"),
+            ({}, [{"project": "P-1"}, {"project": "P-2"}], None, "general"),
+            ({"custom_project": "P-1"}, [{"project": "P-2"}], None, "general"),
+            ({"project": "P-2", "custom_project": "P-1"}, [], None, "general"),
+            ({}, [{}], None, "general"),
+        )
+        for header, rows, expected_project, expected_rule in cases:
+            with self.subTest(header=header, rows=rows):
+                doc = frappe._dict(header, items=[frappe._dict(row) for row in rows])
+                project = resolve_material_request_project(doc)
+                self.assertEqual(project, expected_project)
+                context = PolicyContext("CI", "USD", "Services", Decimal("150"), getdate(today()), project=project)
+                self.assertEqual(resolve_policy(context, [general, scoped])["rule"], expected_rule)
+
     def test_project_budget_tree_independent_of_native_budget(self):
         from qorg.qorg.finance_period_control.budget_sync import sync
         company = self._prepare_stock_company()
@@ -1032,6 +1057,10 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(position["expected_additional"], 0)
         self.assertEqual(position["available_after_expected"], 250)
         self.assertFalse(position["partial"])
+        from qorg.qorg.project_management.insights_api import get_project_finance_summary
+        summary = get_project_finance_summary(project.name)
+        self.assertEqual(summary["kpis"]["available_balance"], 250)
+        self.assertEqual(summary["kpis"]["expected_additional"], 0)
         expense = frappe.db.get_value("Account", {"company":company, "root_type":"Expense",
             "is_group":0, "account_currency":currency, "account_type":["not in", ["Tax", "Depreciation", "Round Off"]]}, "name")
         bank = frappe.db.get_value("Account", {"company":company, "is_group":0, "account_type":"Cash", "account_currency":currency}, "name")
