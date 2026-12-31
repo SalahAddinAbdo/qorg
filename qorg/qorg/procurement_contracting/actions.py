@@ -52,8 +52,8 @@ def _submitted_mr(name):
     doc = frappe.get_doc("Material Request", name)
     doc.check_permission("read")
 
-    if doc.docstatus != 1 or doc.material_request_type != "Purchase":
-        frappe.throw(_("A submitted Purchase Material Request is required."))
+    if doc.docstatus != 1 or doc.material_request_type != "Purchase" or doc.get("status") == "Stopped":
+        frappe.throw(_("A submitted, non-stopped Purchase Material Request is required."))
 
     return doc
 
@@ -172,7 +172,13 @@ def create_or_open_procurement_process(material_request):
     if not frappe.has_permission("Procurement Process", "create"):
         frappe.throw(_("Not permitted to create Procurement Process."), frappe.PermissionError)
 
+    from .doctype_validators import require_active_procurement_method
+    from .material_request import resolve_material_request_project
+
     method = frappe.get_doc("Procurement Method", doc.custom_procurement_method)
+    require_active_procurement_method(method, doc.custom_procurement_method)
+    if not method.requires_procurement_process:
+        frappe.throw(_("The selected procurement method does not require a Procurement Process."))
     process = frappe.get_doc(
         {
             "doctype": "Procurement Process",
@@ -183,7 +189,7 @@ def create_or_open_procurement_process(material_request):
             "two_envelope": method.requires_two_envelope or 0,
             "material_request": doc.name,
             "company": doc.company,
-            "project": doc.project,
+            "project": resolve_material_request_project(doc),
             "currency": frappe.get_cached_value("Company", doc.company, "default_currency"),
             "estimated_value": doc.custom_estimated_procurement_value,
             "procurement_type": doc.custom_procurement_type,
@@ -205,7 +211,7 @@ def create_or_open_process_stage(process_name, target_doctype, defaults=None):
     process.check_permission("read")
     spec = PROCESS_STAGES[target_doctype]
 
-    if process.status not in spec["states"]:
+    if process.docstatus == 2 or process.status not in spec["states"]:
         frappe.throw(
             _("{0} cannot be created while the process is in {1}.").format(
                 target_doctype, process.status
@@ -263,14 +269,14 @@ def create_or_open_process_stage(process_name, target_doctype, defaults=None):
 
 
 def _unified_contract_type(process):
-    method = (process.get("procurement_method") or "").lower()
-    if "works" in method:
-        return "Works Contract"
-    if "consult" in method:
-        return "Consultancy Contract"
-    if "service" in method:
-        return "Service Contract"
-    return "Goods Supply Contract"
+    # procurement_method is a Link ID (e.g. PRO-2026-00001), not a
+    # description of the goods/services/works to be contracted.
+    return {
+        "Goods": "Goods Supply Contract",
+        "Services": "Service Contract",
+        "Works": "Works Contract",
+        "Consultancy": "Consultancy Contract",
+    }.get(process.get("procurement_type"))  # Mixed: require the user to select the type.
 
 
 @frappe.whitelist(methods=["POST"])
@@ -286,7 +292,7 @@ def create_or_open_contract(award_decision):
     process.check_permission("read")
     if not frappe.has_permission("Contract", "create"):
         frappe.throw(_("Not permitted to create Contract."), frappe.PermissionError)
-    if process.status not in ("Award Approved", "Closed"):
+    if process.docstatus == 2 or process.status not in ("Award Approved", "Closed"):
         frappe.throw(_("The procurement award must be approved."))
     return {"defaults": {
         "party_type": "Supplier", "party_name": award.awarded_supplier,

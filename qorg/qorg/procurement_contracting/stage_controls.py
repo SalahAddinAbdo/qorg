@@ -47,6 +47,18 @@ def validate_process_progress(doc):
     if doc.status == "Setup Approved":
         if method.docstatus != 1 or method.disabled:
             frappe.throw(_("Select an active submitted procurement method."))
+        if not method.requires_procurement_process:
+            frappe.throw(_("This procurement method does not require a managed Procurement Process."))
+        if doc.get("material_request"):
+            from .material_request import resolve_material_request_project
+            request = frappe.get_doc("Material Request", doc.material_request)
+            if (request.docstatus != 1 or request.material_request_type != "Purchase"
+                    or request.get("status") == "Stopped"
+                    or request.get("custom_procurement_next_action") != "Create Procurement Process"):
+                frappe.throw(_("The linked Material Request is not eligible for a Procurement Process."))
+            if (request.company != doc.company or request.get("custom_procurement_method") != doc.procurement_method
+                    or resolve_material_request_project(request) != (doc.get("project") or None)):
+                frappe.throw(_("Procurement Process company, method and project must match the linked Material Request."))
         from .process_engine import validate_approval_setup
         validate_approval_setup(doc, method)
         return

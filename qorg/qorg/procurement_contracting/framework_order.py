@@ -92,7 +92,12 @@ def make_purchase_order(source_name):
         request.check_permission("read")
         order = map_request(request.name, args={"supplier":call_off.supplier})
         if call_off.project:
-            order.set("items", [row for row in order.items if (row.get("project") or request.get("project")) == call_off.project])
+            from .material_request import material_request_row_project
+            source_rows = {row.name: row for row in request.get("items") or []}
+            order.set("items", [
+                row for row in order.items
+                if material_request_row_project(request, source_rows.get(row.get("material_request_item"), row)) == call_off.project
+            ])
         if not order.items:
             frappe.throw(_("No open Material Request items match this Call Off."))
     else:

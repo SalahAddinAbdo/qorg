@@ -17,9 +17,12 @@ def _all_linked(doc,kind):
 def _apply(doc,values):
  for k,v in values.items():doc.set(k,v)
 def _approval_payload(doc):
- fields=("company","currency","supplier","project","custom_procurement_method","qorg_procurement_method",
+ fields=("company","currency","supplier","project","custom_project","custom_budget_line",
+         "material_request_type","custom_procurement_type","custom_procurement_risk_level",
+         "custom_procurement_policy_rule","custom_procurement_method","qorg_procurement_method",
          "qorg_route_reason","qorg_route_approval_reference")
- rows=("item_code","qty","rate","amount","project","budget_line","custom_estimated_unit_cost","custom_estimated_amount")
+ rows=("item_code","qty","rate","amount","project","custom_project","budget_line","custom_budget_line",
+       "custom_estimated_unit_cost","custom_estimated_amount","custom_estimate_currency")
  return ([doc.get(key) for key in fields], [[row.get(key) for key in rows] for row in (doc.get("items") or [])])
 
 def _preserve_local_approval(doc):
