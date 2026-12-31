@@ -114,7 +114,8 @@
       "fieldname": "risk_level",
       "label": "Risk Level",
       "fieldtype": "Select",
-      "options": "Low\nMedium\nHigh\nCritical",
+      "options": "\nLow\nMedium\nHigh\nCritical",
+      "description": "Leave blank to match any risk level, including requests without a recorded risk level.",
       "in_list_view": 0,
       "in_standard_filter": 0,
       "in_preview": 0

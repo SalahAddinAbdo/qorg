@@ -994,6 +994,45 @@ class TestRuntimeReadiness(IntegrationTestCase):
                 context = PolicyContext("CI", "USD", "Services", Decimal("150"), getdate(today()), project=project)
                 self.assertEqual(resolve_policy(context, [general, scoped])["rule"], expected_rule)
 
+    def test_material_request_policy_risk_scope(self):
+        from unittest.mock import patch
+        from qorg.qorg.procurement_contracting import material_request as procurement
+
+        rule_field = frappe.get_meta("Procurement Policy Rule").get_field("risk_level")
+        request_field = frappe.get_meta("Material Request").get_field("custom_procurement_risk_level")
+        self.assertEqual(rule_field.options.split("\n"), ["", "Low", "Medium", "High", "Critical"])
+        self.assertEqual(request_field.options.split("\n"), rule_field.options.split("\n"))
+        request = frappe.get_doc({
+            "doctype": "Material Request", "material_request_type": "Purchase",
+            "company": "CI", "transaction_date": today(), "custom_procurement_type": "Services",
+            "items": [{"qty": 1, "custom_estimated_unit_cost": 150}],
+        })
+        general = frappe._dict(name="General",company="CI",currency="USD",procurement_type="Services",
+            minimum_amount=0,maximum_amount=1000,procurement_method="Direct",priority=0, emergency_only=0)
+        high = frappe._dict(general)
+        high.update({"name": "High risk", "risk_level": "High", "procurement_method": "RFQ"})
+        method = frappe._dict(requires_procurement_process=0, uses_standard_rfq=0)
+        with (
+             patch.object(procurement, "is_extended_procurement_enabled", return_value=True),
+             patch.object(procurement.frappe, "get_cached_value", return_value="USD"),
+             patch.object(procurement.frappe, "get_all", return_value=[general, high]),
+             patch.object(procurement.frappe, "get_doc", return_value=method),
+             patch.object(procurement, "get_setting", side_effect=lambda key, default=None: default),
+        ):
+            for risk, expected in (("", "General"), ("Low", "General"), ("High", "High risk")):
+                request.custom_procurement_risk_level = risk
+                self.assertTrue(procurement.apply_procurement_policy(request))
+                self.assertEqual(request.custom_procurement_policy_rule, expected)
+
+    def test_policy_overlap_excludes_cancelled_rules(self):
+        from unittest.mock import patch
+        from qorg.qorg.procurement_contracting import doctype_validators as validators
+        rule = frappe._dict(name="Probe", company="CI", currency="USD", procurement_type="Services",
+            minimum_amount=0, maximum_amount=1000, procurement_method="Direct", priority=0)
+        with patch.object(validators.frappe, "get_all", return_value=[]) as query:
+            validators.validate_policy_rule(rule)
+        self.assertEqual(query.call_args.kwargs["filters"]["docstatus"], ["<", 2])
+
     def test_project_budget_tree_independent_of_native_budget(self):
         from qorg.qorg.finance_period_control.budget_sync import sync
         company = self._prepare_stock_company()

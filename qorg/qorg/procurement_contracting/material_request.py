@@ -59,6 +59,7 @@ def apply_procurement_policy(doc):
         procurement_type,
         total,
         getdate(doc.transaction_date or nowdate()),
+        risk_level=doc.get("custom_procurement_risk_level") or None,
         project=resolve_material_request_project(doc),
     )
     rules = [

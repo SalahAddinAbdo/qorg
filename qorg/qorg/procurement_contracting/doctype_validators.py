@@ -25,7 +25,7 @@ def validate_policy_rule(doc):
         frappe.throw(_("Effective To cannot precede Effective From."))
     current=PolicyRule(doc.name or "Current",doc.company,doc.currency,doc.procurement_type,doc.minimum_amount,doc.maximum_amount,doc.procurement_method,doc.priority or 0,doc.effective_from,doc.effective_to,doc.risk_level,doc.project,None,None,doc.emergency_only,doc.disabled,{})
     rows=[]
-    for r in frappe.get_all("Procurement Policy Rule",filters={"name":["!=",doc.name or ""],"disabled":0},fields=["name","company","currency","procurement_type","minimum_amount","maximum_amount","procurement_method","priority","effective_from","effective_to","risk_level","project","emergency_only","disabled"]):
+    for r in frappe.get_all("Procurement Policy Rule",filters={"name":["!=",doc.name or ""],"disabled":0,"docstatus":["<",2]},fields=["name","company","currency","procurement_type","minimum_amount","maximum_amount","procurement_method","priority","effective_from","effective_to","risk_level","project","emergency_only","disabled"]):
         rows.append(PolicyRule(r.name,r.company,r.currency,r.procurement_type,r.minimum_amount,r.maximum_amount,r.procurement_method,r.priority or 0,r.effective_from,r.effective_to,r.risk_level,r.project,None,None,r.emergency_only,r.disabled,{}))
     try: validate_no_ambiguous_overlap(rows+[current])
     except Exception as exc: frappe.throw(str(exc))
