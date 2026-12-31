@@ -14,6 +14,10 @@ def after_install():
 def after_migrate():
     ensure_workflow_admin_role()
     provision_active_workflows()
+    # Workflow Transition role/prompt fields are fixtures, synced after post_model_sync.
+    # Reuse the original patch identity so already migrated sites are not rewritten.
+    from frappe.modules.patch_handler import run_single
+    run_single(patchmodule="qorg.qorg.patches.v6_16.repair_workflow_intake_transitions")
 
 
 def ensure_workflow_admin_role():

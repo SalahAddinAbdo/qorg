@@ -7,7 +7,7 @@ frappe.ui.form.on("Physical Verification", {
             frm.add_custom_button(__("Load Snapshot"), () => frappe.confirm(
                 __("Capture the current permitted inventory position? Book quantities and scope will be locked."),
                 () => frappe.call({method:"qorg.qorg.inventory_asset_custody.verification_service.load_snapshot",
-                    args:{name:frm.doc.name}, freeze:true, callback:()=>frm.reload_doc()})), __("Actions"));
+                    args:{name:frm.doc.name}, freeze:true, callback:()=>frm.reload_doc()})));
         }
         if (frm.doc.docstatus === 1 && frm.doc.snapshot_digest && frappe.model.can_create("Stock Reconciliation")
                 && (frm.doc.items || []).some(r => r.record_type === "Stock Item" && flt(r.variance_qty))) {

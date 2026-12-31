@@ -21,8 +21,12 @@ def execute():
     for name, intake in travel.INTAKE_TRANSITIONS.items():
         spec = travel.WORKFLOWS[name]
         repair_template(name, spec["doctype"], "workflow_state",
-                        spec["states"], spec["transitions"], intake)
+                        spec["states"], spec["transitions"], intake,
+                        default_prompt=travel.SELECT_NEXT_USER_PROMPT,
+                        final_states={"Closed", "Rejected", "Cancelled"})
     for name, intake in inventory.INTAKE_TRANSITIONS.items():
         spec = inventory.WORKFLOWS[name]
         repair_template(name, spec["document_type"], "workflow_state",
-                        spec["states"], spec["transitions"], intake)
+                        spec["states"], spec["transitions"], intake,
+                        default_prompt=inventory.SELECT_NEXT_USER_PROMPT,
+                        final_states=inventory.FINAL_STATES)

@@ -86,3 +86,61 @@ class WorkflowIntakeTests(unittest.TestCase):
         self.doc.transitions[1].allow_self_approval = 1
         self.assertFalse(self.repair())
         self.doc.save.assert_not_called()
+
+    def test_incomplete_historical_routing_preserved(self):
+        self.doc.transitions[0].custom_responsibility_routing = "Select Next User"
+        self.assertFalse(self.repair())
+        self.doc.save.assert_not_called()
+        self.assertEqual(self.doc.transitions[0].allow_self_approval, 0)
+
+    def test_complete_routing_is_preserved_during_intake_repair(self):
+        row = self.doc.transitions[0]
+        row.custom_responsibility_routing = "Select Next User"
+        row.custom_target_role = "Projects Manager"
+        row.custom_workflow_prompt = "Select Next User"
+        self.assertTrue(self.repair())
+        self.assertEqual(row.custom_target_role, "Projects Manager")
+        self.assertEqual(row.custom_workflow_prompt, "Select Next User")
+
+    def test_missing_prompt_on_non_intake_transition_preserved(self):
+        row = self.doc.transitions[1]
+        row.custom_responsibility_routing = "Select Next User"
+        row.custom_target_role = "Accounts Manager"
+        self.assertFalse(self.repair())
+        self.doc.save.assert_not_called()
+
+    def test_patch_runs_after_fixtures_not_pre_sync(self):
+        root = Path(__file__).resolve().parents[1]
+        patch_name = "qorg.qorg.patches.v6_16.repair_workflow_intake_transitions"
+        self.assertNotIn(patch_name, (root / "patches.txt").read_text())
+        spec = importlib.util.spec_from_file_location("test_install_after_migrate", root / "qorg/install.py")
+        module = importlib.util.module_from_spec(spec)
+        run_single = Mock()
+        with patch.dict(sys.modules, {"frappe": self.frappe,
+                "frappe.modules.patch_handler": SimpleNamespace(run_single=run_single)}):
+            spec.loader.exec_module(module)
+            module.ensure_workflow_admin_role = Mock()
+            module.provision_active_workflows = Mock()
+            module.after_migrate()
+        run_single.assert_called_once_with(patchmodule=patch_name)
+
+    def test_missing_routing_masters_restored_only_for_exact_default(self):
+        row = self.doc.transitions[0]
+        row.custom_responsibility_routing = "Select Next User"
+        self.frappe.get_meta = Mock()
+        self.frappe.get_meta.return_value.has_field.return_value = True
+        self.assertTrue(self.module.repair_template(
+            "Funding Agreement Approval", "Funding Agreement", "status",
+            self.states, self.routes, self.intake, default_prompt="Select Next User"))
+        self.assertEqual(row.custom_target_role, "Projects Manager")
+        self.assertEqual(row.custom_workflow_prompt, "Select Next User")
+        self.assertEqual(self.doc.transitions[1].allow_self_approval, 0)
+
+    def test_incomplete_custom_role_not_overwritten(self):
+        row = self.doc.transitions[0]
+        row.custom_responsibility_routing = "Select Next User"
+        row.custom_target_role = "System Manager"
+        self.assertFalse(self.module.repair_template(
+            "Funding Agreement Approval", "Funding Agreement", "status",
+            self.states, self.routes, self.intake, default_prompt="Select Next User"))
+        self.doc.save.assert_not_called()

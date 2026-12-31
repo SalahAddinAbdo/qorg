@@ -23,4 +23,20 @@ def verify():
         assert not frappe.get_meta(doctype).get_field(field).unique, (doctype, field)
         assert not frappe.db.get_column_index("tab" + doctype, field, unique=True), (doctype, field)
         assert frappe.db.get_column_index("tab" + doctype, field, unique=False), (doctype, field)
-    return {"verified": True, "models": len(MODEL_RENAMES), "history_indexes": 3}
+    # The intake repair depends on Workflow Transition fixtures. Verify it was
+    # executed after fixture sync, including the historical routing values.
+    patch = "qorg.qorg.patches.v6_16.repair_workflow_intake_transitions"
+    assert frappe.db.exists("Patch Log", {"patch": patch, "skipped": 0}), patch
+    funding = frappe.get_doc("Workflow", "Funding Agreement Approval")
+    review = next(r for r in funding.transitions if r.action == "Submit for Review")
+    activate = next(r for r in funding.transitions if r.action == "Activate")
+    assert int(review.allow_self_approval) == 1 and int(activate.allow_self_approval) == 0
+    assert funding.is_active == 1
+    travel = frappe.get_doc("Workflow", "Travel Request Flow")
+    submit = next(r for r in travel.transitions if r.state == "Draft" and r.action == "Submit")
+    assert int(submit.allow_self_approval) == 1 and not travel.is_active
+    if submit.custom_responsibility_routing == "Select Next User":
+        assert submit.custom_target_role == "HR User"
+        assert submit.custom_workflow_prompt == "Select Next User"
+    return {"verified": True, "models": len(MODEL_RENAMES), "history_indexes": 3,
+            "workflow_intake_upgrade": True}

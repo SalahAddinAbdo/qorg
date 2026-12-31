@@ -4,14 +4,15 @@ from __future__ import annotations
 import frappe
 
 
-def repair_template(name, doctype, field, states, transitions, intake):
+def repair_template(name, doctype, field, states, transitions, intake, *,
+                    default_prompt=None, final_states=()):
     """Change only named preparatory transitions, never approval or docstatus.
 
     states: (state, docstatus, allow_edit); transitions:
     (source, action, target, allowed, condition). Custom workflow shapes,
     state-side effects, non-intake self-approval, and custom intake side-effects
     are deliberately preserved. Activation, routing and unrelated fields remain
-    untouched. Run once during migration, not on every site boot.
+    untouched. Run once after fixtures are synchronized, not on every site boot.
     """
     if not frappe.db.exists("Workflow", name):
         return False
@@ -32,6 +33,37 @@ def repair_template(name, doctype, field, states, transitions, intake):
     if any(status.get(source) != 0 or status.get(target) != 0
            for source, _action, target in intake):
         return False
+    # A historical installation may have incomplete responsibility routing.
+    # Saving a Workflow validates every transition, not only the one we change.
+    # Restore missing provisioning values only for explicitly identified default
+    # templates, never an existing role/prompt or a custom routing policy.
+    state_roles = {state: role for state, _code, role in states}
+    routing_repairs = []
+    for row in doc.transitions:
+        if row.get("custom_responsibility_routing") == "Select Next User":
+            role = row.get("custom_target_role")
+            prompt = row.get("custom_workflow_prompt")
+            if not role or not prompt:
+                expected_role = state_roles.get(row.next_state)
+                if (not default_prompt or row.next_state in final_states
+                        or not expected_role or (role and role != expected_role)
+                        or (prompt and prompt != default_prompt)
+                        or not frappe.get_meta("Workflow Transition").has_field("custom_target_role")
+                        or not frappe.get_meta("Workflow Transition").has_field("custom_workflow_prompt")
+                        or not frappe.db.exists("Role", expected_role)
+                        or not frappe.db.exists("Workflow Prompt", default_prompt)):
+                    print(f"QOrg intake repair: preserved {name}; incomplete responsibility routing requires review.")
+                    return False
+                routing_repairs.append((row, expected_role, default_prompt))
+            elif (not frappe.db.exists("Role", role)
+                  or not frappe.db.exists("Workflow Prompt", prompt)):
+                print(f"QOrg intake repair: preserved {name}; missing routing master requires review.")
+                return False
+        if int(row.get("custom_apply_employee_signature") or 0):
+            # A signed transition is site-specific and may reference an
+            # administrator-managed mapping. Keep the whole template intact.
+            print(f"QOrg intake repair: preserved {name}; configured signature requires review.")
+            return False
     candidates = []
     for row in doc.transitions:
         key = (row.state, row.action, row.next_state)
@@ -46,6 +78,11 @@ def repair_template(name, doctype, field, states, transitions, intake):
             candidates.append(row)
     if not candidates:
         return False
+    for row, role, prompt in routing_repairs:
+        if not row.get("custom_target_role"):
+            row.custom_target_role = role
+        if not row.get("custom_workflow_prompt"):
+            row.custom_workflow_prompt = prompt
     for row in candidates:
         row.allow_self_approval = 1
     doc.save(ignore_permissions=True)
