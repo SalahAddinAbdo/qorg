@@ -17,6 +17,7 @@ class ProjectIndicator(Document):
         result=frappe.db.get_value("Project Result",self.project_result,["project","result_level","sector","status"],as_dict=True)
         if not result or result.project != self.project: frappe.throw(_("Project Result must belong to the selected Project."))
         if result.status == "Inactive": frappe.throw(_("Inactive Results cannot be used."))
+        if not result.sector: frappe.throw(_("The selected Project Result must have a Sector."))
         self.sector=result.sector; self.indicator_level="Impact" if result.result_level=="Impact / Goal" else result.result_level
         self.responsible_department=validate_project_team_employee(self.project,self.data_collection_responsible,"Data Collection Responsible Employee")
         if flt(self.life_of_project_target) < 0: frappe.throw(_("Life of Project Target cannot be negative."))

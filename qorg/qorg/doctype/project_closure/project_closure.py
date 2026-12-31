@@ -17,12 +17,28 @@ class ProjectClosure(Document):
             self.closure_code = self.name
         validate_dates(self.planned_closure_date,self.actual_closure_date,"Planned Closure Date","Actual Closure Date")
         self.coordinator_department=validate_team_employee(self.project,self.closure_coordinator,"Closure Coordinator")
+        self._assign_checklist_codes()
         unique_child_rows(self,"checklist_items",("closure_domain","item_code"),"Checklist Item")
         unique_child_rows(self,"outstanding_actions",("action_title","responsible_employee","due_date"),"Outstanding Action")
         for row in self.get("outstanding_actions") or []:
             if row.responsible_employee: validate_team_employee(self.project,row.responsible_employee,"Outstanding Action Responsible Employee")
         self.overall_evaluation_score=average_ratings(self,("relevance_rating","effectiveness_rating","efficiency_rating","impact_rating","sustainability_rating","compliance_rating"))
         self._readiness()
+    def _assign_checklist_codes(self):
+        rows = self.get("checklist_items") or []
+        used = {str(row.get("item_code") or "").strip() for row in rows
+                if str(row.get("item_code") or "").strip()}
+        sequence = 1
+        for row in rows:
+            if str(row.get("item_code") or "").strip():
+                continue
+            while f"CL-{sequence:03d}" in used:
+                sequence += 1
+            code = f"CL-{sequence:03d}"
+            row.set("item_code", code)
+            used.add(code)
+            sequence += 1
+
     def before_submit(self):
         # Serialize competing closures for the same Project in this transaction.
         frappe.db.get_value("Project", self.project, "name", for_update=True)

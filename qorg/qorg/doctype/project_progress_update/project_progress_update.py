@@ -38,6 +38,12 @@ class ProjectProgressUpdate(Document):
         validate_progress_update(self)
         if self.period_start_date and self.period_end_date and getdate(self.period_end_date) < getdate(self.period_start_date):
             frappe.throw(_("Period End Date cannot be before Period Start Date."))
+        if self.period_start_date and self.period_end_date and (
+            not self.reporting_period_label or not previous
+            or any(self.has_value_changed(field) for field in
+                   ("period_start_date", "period_end_date", "custom_period_title"))
+        ):
+            self.reporting_period_label = self._period_label()
         duplicate = {"project": self.project, "period_start_date": self.period_start_date,
                      "period_end_date": self.period_end_date, "name": ["!=", self.name or ""]}
         duplicates = frappe.get_all(self.doctype, filters=duplicate, fields=["name", "status"])
@@ -46,6 +52,10 @@ class ProjectProgressUpdate(Document):
         if self.status == "Approved" and old_status != "Approved":
             self.approved_on = nowdate()
         self.update_locked = int(self.status == "Approved" and settings.lock_approved_progress_updates)
+
+    def _period_label(self):
+        custom = str(self.custom_period_title or "").strip()
+        return custom or f"{getdate(self.period_start_date).isoformat()} – {getdate(self.period_end_date).isoformat()}"
 
     def on_update(self):
         reconcile_document_projects(self)

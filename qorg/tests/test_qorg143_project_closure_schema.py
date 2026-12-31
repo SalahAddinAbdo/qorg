@@ -6,6 +6,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+class ChildRow(dict):
+    def set(self, field, value):
+        self[field] = value
+
+
 ROOT = Path(__file__).resolve().parents[1] / "qorg/doctype"
 
 
@@ -32,7 +37,7 @@ class TestProjectClosureSchema(unittest.TestCase):
         doc.project = "PROJECT-UAT"
         doc.planned_closure_date = doc.actual_closure_date = None
         doc.closure_coordinator = "EMP-UAT"
-        doc.get = lambda field: {"checklist_items": [{"status": status}], "outstanding_actions": []}.get(field)
+        doc.get = lambda field: {"checklist_items": [ChildRow(status=status)], "outstanding_actions": []}.get(field)
         return doc
 
     def test_generated_code_is_not_required_before_insert(self):
@@ -71,9 +76,27 @@ class TestProjectClosureSchema(unittest.TestCase):
         self.assertEqual(self.unique.call_args_list[0].args[2], ("closure_domain", "item_code"))
         self.assertEqual(self.unique.call_args_list[1].args[2], ("action_title", "responsible_employee", "due_date"))
 
+    def test_checklist_codes_generated_and_existing_codes_preserved(self):
+        doc = self.document("Complete")
+        rows = [ChildRow(status="Complete", item_code="CL-001"),
+                ChildRow(status="Pending"), ChildRow(status="Complete", item_code="LEGACY"),
+                ChildRow(status="Complete")]
+        doc.get = lambda field: rows if field == "checklist_items" else []
+        doc._assign_checklist_codes()
+        self.assertEqual([r["item_code"] for r in rows], ["CL-001", "CL-002", "LEGACY", "CL-003"])
+        rows.reverse()
+        doc._assign_checklist_codes()
+        self.assertEqual([r["item_code"] for r in rows], ["CL-003", "LEGACY", "CL-002", "CL-001"])
+
+    def test_checklist_code_is_derived_not_user_required(self):
+        meta = json.loads((ROOT / "closure_checklist_item/closure_checklist_item.json").read_text())
+        field = next(f for f in meta["fields"] if f["fieldname"] == "item_code")
+        self.assertEqual((field["reqd"], field["read_only"], field["no_copy"]), (0, 1, 1))
+        self.assertEqual(next(f for f in meta["fields"] if f["fieldname"] == "requirement")["reqd"], 1)
+
     def test_unfinished_action_blocks_readiness(self):
         doc = self.document("Complete")
-        doc.get = lambda field: {"checklist_items": [{"status": "Complete"}],
+        doc.get = lambda field: {"checklist_items": [ChildRow(status="Complete")],
                                  "outstanding_actions": [{"status": "Open"}]}.get(field)
         doc._readiness()
         self.assertEqual(doc.overall_closure_status, "Not Ready")

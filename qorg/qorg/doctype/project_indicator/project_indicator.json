@@ -212,7 +212,7 @@
       "fieldtype": "Link",
       "label": "Sector",
       "options": "Project Type",
-      "reqd": 1,
+      "reqd": 0,
       "read_only": 1,
       "hidden": 0,
       "in_list_view": 1,
