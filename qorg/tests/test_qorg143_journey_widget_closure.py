@@ -303,6 +303,33 @@ class JourneyWidgetTests(unittest.TestCase):
         doc.before_naming()
         self.assertEqual(doc.journey_key, "new_travel_route_2")
 
+    def test_attention_ignores_inactive_workflows_without_raising_user_messages(self):
+        path = Path(__file__).resolve().parents[1] / "qorg" / "experience" / "attention_providers.py"
+        tree = ast.parse(path.read_text())
+        node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "workflow_provider")
+        node.decorator_list = []
+        fields = [SimpleNamespace(fieldname=x) for x in ("reference_doctype", "reference_name", "status", "workflow_state")]
+        self.frappe.get_meta = Mock(return_value=SimpleNamespace(fields=fields))
+        self.frappe.get_list = Mock(return_value=[Record(name="stale-action", reference_doctype="Old",
+            reference_name="stale", workflow_state="Pending"), Record(name="valid-action",
+            reference_doctype="Active", reference_name="valid", workflow_state="Pending")])
+        self.frappe.db.get_value.side_effect = lambda dt, filters, field: (
+            "Active Workflow" if filters["document_type"] == "Active" else None)
+        self.frappe.get_cached_doc = Mock(return_value=Record(workflow_state_field="workflow_state"))
+        self.frappe.get_doc = Mock(return_value=Record(workflow_state="Pending"))
+        self.frappe._ = lambda value: value
+        workflow_module = ModuleType("frappe.model.workflow")
+        workflow_module.get_transitions = Mock(return_value=[{"action": "Approve"}])
+        workflow_module.has_approval_access = Mock(return_value=True)
+        namespace = {"frappe": self.frappe, "document_company_keys": lambda *a, **kw: set(),
+                     "candidate_limit": lambda n: n}
+        with patch.dict(sys.modules, {"frappe.model.workflow": workflow_module}):
+            exec(compile(ast.Module(body=[node], type_ignores=[]), str(path), "exec"), namespace)
+            rows = namespace["workflow_provider"]({"user": "employee@example.com", "limit": 10})
+        self.assertEqual([row["key"] for row in rows], ["valid-action"])
+        self.frappe.get_cached_doc.assert_called_once_with("Workflow", "Active Workflow")
+        self.frappe.get_doc.assert_called_once_with("Active", "valid")
+
     def test_procurement_notification_templates_match_event_and_scheduler_reference_types(self):
         source = Path(__file__).resolve().parents[1] / "qorg" / "procurement_contracting"
         tree = ast.parse((source / "communications.py").read_text())

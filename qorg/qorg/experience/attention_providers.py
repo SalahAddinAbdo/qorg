@@ -66,8 +66,11 @@ def workflow_provider(context: dict) -> list[dict]:
     rows = frappe.get_list("Workflow Action", filters=filters, fields=requested, order_by="modified asc", limit_page_length=candidate_limit(context["limit"]))
     allowed = document_company_keys(rows, doctype_field="reference_doctype", name_field="reference_name", company=context.get("company"))
     output = []
+    active_workflows = {}
     for row in rows:
         if not row.reference_doctype or not row.reference_name:
+            continue
+        if not frappe.db.exists("DocType", row.reference_doctype) or not frappe.db.exists(row.reference_doctype, row.reference_name):
             continue
         if not frappe.has_permission(row.reference_doctype, "read", doc=row.reference_name):
             continue
@@ -75,10 +78,20 @@ def workflow_provider(context: dict) -> list[dict]:
             continue
         if assignee_field and row.get(assignee_field) and row.get(assignee_field) != context["user"]:
             continue
-        from frappe.model.workflow import get_workflow, get_transitions, has_approval_access
+        from frappe.model.workflow import get_transitions, has_approval_access
         try:
+            # Historical open Workflow Actions can outlive a disabled/deleted
+            # workflow. Calling get_workflow() for each one raises a user-facing
+            # "Workflow not found" message even if the exception is caught.
+            if row.reference_doctype not in active_workflows:
+                workflow_name = frappe.db.get_value("Workflow", {
+                    "document_type": row.reference_doctype, "is_active": 1}, "name")
+                active_workflows[row.reference_doctype] = (
+                    frappe.get_cached_doc("Workflow", workflow_name) if workflow_name else None)
+            workflow = active_workflows[row.reference_doctype]
+            if not workflow:
+                continue
             doc = frappe.get_doc(row.reference_doctype, row.reference_name)
-            workflow = get_workflow(row.reference_doctype)
             if not workflow or (row.get("workflow_state") and doc.get(workflow.workflow_state_field) != row.get("workflow_state")):
                 continue
             transitions = get_transitions(doc, workflow=workflow, raise_exception=False)
