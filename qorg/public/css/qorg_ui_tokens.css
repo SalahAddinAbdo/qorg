@@ -12,6 +12,14 @@ html[data-qorg-tokens="1"] textarea {
     font-family: var(--qorg-font-family, inherit);
 }
 
+/* Frappe's native controls and QOrg pages consume --text-* aliases. */
+html[data-qorg-tokens="1"] {
+    --text-xs: var(--font-size-xs, 11px);
+    --text-sm: var(--font-size-sm, 12px);
+    --text-base: var(--font-size-base, 14px);
+    --text-lg: var(--font-size-lg, 16px);
+    --text-xl: var(--font-size-xl, 18px);
+}
 html[data-qorg-tokens="1"] body {
     font-size: var(--font-size-base, 14px);
     line-height: var(--qorg-body-line-height);
@@ -26,9 +34,9 @@ html[data-qorg-tokens="1"] .h3 { font-size: var(--font-size-2xl, 20px); }
 html[data-qorg-tokens="1"] h4,
 html[data-qorg-tokens="1"] .h4 { font-size: var(--font-size-xl, 18px); }
 html[data-qorg-tokens="1"] h5,
-html[data-qorg-tokens="1"] .h5 { font-size: var(--font-size-lg, 16px); }
+html[data-qorg-tokens="1"] .h5 { font-size: var(--qorg-font-size-h5, var(--font-size-lg, 16px)); }
 html[data-qorg-tokens="1"] h6,
-html[data-qorg-tokens="1"] .h6 { font-size: var(--font-size-base, 14px); }
+html[data-qorg-tokens="1"] .h6 { font-size: var(--qorg-font-size-h6, var(--font-size-base, 14px)); }
 
 html[data-qorg-tokens="1"] h1,
 html[data-qorg-tokens="1"] h2,
@@ -53,6 +61,8 @@ html[data-qorg-tokens="1"] .help-box,
 html[data-qorg-tokens="1"] .help-block,
 html[data-qorg-tokens="1"] .form-text { font-size: var(--font-size-sm, 12px); }
 html[data-qorg-tokens="1"] a { font-size: inherit; }
+html[data-qorg-tokens="1"] .display-1 { font-size: var(--font-size-6xl, 48px); }
+html[data-qorg-tokens="1"] :is(.font-weight-medium,.font-medium) { font-weight: var(--qorg-font-weight-medium, 500); }
 
 /* Configured font weights. This file is loaded only after Q Org tokens are ready. */
 html[data-qorg-tokens="1"] body,
@@ -93,15 +103,15 @@ html[data-qorg-theme-runtime="1"] a:not(.btn):not(.dropdown-item):hover {
     color: var(--qorg-link-hover) !important;
 }
 
-html[data-qorg-theme-runtime="1"] .btn-secondary,
-html[data-qorg-theme-runtime="1"] .btn-default {
+html[data-qorg-theme-runtime="1"] .btn-secondary:not(.experience-queue-action),
+html[data-qorg-theme-runtime="1"] .btn-default:not(.experience-queue-action) {
     background: var(--qorg-secondary-button-bg) !important;
     color: var(--qorg-secondary-button-text) !important;
     border-color: var(--qorg-border) !important;
 }
 
-html[data-qorg-theme-runtime="1"] .btn-secondary:hover,
-html[data-qorg-theme-runtime="1"] .btn-default:hover {
+html[data-qorg-theme-runtime="1"] .btn-secondary:not(.experience-queue-action):hover,
+html[data-qorg-theme-runtime="1"] .btn-default:not(.experience-queue-action):hover {
     background: var(--qorg-secondary-button-hover) !important;
     color: var(--qorg-secondary-button-text) !important;
 }

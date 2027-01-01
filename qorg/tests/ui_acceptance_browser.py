@@ -118,6 +118,11 @@ def main():
                         order = root.locator(":scope > [data-page-section]").evaluate_all(
                             "nodes => nodes.map(n => n.dataset.pageSection)")
                         assert order.index("Needs Attention") < order.index("Responsibilities"), order
+                        # The fixture explicitly ranks Data Views before work.
+                        # Employee action queues must nonetheless precede all
+                        # configured data lists (including filter-only renders).
+                        assert order.index("Responsibilities") < order.index("Data Views"), order
+                        assert order.index("Widget Metric Cards") < order.index("Needs Attention"), order
                         expect(root.locator(".mw-recent")).not_to_be_visible()
                         # The actual rendered row is compact while retaining a usable target.
                         first_row = root.locator(".mw-item:visible").first
@@ -182,14 +187,29 @@ def main():
                     assert record_row.evaluate("el => getComputedStyle(el).borderRadius === '0px'")
                     open_button = records.locator(".experience-record-open")
                     assert open_button.evaluate("el => getComputedStyle(el).whiteSpace === 'nowrap'")
+                    records.locator(".mw-panel-head").hover()
+                    page.wait_for_timeout(250)
                     before = open_button.evaluate("el => getComputedStyle(el).backgroundColor")
                     open_button.hover()
                     page.wait_for_timeout(250)
                     after = open_button.evaluate("el => getComputedStyle(el).backgroundColor")
-                    # If the theme defines distinct primary/secondary colors the
-                    # action must take the secondary color on hover.
-                    assert open_button.evaluate("el => getComputedStyle(el).display === 'inline-flex'")
-                    assert before != "rgba(0, 0, 0, 0)" and after != "rgba(0, 0, 0, 0)"
+                    # Grid items are blockified by CSS; inline-flex computes
+                    # to flex in this layout. Verify geometry and actual colors.
+                    assert open_button.evaluate("el => getComputedStyle(el).display.includes('flex')")
+                    color = open_button.evaluate("""el => {
+                        const panel = el.closest('.experience-record-panel');
+                        const probe = document.createElement('span');
+                        panel.append(probe);
+                        probe.style.backgroundColor = 'var(--qorg-wp-primary)';
+                        const primary = getComputedStyle(probe).backgroundColor;
+                        probe.style.backgroundColor = 'var(--qorg-wp-secondary)';
+                        const secondary = getComputedStyle(probe).backgroundColor;
+                        probe.remove();
+                        return [primary, secondary];
+                    }""")
+                    assert before == color[0] and after == color[1], (before, after, color)
+                    row_box, btn_box = record_row.bounding_box(), open_button.bounding_box()
+                    assert row_box["y"] <= btn_box["y"] and btn_box["y"] + btn_box["height"] <= row_box["y"] + row_box["height"] + 1
                     table = root.locator(".experience-content-widget").filter(has_text="CI Saved Widget Status")
                     expect(table.locator("tbody tr")).to_have_count(1)
                     expect(table.locator("tbody tr td").first).to_have_text("Draft")

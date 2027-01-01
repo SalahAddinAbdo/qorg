@@ -134,6 +134,7 @@
         // kinds of metric card belong above operational tables and charts.
         // Visibility remains controlled by the saved section switches.
         const header = element.querySelector(':scope > header');
+        let metricsEnd = header;
         if (header) {
             element.prepend(header);
             let anchor = header;
@@ -145,6 +146,7 @@
                 [...element.children].filter(node => node.dataset.pageSection === key)
                     .forEach(node => { anchor.after(node); anchor = node; });
             }
+            metricsEnd = anchor;
         }
         // These two operational panels form one two-column management row.
         // Keep their saved relative order, but do not let a full-width chart
@@ -154,6 +156,19 @@
         const pair = [...element.children].filter(node =>
             node.matches(pairSelector) && !node.hasAttribute('data-section-suppressed') && !node.hidden);
         element.classList.toggle('experience-has-operational-pair', pair.length === 2);
+        if (element.matches('.experience-my-work')) {
+            // The employee's actionable work is always the first content
+            // immediately after both indicator bands. Saved visibility and
+            // relative order remain intact; configured data views follow it.
+            let anchor = metricsEnd;
+            if (anchor) for (const panel of pair) {
+                anchor.after(panel);
+                anchor = panel;
+            }
+            [...element.children].filter(node => node.matches('.experience-content-widgets'))
+                .forEach(node => element.append(node));
+            return;
+        }
         if (pair.length === 2) pair[0].after(pair[1]);
         // Filter-only renders preserve existing widget nodes. Restore their
         // configured placement after rebuilding the operational panels.
@@ -192,7 +207,7 @@
         if (!root?.[0] || typeof getComputedStyle !== 'function') return;
         const style = getComputedStyle(root[0]);
         for (const name of ['--qorg-wp-primary', '--qorg-wp-secondary', '--experience-action-ink',
-            '--experience-action-hover-ink', '--experience-action-radius']) {
+            '--experience-action-hover-ink', '--experience-action-radius', '--experience-button-height']) {
             const value = style.getPropertyValue(name).trim();
             if (value) dialog.$wrapper[0].style.setProperty(name, value);
         }

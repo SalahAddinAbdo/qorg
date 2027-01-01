@@ -186,6 +186,8 @@ def tokens_to_css(tokens=None):
         "--font-size-sm": f'{t["font_size_sm"]}px',
         "--font-size-base": f'{t["font_size_base"]}px',
         "--font-size-lg": f'{t["font_size_lg"]}px',
+        "--qorg-font-size-h5": f'{t["font_size_h5"]}px',
+        "--qorg-font-size-h6": f'{t["font_size_h6"]}px',
         "--font-size-xl": f'{t["font_size_h4"]}px',
         "--font-size-2xl": f'{t["font_size_h3"]}px',
         "--font-size-3xl": f'{t["font_size_h2"]}px',

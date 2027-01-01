@@ -37,6 +37,10 @@
     const returningVisitor = isReturningVisitor();
 
     function applyTokens(tokens = {}) {
+        if (window.qorgUIConfiguration?.apply) {
+            window.qorgUIConfiguration.apply(tokens);
+            return;
+        }
         const values = {
             "--primary-color": tokens.primary_color,
             "--brand-color": tokens.primary_color,
@@ -59,6 +63,8 @@
             "--font-size-sm": tokens.font_size_sm ? `${tokens.font_size_sm}px` : null,
             "--font-size-base": tokens.font_size_base ? `${tokens.font_size_base}px` : null,
             "--font-size-lg": tokens.font_size_lg ? `${tokens.font_size_lg}px` : null,
+            "--qorg-font-size-h5": tokens.font_size_h5 ? `${tokens.font_size_h5}px` : null,
+            "--qorg-font-size-h6": tokens.font_size_h6 ? `${tokens.font_size_h6}px` : null,
             "--font-size-xl": tokens.font_size_h4 ? `${tokens.font_size_h4}px` : null,
             "--font-size-2xl": tokens.font_size_h3 ? `${tokens.font_size_h3}px` : null,
             "--font-size-3xl": tokens.font_size_h2 ? `${tokens.font_size_h2}px` : null,
@@ -68,10 +74,19 @@
             "--qorg-paragraph-line-height": tokens.paragraph_line_height,
             "--qorg-heading-line-height": tokens.heading_line_height,
             "--qorg-font-family": tokens.font_family,
+            "--font-stack": tokens.font_family,
+            "--qorg-font-weight-regular": tokens.font_weights?.[0],
+            "--qorg-font-weight-medium": tokens.font_weights?.[Math.min(1, (tokens.font_weights?.length || 1) - 1)],
+            "--qorg-font-weight-semibold": tokens.font_weights?.[Math.min(2, (tokens.font_weights?.length || 1) - 1)],
+            "--qorg-font-weight-bold": tokens.font_weights?.[(tokens.font_weights?.length || 1) - 1],
         };
         Object.entries(values).forEach(([name, value]) => {
             if (value !== undefined && value !== null && value !== "") root.style.setProperty(name, value);
         });
+        if (Object.prototype.hasOwnProperty.call(tokens, "font_family") && !tokens.font_family) {
+            root.style.removeProperty("--qorg-font-family");
+            root.style.removeProperty("--font-stack");
+        }
     }
 
     function element(tag, className, text) {
@@ -171,11 +186,16 @@
     }
 
     function loadFont(url) {
-        if (!url || document.querySelector(`link[data-qorg-font="${CSS.escape(url)}"]`)) return;
+        // Share the global runtime's stylesheet marker. Replace stale font
+        // styles instead of accumulating a second login-specific stylesheet.
+        const old = document.querySelector("link[data-qorg-ui-font]");
+        if (!url) { old?.remove(); return; }
+        if (old?.href === url) return;
+        old?.remove();
         const link = document.createElement("link");
         link.rel = "stylesheet";
         link.href = url;
-        link.dataset.qorgFont = url;
+        link.dataset.qorgUiFont = "1";
         document.head.append(link);
     }
 
@@ -233,8 +253,8 @@
             disableExperience();
             return;
         }
-        applyTokens(config.ui_tokens || {});
-        loadFont(config.font_stylesheet_url);
+        applyTokens({...config.ui_tokens, font_stylesheet_url: config.font_stylesheet_url});
+        if (!window.qorgUIConfiguration?.apply) loadFont(config.font_stylesheet_url);
         shell.style.setProperty("--qorg-login-media-width", `${Math.max(35, Math.min(60, +config.login_image_panel_width || 48))}%`);
         rememberVisit();
         brand.replaceChildren();

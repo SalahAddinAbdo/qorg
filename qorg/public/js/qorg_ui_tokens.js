@@ -42,12 +42,15 @@
             "--font-size-sm": tokens.font_size_sm ? `${tokens.font_size_sm}px` : null,
             "--font-size-base": tokens.font_size_base ? `${tokens.font_size_base}px` : null,
             "--font-size-lg": tokens.font_size_lg ? `${tokens.font_size_lg}px` : null,
+            "--qorg-font-size-h5": tokens.font_size_h5 ? `${tokens.font_size_h5}px` : null,
+            "--qorg-font-size-h6": tokens.font_size_h6 ? `${tokens.font_size_h6}px` : null,
             "--font-size-xl": tokens.font_size_h4 ? `${tokens.font_size_h4}px` : null,
             "--font-size-2xl": tokens.font_size_h3 ? `${tokens.font_size_h3}px` : null,
             "--font-size-3xl": tokens.font_size_h2 ? `${tokens.font_size_h2}px` : null,
             "--font-size-4xl": tokens.font_size_h1 ? `${tokens.font_size_h1}px` : null,
             "--font-size-6xl": tokens.font_size_display ? `${tokens.font_size_display}px` : null,
             "--qorg-font-family": tokens.font_family,
+            "--font-stack": tokens.font_family,
             "--qorg-body-line-height": tokens.body_line_height,
             "--qorg-paragraph-line-height": tokens.paragraph_line_height,
             "--qorg-heading-line-height": tokens.heading_line_height,
@@ -61,6 +64,7 @@
         });
         if (Object.prototype.hasOwnProperty.call(tokens, "font_family") && !tokens.font_family) {
             root.style.removeProperty("--qorg-font-family");
+            root.style.removeProperty("--font-stack");
         }
         root.dataset.qorgTokens = "1";
         const oldLink = document.querySelector("link[data-qorg-ui-font]");
@@ -110,7 +114,7 @@
         }
         return configurationRequest;
     }
-    window.qorgUIConfiguration = {load: requestConfiguration};
+    window.qorgUIConfiguration = {load: requestConfiguration, apply};
 
     const load = () => requestConfiguration()
         .then(tokens => {

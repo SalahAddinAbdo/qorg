@@ -8,7 +8,17 @@ async function testRuntime(blockReads) {
     const old = {font_family:'"Old Font"',font_stylesheet_url:'https://example.test/old.css',
         user_theme_mode:'Automatic', theme:{primary_color:'#111111'}};
     const fresh = {font_family:null,font_stylesheet_url:null,primary_color:'#123456',
-        user_theme_mode:'Automatic',theme:{primary_color:'#123456',secondary_color:'#abcdef',sizes:{workspace_widget_hover_lift:0}}};
+        user_theme_mode:'Automatic',font_size_h5:21,font_size_h6:17,
+        theme:{primary_color:'#123456',secondary_color:'#abcdef',
+            sizes:{workspace_widget_hover_lift:0,native_surface_shadow:9,desk_field_height:35,web_field_height:47},
+            colors:{journey_completed_color:'#098765',journey_partial_color:'#223344',journey_returned_color:'#334455',journey_blocked_color:'#445566',desk_light_text:'#101010',desk_dark_text:'#eeeeee',web_light_text:'#202020',web_dark_text:'#dddddd'}}};
+    // Every visible Desk/Web, menu, sidebar and journey color must be emitted
+    // from the saved setting with the exact name consumed by theme styles.
+    const schema=JSON.parse(source('qorg/doctype/design_system_settings/design_system_settings.json'));
+    const themeColors=schema.fields.filter(f=>f.fieldtype==='Color'&&!f.hidden&&
+        /^(desk_light_|desk_dark_|web_light_|web_dark_|light_sidebar_|dark_sidebar_|light_menu_|dark_menu_|journey_)/.test(f.fieldname));
+    for (const [index,field] of themeColors.entries()) if (!(field.fieldname in fresh.theme.colors))
+        fresh.theme.colors[field.fieldname]='#'+(0x100000+index).toString(16);
     let link, requests=0;
     const media = {matches:false,addEventListener:(event,fn)=>mediaListeners.push(fn)};
     const head = {append(el){if(el.rel==='stylesheet')link=el;else elements.set(el.id,el);},appendChild(el){this.append(el);return el;}};
@@ -32,7 +42,28 @@ async function testRuntime(blockReads) {
     assert.equal(props.get('--primary-color'),'#123456');
     assert.equal(props.has('--qorg-font-family'),false);
     assert.equal(link==null,true);
-    assert.ok(elements.get('qorg-theme-runtime').textContent.includes('--qorg-brand-primary:#123456'));
+    const css = elements.get('qorg-theme-runtime').textContent;
+    assert.ok(css.includes('--qorg-brand-primary:#123456'));
+    for (const {fieldname:name} of themeColors) {
+        const key=name.replace(/^(desk_light_|desk_dark_|web_light_|web_dark_|light_|dark_)/,'').replaceAll('_','-');
+        assert.ok(css.includes('--qorg-'+key+':'+fresh.theme.colors[name]),name);
+    }
+    for (const [state,color] of Object.entries({completed:'#098765',partial:'#223344',returned:'#334455',blocked:'#445566'}))
+        assert.ok(css.includes('--qorg-journey-'+state+'-color:'+color),state);
+    assert.ok(css.includes('--qorg-native-surface-shadow:9;'));
+    assert.ok(!css.includes('--qorg-native-surface-shadow:9px'));
+    assert.ok(css.includes('--qorg-desk-field-height:35px'));
+    assert.ok(css.includes('--qorg-web-field-height:47px'));
+    assert.equal(props.get('--qorg-font-size-h5'),'21px');
+    assert.equal(props.get('--qorg-font-size-h6'),'17px');
+    assert.equal(props.has('--font-stack'),false);
+    const themeCSS = source('public/css/qorg_theme_runtime.css');
+    assert.ok(themeCSS.includes('--qorg-runtime-field-height:var(--qorg-web-field-height,44px)'));
+    assert.ok(themeCSS.includes('min-height: var(--qorg-runtime-field-height)'));
+    const tokenCSS = source('public/css/qorg_ui_tokens.css');
+    assert.ok(tokenCSS.includes('.btn-default:not(.experience-queue-action)'));
+    assert.ok(tokenCSS.includes('var(--qorg-font-size-h5,'));
+    assert.ok(tokenCSS.includes('var(--qorg-font-size-h6,'));
     assert.equal(root.dataset.qorgThemeMode,'light');
     media.matches=true;
     mediaListeners.forEach(fn=>fn());

@@ -1483,7 +1483,16 @@ def _experience_asset_version(asset):
     return f"{asset}?v={sha256(file_path.read_bytes()).hexdigest()[:12]}"
 
 
-app_include_js = [_experience_asset_version(asset) if asset == "/assets/qorg/js/experience_page_components.js"
-                  else asset for asset in app_include_js]
-app_include_css = [_experience_asset_version(asset) if asset == "/assets/qorg/css/experience_shared_pages.css"
-                   else asset for asset in app_include_css]
+_versioned_experience_assets = {
+    "/assets/qorg/js/experience_page_components.js",
+    "/assets/qorg/js/qorg_theme_runtime.js",
+    "/assets/qorg/js/qorg_ui_tokens.js",
+    "/assets/qorg/css/experience_shared_pages.css",
+    "/assets/qorg/css/qorg_theme_runtime.css",
+    "/assets/qorg/css/qorg_ui_tokens.css",
+    "/assets/qorg/css/qorg_native_workspace_experience.css",
+}
+app_include_js = [_experience_asset_version(asset) if asset in _versioned_experience_assets else asset for asset in app_include_js]
+app_include_css = [_experience_asset_version(asset) if asset in _versioned_experience_assets else asset for asset in app_include_css]
+web_include_js = [_experience_asset_version(asset) if asset in _versioned_experience_assets else asset for asset in web_include_js]
+web_include_css = [_experience_asset_version(asset) if asset in _versioned_experience_assets else asset for asset in web_include_css]

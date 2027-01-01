@@ -43,16 +43,16 @@
     const kebab = (value) => value.replaceAll("_", "-");
     const px = (value) => `${Math.max(0, Number(value) || 0)}px`;
 
-    function declaration(entries, prefix) {
+    function declaration(entries, prefix, namespace = "") {
         return Object.entries(entries || {})
             .filter(([key]) => key.startsWith(prefix))
-            .map(([key, value]) => `--qorg-${kebab(key.slice(prefix.length))}:${value}`)
+            .map(([key, value]) => `--qorg-${namespace}${kebab(key.slice(prefix.length))}:${value}`)
             .join(";");
     }
 
     function sizeDeclarations(sizes) {
         return Object.entries(sizes || {})
-            .map(([key, value]) => `--qorg-${kebab(key)}:${px(value)}`)
+            .map(([key, value]) => `--qorg-${kebab(key)}:${key === "native_surface_shadow" ? Math.max(0, Math.min(20, Number(value) || 0)) : px(value)}`)
             .join(";");
     }
 
@@ -138,7 +138,7 @@
         const style = document.getElementById("qorg-theme-runtime") || document.head.appendChild(
             Object.assign(document.createElement("style"), {id: "qorg-theme-runtime"})
         );
-        const shared = `--qorg-brand-primary:${theme.primary_color};--qorg-brand-secondary:${theme.secondary_color};${sizeDeclarations(sizes)}`;
+        const shared = `--qorg-brand-primary:${theme.primary_color};--qorg-brand-secondary:${theme.secondary_color};${sizeDeclarations(sizes)};${declaration(colors, "journey_", "journey-")}`;
         const deskLight = declaration(colors, "desk_light_");
         const deskDark = declaration(colors, "desk_dark_");
         const navLight = declaration(colors, "light_");

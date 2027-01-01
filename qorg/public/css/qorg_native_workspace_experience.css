@@ -5,10 +5,10 @@
   --qorg-native-page: var(--qorg-page-bg, #f5f7f8);
   --qorg-native-surface: var(--qorg-surface-bg, #fff);
   --qorg-native-soft: color-mix(in srgb, var(--qorg-brand-primary, #137690) 4%, var(--qorg-native-surface));
-  --qorg-native-line: color-mix(in srgb, var(--qorg-text-color, #1f272e) 12%, transparent);
+  --qorg-native-line: var(--qorg-border,var(--border-color));
   --qorg-native-muted: var(--qorg-muted-text, #687178);
-  --qorg-native-shadow: 0 1px 2px rgb(15 23 42 / .05), 0 10px 28px rgb(15 23 42 / calc(var(--qorg-native-surface-shadow, 6) / 100));
-  --qorg-native-shadow-hover: 0 4px 10px rgb(15 23 42 / .07), 0 18px 40px rgb(15 23 42 / .09);
+  --qorg-native-shadow: 0 1px 2px rgb(15 23 42 / calc(var(--qorg-native-surface-shadow, 6) / 200)), 0 10px 28px rgb(15 23 42 / calc(var(--qorg-native-surface-shadow, 6) / 100));
+  --qorg-native-shadow-hover: 0 4px 10px rgb(15 23 42 / calc(var(--qorg-native-surface-shadow, 6) / 100)), 0 18px 40px rgb(15 23 42 / calc(var(--qorg-native-surface-shadow, 6) / 75));
   --qorg-native-radius: var(--qorg-native-surface-radius, 12px);
   --qorg-native-gap: var(--qorg-native-section-spacing, 16px);
 }
@@ -138,26 +138,31 @@ html[data-qorg-journey-show-summary="0"] .experience-journey__summary { display:
         --qorg-v2-space-4: 1rem;
         --qorg-v2-space-5: 1.25rem;
         --qorg-v2-space-6: 1.5rem;
-        --qorg-v2-radius-sm: .5rem;
-        --qorg-v2-radius-md: .75rem;
-        --qorg-v2-radius-lg: 1rem;
-        --qorg-v2-radius-xl: 1.5rem;
-        --qorg-v2-border: color-mix(in srgb, var(--text-color) 12%, transparent);
+        --qorg-v2-radius-sm: var(--qorg-control-radius,.5rem);
+        --qorg-v2-radius-md: var(--qorg-default-card-radius,.75rem);
+        --qorg-v2-radius-lg: var(--qorg-native-surface-radius,1rem);
+        --qorg-v2-radius-xl: var(--qorg-component-radius,1.5rem);
+        --qorg-v2-border: var(--qorg-border,var(--border-color));
         --qorg-v2-surface: var(--card-bg, var(--fg-color));
         --qorg-v2-surface-soft: color-mix(in srgb, var(--fg-color) 88%, var(--bg-color));
         --qorg-v2-muted: var(--text-muted);
-        --qorg-v2-focus: 0 0 0 3px color-mix(in srgb, var(--primary) 24%, transparent);
-        --qorg-v2-shadow-sm: 0 .25rem 1rem rgb(15 23 42 / 7%);
-        --qorg-v2-shadow-md: 0 .75rem 2rem rgb(15 23 42 / 9%);
-        --qorg-v2-control-height: 2.5rem;
+        --qorg-v2-focus: 0 0 0 3px color-mix(in srgb, var(--qorg-field-focus,var(--primary-color)) 24%, transparent);
+        --qorg-v2-shadow-sm: var(--qorg-native-shadow);
+        --qorg-v2-shadow-md: var(--qorg-native-shadow-hover);
+        --qorg-v2-control-height: var(--qorg-desk-field-height,2.5rem);
         --qorg-v2-touch-target: 2.75rem;
     }
 }
 
 @layer qorg-components {
-    html[data-qorg-scope="desk"] :where(.btn, .input-with-feedback, .form-control, .awesomplete > input) {
+    html[data-qorg-scope="desk"] :where(.input-with-feedback, .form-control, .awesomplete > input) {
         min-block-size: var(--qorg-v2-control-height);
         border-radius: var(--qorg-v2-radius-sm);
+    }
+
+    html[data-qorg-scope="desk"] :where(.btn) {
+        min-block-size: var(--qorg-desk-button-height,2rem);
+        border-radius: var(--qorg-desk-button-radius,var(--qorg-v2-radius-sm));
     }
 
     html[data-qorg-scope="desk"] :where(.btn, .form-control, [tabindex], a):focus-visible {

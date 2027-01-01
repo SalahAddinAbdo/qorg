@@ -17,7 +17,7 @@ html[data-qorg-theme-runtime="1"] .frappe-card,
 html[data-qorg-theme-runtime="1"] .modal-content {
     background: var(--qorg-surface-bg) !important;
     border-color: var(--qorg-border) !important;
-    border-radius: var(--qorg-desk-card-radius) !important;
+    border-radius: var(--qorg-runtime-card-radius) !important;
 }
 
 html[data-qorg-theme-runtime="1"] .form-layout {
@@ -52,7 +52,7 @@ html[data-qorg-theme-runtime="1"] .awesomplete > input,
 html[data-qorg-theme-runtime="1"] .multiselect-input,
 html[data-qorg-theme-runtime="1"] .es-combobox,
 html[data-qorg-theme-runtime="1"] .input-with-feedback:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
-    min-height: var(--qorg-desk-field-height) !important;
+    min-height: var(--qorg-runtime-field-height) !important;
     background: var(--qorg-field-bg) !important;
     color: var(--qorg-field-text) !important;
     border: 1px solid var(--qorg-field-border) !important;
@@ -60,7 +60,7 @@ html[data-qorg-theme-runtime="1"] .input-with-feedback:not([type="checkbox"]):no
 }
 
 html[data-qorg-theme-runtime="1"] .grid-heading-row .filter-row .search:not(.row-check) input {
-    min-height: calc(var(--qorg-desk-field-height) * 0.7) !important;
+    min-height: calc(var(--qorg-runtime-field-height) * 0.7) !important;
 }
 
 /* Radius ownership: standalone fields keep all corners. Fields inside an
@@ -72,7 +72,7 @@ html[data-qorg-theme-runtime="1"] select.form-control:not(.input-group *),
 html[data-qorg-theme-runtime="1"] .awesomplete:not(.input-group *) > input,
 html[data-qorg-theme-runtime="1"] .multiselect-input:not(.input-group *),
 html[data-qorg-theme-runtime="1"] .input-with-feedback:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.input-group *) {
-    border-radius: var(--qorg-desk-field-radius) !important;
+    border-radius: var(--qorg-runtime-field-radius) !important;
 }
 
 html[data-qorg-theme-runtime="1"] .input-group > input.form-control,
@@ -80,24 +80,24 @@ html[data-qorg-theme-runtime="1"] .input-group > textarea.form-control,
 html[data-qorg-theme-runtime="1"] .input-group > select.form-control,
 html[data-qorg-theme-runtime="1"] .input-group > .input-with-feedback,
 html[data-qorg-theme-runtime="1"] .input-group > .awesomplete > input {
-    border-start-start-radius: var(--qorg-desk-field-radius) !important;
-    border-end-start-radius: var(--qorg-desk-field-radius) !important;
+    border-start-start-radius: var(--qorg-runtime-field-radius) !important;
+    border-end-start-radius: var(--qorg-runtime-field-radius) !important;
     border-start-end-radius: 0 !important;
     border-end-end-radius: 0 !important;
 }
 
 html[data-qorg-theme-runtime="1"] .input-group > :is(.input-group-btn,.input-group-append) {
-    min-height: var(--qorg-desk-field-height) !important;
+    min-height: var(--qorg-runtime-field-height) !important;
     margin-inline-start: -1px !important;
 }
 
 html[data-qorg-theme-runtime="1"] .input-group > :is(.input-group-btn,.input-group-append) > :is(.btn,.es-button) {
-    min-height: var(--qorg-desk-field-height) !important;
-    height: var(--qorg-desk-field-height) !important;
+    min-height: var(--qorg-runtime-field-height) !important;
+    height: var(--qorg-runtime-field-height) !important;
     border-start-start-radius: 0 !important;
     border-end-start-radius: 0 !important;
-    border-start-end-radius: var(--qorg-desk-field-radius) !important;
-    border-end-end-radius: var(--qorg-desk-field-radius) !important;
+    border-start-end-radius: var(--qorg-runtime-field-radius) !important;
+    border-end-end-radius: var(--qorg-runtime-field-radius) !important;
 }
 
 html[data-qorg-theme-runtime="1"] input.form-control::placeholder,
@@ -151,9 +151,9 @@ html[data-qorg-theme-runtime="1"] [data-fieldtype="Link"] .input-group-btn,
 html[data-qorg-theme-runtime="1"] [data-fieldtype="Dynamic Link"] .input-group-btn,
 html[data-qorg-theme-runtime="1"] .link-field .input-group-btn {
     display: inline-flex !important;
-    flex: 0 0 var(--qorg-desk-field-height) !important;
-    width: var(--qorg-desk-field-height) !important;
-    height: var(--qorg-desk-field-height) !important;
+    flex: 0 0 var(--qorg-runtime-field-height) !important;
+    width: var(--qorg-runtime-field-height) !important;
+    height: var(--qorg-runtime-field-height) !important;
     margin: 0 !important;
     background: transparent !important;
 }
@@ -172,8 +172,8 @@ html[data-qorg-theme-runtime="1"] .link-field .input-group-btn > .btn {
     border-inline-start: 0 !important;
     border-start-start-radius: 0 !important;
     border-end-start-radius: 0 !important;
-    border-start-end-radius: var(--qorg-desk-field-radius) !important;
-    border-end-end-radius: var(--qorg-desk-field-radius) !important;
+    border-start-end-radius: var(--qorg-runtime-field-radius) !important;
+    border-end-end-radius: var(--qorg-runtime-field-radius) !important;
 }
 
 /* Input groups align all actions and icons to the configured field height. */
@@ -182,8 +182,8 @@ html[data-qorg-theme-runtime="1"] .input-group .input-group-btn,
 html[data-qorg-theme-runtime="1"] .input-group .input-group-btn.mr-0,
 html[data-qorg-theme-runtime="1"] .input-group .input-group-btn > .btn,
 html[data-qorg-theme-runtime="1"] .input-group .input-group-btn > button {
-    min-height: var(--qorg-desk-field-height) !important;
-    height: var(--qorg-desk-field-height) !important;
+    min-height: var(--qorg-runtime-field-height) !important;
+    height: var(--qorg-runtime-field-height) !important;
 }
 
 /* Select and MultiSelect vertical alignment follows field height automatically. */
@@ -191,7 +191,7 @@ html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] .cont
 html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="MultiSelect"] .control-input,
 html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="MultiSelectList"] .control-input {
     position: relative;
-    min-height: var(--qorg-desk-field-height) !important;
+    min-height: var(--qorg-runtime-field-height) !important;
 }
 
 html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] .control-input .placeholder.xs,
@@ -264,11 +264,11 @@ html[data-qorg-theme-runtime="1"] .autocomplete-list .list-item:hover {
 html[data-qorg-theme-runtime="1"] { --bt-solid-bg: var(--qorg-button-bg); --bt-solid-fg: var(--qorg-button-text); }
 html[data-qorg-theme-runtime="1"] .btn-primary,
 html[data-qorg-theme-runtime="1"] .es-button[data-variant="solid"] {
-    min-height: var(--qorg-desk-button-height) !important;
+    min-height: var(--qorg-runtime-button-height) !important;
     background: var(--qorg-button-bg) !important;
     color: var(--qorg-button-text) !important;
     border-color: var(--qorg-button-bg) !important;
-    border-radius: var(--qorg-desk-button-radius) !important;
+    border-radius: var(--qorg-runtime-button-radius) !important;
 }
 html[data-qorg-theme-runtime="1"] .btn-primary:hover,
 html[data-qorg-theme-runtime="1"] .es-button[data-variant="solid"]:hover {
@@ -280,12 +280,12 @@ html[data-qorg-theme-runtime="1"] .es-button[data-variant="solid"]:hover {
 html[data-qorg-theme-runtime="1"] .es-button:not(.hide):not([hidden]),
 html[data-qorg-theme-runtime="1"] .btn-group > :is(.btn,.es-button):not(.hide):not([hidden]),
 html[data-qorg-theme-runtime="1"] .inner-group-button > .es-button:not(.hide):not([hidden]) {
-    min-height: var(--qorg-desk-button-height) !important;
-    height: var(--qorg-desk-button-height) !important;
+    min-height: var(--qorg-runtime-button-height) !important;
+    height: var(--qorg-runtime-button-height) !important;
     padding-block: 0 !important;
     align-items: center !important;
     justify-content: center !important;
-    border-radius: var(--qorg-desk-button-radius) !important;
+    border-radius: var(--qorg-runtime-button-radius) !important;
 }
 
 /* Preserve native hidden state. A broad display:flex rule must never make an
@@ -307,15 +307,15 @@ html[data-qorg-theme-runtime="1"] .btn-group > :is(.btn,.es-button):not(:last-ch
 /* Reload and other square icon actions inherit the configured button size. */
 html[data-qorg-theme-runtime="1"] .page-icon-group :is(.icon-btn,.btn),
 html[data-qorg-theme-runtime="1"] .page-actions :is(.icon-btn,.btn-icon) {
-    min-width: var(--qorg-desk-button-height) !important;
-    width: var(--qorg-desk-button-height) !important;
-    min-height: var(--qorg-desk-button-height) !important;
-    height: var(--qorg-desk-button-height) !important;
+    min-width: var(--qorg-runtime-button-height) !important;
+    width: var(--qorg-runtime-button-height) !important;
+    min-height: var(--qorg-runtime-button-height) !important;
+    height: var(--qorg-runtime-button-height) !important;
     padding: 0 !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    border-radius: var(--qorg-desk-button-radius) !important;
+    border-radius: var(--qorg-runtime-button-radius) !important;
 }
 
 /* Icon color ownership. Icons inherit the text color of their interactive
@@ -471,9 +471,7 @@ html[data-qorg-theme-runtime="1"] :is(.widget.shortcut-widget-box,.shortcut-widg
     box-shadow: 0 10px 24px rgb(0 0 0 / .12);
 }
 
-/* Website uses Web-specific dimensions. */
-html[data-qorg-theme-runtime="1"][data-qorg-scope="web"] .form-control { border-radius: var(--qorg-web-field-radius) !important; min-height: var(--qorg-web-field-height) !important; }
-html[data-qorg-theme-runtime="1"][data-qorg-scope="web"] .btn-primary { border-radius: var(--qorg-web-button-radius) !important; min-height: var(--qorg-web-button-height) !important; }
+
 
 /* ==========================================================================
    MERGED SOURCE: qorg_theme_runtime_v133_fix.css
@@ -513,12 +511,12 @@ html[data-qorg-theme-runtime="1"] [data-fieldtype="Link"] .awesomplete > input,
 html[data-qorg-theme-runtime="1"] [data-fieldtype="Dynamic Link"] .awesomplete > input,
 html[data-qorg-theme-runtime="1"] .link-field .awesomplete > input {
     width: 100% !important;
-    min-height: var(--qorg-desk-field-height) !important;
-    height: var(--qorg-desk-field-height) !important;
+    min-height: var(--qorg-runtime-field-height) !important;
+    height: var(--qorg-runtime-field-height) !important;
     background: var(--qorg-field-bg) !important;
     color: var(--qorg-field-text) !important;
     border: 1px solid var(--qorg-field-border) !important;
-    border-radius: var(--qorg-desk-field-radius) !important;
+    border-radius: var(--qorg-runtime-field-radius) !important;
 }
 
 /* Remove the forced square secondary Link segment introduced by v1.3.2. */
@@ -538,7 +536,7 @@ html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] .cont
 html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"].form-group .select-icon.xs,
 html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="MultiSelect"] .control-input .select-icon.xs,
 html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="MultiSelectList"] .control-input .select-icon.xs {
-    top: calc((var(--qorg-desk-field-height) - 20px) / 2) !important;
+    top: calc((var(--qorg-runtime-field-height) - 20px) / 2) !important;
     right: 10px !important;
     left: auto !important;
     transform: none !important;
@@ -564,8 +562,8 @@ html[data-qorg-theme-runtime="1"] [data-fieldtype="MultiSelectList"] .form-contr
 html[data-qorg-theme-runtime="1"] .multiselect-input {
     display: flex !important;
     align-items: center !important;
-    min-height: var(--qorg-desk-field-height) !important;
-    height: var(--qorg-desk-field-height) !important;
+    min-height: var(--qorg-runtime-field-height) !important;
+    height: var(--qorg-runtime-field-height) !important;
     padding-inline: 12px !important;
     text-align: center !important;
     text-align-last: center !important;
@@ -575,7 +573,7 @@ html[data-qorg-theme-runtime="1"] .multiselect-input {
    At the default 36px height this resolves to 7px. */
 html[data-qorg-theme-runtime="1"] .multiselect-list .status-text {
     position: absolute;
-    top: calc((var(--qorg-desk-field-height) - 22px) / 2) !important;
+    top: calc((var(--qorg-runtime-field-height) - 22px) / 2) !important;
     left: 8px !important;
     right: 8px !important;
     margin: 0 !important;
@@ -605,22 +603,22 @@ html[data-qorg-theme-runtime="1"] .select-options > div:hover {
 /* Baseline closed control. This remains active in every browser. */
 html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] .control-input {
     position: relative;
-    min-height: var(--qorg-desk-field-height) !important;
+    min-height: var(--qorg-runtime-field-height) !important;
 }
 
 html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] select.form-control,
 html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] select.input-with-feedback {
     width: 100% !important;
-    min-height: var(--qorg-desk-field-height) !important;
-    height: var(--qorg-desk-field-height) !important;
+    min-height: var(--qorg-runtime-field-height) !important;
+    height: var(--qorg-runtime-field-height) !important;
     padding-block: 0 !important;
     padding-inline: 12px 34px !important;
     background: var(--qorg-field-bg) !important;
     color: var(--qorg-field-text) !important;
     border: 1px solid var(--qorg-field-border) !important;
-    border-radius: var(--qorg-desk-field-radius) !important;
+    border-radius: var(--qorg-runtime-field-radius) !important;
     font: inherit;
-    line-height: calc(var(--qorg-desk-field-height) - 2px) !important;
+    line-height: calc(var(--qorg-runtime-field-height) - 2px) !important;
     text-align: center !important;
     text-align-last: center !important;
     cursor: pointer;
@@ -642,7 +640,7 @@ html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] selec
 /* Keep the Frappe arrow aligned to the configured height. */
 html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] .control-input .select-icon.xs,
 html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"].form-group .select-icon.xs {
-    top: calc((var(--qorg-desk-field-height) - 20px) / 2) !important;
+    top: calc((var(--qorg-runtime-field-height) - 20px) / 2) !important;
     right: 10px !important;
     left: auto !important;
     transform: none !important;
@@ -658,7 +656,7 @@ html[dir="rtl"][data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Sel
 /* Placeholder follows field height rather than a hard-coded top value. */
 html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] .control-input .placeholder.xs,
 html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"].form-group .placeholder.xs {
-    top: calc((var(--qorg-desk-field-height) - 22px) / 2) !important;
+    top: calc((var(--qorg-runtime-field-height) - 22px) / 2) !important;
     left: 12px !important;
     right: 34px !important;
     margin: 0 !important;
@@ -749,8 +747,8 @@ html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"].form-
 /* The closed native select itself owns vertical centering. */
 html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] select.form-control,
 html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] select.input-with-feedback {
-    min-height: var(--qorg-desk-field-height) !important;
-    height: var(--qorg-desk-field-height) !important;
+    min-height: var(--qorg-runtime-field-height) !important;
+    height: var(--qorg-runtime-field-height) !important;
     padding-block: 0 !important;
     line-height: normal !important;
     text-align: center !important;
@@ -760,7 +758,7 @@ html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] selec
 /* Arrow stays on the natural side for each document direction. */
 html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] .control-input .select-icon.xs,
 html[data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"].form-group .select-icon.xs {
-    top: calc((var(--qorg-desk-field-height) - 20px) / 2) !important;
+    top: calc((var(--qorg-runtime-field-height) - 20px) / 2) !important;
     right: 10px !important;
     left: auto !important;
     transform: none !important;
@@ -806,12 +804,12 @@ html[data-qorg-theme-runtime="1"] [data-fieldtype="Link"] .awesomplete > input,
 html[data-qorg-theme-runtime="1"] [data-fieldtype="Dynamic Link"] .awesomplete > input,
 html[data-qorg-theme-runtime="1"] .link-field .awesomplete > input {
     width: 100% !important;
-    min-height: var(--qorg-desk-field-height) !important;
-    height: var(--qorg-desk-field-height) !important;
+    min-height: var(--qorg-runtime-field-height) !important;
+    height: var(--qorg-runtime-field-height) !important;
     background: var(--qorg-field-bg) !important;
     color: var(--qorg-field-text) !important;
     border: 1px solid var(--qorg-field-border) !important;
-    border-radius: var(--qorg-desk-field-radius) !important;
+    border-radius: var(--qorg-runtime-field-radius) !important;
 }
 
 /* Do not force the Link action segment to look like a second input. */
@@ -870,14 +868,14 @@ html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .filter-action-buttons
     button.btn.clear-filters,
     button.btn.apply-filters
 ) {
-    min-height: var(--qorg-desk-button-height, 32px) !important;
-    height: var(--qorg-desk-button-height, 32px) !important;
+    min-height: var(--qorg-runtime-button-height, 32px) !important;
+    height: var(--qorg-runtime-button-height, 32px) !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     padding-block: 0 !important;
     padding-inline: 12px !important;
-    border-radius: var(--qorg-desk-button-radius, var(--border-radius)) !important;
+    border-radius: var(--qorg-runtime-button-radius, var(--border-radius)) !important;
     font-size: var(--font-size-sm, 12px) !important;
     line-height: 1.2 !important;
     vertical-align: middle !important;
@@ -997,12 +995,12 @@ html[data-qorg-theme-runtime="1"] .frappe-control:is(
     align-items: center !important;
     width: 100% !important;
     min-width: 0 !important;
-    min-height: var(--qorg-desk-field-height) !important;
-    height: var(--qorg-desk-field-height) !important;
+    min-height: var(--qorg-runtime-field-height) !important;
+    height: var(--qorg-runtime-field-height) !important;
     background: var(--qorg-field-bg) !important;
     color: var(--qorg-field-text) !important;
     border: 1px solid var(--qorg-field-border) !important;
-    border-radius: var(--qorg-desk-field-radius) !important;
+    border-radius: var(--qorg-runtime-field-radius) !important;
     box-shadow: none !important;
     overflow: visible !important;
 }
@@ -1025,8 +1023,8 @@ html[data-qorg-theme-runtime="1"] .frappe-control:is(
 ) :is(.es-combo-box, .es-combobox) :is(input, .form-control, .input-with-feedback) {
     width: 100% !important;
     min-width: 0 !important;
-    min-height: calc(var(--qorg-desk-field-height) - 2px) !important;
-    height: calc(var(--qorg-desk-field-height) - 2px) !important;
+    min-height: calc(var(--qorg-runtime-field-height) - 2px) !important;
+    height: calc(var(--qorg-runtime-field-height) - 2px) !important;
     background: transparent !important;
     color: inherit !important;
     border: 0 !important;
@@ -1041,8 +1039,8 @@ html[data-qorg-theme-runtime="1"] .frappe-control:is(
     [data-fieldtype="Autocomplete"],
     [data-fieldtype="MultiSelect"]
 ) :is(.es-combo-box, .es-combobox) :is(.es-button, .btn) {
-    min-height: calc(var(--qorg-desk-field-height) - 2px) !important;
-    height: calc(var(--qorg-desk-field-height) - 2px) !important;
+    min-height: calc(var(--qorg-runtime-field-height) - 2px) !important;
+    height: calc(var(--qorg-runtime-field-height) - 2px) !important;
     background: transparent !important;
     border: 0 !important;
     box-shadow: none !important;
@@ -1058,12 +1056,12 @@ html[data-qorg-theme-runtime="1"] .frappe-control:is(
 /* Frappe's .group-by-selector is a list action; its popover is appended to body.
    Match the existing filter action and use the live Design System tokens. */
 html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-selector > button.group-by-button.btn {
-    min-height: var(--qorg-desk-button-height, 32px) !important;
+    min-height: var(--qorg-runtime-button-height, 32px) !important;
     height: auto !important;
     padding: 5px 12px !important;
     max-width: 100%;
     border: 1px solid var(--qorg-field-border, var(--qorg-border)) !important;
-    border-radius: var(--qorg-desk-button-radius, 6px) !important;
+    border-radius: var(--qorg-runtime-button-radius, 6px) !important;
     background: var(--qorg-control-bg, var(--qorg-field-bg)) !important;
     color: var(--qorg-field-text, var(--qorg-text)) !important;
     box-shadow: none !important;
@@ -1104,14 +1102,14 @@ html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .gro
 }
 html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .group-by-box select.group-by.form-control,
 html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .group-by-box :is(input.form-control, select.form-control) {
-    min-height: var(--qorg-desk-field-height, 36px) !important;
+    min-height: var(--qorg-runtime-field-height, 36px) !important;
     height: auto !important;
     width: 100%;
     max-width: 100%;
     background: var(--qorg-field-bg, var(--qorg-control-bg)) !important;
     color: var(--qorg-field-text, var(--qorg-text)) !important;
     border: 1px solid var(--qorg-field-border, var(--qorg-border)) !important;
-    border-radius: var(--qorg-desk-field-radius, 6px) !important;
+    border-radius: var(--qorg-runtime-field-radius, 6px) !important;
     box-shadow: none !important;
     color-scheme: inherit;
 }
@@ -1126,7 +1124,7 @@ html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .gro
 }
 html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .group-by-box :is(.btn, .close) {
     color: var(--qorg-menu-text, var(--qorg-text)) !important;
-    border-radius: var(--qorg-desk-button-radius, 6px) !important;
+    border-radius: var(--qorg-runtime-button-radius, 6px) !important;
 }
 html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .group-by-popover .group-by-box :is(.btn, .close):hover {
     background: var(--qorg-menu-hover-bg, var(--qorg-control-bg)) !important;
@@ -1175,14 +1173,14 @@ html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .popover .qorg-group-s
 html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .popover .qorg-group-select-trigger {
     display: block;
     width: 100%;
-    min-height: var(--qorg-desk-field-height, 36px);
+    min-height: var(--qorg-runtime-field-height, 36px);
     padding-block: 6px;
     padding-inline: 12px 28px;
     text-align: start;
     background: var(--qorg-field-bg, var(--qorg-control-bg));
     color: var(--qorg-field-text, var(--qorg-text));
     border: 1px solid var(--qorg-field-border, var(--qorg-border));
-    border-radius: var(--qorg-desk-field-radius, 6px);
+    border-radius: var(--qorg-runtime-field-radius, 6px);
     cursor: pointer;
 }
 html[dir="rtl"][data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .popover .qorg-group-select-trigger {
@@ -1230,3 +1228,22 @@ html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .popover .qorg-group-s
     background: var(--qorg-menu-hover-bg, var(--qorg-links-item-hover-bg));
 }
 html[data-qorg-scope="desk"][data-qorg-theme-runtime="1"] .popover .qorg-group-select-list[hidden] { display: none !important; }
+
+
+/* Scope-aware runtime dimensions: every shared control uses the same source,
+   so Web input groups and comboboxes cannot inherit Desk heights or radii. */
+:root {
+ --qorg-runtime-field-height:var(--qorg-desk-field-height,36px);
+ --qorg-runtime-field-radius:var(--qorg-desk-field-radius,6px);
+ --qorg-runtime-button-height:var(--qorg-desk-button-height,32px);
+ --qorg-runtime-button-radius:var(--qorg-desk-button-radius,6px);
+ --qorg-runtime-card-radius:var(--qorg-desk-card-radius,10px);
+ --qorg-text-color:var(--qorg-text,var(--text-color));
+}
+:root[data-qorg-scope="web"] {
+ --qorg-runtime-field-height:var(--qorg-web-field-height,44px);
+ --qorg-runtime-field-radius:var(--qorg-web-field-radius,6px);
+ --qorg-runtime-button-height:var(--qorg-web-button-height,44px);
+ --qorg-runtime-button-radius:var(--qorg-web-button-radius,6px);
+ --qorg-runtime-card-radius:var(--qorg-web-card-radius,10px);
+}
