@@ -5,10 +5,10 @@
 }
 
 html[data-qorg-custom-font="1"] body,
-html[data-qorg-custom-font="1"] button,
-html[data-qorg-custom-font="1"] input,
-html[data-qorg-custom-font="1"] select,
-html[data-qorg-custom-font="1"] textarea {
+html[data-qorg-custom-font="1"] button:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-custom-font="1"] input:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-custom-font="1"] select:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-custom-font="1"] textarea:not(:where(.print-format *, .universal-print *, .official-memo *)) {
     font-family: var(--qorg-font-family, inherit);
 }
 
@@ -25,77 +25,77 @@ html[data-qorg-tokens="1"] body {
     line-height: var(--qorg-body-line-height);
 }
 
-html[data-qorg-tokens="1"] h1,
-html[data-qorg-tokens="1"] .h1 { font-size: var(--font-size-4xl, 32px); }
-html[data-qorg-tokens="1"] h2,
-html[data-qorg-tokens="1"] .h2 { font-size: var(--font-size-3xl, 24px); }
-html[data-qorg-tokens="1"] h3,
-html[data-qorg-tokens="1"] .h3 { font-size: var(--font-size-2xl, 20px); }
-html[data-qorg-tokens="1"] h4,
-html[data-qorg-tokens="1"] .h4 { font-size: var(--font-size-xl, 18px); }
-html[data-qorg-tokens="1"] h5,
-html[data-qorg-tokens="1"] .h5 { font-size: var(--qorg-font-size-h5, var(--font-size-lg, 16px)); }
-html[data-qorg-tokens="1"] h6,
-html[data-qorg-tokens="1"] .h6 { font-size: var(--qorg-font-size-h6, var(--font-size-base, 14px)); }
+html[data-qorg-tokens="1"] h1:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .h1:not(:where(.print-format *, .universal-print *, .official-memo *)) { font-size: var(--font-size-4xl, 32px); }
+html[data-qorg-tokens="1"] h2:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .h2:not(:where(.print-format *, .universal-print *, .official-memo *)) { font-size: var(--font-size-3xl, 24px); }
+html[data-qorg-tokens="1"] h3:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .h3:not(:where(.print-format *, .universal-print *, .official-memo *)) { font-size: var(--font-size-2xl, 20px); }
+html[data-qorg-tokens="1"] h4:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .h4:not(:where(.print-format *, .universal-print *, .official-memo *)) { font-size: var(--font-size-xl, 18px); }
+html[data-qorg-tokens="1"] h5:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .h5:not(:where(.print-format *, .universal-print *, .official-memo *)) { font-size: var(--qorg-font-size-h5, var(--font-size-lg, 16px)); }
+html[data-qorg-tokens="1"] h6:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .h6:not(:where(.print-format *, .universal-print *, .official-memo *)) { font-size: var(--qorg-font-size-h6, var(--font-size-base, 14px)); }
 
-html[data-qorg-tokens="1"] h1,
-html[data-qorg-tokens="1"] h2,
-html[data-qorg-tokens="1"] h3,
-html[data-qorg-tokens="1"] h4,
-html[data-qorg-tokens="1"] h5,
-html[data-qorg-tokens="1"] h6,
-html[data-qorg-tokens="1"] .h1,
-html[data-qorg-tokens="1"] .h2,
-html[data-qorg-tokens="1"] .h3,
-html[data-qorg-tokens="1"] .h4,
-html[data-qorg-tokens="1"] .h5,
-html[data-qorg-tokens="1"] .h6 {
+html[data-qorg-tokens="1"] h1:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] h2:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] h3:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] h4:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] h5:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] h6:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .h1:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .h2:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .h3:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .h4:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .h5:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .h6:not(:where(.print-format *, .universal-print *, .official-memo *)) {
     line-height: var(--qorg-heading-line-height);
 }
 
-html[data-qorg-tokens="1"] p { line-height: var(--qorg-paragraph-line-height); }
-html[data-qorg-tokens="1"] small,
-html[data-qorg-tokens="1"] .small,
-html[data-qorg-tokens="1"] .text-muted,
-html[data-qorg-tokens="1"] .help-box,
-html[data-qorg-tokens="1"] .help-block,
-html[data-qorg-tokens="1"] .form-text { font-size: var(--font-size-sm, 12px); }
-html[data-qorg-tokens="1"] a { font-size: inherit; }
-html[data-qorg-tokens="1"] .display-1 { font-size: var(--font-size-6xl, 48px); }
+html[data-qorg-tokens="1"] p:not(:where(.print-format *, .universal-print *, .official-memo *)) { line-height: var(--qorg-paragraph-line-height); }
+html[data-qorg-tokens="1"] small:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .small:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .text-muted:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .help-box:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .help-block:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .form-text:not(:where(.print-format *, .universal-print *, .official-memo *)) { font-size: var(--font-size-sm, 12px); }
+html[data-qorg-tokens="1"] a:not(:where(.print-format *, .universal-print *, .official-memo *)) { font-size: inherit; }
+html[data-qorg-tokens="1"] .display-1:not(:where(.print-format *, .universal-print *, .official-memo *)) { font-size: var(--font-size-6xl, 48px); }
 html[data-qorg-tokens="1"] :is(.font-weight-medium,.font-medium) { font-weight: var(--qorg-font-weight-medium, 500); }
 
 /* Configured font weights. This file is loaded only after Q Org tokens are ready. */
 html[data-qorg-tokens="1"] body,
-html[data-qorg-tokens="1"] button,
-html[data-qorg-tokens="1"] input,
-html[data-qorg-tokens="1"] select,
-html[data-qorg-tokens="1"] textarea {
+html[data-qorg-tokens="1"] button:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] input:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] select:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] textarea:not(:where(.print-format *, .universal-print *, .official-memo *)) {
     font-weight: var(--qorg-font-weight-regular, 400);
 }
 
-html[data-qorg-tokens="1"] label,
-html[data-qorg-tokens="1"] .control-label,
+html[data-qorg-tokens="1"] label:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] .control-label:not(:where(.print-format *, .universal-print *, .official-memo *)),
 html[data-qorg-tokens="1"] .btn-primary,
 html[data-qorg-tokens="1"] .widget-title,
 html[data-qorg-tokens="1"] .page-title {
     font-weight: var(--qorg-font-weight-semibold, 600);
 }
 
-html[data-qorg-tokens="1"] h1,
-html[data-qorg-tokens="1"] h2,
-html[data-qorg-tokens="1"] h3,
-html[data-qorg-tokens="1"] h4,
-html[data-qorg-tokens="1"] h5,
-html[data-qorg-tokens="1"] h6 {
+html[data-qorg-tokens="1"] h1:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] h2:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] h3:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] h4:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] h5:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-tokens="1"] h6:not(:where(.print-format *, .universal-print *, .official-memo *)) {
     font-weight: var(--qorg-font-weight-bold, 700);
 }
 
 /* Semantic consumers for settings that previously produced tokens without effects. */
-html[data-qorg-theme-runtime="1"] .text-muted,
-html[data-qorg-theme-runtime="1"] .text-extra-muted,
-html[data-qorg-theme-runtime="1"] .help-box,
-html[data-qorg-theme-runtime="1"] .help-block,
-html[data-qorg-theme-runtime="1"] .form-text {
+html[data-qorg-theme-runtime="1"] .text-muted:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-theme-runtime="1"] .text-extra-muted:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-theme-runtime="1"] .help-box:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-theme-runtime="1"] .help-block:not(:where(.print-format *, .universal-print *, .official-memo *)),
+html[data-qorg-theme-runtime="1"] .form-text:not(:where(.print-format *, .universal-print *, .official-memo *)) {
     color: var(--qorg-muted-text) !important;
 }
 

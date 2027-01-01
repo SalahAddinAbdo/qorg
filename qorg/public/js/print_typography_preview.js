@@ -29,9 +29,11 @@
     function search(doc, depth) {
       if (!doc || seen.has(doc) || depth > 2) return null;
       seen.add(doc);
-      const node = doc.querySelector(".print-format");
+      const nodes = [...doc.querySelectorAll(".print-format")];
+      const node = nodes.find(item => item.getClientRects().length);
       if (node) return node;
       for (const iframe of doc.querySelectorAll("iframe")) {
+        if (!iframe.getClientRects().length) continue;
         try { const match = search(iframe.contentDocument, depth + 1); if (match) return match; }
         catch (_) { /* Ignore cross-origin frames. */ }
       }
@@ -94,6 +96,7 @@
     if (!ctx) {
       revision++;
       rootObserver?.disconnect();
+      if (activeRoot) stylesheet(activeRoot.ownerDocument)?.remove();
       activeRoot = null;
       return;
     }
@@ -101,7 +104,7 @@
     if (!node) return;
     observe(node);
     const doc = node.ownerDocument;
-    if (node.querySelector(".universal-print")) {
+    if (node.matches(".universal-print") || node.querySelector(".universal-print")) {
       stylesheet(doc)?.remove();
       return;
     }
@@ -112,7 +115,7 @@
     const token = ++revision;
     try {
       const response = await frappe.call({method: METHOD, args: {doctype: ctx.doctype, print_format: format}});
-      if (token !== revision || context()?.name !== ctx.name || root() !== node ||
+      if (token !== revision || context()?.name !== ctx.name || context()?.doctype !== ctx.doctype || root() !== node ||
           selectedFormat() !== format || language(node) !== lang) return;
       const html = response.message?.css || "";
       const match = html.match(/^<style[^>]*>([\s\S]*)<\/style>$/);

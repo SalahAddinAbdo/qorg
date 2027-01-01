@@ -19,6 +19,11 @@ class DesignSystemSettings(Document):
         self._validate_quick_actions()
         self._validate_desktop_home()
 
+    def on_update(self):
+        if any(self.has_value_changed(name) for name in ("primary_font_family", "arabic_font_family", "font_stylesheet_url", "font_source")):
+            from qorg.qorg.project_management.print_settings_integration import sync_print_font_options
+            sync_print_font_options(design_settings=self)
+
     def _validate_colors(self):
         for field in self.meta.fields:
             if field.fieldtype != "Color" or not self.get(field.fieldname):

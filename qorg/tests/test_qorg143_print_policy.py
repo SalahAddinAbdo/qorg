@@ -1,0 +1,79 @@
+"""Print configuration regression tests with isolated Frappe imports."""
+import importlib.util
+import json
+from pathlib import Path
+import sys
+import types
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Row(dict):
+    def __getattr__(self, name):
+        return self.get(name)
+
+
+class PrintPolicyTest(unittest.TestCase):
+    def setUp(self):
+        fake = types.ModuleType("frappe")
+        fake.whitelist = lambda *a, **kw: lambda fn: fn
+        self.settings = Row(qorg_print_font_ar="Almarai", qorg_print_font_en="Inter", qorg_rules=[])
+        fake.db = types.SimpleNamespace(exists=lambda *a: True)
+        fake.has_permission = lambda *a: True
+        self.requested = []
+        def get_single(name):
+            self.requested.append(name)
+            return self.settings
+        fake.get_single = get_single
+        service = types.ModuleType("qorg.qorg.design_system.service")
+        service.SETTINGS = "Design System Settings"
+        service.get_local_font_faces = lambda: [
+            {"family":"ExampleFont","weight":400,"subset":"latin","url":"/assets/qorg/fonts/ExampleFont-400-latin.woff2"},
+            {"family":"BadFont","weight":400,"subset":"latin","url":"/assets/qorg/fonts/../../bad.woff2"},
+        ]
+        self.modules = patch.dict(sys.modules, {"frappe":fake, service.__name__:service})
+        self.modules.start()
+        self.addCleanup(self.modules.stop)
+        self.typography = self.load("typography")
+        self.options = self.load("font_options")
+
+    def load(self, name):
+        spec = importlib.util.spec_from_file_location("print_policy_"+name, ROOT/"printing"/(name+".py"))
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def test_font_options_use_current_settings_and_packaged_families(self):
+        options = self.options.get_print_font_options()
+        self.assertEqual(self.requested, ["Print Settings", "Design System Settings"])
+        self.assertIn("ExampleFont", options["en"])
+
+    def test_local_fonts_do_not_use_google_and_paths_are_allowlisted(self):
+        css = self.typography.typography_style(fonts={"ar":"ExampleFont","en":"ExampleFont"})
+        self.assertIn("/assets/qorg/fonts/ExampleFont-400-latin.woff2", css)
+        self.assertIn("unicode-range:U+0000-024F", css)
+        self.assertNotIn("fonts.googleapis.com", css)
+        self.assertNotIn("BadFont", self.typography.packaged_font_faces())
+
+    def test_dynamic_font_options_are_persistable_and_sanitized(self):
+        schema = json.loads((ROOT/"qorg/doctype/managed_print_format_rule/managed_print_format_rule.json").read_text())
+        fields = {field["fieldname"]:field for field in schema["fields"]}
+        for name in ("qorg_print_font_ar","qorg_print_font_en"):
+            self.assertEqual(fields[name]["fieldtype"], "Select")
+        integration = (ROOT/"qorg/project_management/print_settings_integration.py").read_text()
+        self.assertIn("sync_print_font_options()", integration)
+        self.assertIn('frappe.db.set_value("Custom Field", custom, "options", options', integration)
+        self.assertTrue(self.typography.is_valid_font_family("Noto Sans Arabic"))
+        self.assertFalse(self.typography.is_valid_font_family("Arial; color:red"))
+
+    def test_rule_precedence_and_idempotence(self):
+        self.settings["qorg_rules"] = [
+            Row(enabled=1,document_type="Task",target_print_format="",idx=1,qorg_print_font_en="Arial"),
+            Row(enabled=1,document_type="Task",target_print_format="Custom",idx=2,qorg_print_font_en="ExampleFont")
+        ]
+        self.assertEqual(self.typography.resolve_fonts("Task","Custom")["en"],"ExampleFont")
+        self.assertEqual(self.typography.resolve_fonts("Task","Standard")["en"],"Arial")
+        first = self.typography.inject_typography("<div>Print</div>","Task","Custom")
+        self.assertEqual(first,self.typography.inject_typography(first,"Task","Custom"))

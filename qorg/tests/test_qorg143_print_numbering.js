@@ -1,0 +1,78 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+function style() {
+    const values = new Map();
+    return {
+        setProperty: (key, value, priority = "") => values.set(key, [value, priority]),
+        getPropertyValue: key => values.get(key)?.[0] || "",
+        getPropertyPriority: key => values.get(key)?.[1] || "",
+        removeProperty: key => values.delete(key)
+    };
+}
+function node() {
+    const classes = new Set();
+    return {style: style(), dataset: {}, children: [], classList: {
+        add: (...names) => names.forEach(n => classes.add(n)),
+        remove: (...names) => names.forEach(n => classes.delete(n)), contains: n => classes.has(n)
+    }, getClientRects: () => [{}], getAttribute: () => null, closest: () => null,
+    contains: child => child === root || child === sheet,
+    appendChild(child) { this.children.push(child); child.remove = () => { this.children = this.children.filter(n => n !== child); }; }};
+}
+const root = node(), sheet = node();
+sheet.getBoundingClientRect = () => ({left:0,top:0,right:400,bottom:200,width:400,height:200});
+sheet.style.setProperty("min-height", "85mm");
+sheet.style.setProperty("--qorg-letter-footer-height", "9mm", "important");
+const html = {dataset: {}, lang: "en", dir: "ltr"};
+const oldContext = {dataset: {doctype: "Old Type", printFormat: "Old Format"}};
+let route = ["print", "Task", "CI-TASK"], format = "Current Format", printed = 0, pending;
+const location = {pathname: "/desk/print/Task/CI-TASK", href: "https://test.invalid/desk/print/Task/CI-TASK"};
+const document = {
+    documentElement: html, readyState: "loading", styleSheets: [], body: root,
+    addEventListener() {},
+    querySelector(selector) { if (selector === "#qorg-browser-print-context") return oldContext; return root; },
+    querySelectorAll(selector) {
+        if (selector === ".print-format, .print-preview") return [root];
+        if (selector === '[data-fieldname="print_format"]') return [{getClientRects:()=>[{}], querySelector:()=>({value:format})}];
+        if (selector === ".print-page") return [sheet];
+        if (selector === ".qorg-browser-page-number") return sheet.children;
+        return [];
+    },
+    createElement: node
+};
+const frappe = {get_route: () => route, router: {on() {}}, call: () => new Promise(resolve => pending = resolve)};
+const listeners = new Map();
+const window = {frappe, print: () => printed++, addEventListener: (name, cb) => listeners.set(name, cb)};
+const ctx = {window, document, location, console, URL, URLSearchParams, setTimeout:()=>0, clearTimeout(){},
+    MutationObserver:class {}, requestAnimationFrame:cb=>cb()};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../public/js/browser_print_page_numbering_v3.js"), "utf8"), ctx);
+const api = window.qorgBrowserPageNumbering;
+const config = {enabled: true, show_first_page: true, language:"Arabic", format:"Page Number of Total",
+    position:"Bottom Center", page_size:"A4", page_orientation:"Landscape", page_top_margin:10,
+    page_bottom_margin:10, footer_reserve_height:12, footer_gap:3};
+(async () => {
+    assert.equal(api.context().print_format, "Current Format", "active Desk selection wins over stale markup");
+    assert.equal(api.render(config), 1);
+    assert.equal(sheet.children[0].textContent, "الصفحة 1 من 1");
+    assert.equal(sheet.style.getPropertyValue("min-height"), "190mm");
+    assert.equal(sheet.children[0].style.getPropertyValue("bottom"), "15mm");
+    assert.equal(api.render({...config, offset_unit:"%", horizontal_offset:10, vertical_offset:-5}), 1, "rerender cannot duplicate numbers");
+    assert.equal(sheet.children[0].style.getPropertyValue("--qorg-pn-x"),"40px");
+    assert.equal(sheet.children[0].style.getPropertyValue("--qorg-pn-y"),"-10px");
+    assert.equal(api.render({enabled:false}), 0);
+    assert.equal(sheet.children.length, 0);
+    assert.equal(sheet.style.getPropertyValue("min-height"), "85mm");
+    assert.equal(sheet.style.getPropertyValue("--qorg-letter-footer-height"), "9mm");
+    assert.equal(sheet.style.getPropertyPriority("--qorg-letter-footer-height"), "important");
+    const request = api.refresh();
+    format = "Other Format";
+    pending({message: config});
+    assert.equal(await request, 0, "old asynchronous format response cannot render");
+    route = ["Form","Task","CI-TASK"];
+    location.pathname = "/desk/task/CI-TASK";
+    window.print();
+    assert.equal(printed, 1, "non-print Desk page keeps its native print call");
+    console.log("Print numbering, active format, stale requests, geometry restoration and native print passed");
+})().catch(error => { console.error(error);process.exitCode=1; });

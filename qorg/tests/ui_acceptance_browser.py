@@ -6,6 +6,8 @@ buttons are exercised in rendered Desk pages. No production records are modified
 from pathlib import Path
 import os
 import re
+import json
+from urllib.parse import urlencode
 
 from playwright.sync_api import sync_playwright, expect
 from ui_acceptance_lifecycle import verify_procurement_method
@@ -165,6 +167,59 @@ def verify_native_theme_contract(page):
     assert checks["widget"] == "21px", checks
     assert checks["hidden"] == ["none", "none"] and all(x != "none" for x in checks["shown"]), checks
     print("PASS: actual native field, grouped input, dialog, menu, sidebar, widget and journey settings", flush=True)
+
+
+def verify_print_presentation(context, output):
+    """Exercise the served native print view and both language policies.
+    Config probes are browser-local and do not mutate site Print Settings."""
+    records = context.request.get(
+        ORIGIN + "/api/resource/Task",
+        params={"filters": json.dumps([["subject", "=", SUBJECT]]), "fields": '["name"]'}
+    )
+    assert records.ok, records.status
+    name = records.json()["data"][0]["name"]
+    options = context.request.get(ORIGIN + "/api/method/qorg.printing.font_options.get_print_font_options")
+    assert options.ok, options.status
+    assert "Almarai" in options.json()["message"]["ar"]
+    for lang in ("en", "ar"):
+        page = context.new_page()
+        try:
+            params = urlencode({"doctype": "Task", "name": name, "format": "Standard", "_lang": lang})
+            response = page.goto(ORIGIN + "/printview?" + params, wait_until="domcontentloaded")
+            assert response.ok, response.status
+            expect(page.locator(".print-format").first).to_be_visible(timeout=60_000)
+            page.wait_for_function("() => !!window.qorgBrowserPageNumbering", timeout=60_000)
+            result = page.evaluate("""(lang) => {
+                const root = document.querySelector(".print-format");
+                const sheet = document.createElement("section");
+                sheet.className = "qorg-ci-print-sheet";
+                sheet.style.setProperty("min-height", "85mm");
+                root.append(sheet);
+                try {
+                    const api = window.qorgBrowserPageNumbering;
+                    const config = {enabled:true, selector:".qorg-ci-print-sheet",
+                        page_size:"A4", page_orientation:"Landscape", page_top_margin:10,
+                        page_bottom_margin:10, language:lang === "ar" ? "Arabic" : "English",
+                        format:"Page Number of Total", show_first_page:true,
+                        position:"Bottom Center", footer_reserve_height:12, footer_gap:3,
+                        safe_edge_margin:3};
+                    api.render(config);
+                    const number = sheet.querySelector(".qorg-browser-page-number");
+                    const result = {label:number.textContent, height:sheet.style.minHeight,
+                        bottom:number.style.bottom, direction:number.dir};
+                    api.render({enabled:false});
+                    result.restored = sheet.style.minHeight;
+                    result.remaining = sheet.querySelectorAll(".qorg-browser-page-number").length;
+                    return result;
+                } finally { sheet.remove(); }
+            }""", lang)
+            assert result == {"label": "الصفحة 1 من 1" if lang == "ar" else "Page 1 of 1",
+                              "height": "190mm", "bottom": "15mm", "direction": "rtl" if lang == "ar" else "ltr",
+                              "restored": "85mm", "remaining": 0}, result
+            page.screenshot(path=str(output / f"native-print-{lang}.png"), full_page=True)
+            print(f"PASS: native print view {lang}, page geometry and disabling numbering", flush=True)
+        finally:
+            page.close()
 
 
 def main():
@@ -409,6 +464,12 @@ def main():
                 verify_web_presentation(browser, context, ORIGIN, output)
             except Exception as exc:
                 print(f"FAIL: portal presentation: {exc}", flush=True)
+                if lifecycle_error is None:
+                    lifecycle_error = exc
+            try:
+                verify_print_presentation(context, output)
+            except Exception as exc:
+                print(f"FAIL: native print presentation: {exc}", flush=True)
                 if lifecycle_error is None:
                     lifecycle_error = exc
             if lifecycle_error is not None:

@@ -3,6 +3,12 @@
 
     const CACHE_KEY = "qorg-theme-runtime-v1.5";
     const root = document.documentElement;
+    // Standalone print is a document, not a themed application surface.
+    // Its own Print Settings, Letter Head and Print Format control appearance.
+    if (window.location.pathname.replace(/\/+$/, "") === "/printview") {
+        root.dataset.qorgScope = "print";
+        return;
+    }
     let paletteFrame = null;
     let paletteTimer = null;
     let activeConfig = null;

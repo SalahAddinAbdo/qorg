@@ -236,30 +236,16 @@
 {% endmacro %}
 
 <style>
-{# Browser print can load a selected Google family online; PDF engines may restrict remote fonts. #}
-{% if qorg_fonts.ar and qorg_fonts.ar not in ['Almarai', 'Arial', 'DejaVu Sans'] %}
+{# Local packaged fonts are compiled into the generated format at provisioning. #}
+{% set qorg_packaged_font_names = [] %}
+{# QORG_PACKAGED_FONT_NAMES #}
+{% if qorg_fonts.ar and qorg_fonts.ar not in qorg_packaged_font_names and qorg_fonts.ar not in ['Arial', 'DejaVu Sans'] %}
 @import url("https://fonts.googleapis.com/css2?family={{ qorg_fonts.ar | urlencode }}:wght@400;700&display=swap");
 {% endif %}
-{% if qorg_fonts.en and qorg_fonts.en != qorg_fonts.ar and qorg_fonts.en not in ['Arial', 'DejaVu Sans'] %}
+{% if qorg_fonts.en and qorg_fonts.en != qorg_fonts.ar and qorg_fonts.en not in qorg_packaged_font_names and qorg_fonts.en not in ['Arial', 'DejaVu Sans'] %}
 @import url("https://fonts.googleapis.com/css2?family={{ qorg_fonts.en | urlencode }}:wght@400;700&display=swap");
 {% endif %}
-{# Packaged Almarai font faces: available without a Google Fonts network request. #}
-{% for weight in [300, 400, 700, 800] %}
-@font-face {
-  font-family: 'Almarai';
-  src: url('/assets/qorg/fonts/Almarai-{{ weight }}-arabic.woff2') format('woff2');
-  font-weight: {{ weight }};
-  font-style: normal;
-  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
-}
-@font-face {
-  font-family: 'Almarai';
-  src: url('/assets/qorg/fonts/Almarai-{{ weight }}-latin.woff2') format('woff2');
-  font-weight: {{ weight }};
-  font-style: normal;
-  unicode-range: U+0000-024F;
-}
-{% endfor %}
+{# QORG_PACKAGED_FONT_FACES #}
 .universal-print {
     --document-header: {{ document_header_color }};
     --primary: {{ primary_color }};
@@ -277,7 +263,8 @@
     font-size: 11px;
     line-height: 1.5;
 }
-.universal-print :lang(ar) { font-family: {{ (qorg_fonts.ar or 'DejaVu Sans') | tojson }}, Tahoma, Arial, sans-serif; }
+.universal-print:lang(ar), .universal-print :lang(ar) { font-family: {{ (qorg_fonts.ar or 'DejaVu Sans') | tojson }}, Tahoma, Arial, sans-serif; }
+.universal-print :lang(en) { font-family: {{ (qorg_fonts.en or 'DejaVu Sans') | tojson }}, Arial, Tahoma, sans-serif; }
 .universal-print, .universal-print * { box-sizing: border-box; }
 .universal-print[dir='rtl'], .universal-print[dir='rtl'] table { direction: rtl; }
 .universal-print[dir='ltr'], .universal-print[dir='ltr'] table { direction: ltr; }
@@ -384,7 +371,7 @@
     {% endif %}
 {% endif %}
 
-<div class="universal-print" dir="{{ direction }}">
+<div class="universal-print" dir="{{ direction }}" lang="{{ lang | e }}">
     {% if doc.docstatus == 0 and qorg_add_draft_heading %}<div class="qorg-draft-heading">{{ _('Draft') }}</div>{% endif %}
     <div class="print-heading">
         <h1>{{ _(document_meta.name or doc.doctype) }}</h1>
@@ -532,7 +519,7 @@
                                     <div class="hidden-pdf letter-head-container"><div class="letter-head">{{ letter_head }}</div></div>
                                 {% endif %}
 
-                                <div class="universal-print" dir="{{ direction }}">
+                                <div class="universal-print" dir="{{ direction }}" lang="{{ lang | e }}">
                                     <div class="print-heading">
                                         <h1>{{ _(document_meta.name or doc.doctype) }}</h1>
                                         <div class="subheading">

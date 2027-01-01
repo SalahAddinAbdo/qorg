@@ -1,6 +1,12 @@
 (() => {
     "use strict";
     const root = document.documentElement;
+    // Standalone print is a document, not a themed application surface.
+    // Its own Print Settings, Letter Head and Print Format control appearance.
+    if (window.location.pathname.replace(/\/+$/, "") === "/printview") {
+        root.dataset.qorgScope = "print";
+        return;
+    }
     const cacheKey = "qorg-ui-tokens-v1.2.2";
 
     function resolveScope() {

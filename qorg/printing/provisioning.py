@@ -220,7 +220,13 @@ def _validate_rule(rule):
 
 def _read_template(profile):
     path = Path(__file__).parent / "templates" / PROFILE_TEMPLATES[profile]
-    return path.read_text(encoding="utf-8")
+    from qorg.printing.typography import packaged_font_faces
+    import json
+    faces = packaged_font_faces()
+    html = path.read_text(encoding="utf-8")
+    return html.replace("{# QORG_PACKAGED_FONT_FACES #}", "\n".join(css for group in faces.values() for css in group)).replace(
+        "{# QORG_PACKAGED_FONT_NAMES #}", "{% set qorg_packaged_font_names = " + json.dumps(list(faces)) + " %}"
+    )
 
 
 def _profile_header(rule):

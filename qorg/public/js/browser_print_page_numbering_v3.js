@@ -15,11 +15,20 @@
   let bootTimer = null;
   let observer = null;
   let routerBound = false;
+  let refreshRevision = 0;
+  const managedPages = new Map();
+  const managedProperties = ["--qorg-letter-footer-height", "--qorg-page-number-footer-gap",
+    "--qorg-printable-page-height", "min-height"];
   const nativePrint = window.print.bind(window);
   let printGateRunning = false;
 
   function isPrintView() {
-    return location.pathname === "/printview" || Boolean(document.querySelector(".print-format, .print-preview, .print-page"));
+    const path = location.pathname.replace(/\/+$/, "");
+    if (path === "/printview") return true;
+    const route = window.frappe?.get_route?.() || [];
+    // Desk pages are cached in the DOM even after leaving their route.
+    if (/^\/(desk|app)(\/|$)/.test(path)) return route[0] === "print" || (!route.length && /^\/(desk|app)\/print(\/|$)/.test(path));
+    return Boolean(document.querySelector(".print-format, .print-preview, .print-page"));
   }
 
   function parseSettings(url) {
@@ -36,7 +45,8 @@
     const route = window.frappe.get_route() || [];
     if (route[0] !== "print") return {};
 
-    const field = document.querySelector('[data-fieldname="print_format"]');
+    const fields = [...document.querySelectorAll('[data-fieldname="print_format"]')];
+    const field = fields.find(node => node.getClientRects().length) || fields[0];
     const input = field && field.querySelector("input, select");
     const selected = input && (input.value || input.getAttribute("value"));
     return {
@@ -51,6 +61,9 @@
     const node = document.querySelector("#qorg-browser-print-context");
     const frappeParams = (window.frappe && window.frappe.query_params) || {};
     const desk = getDeskPrintContext();
+    // Never let a cached print-format's embedded context override the active
+    // format selected by the native Desk toolbar.
+    if (desk.doctype) return desk;
     return {
       doctype: (node && node.dataset.doctype) || url.searchParams.get("doctype") || frappeParams.doctype || settings.doctype || desk.doctype || "",
       print_format: (node && node.dataset.printFormat) || url.searchParams.get("format") || url.searchParams.get("print_format") || frappeParams.format || frappeParams.print_format || settings.print_format || settings.format || desk.print_format || "",
@@ -88,32 +101,40 @@
     return Array.from(new Set(elements.filter(Boolean)));
   }
 
+  function printRoot() {
+    const roots = [...document.querySelectorAll(".print-format, .print-preview")];
+    return roots.find(node => node.getClientRects().length) || roots[0] || null;
+  }
+
   function getPageInfo(config) {
+    const active = printRoot();
+    const candidates = selector => Array.from(document.querySelectorAll(selector)).filter(node =>
+      !active || active === node || active.contains(node) || node.contains(active));
     let pages = [];
     let source = "";
 
     if (config.selector) {
       try {
-        pages = Array.from(document.querySelectorAll(config.selector));
+        pages = candidates(config.selector);
         if (pages.length) source = "custom-selector";
       } catch (error) {
         console.warn("QOrg: invalid page selector", config.selector, error);
       }
     }
     if (!pages.length) {
-      pages = Array.from(document.querySelectorAll(".qorg-browser-print-page"));
+      pages = candidates(".qorg-browser-print-page");
       if (pages.length) source = "qorg-page";
     }
     if (!pages.length) {
-      pages = Array.from(document.querySelectorAll(".print-page"));
+      pages = candidates(".print-page");
       if (pages.length) source = "print-page";
     }
     if (!pages.length && ["Automatic", "Each Page Break Is a Page Container"].includes(config.interpretation)) {
-      pages = Array.from(document.querySelectorAll(".page-break")).filter((node) => node.children.length || (node.textContent || "").trim());
+      pages = candidates(".page-break").filter((node) => node.children.length || (node.textContent || "").trim());
       if (pages.length) source = "page-break";
     }
     if (!pages.length) {
-      const root = document.querySelector(".print-format, .print-preview");
+      const root = active;
       if (root) {
         pages = [root];
         source = "fallback-root";
@@ -134,7 +155,13 @@
   function getLanguage(config) {
     if (config.language === "Arabic") return "ar";
     if (config.language === "English") return "en";
-    return (document.documentElement.lang || "").toLowerCase().startsWith("ar") || document.documentElement.dir === "rtl" ? "ar" : "en";
+    const fields = [...document.querySelectorAll('[data-fieldname="language"] input, [data-fieldname="language"] select')];
+    const value = fields.find(node => node.getClientRects().length)?.value;
+    const root = printRoot();
+    const lang = String(value || root?.getAttribute("lang") || document.documentElement.lang || "").toLowerCase();
+    if (/^(ar|arab)|العرب/.test(lang)) return "ar";
+    if (/^(en|english)|الإنجل/.test(lang)) return "en";
+    return (root?.closest('[dir="rtl"]') || document.documentElement.dir === "rtl") ? "ar" : "en";
   }
 
   function getLabel(config, current, total) {
@@ -154,9 +181,19 @@
 
   function removeNumbers() {
     document.querySelectorAll("." + NUMBER_CLASS).forEach((node) => node.remove());
-    document.querySelectorAll("." + PAGE_CLASS).forEach((node) => {
+    for (const [node, saved] of managedPages) {
       node.classList.remove(PAGE_CLASS, PHYSICAL_PAGE_CLASS, FALLBACK_ROOT_CLASS);
-    });
+      for (const [name, value, priority] of saved) {
+        if (value) node.style.setProperty(name, value, priority);
+        else node.style.removeProperty(name);
+      }
+      delete node.dataset.qorgEffectiveFooterReserve;
+      delete node.dataset.qorgEffectiveFooterGap;
+      delete node.dataset.qorgEffectivePrintableHeight;
+    }
+    managedPages.clear();
+    for (const key of ["qorgPageNumberCount", "qorgPageContainerSource", "qorgPageGeometrySource",
+      "qorgPrintablePageHeight", "qorgPageOrientation"]) delete document.documentElement.dataset[key];
   }
 
   function setManagedVariable(node, name, value) {
@@ -259,6 +296,9 @@
   }
 
   function configurePageGeometry(page, config, geometry) {
+    if (!managedPages.has(page)) managedPages.set(page, managedProperties.map(name => [
+      name, page.style.getPropertyValue(name), page.style.getPropertyPriority(name)
+    ]));
     const footerReserve = Number(config.footer_reserve_height == null ? 12 : config.footer_reserve_height);
     const footerGap = Number(config.footer_gap == null ? 3 : config.footer_gap);
     const printableHeight = Number(geometry.printableHeight || 277);
@@ -290,6 +330,23 @@
     }
   }
 
+  function applyOffsetsAndClamp(number, page, config) {
+    const unit = config.offset_unit || "mm";
+    const bounds = page.getBoundingClientRect?.();
+    const x = Number(config.horizontal_offset || 0);
+    const y = Number(config.vertical_offset || 0);
+    // CSS percentages on translate normally use the number's own box, not
+    // the page. Print settings describe a percentage of the page container.
+    number.style.setProperty("--qorg-pn-x", unit === "%" && bounds ? (x * bounds.width / 100) + "px" : x + unit);
+    number.style.setProperty("--qorg-pn-y", unit === "%" && bounds ? (y * bounds.height / 100) + "px" : y + unit);
+    if (!bounds?.width || !bounds?.height || !number.getBoundingClientRect) return;
+    const rect = number.getBoundingClientRect();
+    const safe = Number(config.safe_edge_margin == null ? 3 : config.safe_edge_margin) * 96 / 25.4;
+    const clamp = (start, end, min, max) => start < min ? min - start : end > max ? max - end : 0;
+    number.style.setProperty("--qorg-pn-clamp-x", clamp(rect.left, rect.right, bounds.left + safe, bounds.right - safe) + "px");
+    number.style.setProperty("--qorg-pn-clamp-y", clamp(rect.top, rect.bottom, bounds.top + safe, bounds.bottom - safe) + "px");
+  }
+
   function render(config) {
     removeNumbers();
     if (!config || !config.enabled || !isPrintView()) return 0;
@@ -313,12 +370,11 @@
       number.className = NUMBER_CLASS + " qorg-pos-" + position + " qorg-anchor-" + anchor;
       number.dir = getLanguage(config) === "ar" ? "rtl" : "ltr";
       number.textContent = getLabel(config, index + 1, total);
-      number.style.setProperty("--qorg-pn-x", String(config.horizontal_offset || 0) + (config.offset_unit || "mm"));
-      number.style.setProperty("--qorg-pn-y", String(config.vertical_offset || 0) + (config.offset_unit || "mm"));
       number.style.setProperty("--qorg-pn-size", String(config.font_size || 10) + "px");
       number.style.setProperty("--qorg-pn-safe", String(config.safe_edge_margin == null ? 3 : config.safe_edge_margin) + "mm");
       applyEffectiveAnchor(number, config, position, anchor);
       page.appendChild(number);
+      applyOffsetsAndClamp(number, page, config);
     });
 
     const count = document.querySelectorAll("." + NUMBER_CLASS).length;
@@ -331,10 +387,14 @@
   }
 
   async function refresh() {
-    if (!isPrintView()) return 0;
+    const revision = ++refreshRevision;
+    if (!isPrintView()) { removeNumbers(); return 0; }
     const context = getContext();
-    if (!context.doctype) return 0;
+    if (!context.doctype) { removeNumbers(); return 0; }
     const config = await requestSettings(context);
+    const current = getContext();
+    if (revision !== refreshRevision || !isPrintView() || current.doctype !== context.doctype ||
+        current.print_format !== context.print_format) return 0;
     return render(config);
   }
 
@@ -359,6 +419,7 @@
     if (window.__qorgNativePrintGateVersion === RUNTIME_VERSION) return;
     window.__qorgNativePrintGateVersion = RUNTIME_VERSION;
     window.print = function qorgPreparedPrint() {
+      if (!isPrintView()) return nativePrint();
       void prepareAndPrint();
     };
   }
@@ -371,13 +432,18 @@
   }
 
   function start() {
-    if (!isPrintView()) return;
     if (observer) observer.disconnect();
+    if (!isPrintView()) { refreshRevision++; removeNumbers(); return; }
     scheduleRefresh(0);
-    const root = document.querySelector(".print-format, .print-preview") || document.body;
-    observer = new MutationObserver(() => scheduleRefresh(80));
-    observer.observe(root, { childList: true, subtree: true });
-    setTimeout(() => { if (observer) observer.disconnect(); }, 8000);
+    const root = printRoot() || document.body;
+    observer = new MutationObserver(records => {
+      // Rendering the numbering itself must not re-trigger the renderer.
+      if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(
+        node => !node.classList?.contains(NUMBER_CLASS)))) scheduleRefresh(80);
+    });
+    observer.observe(root.parentElement || root, { childList: true, subtree: true });
+    // Keep observing for delayed format or language changes. The observer is
+    // disconnected and replaced when leaving the current print route.
   }
 
   function startDeskPrintWhenReady() {
@@ -411,7 +477,17 @@
     const key = context.doctype + "::" + context.print_format;
     if (cache.has(key)) render(cache.get(key));
   });
-  window.addEventListener("afterprint", removeNumbers);
+  window.addEventListener("afterprint", () => {
+    // Preserve the numbered preview after the native dialog closes.
+    if (isPrintView()) scheduleRefresh(0);
+    else removeNumbers();
+  });
+  document.addEventListener("change", event => {
+    if (isPrintView() && event.target.closest?.('[data-fieldname="print_format"],[data-fieldname="language"]')) {
+      refreshRevision++;
+      scheduleRefresh(100);
+    }
+  }, true);
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", start, { once: true });
   } else {

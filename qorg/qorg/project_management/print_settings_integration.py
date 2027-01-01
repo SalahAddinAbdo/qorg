@@ -175,6 +175,7 @@ def provision_print_settings():
     create_custom_fields_if_changed(CUSTOM_FIELDS, update=True)
     _force_owned_field_definitions()
     _configure_rule_fields()
+    sync_print_font_options()
     frappe.clear_cache(doctype="Print Settings")
     frappe.clear_cache(doctype="Managed Print Format Rule")
 
@@ -287,7 +288,49 @@ def _set_property(doctype, fieldname, property_name, value):
         ).insert(ignore_permissions=True)
 
 
+def sync_print_font_options(design_settings=None):
+    """Keep server Select validation and the client catalog in agreement.
+
+    Update only the two app-owned fields and the two child options. The type
+    stays Select, which avoids an unsupported Select→Autocomplete migration.
+    """
+    from qorg.printing.font_options import available_print_fonts
+    from qorg.qorg.design_system.service import SETTINGS
+
+    fields = ("qorg_print_font_ar", "qorg_print_font_en")
+    if not frappe.db.exists("DocType", SETTINGS) or not all(
+        frappe.db.exists("Custom Field", "Print Settings-" + name) for name in fields
+    ) or not frappe.db.exists("DocType", "Managed Print Format Rule"):
+        return
+
+    print_settings = frappe.get_single("Print Settings")
+    catalog = available_print_fonts(settings=design_settings, print_settings=print_settings)
+    changed = False
+    for name, lang in zip(fields, ("ar", "en")):
+        options = "\n" + "\n".join(catalog[lang])
+        custom = "Print Settings-" + name
+        if frappe.db.get_value("Custom Field", custom, "options") != options:
+            frappe.db.set_value("Custom Field", custom, "options", options, update_modified=False)
+            changed = True
+        prop = "Managed Print Format Rule-" + name + "-options"
+        if frappe.db.get_value("Property Setter", prop, "value") != options:
+            _set_property("Managed Print Format Rule", name, "options", options)
+            changed = True
+    if changed:
+        frappe.clear_cache(doctype="Print Settings")
+        frappe.clear_cache(doctype="Managed Print Format Rule")
+
+
 def validate_print_settings(doc, method=None):
+    # Never permit arbitrary CSS or URL fragments in font names.
+    from qorg.printing.typography import is_valid_font_family
+    for item in [doc, *(doc.get("qorg_rules") or [])]:
+        for fieldname in ("qorg_print_font_ar", "qorg_print_font_en"):
+            value = item.get(fieldname)
+            if value and not is_valid_font_family(value):
+                frappe.throw(_("Invalid print font family: {0}").format(value))
+            if isinstance(value, str):
+                item.set(fieldname, value.strip())
     footer_reserve_value = doc.get("qorg_default_footer_reserve_height")
     footer_gap_value = doc.get("qorg_default_page_number_footer_gap")
     printable_height_value = doc.get("qorg_default_printable_page_height")
