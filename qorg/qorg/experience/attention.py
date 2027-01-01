@@ -67,12 +67,16 @@ def collect_attention(context: dict, provider_config: list[dict] | list[str] | N
                     continue
             provider_limit = max(1, min(int(config.get("limit") or definition.default_limit), 50))
             rows = definition.handler({**context, "limit": provider_limit}) or []
-            items.extend(normalize_item(definition, row) for row in rows)
+            normalized = [normalize_item(definition, row) for row in rows]
+            severity_order = {"critical": 0, "overdue": 1, "pending": 2, "info": 3}
+            normalized.sort(key=lambda row: (severity_order[row["severity"]], str(row.get("due_date") or "9999-12-31"), row["label"]))
+            items.extend(normalized[:provider_limit])
             diagnostics.append({
                 "provider": key,
                 "provider_label": definition.label,
                 "status": "ok" if rows else "empty",
-                "item_count": len(rows),
+                "item_count": min(len(rows), provider_limit),
+                "candidate_count": len(rows), "item_limit": provider_limit, "truncated": len(rows) > provider_limit,
                 "message": "Items loaded." if rows else "No matching items.",
             })
         except (frappe.DoesNotExistError, frappe.PermissionError):

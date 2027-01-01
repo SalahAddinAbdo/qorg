@@ -10,13 +10,13 @@
     "allocation_percentage",
     "allocation_section",
     "cost_center",
-    "destination_column",
     "funding_agreement",
     "budget_line",
+    "destination_column",
     "funding_type",
-    "allocation_column",
     "effective_from",
     "effective_to",
+    "allocation_column",
     "priority",
     "is_default",
     "notes",
@@ -58,10 +58,6 @@
       "columns": 2
     },
     {
-      "fieldname": "destination_column",
-      "fieldtype": "Column Break"
-    },
-    {
       "fieldname": "funding_agreement",
       "fieldtype": "Link",
       "label": "Funding Agreement",
@@ -78,6 +74,10 @@
       "columns": 2
     },
     {
+      "fieldname": "destination_column",
+      "fieldtype": "Column Break"
+    },
+    {
       "fieldname": "funding_type",
       "fieldtype": "Select",
       "label": "Funding Type",
@@ -88,10 +88,6 @@
       "columns": 1
     },
     {
-      "fieldname": "allocation_column",
-      "fieldtype": "Column Break"
-    },
-    {
       "fieldname": "effective_from",
       "fieldtype": "Date",
       "label": "Effective From"
@@ -100,6 +96,10 @@
       "fieldname": "effective_to",
       "fieldtype": "Date",
       "label": "Effective To"
+    },
+    {
+      "fieldname": "allocation_column",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "priority",

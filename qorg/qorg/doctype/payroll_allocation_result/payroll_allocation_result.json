@@ -45,12 +45,12 @@
     "party_type",
     "party",
     "posting_role",
+    "accounting_trace_column",
     "journal_entry",
     "journal_entry_account_row",
     "component_classification",
     "gl_group_key",
     "included_in_gl",
-    "accounting_trace_column",
     "exclusion_reason",
     "dimension_snapshot_section",
     "dimension_snapshot",
@@ -345,6 +345,10 @@
       "read_only": 1
     },
     {
+      "fieldname": "accounting_trace_column",
+      "fieldtype": "Column Break"
+    },
+    {
       "fieldname": "journal_entry",
       "fieldtype": "Link",
       "label": "Journal Entry",
@@ -375,10 +379,6 @@
       "label": "Included in GL",
       "read_only": 1,
       "default": "1"
-    },
-    {
-      "fieldname": "accounting_trace_column",
-      "fieldtype": "Column Break"
     },
     {
       "fieldname": "exclusion_reason",

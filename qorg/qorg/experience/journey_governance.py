@@ -47,12 +47,8 @@ def validate_definition(definition):
     return {"valid":not issues,"issues":issues,"stage_count":len(known),"transition_count":len(transitions)}
 
 def _reconnect(stages,transitions):
-    enabled={s["key"] for s in stages}; result=[]
-    for row in transitions:
-        if row.get("from_stage") in enabled and row.get("to_stage") in enabled: result.append(row)
-    if not result and len(stages)>1:
-        result=[{"from_stage":a["key"],"to_stage":b["key"],"transition_type":"Next","priority":10} for a,b in zip(stages,stages[1:])]
-    return result
+    from qorg.qorg.experience.journey_graph import project_transitions
+    return project_transitions(stages, transitions)
 
 def apply_override(definition, override):
     result=deepcopy(definition); stages=[deepcopy(x) for x in result.get("stages",[])]

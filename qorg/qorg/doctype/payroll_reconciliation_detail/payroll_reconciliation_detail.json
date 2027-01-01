@@ -34,9 +34,9 @@
     "expected_amount",
     "actual_amount",
     "difference",
-    "amounts_column",
     "paid_amount",
     "outstanding_amount",
+    "amounts_column",
     "payment_date",
     "payment_status",
     "reversal_reference",
@@ -257,11 +257,6 @@
       "options": "currency"
     },
     {
-      "fieldname": "amounts_column",
-      "fieldtype": "Column Break",
-      "label": ""
-    },
-    {
       "fieldname": "paid_amount",
       "fieldtype": "Currency",
       "label": "Paid Amount",
@@ -276,6 +271,11 @@
       "read_only": 1,
       "allow_on_submit": 1,
       "options": "currency"
+    },
+    {
+      "fieldname": "amounts_column",
+      "fieldtype": "Column Break",
+      "label": ""
     },
     {
       "fieldname": "payment_date",

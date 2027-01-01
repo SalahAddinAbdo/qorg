@@ -50,7 +50,7 @@ def _safe_int(value, default, minimum, maximum):
 
 def _managed():
     if not frappe.db.exists("DocType","Widget Definition"):return {}
-    rows=frappe.get_list("Widget Definition",filters={"enabled":1},fields=["*"],limit_page_length=200) if frappe.has_permission("Widget Definition","read") else []
+    rows=frappe.get_all("Widget Definition",filters={"enabled":1},fields=["*"],limit_page_length=0)
     result={}
     for r in rows:
         result[r.widget_key]={"label":r.label,"type":r.widget_type,"provider":r.provider_method,"placement":r.placement,"interaction":r.interaction,"refresh":r.refresh_policy,"stale_after":r.stale_after_seconds,"definition":r.definition,"surfaces":tuple(x.strip() for x in (r.surfaces or "").split(",") if x.strip()),"devices":tuple(x.strip() for x in (r.device_classes or "").split(",") if x.strip()),"languages":tuple(x.strip() for x in (r.languages or "").split(",") if x.strip()),"required_feature":r.required_feature,"roles":tuple(x.strip() for x in (r.allowed_roles or "").split(",") if x.strip()),"route":_safe_route(r.route_json),"source":"managed","display_style":r.get("display_style") or "List","item_limit":r.get("item_limit") or 5,"show_empty_state":r.get("show_empty_state",1),"show_item_count":r.get("show_item_count",1),"show_item_actions":r.get("show_item_actions",1)}
@@ -60,8 +60,9 @@ def registry():
     result={k:{**v,"source":"builtin"} for k,v in BUILTINS.items()}
     if frappe.db.exists("DocType", "Widget Definition"):
         for key in BUILTINS:
-            if frappe.db.exists("Widget Definition", key):
-                enabled = frappe.db.get_value("Widget Definition", key, "enabled")
+            record = frappe.db.get_value("Widget Definition", {"widget_key": key}, "name")
+            if record:
+                enabled = frappe.db.get_value("Widget Definition", record, "enabled")
                 if not enabled:
                     result.pop(key, None)
     for key, value in _managed().items():
@@ -71,6 +72,8 @@ def registry():
             # Never replace a trusted builtin provider with configured code.
             result[key] = {**result[key], "label": value["label"],
                            "enabled": True, "placement": value["placement"],
+                           "surfaces": tuple(set(result[key]["surfaces"]).intersection(value["surfaces"])) if value["surfaces"] else result[key]["surfaces"],
+                           "roles": value["roles"], "devices": value["devices"], "languages": value["languages"], "required_feature": value["required_feature"],
                            "interaction": value["interaction"],
                            "refresh": value["refresh"],
                            "stale_after": value["stale_after"],"display_style":value.get("display_style","List"),"item_limit":value.get("item_limit",5),"show_empty_state":value.get("show_empty_state",1),"show_item_count":value.get("show_item_count",1),"show_item_actions":value.get("show_item_actions",1)}
@@ -105,7 +108,7 @@ def _apply_profile_rows(widgets, profile_rows, surface):
     # to widget_key without granting the browser access to configuration rows.
     names = list(overrides)
     if names and frappe.db.exists("DocType", "Widget Definition"):
-        for record in frappe.get_list("Widget Definition", filters={"name": ["in", names]},
+        for record in frappe.get_all("Widget Definition", filters={"name": ["in", names]},
                                      fields=["name", "widget_key"], limit_page_length=min(len(names), 200)):
             if record.widget_key and record.widget_key not in overrides:
                 overrides[record.widget_key] = overrides[record.name]
@@ -126,15 +129,34 @@ def _apply_profile_rows(widgets, profile_rows, surface):
     return sorted(result, key=lambda x: (x.get("sequence", 9999), x["widget_key"]))
 
 
+def feature_visible(feature, company=None):
+    if not feature:
+        return True
+    from qorg.qorg.experience.service import resolve_experience_feature
+    return bool(resolve_experience_feature(feature, company).get("enabled"))
+
+
+def definition_visible(doc, *, surface=None, user=None, company=None):
+    """Configuration can be read internally; data access remains user-scoped."""
+    if not doc.get("enabled"):
+        return False
+    roles = {r.strip() for r in (doc.get("allowed_roles") or "").split(",") if r.strip()}
+    surfaces = {x.strip() for x in (doc.get("surfaces") or "").split(",") if x.strip()}
+    return ((not roles or bool(roles.intersection(frappe.get_roles(user or frappe.session.user))))
+            and (not surface or not surfaces or surface in surfaces)
+            and feature_visible(doc.get("required_feature"), company))
+
+
 def resolve_widgets(*,surface,user=None,company=None,language=None,device_class=None,profile=None):
     user=user or frappe.session.user;roles=set(frappe.get_roles(user));rows=[]
     for key,item in registry().items():
         surfaces=set(item.get("surfaces") or ())
-        if surfaces and surface not in surfaces:continue
+        if (surfaces or key in BUILTINS) and surface not in surfaces:continue
         if item.get("devices") and device_class and device_class not in item["devices"]:continue
         if item.get("languages") and language and language not in item["languages"]:continue
         if item.get("roles") and not roles.intersection(item["roles"]):continue
-        rows.append({"widget_key":key,"type":item["type"],"provider":item["provider"],"placement":item["placement"],"visibility":{"surface":surface,"company":company,"language":language,"device_class":device_class},"interaction":{"type":item["interaction"],"route":item.get("route")},"refresh":{"policy":item["refresh"],"stale_after":item["stale_after"]},"states":list(STATES),"definition":item["definition"],"label":item["label"],"source":item["source"]})
+        if not feature_visible(item.get("required_feature"), company):continue
+        rows.append({"widget_key":key,"type":item["type"],"provider":item["provider"],"placement":item["placement"],"visibility":{"surface":surface,"company":company,"language":language,"device_class":device_class},"interaction":{"type":item["interaction"],"route":item.get("route")},"refresh":{"policy":item["refresh"],"stale_after":item["stale_after"]},"states":list(STATES),"definition":item["definition"],"label":item["label"],"source":item["source"], **{prop:item[prop] for prop in ("item_limit","display_style","show_empty_state","show_item_count","show_item_actions") if prop in item}})
     return _apply_profile_rows(rows, _profile_widget_rows(profile, user, company), surface)
 
 def decorate(widget_key,data,**kwargs):

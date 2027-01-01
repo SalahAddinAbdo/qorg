@@ -24,9 +24,9 @@
     "required_from",
     "required_until",
     "origin",
-    "column_b",
     "destination",
     "estimated_distance",
+    "column_b",
     "vehicle_type",
     "required_class",
     "allocation_buffer",
@@ -179,11 +179,6 @@
       "reqd": 1
     },
     {
-      "fieldname": "column_b",
-      "label": "",
-      "fieldtype": "Column Break"
-    },
-    {
       "fieldname": "destination",
       "label": "Destination",
       "fieldtype": "Data",
@@ -193,6 +188,11 @@
       "fieldname": "estimated_distance",
       "label": "Estimated Distance",
       "fieldtype": "Float"
+    },
+    {
+      "fieldname": "column_b",
+      "label": "",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "vehicle_type",

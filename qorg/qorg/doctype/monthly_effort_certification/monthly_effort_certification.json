@@ -22,9 +22,9 @@
     "certification_section",
     "employee_certified_by",
     "employee_certified_on",
-    "approval_column",
     "supervisor_approved_by",
     "supervisor_approved_on",
+    "approval_column",
     "finance_verified_by",
     "finance_verified_on",
     "source_fingerprint",
@@ -155,11 +155,6 @@
       "no_copy": 1
     },
     {
-      "fieldname": "approval_column",
-      "fieldtype": "Column Break",
-      "label": ""
-    },
-    {
       "fieldname": "supervisor_approved_by",
       "fieldtype": "Link",
       "label": "Supervisor Approved By",
@@ -173,6 +168,11 @@
       "label": "Supervisor Approved On",
       "read_only": 1,
       "no_copy": 1
+    },
+    {
+      "fieldname": "approval_column",
+      "fieldtype": "Column Break",
+      "label": ""
     },
     {
       "fieldname": "finance_verified_by",

@@ -93,23 +93,38 @@ def _deduplicate(rows):
     return result
 
 
+def make_evidence(doctype, row, source="resolved_link"):
+    """A cancelled record cannot be resurrected by operational amounts."""
+    state = _state(row)
+    metrics = get_document_metrics(doctype, row.get("name"))
+    if state not in {"cancelled", "blocked"}:
+        if int(row.get("docstatus") or 0) == 0 and frappe.get_meta(doctype).is_submittable:
+            # Setup approval is a completed stage even though the managed
+            # process is submitted only after the final award and closure.
+            if doctype == "Procurement Process" and row.get("status") not in (None,"","Draft Setup"):
+                state = "completed"
+            else:
+                state = "active"
+        else:
+            state = completion_from_metrics(doctype, metrics) or state
+    return {"doctype": doctype, "name": row.get("name"), "state": state,
+            "docstatus": int(row.get("docstatus") or 0),
+            "modified": row.get("modified"), "source": source, "metrics": metrics}
+
+
 def resolve_stage_evidence(doc, stages):
     evidence = defaultdict(list)
     for stage in stages:
         target = stage.get("doctype")
-        if not target or target == doc.doctype:
+        if not target:
             continue
-        rows = _outgoing(doc, target)
-        rows.extend(_direct_incoming(target, doc.doctype, doc.name))
+        if target == doc.doctype:
+            rows = [doc]
+        else:
+            rows = _outgoing(doc, target)
+            rows.extend(_direct_incoming(target, doc.doctype, doc.name))
         for row in _deduplicate(rows):
-            metrics = get_document_metrics(target, row.get("name"))
-            evidence[stage["key"]].append({
-                "doctype": target,
-                "name": row.get("name"),
-                "state": completion_from_metrics(target, metrics) or _state(row),
-                "modified": row.get("modified"),
-                "metrics": metrics,
-            })
+            evidence[stage["key"]].append(make_evidence(target, row))
     return dict(evidence)
 
 
@@ -117,9 +132,10 @@ def summarize_evidence(items, policy=None):
     """Summarize only actual evidence; cancelled records never complete a stage."""
     if not items:
         return "available"
-    states = [item.get("state") for item in items]
-    if all(state == "cancelled" for state in states):
+    live = [item for item in items if item.get("state") != "cancelled"]
+    if not live:
         return "cancelled"
+    states = [item.get("state") for item in live]
     if "blocked" in states:
         return "blocked"
     if "returned" in states:
@@ -128,6 +144,8 @@ def summarize_evidence(items, policy=None):
         return "reopened"
     if "partial" in states:
         return "partial"
+    if policy == "Submitted Document" and all(item.get("docstatus") == 1 for item in live):
+        return "completed"
     if policy == "Saved Document":
         return "completed" if any(state != "cancelled" for state in states) else "cancelled"
     if policy == "Any Linked Document":

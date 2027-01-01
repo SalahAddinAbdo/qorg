@@ -19,10 +19,10 @@
     "email",
     "section_2_section",
     "supplier",
-    "section_2_column",
     "supplier_type",
     "trade_name",
     "year_established",
+    "section_2_column",
     "employee_count",
     "website",
     "phone",
@@ -159,10 +159,6 @@
       "in_preview": 1
     },
     {
-      "fieldname": "section_2_column",
-      "fieldtype": "Column Break"
-    },
-    {
       "fieldname": "supplier_type",
       "label": "Supplier Type",
       "fieldtype": "Select",
@@ -181,6 +177,10 @@
       "fieldname": "year_established",
       "label": "Year Established",
       "fieldtype": "Int"
+    },
+    {
+      "fieldname": "section_2_column",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "employee_count",

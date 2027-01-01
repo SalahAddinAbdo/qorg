@@ -1,9 +1,4 @@
-"""Explainable, non-blocking route resolver for document journeys.
-
-The resolver selects the most useful monitoring projection. It never changes
-permissions, workflow state, document status, or the user's ability to create
-and open standard Frappe records.
-"""
+"""Explainable, non-blocking route resolver for document journeys."""
 from __future__ import annotations
 
 from copy import deepcopy
@@ -13,13 +8,18 @@ import frappe
 ROUTE_LABELS = {
     "stock_fulfilment": "Stock Fulfilment",
     "standard_purchase": "Standard Purchase",
+    "direct_purchase": "Direct Purchase",
+    "rfq_purchase": "Request for Quotation",
     "extended_procurement": "Extended Procurement",
     "asset_purchase": "Asset Purchase",
     "generic": "General Route",
 }
 
 STANDARD_PURCHASE = {"request", "solicitation", "submission", "order", "receipt", "invoice", "payment"}
-EXTENDED_PURCHASE = {"request", "process", "solicitation", "submission", "opening", "evaluation", "award", "order", "receipt", "acceptance", "invoice", "payment", "closure"}
+DIRECT_PURCHASE = {"request", "order", "receipt", "invoice", "payment"}
+MANAGED = {"process", "notice", "bid", "opening", "precheck", "technical", "financial",
+           "summary", "recommendation", "award", "contract", "framework", "call_off", "evaluation", "closure"}
+EXTENDED_PURCHASE = DIRECT_PURCHASE | MANAGED | {"acceptance"}
 
 
 def _get(doc, fieldname, default=None):
@@ -29,76 +29,100 @@ def _get(doc, fieldname, default=None):
 def _material_request_has_asset(doc):
     if doc.doctype != "Material Request":
         return False
-    item_codes = sorted({row.item_code for row in (doc.get("items") or []) if getattr(row, "item_code", None)})
-    if not item_codes:
-        return False
-    return bool(frappe.get_all("Item", filters={"name": ["in", item_codes], "is_fixed_asset": 1}, pluck="name", limit_page_length=1))
+    codes = {row.get("item_code") for row in (doc.get("items") or []) if row.get("item_code")}
+    # A visible request's item links do not grant access to arbitrary Items.
+    return any(frappe.has_permission("Item", "read", code)
+               and frappe.db.get_value("Item", code, "is_fixed_asset") for code in codes)
 
 
 def _procurement_projection(doc, definition):
-    request_type = (_get(doc, "material_request_type") or "").strip()
-    method = (_get(doc, "custom_procurement_method") or "").strip()
-    next_action = (_get(doc, "custom_procurement_next_action") or "").strip()
-    procurement_type = (_get(doc, "custom_procurement_type") or "").strip()
-    estimated_value = _get(doc, "custom_estimated_procurement_value") or 0
-
-    if request_type in {"Material Issue", "Material Transfer", "Customer Provided"}:
-        return {
-            "route_key": "stock_fulfilment",
-            "reason_code": "material_request_stock_purpose",
-            "reason": f"Request Type is {request_type}; the monitoring route focuses on stock fulfilment rather than purchasing.",
-            "confidence": "High",
-            "included_stage_keys": {"request"},
-            "extra_stages": ({"key": "stock_entry", "label": "Stock Entry", "doctype": "Stock Entry", "kind": "standard"},),
-        }
-
-    if _material_request_has_asset(doc):
-        return {
-            "route_key": "asset_purchase",
-            "reason_code": "fixed_asset_item_detected",
-            "reason": "At least one requested item is configured as a Fixed Asset; acquisition and asset registration are shown as the expected route.",
-            "confidence": "High",
-            "included_stage_keys": STANDARD_PURCHASE,
-            "extra_stages": ({"key": "asset", "label": "Asset Registration", "doctype": "Asset", "kind": "standard", "after_key": "receipt"},),
-        }
-
-    expanded = next_action == "Create Procurement Process" or bool(method) or procurement_type in {"Services", "Works", "Mixed"}
-    if expanded:
-        detail = method or next_action or procurement_type
-        return {
-            "route_key": "extended_procurement",
-            "reason_code": "procurement_policy_requires_extended_route",
-            "reason": f"Procurement policy data indicates an extended route ({detail}); optional managed procurement stages are included when enabled.",
-            "confidence": "High" if next_action or method else "Medium",
-            "included_stage_keys": EXTENDED_PURCHASE,
-            "extra_stages": (),
-            "facts": {"procurement_method": method, "procurement_type": procurement_type, "estimated_value": estimated_value},
-        }
-
-    return {
-        "route_key": "standard_purchase",
-        "reason_code": "standard_purchase_fallback",
-        "reason": "The request is for Purchase and no active policy result requires the extended procurement route; standard ERPNext purchasing stages are shown.",
-        "confidence": "Medium",
-        "included_stage_keys": STANDARD_PURCHASE,
-        "extra_stages": (),
-    }
-
-
-def resolve_route(doc, journey_key, definition):
-    """Return an explainable presentation route without enforcing it."""
-    if journey_key == "procure_to_pay" and doc.doctype == "Material Request":
-        result = _procurement_projection(doc, definition)
+    purpose = (_get(doc, "material_request_type") or "").strip()
+    method = (_get(doc, "custom_procurement_method") or _get(doc, "procurement_method") or "").strip()
+    action = "Create Procurement Process" if doc.doctype == "Procurement Process" else (_get(doc, "custom_procurement_next_action") or "").strip()
+    procurement_type = (_get(doc, "custom_procurement_type") or _get(doc, "procurement_type") or "").strip()
+    if purpose in {"Material Issue", "Material Transfer", "Customer Provided", "Manufacture"}:
+        return {"route_key":"stock_fulfilment","reason_code":"material_request_stock_purpose",
+                "reason":f"Request Type is {purpose}; stock fulfilment is monitored rather than purchasing.",
+                "confidence":"High","included_stage_keys":{"request","stock_entry"},
+                "extra_stages":({"key":"stock_entry","label":"Stock Entry","doctype":"Stock Entry","kind":"standard"},)}
+    if action == "Create Procurement Process":
+        route, stages = "extended_procurement", set(EXTENDED_PURCHASE)
+        if method and frappe.db.exists("Procurement Method", method):
+            requirements = frappe.get_doc("Procurement Method", method)
+            if not requirements.get("requires_technical_evaluation"):
+                stages.discard("technical")
+            if not requirements.get("requires_financial_evaluation"):
+                stages.discard("financial")
+            if not requirements.get("requires_opening_committee"):
+                stages.discard("opening")
+            if requirements.get("procurement_mode") != "Framework":
+                stages.difference_update({"framework","call_off"})
+            else:
+                stages.discard("contract")
+    elif action == "Create Purchase Order":
+        route, stages = "direct_purchase", set(DIRECT_PURCHASE)
+    elif action == "Create RFQ":
+        route, stages = "rfq_purchase", set(STANDARD_PURCHASE)
     else:
-        result = {
-            "route_key": "generic",
-            "reason_code": "journey_definition_applies",
-            "reason": "The configured journey contains this document type. The route is shown for monitoring and guidance.",
-            "confidence": "Medium",
-            "included_stage_keys": {stage["key"] for stage in definition.get("stages", ())},
-            "extra_stages": (),
-        }
-    result["route_label"] = (definition.get("label") if result["route_key"] == "generic" else ROUTE_LABELS[result["route_key"]])
+        route, stages = "standard_purchase", set(STANDARD_PURCHASE)
+    if procurement_type in {"Services","Works","Consultancy","Mixed"}:
+        stages.add("acceptance")
+    # Asset acquisition follows the selected purchase method, not a separate
+    # bypass of an approved managed procurement policy.
+    extras = ()
+    if _material_request_has_asset(doc):
+        route = "asset_purchase"
+        stages.add("asset")
+        extras = ({"key":"asset","label":"Asset Registration","doctype":"Asset","kind":"standard","after_key":"receipt"},)
+    return {"route_key":route,"reason_code":"procurement_policy_route" if action else "standard_purchase_fallback",
+            "reason":f"Selected purchase route: {action or 'Standard ERPNext purchasing'}{' — ' + method if method else ''}.",
+            "confidence":"High" if action else "Medium","included_stage_keys":stages,"extra_stages":extras,
+            "facts":{"procurement_method":method,"procurement_type":procurement_type,
+                     "estimated_value":_get(doc,"custom_estimated_procurement_value") or 0}}
+
+
+def resolve_route(doc, journey_key, definition, connected=None):
+    """Use the same uniquely verified request policy on all linked forms."""
+    result = None
+    if journey_key == "procure_to_pay":
+        if doc.doctype == "Material Request":
+            result = _procurement_projection(doc, definition)
+        else:
+            roots = (connected or {}).get("Material Request") or []
+            if len(roots) == 1 and frappe.has_permission("Material Request", "read", roots[0]):
+                result = _procurement_projection(frappe.get_doc("Material Request", roots[0]), definition)
+            elif len(roots) > 1:
+                result = {"route_key":"generic","reason_code":"multiple_request_roots",
+                          "reason":"Multiple linked Material Requests were verified. No single request policy is assumed.",
+                          "confidence":"Medium","included_stage_keys":set(EXTENDED_PURCHASE)|STANDARD_PURCHASE|{"asset","stock_entry"},"extra_stages":()}
+            elif len((connected or {}).get("Procurement Process", ())) == 1:
+                process = (connected or {})["Procurement Process"][0]
+                result = _procurement_projection(frappe.get_doc("Procurement Process", process), definition)
+            elif doc.doctype == "Procurement Process":
+                result = _procurement_projection(doc, definition)
+            elif doc.doctype == "Stock Entry":
+                result = {"route_key":"stock_fulfilment","reason_code":"standalone_stock_fulfilment",
+                          "reason":"No readable purchase request is linked to this stock entry.","confidence":"Low",
+                          "included_stage_keys":{"request","stock_entry"},"extra_stages":()}
+            else:
+                stage_types = {row["doctype"] for row in definition.get("stages",()) if row["key"] in MANAGED}
+                keys = set(EXTENDED_PURCHASE if doc.doctype in stage_types else STANDARD_PURCHASE)
+                if doc.doctype == "Asset":
+                    keys.add("asset")
+                result = {"route_key":"generic","reason_code":"unverified_request_root",
+                          "reason":"No unique readable request was verified. Only linked records determine progress.",
+                          "confidence":"Low","included_stage_keys":keys,"extra_stages":()}
+    if result is None:
+        result = {"route_key":"generic","reason_code":"journey_definition_applies",
+                  "reason":"The configured journey contains this document type.","confidence":"Medium",
+                  "included_stage_keys":{stage["key"] for stage in definition.get("stages",())},"extra_stages":()}
+    if journey_key == "procure_to_pay" and doc.doctype != "Material Request":
+        viewed = {stage["key"] for stage in definition.get("stages", ()) if stage["doctype"] == doc.doctype}
+        if viewed and not viewed.intersection(result["included_stage_keys"]):
+            result["included_stage_keys"].update(viewed)
+            result["reason"] += " The viewed document is outside the selected route and is shown as linked evidence."
+            result["route_discrepancy"] = True
+    result["route_label"] = definition.get("label") if result["route_key"] == "generic" else ROUTE_LABELS[result["route_key"]]
     result["guidance_only"] = True
     result["blocking"] = False
     return result
@@ -118,16 +142,13 @@ def apply_route_projection(definition, resolution):
         base.insert(insert_at, item)
         existing.add(item.get("key"))
     result["stages"] = tuple(base)
-    valid = {stage["key"] for stage in base}
-    result["transitions"] = tuple(
-        row for row in result.get("transitions", ())
-        if row.get("from_stage") in valid and row.get("to_stage") in valid
-    )
-    if not result["transitions"]:
-        result["transitions"] = tuple(
-            {"from_stage": a["key"], "to_stage": b["key"], "transition_type": "Next", "priority": 100}
-            for a, b in zip(base, base[1:])
-        )
-    # Keep the configured Document Journey name; route projection is metadata.
+    from qorg.qorg.experience.journey_graph import project_transitions
+    result["transitions"] = tuple(project_transitions(base, result.get("transitions") or ()))
+    if journey_key == "procure_to_pay" and doc.doctype != "Material Request":
+        viewed = {stage["key"] for stage in definition.get("stages", ()) if stage["doctype"] == doc.doctype}
+        if viewed and not viewed.intersection(result["included_stage_keys"]):
+            result["included_stage_keys"].update(viewed)
+            result["reason"] += " The viewed document is outside the selected route and is shown as linked evidence."
+            result["route_discrepancy"] = True
     result["route_label"] = resolution["route_label"]
     return result

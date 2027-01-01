@@ -47,9 +47,9 @@
     "period_end",
     "used_minutes",
     "pending_minutes",
+    "column_e",
     "remaining_minutes",
     "balance_before",
-    "column_e",
     "balance_after",
     "within_limit",
     "limit_message",
@@ -57,10 +57,10 @@
     "actual_start",
     "actual_end",
     "actual_minutes",
-    "column_f",
     "excess_minutes",
     "reconciliation_status",
     "reconciled_on",
+    "column_f",
     "reconciled_by",
     "checkin_summary",
     "pairing_method",
@@ -73,10 +73,10 @@
     "processing",
     "treatment",
     "leave_application",
-    "column_g",
     "payroll_reference",
     "payroll_doctype",
     "processing_status",
+    "column_g",
     "processing_notes",
     "processed_on",
     "processed_by",
@@ -372,6 +372,11 @@
       "read_only": 1
     },
     {
+      "fieldname": "column_e",
+      "label": "",
+      "fieldtype": "Column Break"
+    },
+    {
       "fieldname": "remaining_minutes",
       "label": "Remaining Minutes",
       "fieldtype": "Int",
@@ -382,11 +387,6 @@
       "label": "Balance Before",
       "fieldtype": "Int",
       "read_only": 1
-    },
-    {
-      "fieldname": "column_e",
-      "label": "",
-      "fieldtype": "Column Break"
     },
     {
       "fieldname": "balance_after",
@@ -435,11 +435,6 @@
       "allow_on_submit": 1
     },
     {
-      "fieldname": "column_f",
-      "label": "",
-      "fieldtype": "Column Break"
-    },
-    {
       "fieldname": "excess_minutes",
       "label": "Excess Minutes",
       "fieldtype": "Int",
@@ -464,6 +459,11 @@
       "fieldtype": "Datetime",
       "read_only": 1,
       "allow_on_submit": 1
+    },
+    {
+      "fieldname": "column_f",
+      "label": "",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "reconciled_by",
@@ -556,11 +556,6 @@
       "allow_on_submit": 1
     },
     {
-      "fieldname": "column_g",
-      "label": "",
-      "fieldtype": "Column Break"
-    },
-    {
       "fieldname": "payroll_reference",
       "label": "Payroll Reference",
       "fieldtype": "Dynamic Link",
@@ -586,6 +581,11 @@
       "read_only": 1,
       "allow_on_submit": 1,
       "in_standard_filter": 1
+    },
+    {
+      "fieldname": "column_g",
+      "label": "",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "processing_notes",

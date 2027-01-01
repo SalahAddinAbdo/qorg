@@ -24,7 +24,7 @@ def _current_stage(stages):
     active = next((row for row in stages if row.get("state") in {"active", "partial", "returned", "blocked", "reopened"}), None)
     if active:
         return active
-    return next((row for row in stages if row.get("state") == "available"), None) or (stages[-1] if stages else None)
+    return next((row for row in stages if row.get("state") == "ready"), None) or (stages[-1] if stages else None)
 
 
 def _evidence_rows(stages):
@@ -61,7 +61,7 @@ def persist_journey_instance(root_doc, journey_payload, definition_snapshot=None
         instance = frappe.get_doc(INSTANCE, name) if exists else frappe.new_doc(INSTANCE)
         route = journey_payload.get("route") or {}
         stages = journey_payload.get("stages") or []
-        current = _current_stage(stages) or {}
+        current = next((row for row in stages if row.get("key") == journey_payload.get("current_stage")), None) or _current_stage(stages) or {}
         instance.update({
             "journey": journey_name,
             "journey_version": journey_payload.get("definition_version") or 1,
@@ -75,7 +75,7 @@ def persist_journey_instance(root_doc, journey_payload, definition_snapshot=None
             "guidance_only": 1,
             "started_on": instance.started_on or root_doc.get("creation") or now_datetime(),
             "last_evaluated_on": now_datetime(),
-            "completed_on": now_datetime() if stages and all(row.get("state") == "completed" for row in stages) else None,
+            "completed_on": (instance.completed_on or now_datetime()) if stages and all(row.get("state") in {"completed","skipped","not_applicable"} for row in stages) else None,
             "resolution_source": "Fallback" if route.get("reason_code", "").endswith("fallback") else "Automatic",
             "resolution_reason": route.get("reason"),
             "resolution_confidence": route.get("confidence") or "Medium",

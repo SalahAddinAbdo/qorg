@@ -61,8 +61,33 @@ def preview_widget(widget_key):
     from qorg.qorg.experience.executive_brief import KPI_DEFINITIONS, _count
     record_name = frappe.db.get_value('Widget Definition', {'widget_key': widget_key}, 'name')
     if record_name:
-        source_widget = frappe.db.get_value('Widget Definition', record_name,
-            ['enabled', 'widget_type', 'data_source_type', 'data_aggregate', 'data_value_field', 'metric_source_doctype', 'provider_method', 'data_report', 'data_allow_empty_report_filters'], as_dict=True)
+        source_widget = frappe.get_doc('Widget Definition', record_name)
+        source_widget.check_permission('read')
+        from qorg.qorg.experience.widget_registry import definition_visible
+        if not definition_visible(source_widget):
+            return {'status': 'not_visible', 'reason': 'Definition is disabled or restricted by configuration.'}
+        if source_widget.get('data_source_type') == 'Registered Provider' and source_widget.get('work_provider_key'):
+            from qorg.qorg.experience import attention_providers
+            from qorg.qorg.experience.attention import collect_attention, get_provider_registry
+            key = source_widget.get('work_provider_key')
+            if key not in get_provider_registry():
+                return {'status': 'unsupported', 'reason': 'Work provider is not registered.'}
+            result = collect_attention({'user': frappe.session.user}, [{'key': key, 'limit': source_widget.get('item_limit')}], limit=50)
+            return {'status': 'available', 'widget_key': widget_key, 'count': result['total'], 'surface': 'my-work-center', 'placement': 'Work Content'}
+        if source_widget.get('data_source_type') == 'Multiple DocTypes' and source_widget.get('provider_method') == 'qorg.qorg.experience.widget_multi_sources.get_multi_metric':
+            from qorg.qorg.experience.widget_multi_sources import get_multi_metric
+            try:
+                result = get_multi_metric(source_widget)
+            except (ValueError, frappe.PermissionError):
+                result = None
+            return {'status': 'available', 'count': result['value'], 'surface': 'Configured page'} if result else {'status': 'restricted'}
+        if source_widget.get('data_source_type') == 'DocType' and source_widget.get('widget_type') == 'List' and source_widget.get('provider_method') == 'qorg.qorg.experience.widget_record_list.get_record_list':
+            from qorg.qorg.experience.widget_record_list import get_record_list
+            try:
+                result = get_record_list(source_widget)
+            except (ValueError, frappe.PermissionError):
+                result = None
+            return {'status': 'available', 'count': len(result['rows']), 'surface': 'Configured page'} if result else {'status': 'restricted'}
         if source_widget and source_widget.enabled and source_widget.data_source_type == 'DocType' and source_widget.widget_type in ('Chart', 'Table') and source_widget.provider_method == 'qorg.qorg.experience.widget_data_sources.get_metric':
             from qorg.qorg.experience.widget_data_sources import get_grouped_data
             source_widget.data_group_field = frappe.db.get_value('Widget Definition', record_name, 'data_group_field')

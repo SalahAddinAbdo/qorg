@@ -54,14 +54,15 @@ def workflow_provider(context: dict) -> list[dict]:
     if not required.issubset(fields):
         return []
     filters = {"status": "Open"}
+    # Frappe v16 creates open workflow actions for permitted roles; its
+    # legacy user column is normally empty. get_list applies the native role
+    # permission query. Explicitly assigned actions still remain user scoped.
     assignee_field = next((field for field in ("user", "assigned_to") if field in fields), None)
-    # Fail closed rather than return another user's approvals.
-    if not assignee_field:
-        return []
-    filters[assignee_field] = context["user"]
     requested = ["name", "reference_doctype", "reference_name", "status", "modified"]
     if "workflow_state" in fields:
         requested.append("workflow_state")
+    if assignee_field:
+        requested.append(assignee_field)
     rows = frappe.get_list("Workflow Action", filters=filters, fields=requested, order_by="modified asc", limit_page_length=candidate_limit(context["limit"]))
     allowed = document_company_keys(rows, doctype_field="reference_doctype", name_field="reference_name", company=context.get("company"))
     output = []
@@ -71,6 +72,19 @@ def workflow_provider(context: dict) -> list[dict]:
         if not frappe.has_permission(row.reference_doctype, "read", doc=row.reference_name):
             continue
         if context.get("company") and (row.reference_doctype, row.reference_name) not in allowed:
+            continue
+        if assignee_field and row.get(assignee_field) and row.get(assignee_field) != context["user"]:
+            continue
+        from frappe.model.workflow import get_workflow, get_transitions, has_approval_access
+        try:
+            doc = frappe.get_doc(row.reference_doctype, row.reference_name)
+            workflow = get_workflow(row.reference_doctype)
+            if not workflow or (row.get("workflow_state") and doc.get(workflow.workflow_state_field) != row.get("workflow_state")):
+                continue
+            transitions = get_transitions(doc, workflow=workflow, raise_exception=False)
+            if not any(has_approval_access(context["user"], doc, transition) for transition in transitions):
+                continue
+        except (frappe.DoesNotExistError, frappe.PermissionError, frappe.ValidationError):
             continue
         output.append({
             "key": row.name,

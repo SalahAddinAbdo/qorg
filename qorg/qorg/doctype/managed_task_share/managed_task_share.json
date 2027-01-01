@@ -8,9 +8,9 @@
     "details_section",
     "task",
     "user",
+    "qorg_layout_column",
     "employee",
     "reason",
-    "qorg_layout_column",
     "details_column_break",
     "docshare",
     "active",
@@ -37,6 +37,10 @@
       "reqd": 1
     },
     {
+      "fieldname": "qorg_layout_column",
+      "fieldtype": "Column Break"
+    },
+    {
       "fieldname": "employee",
       "label": "Employee",
       "fieldtype": "Link",
@@ -48,10 +52,6 @@
       "fieldtype": "Select",
       "options": "Assignee\nAssigner\nSupervisor Chain\nAssignment Request",
       "reqd": 1
-    },
-    {
-      "fieldname": "qorg_layout_column",
-      "fieldtype": "Column Break"
     },
     {
       "fieldname": "details_column_break",

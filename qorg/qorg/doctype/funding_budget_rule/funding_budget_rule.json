@@ -8,9 +8,9 @@
   "funding_budget_rule_details_section",
   "rule_type",
   "cost_category",
-  "funding_budget_rule_column_2",
   "weight_percent",
   "is_active",
+  "funding_budget_rule_column_2",
   "rule_name",
   "account",
   "limit_percent",
@@ -41,10 +41,6 @@
    "in_list_view": 1
   },
   {
-   "fieldname": "funding_budget_rule_column_2",
-   "fieldtype": "Column Break"
-  },
-  {
    "fieldname": "weight_percent",
    "fieldtype": "Percent",
    "label": "Weight (%)",
@@ -58,6 +54,10 @@
    "default": "1",
    "in_list_view": 0,
    "columns": 0
+  },
+  {
+   "fieldname": "funding_budget_rule_column_2",
+   "fieldtype": "Column Break"
   },
   {
    "fieldname": "rule_name",

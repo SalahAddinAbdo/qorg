@@ -38,9 +38,9 @@
     "approved_amount",
     "advance_amount",
     "claimed_amount",
-    "column_c",
     "payable_amount",
     "recoverable_amount",
+    "column_c",
     "settlement_status",
     "follow_up_status",
     "accepted_on",
@@ -242,11 +242,6 @@
       "read_only": 1
     },
     {
-      "fieldname": "column_c",
-      "label": "",
-      "fieldtype": "Column Break"
-    },
-    {
       "fieldname": "payable_amount",
       "label": "Payable Amount",
       "fieldtype": "Currency",
@@ -259,6 +254,11 @@
       "fieldtype": "Currency",
       "options": "Company:company:default_currency",
       "read_only": 1
+    },
+    {
+      "fieldname": "column_c",
+      "label": "",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "settlement_status",

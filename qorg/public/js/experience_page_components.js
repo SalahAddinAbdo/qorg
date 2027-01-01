@@ -245,7 +245,8 @@
                 if (widget.display_width === 'Full Width') panel.addClass('experience-content-widget-full');
                 $('<h3></h3>').text(__(widget.label || 'Data view')).appendTo(panel);
                 if (widget.description) $('<p></p>').text(__(widget.description)).appendTo(panel);
-                const rows = (Array.isArray(widget.rows) ? widget.rows : []).slice(0, 20);
+                const rows = (Array.isArray(widget.rows) ? widget.rows : []).slice(0, widget.kind === 'list' ? 50 : 20);
+                if (Number(widget.omitted_count) > 0) rows.push({label: 'Other categories', value: Number(widget.omitted_count), aggregate: true});
                 if (!rows.length) {
                     $('<p class="experience-content-empty" role="status"></p>')
                         .text(__("No data available for the selected filters."))
@@ -256,13 +257,13 @@
                 const openGroup = (row) => {
                     const drill = widget.drilldown;
                     if (!drill || !drill.doctype || !drill.group_field || !row ||
-                        row.label == null || row.label === '' || row.label === 'Not Set') return false;
+                        row.aggregate || row.label == null || row.label === '' || row.label === 'Not Set') return false;
                     // The server supplies the permission-checked source and effective filters.
                     frappe.route_options = {...(drill.filters || {}), [drill.group_field]: ['=', row.label]};
                     frappe.set_route('List', drill.doctype);
                     return true;
                 };
-                const canDrill = row => Boolean(widget.drilldown && row && row.label != null &&
+                const canDrill = row => Boolean(widget.drilldown && row && !row.aggregate && row.label != null &&
                     row.label !== '' && row.label !== 'Not Set');
                 if (widget.kind === 'list') {
                     const list = $('<div class="experience-record-list" role="list"></div>');
@@ -276,6 +277,7 @@
                             entry.attr('tabindex', '0').attr('aria-label', String(r.title || r.name || __('Open record')));
                             entry.on('keydown', event => { if (event.target === entry[0] && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); frappe.set_route(...r.route); } });
                         } else button.prop('disabled', true);
+                        $('<strong class="experience-record-list-title"></strong>').text(String(r.title || r.name || '')).appendTo(entry);
                         const configured = r.columns && typeof r.columns === 'object' ? Object.entries(r.columns) : [];
                         if (configured.length) {
                             const details = $('<span class="experience-record-list-details"></span>');
@@ -289,7 +291,7 @@
                             if (r.status) $('<span></span>').text(__(String(r.status))).appendTo(entry);
                             if (r.due_date) $('<small></small>').text(String(r.due_date)).appendTo(entry);
                         }
-                        entry.append(button);
+                        if (Array.isArray(r.route)) entry.append(button);
                         list.append(entry);
                     });
                     panel.append(list);

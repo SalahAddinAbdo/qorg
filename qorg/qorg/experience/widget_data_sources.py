@@ -75,13 +75,16 @@ def resolve_widget_filters(widget, filters=None):
     for row in _source_filter_rows(widget):
         name = row.get('fieldname')
         op = row.get('operator') or '='
-        if name in result:
-            raise ValueError('Page filter conflicts with Widget Definition filter.')
         if op in ('Is Set', 'Is Not Set'):
-            result[name] = ['is', 'set' if op == 'Is Set' else 'not set']
+            predicate = ['is', 'set' if op == 'Is Set' else 'not set']
         else:
             value = _filter_value(row)
-            result[name] = value if op == '=' else [op, value]
+            predicate = value if op == '=' else [op, value]
+        def canonical(value):
+            return tuple(value) if isinstance(value, (list, tuple)) else ('=', value)
+        if name in result and canonical(result[name]) != canonical(predicate):
+            raise ValueError('Page filter conflicts with Widget Definition filter.')
+        result[name] = predicate
     return result
 
 def validate_source(doc):
@@ -96,13 +99,15 @@ def validate_source(doc):
     doctype = doc.get('metric_source_doctype')
     if not doctype or not frappe.db.exists('DocType', doctype):
         frappe.throw('Choose an existing source DocType.')
+    if frappe.get_meta(doctype).istable or frappe.get_meta(doctype).issingle:
+        frappe.throw('Choose an ordinary source DocType.')
     aggregate = doc.get('data_aggregate') or 'Count'
     if aggregate not in AGGREGATES:
         frappe.throw('Unsupported aggregation.')
     if doc.widget_type in ('Chart', 'Table'):
         group = doc.get('data_group_field')
         df = frappe.get_meta(doctype).get_field(group) if group else None
-        if not df or df.fieldtype not in ('Select', 'Link', 'Data', 'Check'):
+        if group != 'docstatus' and (not df or df.fieldtype not in ('Select', 'Link', 'Data', 'Check')):
             frappe.throw('Choose a supported grouping field.')
     if doc.widget_type == 'Metric' and aggregate == 'Sum':
         field = doc.get('data_value_field')
@@ -259,7 +264,7 @@ def get_grouped_data(widget, filters=None):
     group = widget.get('data_group_field')
     meta = frappe.get_meta(doctype)
     df = meta.get_field(group) if group else None
-    if not df or df.fieldtype not in ('Select', 'Link', 'Data', 'Check'):
+    if group != 'docstatus' and (not df or df.fieldtype not in ('Select', 'Link', 'Data', 'Check')):
         raise ValueError('Group field must be a supported readable field')
     limit = min(20, max(1, int(widget.get('item_limit') or 10)))
     # A bounded list is intentional. Do not mislabel a partial sample as a full
@@ -270,8 +275,8 @@ def get_grouped_data(widget, filters=None):
         raise ValueError('Grouped source exceeds safe record limit; use a report or narrow the page filters')
     counts = {}
     for record in records:
-        label = str(record.get(group) if record.get(group) not in (None, '') else 'Not Set')
+        label = ({0: 'Draft', 1: 'Submitted', 2: 'Cancelled'}.get(int(record.get(group) or 0), 'Unknown') if group == 'docstatus' else str(record.get(group) if record.get(group) not in (None, '') else 'Not Set'))
         counts[label] = counts.get(label, 0) + 1
     rows = [{'label': label, 'value': value} for label, value in sorted(counts.items(), key=lambda x: (-x[1], x[0]))[:limit]]
-    return {'kind': widget.get('widget_type').lower(), 'rows': rows, 'doctype': doctype,
+    return {'kind': widget.get('widget_type').lower(), 'rows': rows, 'omitted_count': len(records) - sum(r['value'] for r in rows), 'doctype': doctype,
             'group_field': group, 'filters': applied_filters, 'total': len(records)}

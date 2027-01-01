@@ -1,6 +1,8 @@
 """Graph projection for advisory journey branches, parallel lanes and joins."""
 from __future__ import annotations
 
+from collections import defaultdict, deque
+
 FORWARD_TYPES = {"Next", "Branch", "Parallel", "Join"}
 CORRECTIVE_TYPES = {"Return", "Reopen"}
 
@@ -78,6 +80,45 @@ def prerequisites_satisfied(stage_key, states, graph):
     joins = [edge for edge in edges if edge.get("transition_type") == "Join"]
     if joins:
         policy = next((edge.get("join_policy") for edge in joins if edge.get("join_policy")), "All")
-        checks = [states.get(edge["from_stage"]) in {"completed", "cancelled", "skipped", "not_applicable"} for edge in edges]
+        checks = [states.get(edge["from_stage"]) in {"completed", "skipped", "not_applicable"} for edge in edges]
         return any(checks) if policy == "Any" else all(checks)
-    return any(states.get(edge["from_stage"]) in {"completed", "cancelled", "skipped", "not_applicable"} for edge in edges)
+    return any(states.get(edge["from_stage"]) in {"completed", "skipped", "not_applicable"} for edge in edges)
+
+
+
+def project_transitions(stages, transitions):
+    """Reconnect paths through hidden/disabled stages without inventing cross-branch edges."""
+    keys = [row["key"] for row in stages]
+    valid = set(keys)
+    if not transitions:
+        return [{"from_stage": a, "to_stage": b, "transition_type": "Next", "priority":100}
+                for a,b in zip(keys, keys[1:])]
+    outgoing = defaultdict(list)
+    for edge in transitions:
+        if edge.get("transition_type") in FORWARD_TYPES:
+            outgoing[edge["from_stage"]].append(edge)
+    result = [dict(edge) for edge in transitions if edge.get("from_stage") in valid and edge.get("to_stage") in valid]
+    known = {(edge["from_stage"],edge["to_stage"],edge.get("transition_type")) for edge in result}
+    for source in keys:
+        queue = deque((edge["to_stage"],dict(edge)) for edge in outgoing[source] if edge["to_stage"] not in valid)
+        visited = set()
+        while queue:
+            target, path = queue.popleft()
+            identity = (target,path.get("transition_type"),path.get("branch_key"),path.get("parallel_group"))
+            if identity in visited:
+                continue
+            visited.add(identity)
+            if target in valid:
+                projected = {**path,"from_stage":source,"to_stage":target}
+                key = (source,target,projected.get("transition_type"))
+                if target != source and key not in known:
+                    result.append(projected);known.add(key)
+                continue
+            for edge in outgoing[target]:
+                # Keep branch labels most relevant to the outgoing path, and
+                # the join policy at the eventual join target.
+                merged = dict(path)
+                if edge.get("transition_type") != "Next":
+                    merged.update({key:value for key,value in edge.items() if value is not None})
+                queue.append((edge["to_stage"],merged))
+    return result

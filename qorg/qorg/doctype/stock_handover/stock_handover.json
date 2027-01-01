@@ -89,8 +89,8 @@
     "handover_status",
     "discrepancy_status",
     "fully_acknowledged",
-    "status_column",
     "external_confirmation_method",
+    "status_column",
     "recipient_signature",
     "evidence",
     "confirmation_datetime",
@@ -620,17 +620,17 @@
       "read_only": 1
     },
     {
-      "fieldname": "status_column",
-      "label": "",
-      "fieldtype": "Column Break"
-    },
-    {
       "fieldname": "external_confirmation_method",
       "label": "External Confirmation Method",
       "fieldtype": "Select",
       "options": "Direct Signature\nSigned Document\nEmail Confirmation\nWitnessed Confirmation",
       "depends_on": "eval:doc.recipient_type != 'Employee'",
       "mandatory_depends_on": "eval:doc.recipient_type != 'Employee'"
+    },
+    {
+      "fieldname": "status_column",
+      "label": "",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "recipient_signature",

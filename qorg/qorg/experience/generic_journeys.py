@@ -19,7 +19,8 @@ from qorg.qorg.experience.journey_governance import load_managed_definition, get
 from qorg.qorg.experience.journey_route_resolver import resolve_route, apply_route_projection
 from qorg.qorg.experience.journey_instance_service import persist_journey_instance, enrich_with_saved_instance
 from qorg.qorg.experience.journey_progress import evaluate_progress
-from qorg.qorg.experience.journey_verified_links import verified_stage_evidence
+from qorg.qorg.experience.journey_verified_links import verified_stage_evidence, resolve_builtin_chain
+from qorg.qorg.experience.journey_graph import project_transitions
 from qorg.qorg.experience.journey_applicability import evaluate_applicability
 
 CONTRACT_VERSION = "generic-journey-v2"
@@ -35,21 +36,31 @@ def _stage(key, label, doctype, *, feature=None, kind="standard", completion_pol
 GENERIC_JOURNEY_REGISTRY = {
     "procure_to_pay": {
         "label": "Procure to Pay",
-        "project_cycle": "Procurement",
+        "version": 2,
         "stages": (
             _stage("request", "Request", "Material Request"),
-            _stage("process", "Procurement Process", "Procurement Process", feature="extended_procurement", kind="extension"),
-            _stage("solicitation", "Solicitation", "Request for Quotation"),
+            _stage("stock_entry", "Stock Fulfilment", "Stock Entry"),
+            _stage("process", "Procurement Setup", "Procurement Process", feature="extended_procurement", kind="extension", completion_policy="Workflow or Status"),
+            _stage("solicitation", "Request for Quotation", "Request for Quotation"),
             _stage("submission", "Supplier Quotation", "Supplier Quotation"),
+            _stage("notice", "Notice or Invitation", "Procurement Notice", feature="extended_procurement", kind="extension"),
+            _stage("bid", "Submitted Bid", "Procurement Submission", feature="extended_procurement", kind="extension"),
             _stage("opening", "Bid Opening", "Procurement Bid Opening", feature="extended_procurement", kind="extension"),
-            _stage("evaluation", "Evaluation", "Bid Evaluation", feature="extended_procurement", kind="extension"),
-            _stage("award", "Award", "Award Decision", feature="extended_procurement", kind="extension"),
+            _stage("precheck", "Preliminary Evaluation", "Bid Precheck", feature="extended_procurement", kind="extension"),
+            _stage("technical", "Technical Evaluation", "Technical Evaluation", feature="extended_procurement", kind="extension"),
+            _stage("financial", "Financial Evaluation", "Financial Evaluation", feature="extended_procurement", kind="extension"),
+            _stage("summary", "Evaluation Summary", "Evaluation Summary", feature="extended_procurement", kind="extension"),
+            _stage("recommendation", "Award Recommendation", "Award Recommendation", feature="extended_procurement", kind="extension"),
+            _stage("award", "Award Decision", "Award Decision", feature="extended_procurement", kind="extension"),
+            _stage("contract", "Contract", "Contract", feature="extended_procurement", kind="extension"),
+            _stage("framework", "Framework Agreement", "Framework Agreement", feature="extended_procurement", kind="extension"),
+            _stage("call_off", "Framework Call Off", "Framework Call Off", feature="extended_procurement", kind="extension"),
             _stage("order", "Purchase Order", "Purchase Order"),
             _stage("receipt", "Receipt", "Purchase Receipt"),
             _stage("acceptance", "Acceptance", "Procure Acceptance", feature="inventory_acceptance", kind="extension"),
             _stage("invoice", "Purchase Invoice", "Purchase Invoice"),
+            _stage("asset", "Asset Registration", "Asset"),
             _stage("payment", "Payment", "Payment Entry"),
-            _stage("closure", "Close-out", "Procurement Closeout", feature="extended_procurement", kind="extension"),
         ),
     },
     "order_to_cash": {
@@ -66,44 +77,48 @@ GENERIC_JOURNEY_REGISTRY = {
     },
     "project_lifecycle": {
         "label": "Project Lifecycle",
+        "version": 2,
         "project_cycle": "Budget Control",
         "stages": (
             _stage("project", "Project", "Project"),
-            _stage("results", "Results Framework", "Project Results Framework", feature="project_results_framework", kind="extension"),
-            _stage("workplan", "Workplan", "Project Workplan", feature="project_results_framework", kind="extension"),
-            _stage("activity", "Activities", "Project Activity", feature="project_results_framework", kind="extension"),
+            _stage("results", "Results Framework", "Project Result", feature="project_results_framework", kind="extension"),
+            _stage("workplan", "Workplan", "Project Workplan Activity", feature="project_results_framework", kind="extension"),
+            _stage("indicator", "Indicators", "Project Indicator", feature="project_results_framework", kind="extension"),
+            _stage("progress", "Progress Update", "Project Progress Update", feature="project_results_framework", kind="extension"),
             _stage("task", "Tasks", "Task", completion_policy="Workflow or Status"),
             _stage("change", "Change Control", "Project Change Request", feature="budget_control", kind="extension"),
-            _stage("closure", "Close-out", "Project Closure", feature="shared_cost_allocation", kind="extension"),
+            _stage("closure", "Close-out", "Project Closure", kind="extension"),
         ),
     },
     "employee_lifecycle": {
         "label": "Employee Lifecycle",
+        "version": 2,
         "stages": (
             _stage("applicant", "Applicant", "Job Applicant"),
             _stage("offer", "Offer", "Job Offer"),
+            _stage("appointment", "Appointment", "Appointment Letter"),
             _stage("employee", "Employment", "Employee"),
             _stage("onboarding", "Onboarding", "Employee Onboarding", feature="extended_employee_lifecycle", kind="extension"),
             _stage("performance", "Performance", "Appraisal"),
             _stage("separation", "Separation", "Employee Separation", feature="extended_employee_lifecycle", kind="extension"),
-            _stage("exit", "Exit", "Employee Separation", kind="standard"),
+            _stage("exit", "Exit Interview", "Exit Interview"),
         ),
     },
     "grant_lifecycle": {
         "label": "Grant Lifecycle",
-        "project_cycle": "Budget Control",
+        "version": 2,
         "stages": (
-            _stage("opportunity", "Funding Opportunity", "Funding Opportunity", feature="grants_controls", kind="extension"),
-            _stage("proposal", "Proposal", "Funding Proposal", feature="grants_controls", kind="extension"),
             _stage("agreement", "Funding Agreement", "Funding Agreement", feature="grants_controls", kind="extension"),
-            _stage("budget", "Budget", "Budget"),
-            _stage("implementation", "Implementation", "Project"),
-            _stage("reporting", "Reporting", "Grant Report", feature="grants_controls", kind="extension"),
-            _stage("closure", "Close-out", "Project Closure", feature="grants_controls", kind="extension"),
+            _stage("installment", "Funding Installment", "Funding Installment", feature="grants_controls", kind="extension", completion_policy="Workflow or Status"),
+            _stage("implementation", "Project", "Project"),
+            _stage("budget", "Budget Line", "Budget Line", feature="budget_control", kind="extension"),
+            _stage("reporting", "Compliance Deliverable", "Project Compliance Deliverable", feature="grants_controls", kind="extension"),
+            _stage("closure", "Close-out", "Project Closure", kind="extension"),
         ),
     },
     "asset_lifecycle": {
         "label": "Asset Lifecycle",
+        "version": 2,
         "stages": (
             _stage("request", "Request", "Material Request"),
             _stage("purchase", "Purchase", "Purchase Order"),
@@ -119,35 +134,37 @@ GENERIC_JOURNEY_REGISTRY = {
     },
     "fleet_lifecycle": {
         "label": "Fleet and Vehicle Lifecycle",
+        "version": 2,
         "stages": (
             _stage("request", "Vehicle Request", "Vehicle Request"),
-            _stage("assignment", "Vehicle Assignment", "Vehicle Trip"),
+            _stage("trip", "Vehicle Assignment and Trip", "Vehicle Trip", completion_policy="Workflow or Status"),
             _stage("inspection", "Inspection", "Vehicle Inspection"),
-            _stage("trip", "Trip", "Vehicle Trip"),
             _stage("fuel", "Fuel", "Trip Fuel"),
             _stage("incident", "Incident", "Trip Incident"),
             _stage("feedback", "Trip Feedback", "Trip Feedback"),
-            _stage("maintenance", "Maintenance", "Vehicle Service"),
+            _stage("log", "Vehicle Log", "Vehicle Log"),
         ),
     },
     "training_lifecycle": {
         "label": "Training Lifecycle",
+        "version": 2,
         "stages": (
             _stage("need", "Training Need", "Training Need Request"),
             _stage("event", "Training Event", "Training Event"),
             _stage("assessment", "Assessment", "Training Assessment"),
             _stage("result", "Training Result", "Training Result"),
             _stage("evaluation", "Participation Evaluation", "Participation Evaluation"),
-            _stage("development", "Development Action", "Development Action"),
             _stage("follow_up", "Follow-up", "Training Follow-up"),
+            _stage("development", "Development Action", "Development Action"),
         ),
     },
     "performance_evaluation": {
         "label": "Performance Evaluation",
+        "version": 2,
         "stages": (
             _stage("type", "Evaluation Type", "Evaluation Type"),
             _stage("assignment", "Evaluation Assignment", "Evaluation Assignment"),
-            _stage("feedback", "Feedback", "Employee Performance Feedback"),
+            _stage("feedback", "Evaluation Result", "Evaluation Result"),
             _stage("appraisal", "Appraisal", "Appraisal"),
         ),
     },
@@ -172,15 +189,47 @@ GENERIC_JOURNEY_REGISTRY = {
     },
     "accountability_lifecycle": {
         "label": "Accountability Lifecycle",
+        "version": 2,
         "stages": (
-            _stage("intake", "Intake", "Accountability Case"),
-            _stage("triage", "Triage", "Case Triage"),
+            _stage("intake", "Case Intake and Resolution", "Accountability Case", completion_policy="Workflow or Status"),
             _stage("investigation", "Investigation", "Investigation Case"),
             _stage("action", "Corrective Action", "Corrective Action"),
-            _stage("appeal", "Appeal", "Accountability Appeal"),
-            _stage("closure", "Closure", "Accountability Case"),
+            _stage("response", "Response", "Accountability Response Log"),
+            _stage("follow_up", "Follow-up", "Accountability Follow-up"),
         ),
     },
+    "expense_settlement": {
+        "label": "Expense and Advance Settlement",
+        "stages": (
+            _stage("advance", "Employee Advance", "Employee Advance"),
+            _stage("claim", "Expense Claim", "Expense Claim"),
+            _stage("payment", "Payment Entry", "Payment Entry"),
+        ),
+    },
+    "shared_cost_allocation": {
+        "label": "Shared Cost Allocation",
+        "stages": (
+            _stage("rule", "Allocation Rule", "Shared Cost Allocation Rule", feature="shared_cost_allocation", kind="extension"),
+            _stage("run", "Allocation Run", "Shared Cost Allocation Run", feature="shared_cost_allocation", kind="extension", completion_policy="Workflow or Status"),
+            _stage("journal", "Journal Entry", "Journal Entry"),
+        ),
+    },
+    "stock_handover": {
+        "label": "Stock Issue and Handover",
+        "stages": (
+            _stage("request", "Stock Request", "Material Request"),
+            _stage("entry", "Stock Entry", "Stock Entry"),
+            _stage("handover", "Stock Handover", "Stock Handover", feature="inventory_acceptance", kind="extension", completion_policy="Workflow or Status"),
+        ),
+    },
+    "physical_verification": {
+        "label": "Physical Verification",
+        "stages": (
+            _stage("count", "Physical Verification", "Physical Verification", kind="extension", completion_policy="Workflow or Status"),
+            _stage("reconciliation", "Stock Reconciliation", "Stock Reconciliation"),
+        ),
+    },
+
 }
 
 
@@ -191,7 +240,7 @@ def _doctype_exists(doctype):
 def _company(doc):
     if doc.meta.has_field("company") and doc.get("company"):
         return doc.company
-    project = doc.get("project") if doc.meta.has_field("project") else None
+    project = _project(doc)
     if project and frappe.db.exists("Project", project):
         return frappe.db.get_value("Project", project, "company")
     return frappe.defaults.get_user_default("Company")
@@ -200,8 +249,10 @@ def _company(doc):
 def _project(doc):
     if doc.doctype == "Project":
         return doc.name
-    if doc.meta.has_field("project") and doc.get("project") and frappe.db.exists("Project", doc.project):
-        return doc.project
+    for field in ("project", "custom_project", "qorg_project"):
+        value = doc.get(field) if doc.meta.has_field(field) else None
+        if value and frappe.db.exists("Project", value) and frappe.has_permission("Project", "read", value):
+            return value
     return None
 
 
@@ -251,6 +302,8 @@ def _stage_state(stage, current_doctype, evidence):
     item = evidence.get(stage["key"])
     if item:
         states = item["states"]
+        if states and states <= {"Cancelled"}:
+            return "cancelled"
         if states and states <= {"Completed", "Cancelled"}:
             return "completed"
         if "Blocked" in states or "Rejected" in states:
@@ -273,7 +326,14 @@ def get_document_journey_payload(doctype, name, persist=False):
     managed = dict(get_applicable_managed_definitions(doctype, company))
     candidates = []
     for key, builtin in _definitions_for(doctype):
-        candidates.append((key, managed.pop(key, None) or builtin))
+        configured = managed.pop(key, None)
+        if configured is None and frappe.db.exists("DocType", "Document Journey"):
+            rows = frappe.get_all("Document Journey", filters={"journey_key": key}, fields=["company", "enabled"], limit_page_length=0)
+            relevant = [row for row in rows if row.get("company") == company] if company else []
+            relevant = relevant or [row for row in rows if not row.get("company")]
+            if relevant and not any(row.get("enabled") for row in relevant):
+                continue
+        candidates.append((key, configured or builtin))
     candidates.extend(managed.items())
     # Preserve the built-in order and append independent customer routes once.
     for key, definition in candidates:
@@ -291,27 +351,68 @@ def get_document_journey_payload(doctype, name, persist=False):
                 definition, definition["profile_override"] = apply_override(definition, override)
         except Exception:
             frappe.log_error(frappe.get_traceback(), "Journey profile override resolution failed")
+        if key == "stock_handover" and doctype == "Material Request" and doc.get("material_request_type") == "Purchase":
+            continue
         applicability = evaluate_applicability(doc, definition)
         if applicability["status"] == "not_applicable":
             continue
-        route_resolution = resolve_route(doc, key, definition)
+        is_customer_route = definition.get("source") == "managed" and definition.get("definition_source") != "Built-in"
+        # Project Lifecycle intentionally summarizes a project. Procurement,
+        # grants, expenses and other transaction cycles cannot use project-wide
+        # documents as evidence for an individual record.
+        is_project_summary = key == "project_lifecycle" and not is_customer_route
+        full_stages = [stage for stage in definition["stages"] if _doctype_exists(stage["doctype"])]
+        connected = None if is_customer_route or is_project_summary else resolve_builtin_chain(doc, full_stages, key)
+        if doctype == "Payment Entry" and key in ("procure_to_pay", "order_to_cash"):
+            party_type = doc.get("party_type")
+            if (key == "procure_to_pay" and party_type != "Supplier") or (key == "order_to_cash" and party_type != "Customer"):
+                continue
+        if doctype == "Payment Entry" and key in ("expense_settlement", "travel_and_settlement", "service_allowance_accrual"):
+            if not any(dt != "Payment Entry" and names for dt, names in (connected or {}).items()):
+                continue
+        if key == "asset_lifecycle" and doctype in ("Purchase Order", "Purchase Receipt"):
+            from qorg.qorg.experience.journey_route_resolver import _material_request_has_asset
+            if not (connected or {}).get("Asset") and not any(
+                _material_request_has_asset(frappe.get_doc("Material Request", request))
+                for request in (connected or {}).get("Material Request", ())
+            ) and not any(row.get("is_fixed_asset") for row in doc.get("items") or []):
+                continue
+        route_resolution = resolve_route(doc, key, definition, connected=connected)
         definition = apply_route_projection(definition, route_resolution)
         stages = [_resolve_stage(stage, company) for stage in definition["stages"]]
+        for stage in stages:
+            if not stage["available"] and (connected or {}).get(stage["doctype"]):
+                stage["available"] = True
+                stage["historical_evidence_only"] = True
         stages = [stage for stage in stages if stage["available"]]
-        if not stages:
+        if not stages or not any(stage["doctype"] == doctype for stage in stages):
             continue
-        is_customer_route = definition.get("source") == "managed" and key not in GENERIC_JOURNEY_REGISTRY
+        definition["transitions"] = project_transitions(stages, definition.get("transitions") or [])
+        project_evidence = _project_evidence(project, definition) if is_project_summary else {}
         if is_customer_route:
-            project_evidence = {}
             direct_evidence = verified_stage_evidence(doc, stages)
+        elif is_project_summary:
+            root = frappe.get_doc("Project", project) if project and frappe.has_permission("Project", "read", project) else doc
+            direct_evidence = resolve_stage_evidence(root, stages)
+            if root.doctype != doc.doctype:
+                for stage_key, records in resolve_stage_evidence(doc, stages).items():
+                    existing = direct_evidence.setdefault(stage_key, [])
+                    known = {(item.get("doctype"), item.get("name")) for item in existing}
+                    existing.extend(item for item in records if (item.get("doctype"), item.get("name")) not in known)
         else:
-            project_evidence = _project_evidence(project, definition)
-            direct_evidence = resolve_stage_evidence(doc, stages)
-            domain_evidence = resolve_domain_evidence(key, doc, stages)
-            for stage_key, items in domain_evidence.items():
-                direct_evidence.setdefault(stage_key, []).extend(items)
+            direct_evidence = verified_stage_evidence(doc, stages, connected=connected)
+            # Child-table stages belong to their readable parent, not to an
+            # independently navigable child DocType.
+            if key in ("fleet_lifecycle", "grant_lifecycle"):
+                parent_type = "Vehicle Trip" if key == "fleet_lifecycle" else "Funding Agreement"
+                for parent_name in (connected or {}).get(parent_type, ()):
+                    parent = frappe.get_doc(parent_type, parent_name)
+                    for stage_key, items in resolve_domain_evidence(key, parent, stages).items():
+                        direct_evidence.setdefault(stage_key, []).extend(items)
         for index, stage in enumerate(stages):
             stage["sequence"] = (index + 1) * 10
+            stage["is_current_document"] = any(item.get("doctype") == doctype and item.get("name") == name
+                                                for item in direct_evidence.get(stage["key"], ()))
             if (
                 key == "project_lifecycle"
                 and (definition.get("source") != "managed" or definition.get("definition_source") == "Built-in")
@@ -326,7 +427,7 @@ def get_document_journey_payload(doctype, name, persist=False):
                 stage["count"] = len(stage_items)
                 stage["evidence"] = stage_items
             else:
-                stage["state"] = _stage_state(stage, doctype, project_evidence)
+                stage["state"] = _stage_state(stage, doctype if stage["is_current_document"] else None, project_evidence)
                 stage["count"] = int((project_evidence.get(stage["key"]) or {}).get("count") or 0)
                 stage["evidence"] = []
         progress = evaluate_progress(stages, doctype, definition.get("transitions") or [])
@@ -336,6 +437,7 @@ def get_document_journey_payload(doctype, name, persist=False):
             "label": definition["label"],
             "mode": "Extended" if any(stage["kind"] == "extension" for stage in stages) else "Standard Only",
             "current_stage": progress["current_stage"],
+            "viewed_stage": next((stage["key"] for stage in stages if stage.get("is_current_document")), None),
             "current_stage_label": progress["current_stage_label"],
             "current_position": progress["current_position"],
             "total_stages": progress["total_stages"],

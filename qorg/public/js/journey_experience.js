@@ -19,16 +19,18 @@
         // evidence adapter has not returned the source record yet.
         const frm = window.cur_frm;
         const isCurrent = stage.key === journey.current_stage;
-        const sourceIsThisStage = isCurrent && frm?.doc?.name && !frm.is_new?.() && frm.doctype === stage.doctype;
+        const sourceIsThisStage = stage.key === journey.viewed_stage && frm?.doc?.name && !frm.is_new?.() && frm.doctype === stage.doctype;
         const hasSource = evidence.some((item) => item.doctype === frm?.doctype && item.name === frm?.doc?.name);
         if (sourceIsThisStage && !hasSource) evidence.unshift({doctype: frm.doctype, name: frm.doc.name});
         const ids = evidence.slice(0, 3).map((item) => {
-            const href = frappe.utils.get_form_link(item.doctype, item.name);
+            const linkType = item.route_doctype || item.doctype;
+            const linkName = item.route_name || item.name;
+            const href = frappe.utils.get_form_link(linkType, linkName);
             return `<a href="${esc(href)}" title="${esc(item.doctype + ": " + item.name)}">${esc(item.name)}</a>`;
         }).join("");
         const count = Math.max(Number(stage.count || 0), (stage.evidence || []).length, evidence.length);
         const more = count > 3 ? `<span class="experience-journey__more">+${count - 3}</span>` : "";
-        return `<span role="listitem" class="experience-journey__stage" data-stage-key="${esc(stage.key)}" data-state="${esc(stage.state)}" aria-current="${isCurrent ? "step" : "false"}" title="${esc(__(stage.state_reason || ""))}">
+        return `<span role="listitem" class="experience-journey__stage" data-stage-key="${esc(stage.key)}" data-state="${esc(stage.state)}" data-viewed="${stage.key === journey.viewed_stage ? "true" : "false"}" aria-current="${isCurrent ? "step" : "false"}" title="${esc(__(stage.state_reason || ""))}">
             <b>${esc(__(stage.label || stage.doctype || stage.key))}</b>
             <i aria-hidden="true"></i>
             ${ids ? `<span class="experience-journey__evidence">${ids}${more}</span>` : ""}
@@ -109,7 +111,7 @@
         host.innerHTML = `<div class="experience-journey__error">${esc(__("Loading document journey"))}</div>`;
         try {
             const response = await frappe.call({method: "qorg.qorg.experience.generic_journeys.get_document_journeys", args: {doctype: frm.doctype, name: frm.doc.name}});
-            if (token !== generation || frm.doc.name !== window.cur_frm?.doc?.name) return;
+            if (token !== generation || frm.doc.name !== window.cur_frm?.doc?.name || frm.doctype !== window.cur_frm?.doctype) return;
             const payload = response.message || {};
             if (!(payload.journeys || []).length) { host.remove(); return; }
             render(host, payload);

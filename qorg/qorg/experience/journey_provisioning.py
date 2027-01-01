@@ -36,6 +36,9 @@ def provision_builtin_document_journeys():
         available = [stage for stage in definition.get("stages", ()) if frappe.db.exists("DocType", stage.get("doctype"))]
         if not available:
             continue
+        root = available[0]["doctype"]
+        root_already_used = root in default_roots
+        default_roots.add(root)
         existing = frappe.db.exists("Document Journey", journey_key)
         target_version = cint(definition.get("version")) or 1
         doc = frappe.get_doc("Document Journey", existing) if existing else frappe.new_doc("Document Journey")
@@ -50,18 +53,28 @@ def provision_builtin_document_journeys():
         doc.label = definition.get("label") or journey_key.replace("_", " ").title()
         doc.reference_document_type = available[0]["doctype"]
         doc.journey_type = "Extended" if any(stage.get("kind") == "extension" for stage in available) else "Standard"
-        doc.enabled = 1
-        root = available[0]["doctype"]
-        doc.is_default = 0 if root in default_roots else 1
-        default_roots.add(root)
+        if not existing:
+            doc.enabled = 1
+            # Do not steal the default from a configured customer route or
+            # another shipped route when a template's root changes.
+            other_default = frappe.db.exists("Document Journey", {
+                "reference_document_type": root, "enabled": 1, "is_default": 1,
+                "company": ["is", "not set"]})
+            doc.is_default = 0 if root_already_used or other_default else 1
+        elif doc.is_default and frappe.db.exists("Document Journey", {
+                "reference_document_type": root, "enabled": 1, "is_default": 1,
+                "company": ["is", "not set"], "name": ["!=", doc.name]}):
+            doc.is_default = 0
         doc.description = "Built-in advisory route provisioned by QOrg. It monitors expected records and never blocks normal navigation."
         doc.definition_source = "Built-in"
-        doc.configuration_status = "Active"
+        if not existing:
+            doc.configuration_status = "Active"
+            doc.priority = 100
         doc.guidance_only = 1
-        doc.priority = 100
         doc.auto_build_transitions = 0
         doc.reconnect_policy = "Nearest Available"
-        doc.allow_customer_override = 1
+        if not existing:
+            doc.allow_customer_override = 1
         doc.version = target_version
         doc.set("stages", [])
         for index, stage in enumerate(available, 1):

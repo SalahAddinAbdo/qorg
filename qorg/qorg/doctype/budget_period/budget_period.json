@@ -150,11 +150,6 @@
       "default": "0"
     },
     {
-      "fieldname": "closure_column",
-      "label": "",
-      "fieldtype": "Column Break"
-    },
-    {
       "fieldname": "closed_on",
       "label": "Closed On",
       "fieldtype": "Datetime",
@@ -166,6 +161,11 @@
       "fieldtype": "Link",
       "options": "User",
       "read_only": 1
+    },
+    {
+      "fieldname": "closure_column",
+      "label": "",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "reopened_on",
@@ -216,9 +216,9 @@
     "closure_section",
     "carry_forward_to",
     "allow_late_adjustments",
-    "closure_column",
     "closed_on",
     "closed_by",
+    "closure_column",
     "reopened_on",
     "reopened_by",
     "last_carry_forward_batch",

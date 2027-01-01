@@ -730,10 +730,6 @@
       "description": "Calculated automatically as the sum of Period Allocations."
     },
     {
-      "fieldname": "currency_column_break",
-      "fieldtype": "Column Break"
-    },
-    {
       "fieldname": "donor_currency",
       "label": "Donor Currency",
       "fieldtype": "Link",
@@ -746,6 +742,10 @@
       "fieldtype": "Currency",
       "options": "donor_currency",
       "read_only": 1
+    },
+    {
+      "fieldname": "currency_column_break",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "base_currency",
@@ -1497,16 +1497,16 @@
       "read_only": 1
     },
     {
-      "fieldname": "projection_column",
-      "label": "Projection Result",
-      "fieldtype": "Column Break"
-    },
-    {
       "fieldname": "projected_available",
       "label": "Projected Available",
       "fieldtype": "Currency",
       "options": "base_currency",
       "read_only": 1
+    },
+    {
+      "fieldname": "projection_column",
+      "label": "Projection Result",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "projected_utilization",
@@ -1585,10 +1585,6 @@
       "hidden": 1
     },
     {
-      "fieldname": "qorg_erpnext_sync_section_0_column",
-      "fieldtype": "Column Break"
-    },
-    {
       "fieldname": "recognition_basis",
       "label": "Actual Recognition Basis",
       "fieldtype": "Select",
@@ -1598,6 +1594,10 @@
       "depends_on": "eval:!doc.is_group",
       "description": "Controls which GL debit accounts count as budget actuals. Asset Acquisition excludes depreciation expense to avoid double counting acquisition and depreciation.",
       "mandatory_depends_on": "eval:!doc.is_group"
+    },
+    {
+      "fieldname": "qorg_erpnext_sync_section_0_column",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "commitment_amount_basis",
@@ -1776,9 +1776,9 @@
     "section_break_amount",
     "currency",
     "line_cost",
-    "currency_column_break",
     "donor_currency",
     "donor_amount",
+    "currency_column_break",
     "base_currency",
     "base_amount",
     "exchange_rate",
@@ -1818,8 +1818,8 @@
     "projected_budget",
     "projected_actual",
     "projected_commitment",
-    "projection_column",
     "projected_available",
+    "projection_column",
     "projected_utilization",
     "projection_status",
     "projection_as_of",
@@ -1830,8 +1830,8 @@
     "erpnext_account",
     "erpnext_budget",
     "erpnext_sync_status",
-    "qorg_erpnext_sync_section_0_column",
     "recognition_basis",
+    "qorg_erpnext_sync_section_0_column",
     "commitment_amount_basis",
     "charge_allocation_basis",
     "qorg_erpnext_sync_section_0_column_2",

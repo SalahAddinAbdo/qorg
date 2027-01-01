@@ -227,6 +227,9 @@ def build_page_presentation(page, company=None):
                 omitted.append({'label': row.get('label'), 'reason': 'Widget Definition does not exist'})
                 continue
             widget = frappe.get_doc('Widget Definition', name)
+            from qorg.qorg.experience.widget_registry import definition_visible
+            if not definition_visible(widget, surface=page, company=company):
+                continue
             if (widget and widget.enabled and widget.widget_type == 'Metric'
                     and widget.get('data_source_type') == 'Multiple DocTypes'
                     and widget.provider_method == 'qorg.qorg.experience.widget_multi_sources.get_multi_metric'):
@@ -263,7 +266,7 @@ def build_page_presentation(page, company=None):
                     filter_row.doctype_name = source
                     filters = _filters(filter_row)
                     if row.get('only_my_records'):
-                        if 'owner' in filters:
+                        if 'owner' in filters and filters['owner'] not in (frappe.session.user, ['=', frappe.session.user]):
                             raise ValueError('Conflicting owner filter')
                         filters['owner'] = ['=', frappe.session.user]
                     result = get_record_list(widget, filters)
@@ -285,11 +288,13 @@ def build_page_presentation(page, company=None):
                     filter_row.doctype_name = source
                     filters = _filters(filter_row)
                     if row.get('only_my_records'):
+                        if 'owner' in filters and filters['owner'] not in (frappe.session.user, ['=', frappe.session.user]):
+                            raise ValueError('Conflicting owner filter')
                         filters['owner'] = ['=', frappe.session.user]
                     result = get_grouped_data(widget, filters)
                     if result:
                         content_widgets.append({'row_id': row.get('name'), 'label': row.get('label'), 'description': row.get('description') or '',
-                            'kind': result['kind'], 'rows': result['rows'], 'total': result['total'],
+                            'kind': result['kind'], 'rows': result['rows'], 'total': result['total'], 'omitted_count': result.get('omitted_count', 0),
                             'chart_type': widget.get('chart_type') or 'Bar',
                             'chart_palette': widget.get('chart_palette') or 'Theme',
                             'chart_colors': [c for c in (widget.get('chart_color_1'), widget.get('chart_color_2'), widget.get('chart_color_3')) if isinstance(c, str) and __import__('re').fullmatch(r'#[0-9A-Fa-f]{6}', c)],
@@ -298,7 +303,7 @@ def build_page_presentation(page, company=None):
                             # Only offer drilldown for an exact, representable group filter.
                             'drilldown': ({'doctype': source, 'group_field': result['group_field'],
                                            'filters': result['filters']} if
-                                          frappe.get_meta(source).get_field(result['group_field']).fieldtype
+                                          result['group_field'] != 'docstatus' and frappe.get_meta(source).get_field(result['group_field']).fieldtype
                                           in ('Select', 'Link', 'Data') and result['group_field'] not in result['filters']
                                           else None)})
                 except Exception:
@@ -314,7 +319,7 @@ def build_page_presentation(page, company=None):
                     filter_row.doctype_name = source
                     filters = _filters(filter_row)
                     if row.get('only_my_records'):
-                        if 'owner' in filters:
+                        if 'owner' in filters and filters['owner'] not in (frappe.session.user, ['=', frappe.session.user]):
                             raise ValueError('Conflicting owner filter')
                         filters['owner'] = ['=', frappe.session.user]
                     result = get_metric(widget, filters)
@@ -471,7 +476,7 @@ def build_page_presentation(page, company=None):
     # No native fallback even for empty, disabled or unavailable metric rows.
     # Work providers, responsibilities, attention lists and action modes remain.
     my_work_cards_managed = page == 'my-work-center'
-    return {'page_card_columns': max(1, min(4, int(switches.get('page_card_columns') or 4))), 'my_work_cards_managed': my_work_cards_managed, 'page_items': page_items, 'actions': actions, 'metrics': cards + registered_cards, 'widget_metrics': widget_cards, 'content_widgets': content_widgets, 'metric_diagnostics': omitted, 'scope_notice': ('Metrics use document permissions and configured filters; the selected company is not automatically applied.' if company else None), 'mode': 'extend', 'modes': modes,
+    return {'page_card_columns': max(1, min(4, int(switches.get('page_card_columns') or 4))), 'my_work_cards_managed': my_work_cards_managed, 'page_items': page_items, 'actions': actions, 'metrics': cards + registered_cards, 'widget_metrics': widget_cards, 'content_widgets': content_widgets, 'metric_diagnostics': omitted, 'scope_notice': ('Metrics use document permissions and configured filters; the selected company is not automatically applied. ' if company else '') + ('Work counts reflect the configured queue limits, not all records in the database.' if page == 'my-work-center' and registered_cards else ''), 'mode': 'extend', 'modes': modes,
             'visual': visual, 'sections': sections, 'company': company}
 
 

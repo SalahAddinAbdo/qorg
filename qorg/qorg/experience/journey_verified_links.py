@@ -19,16 +19,20 @@ def _readable(doctype, name=None):
     return bool(frappe.has_permission(doctype, "read", name))
 
 
-def _neighbors(source_type, source_name, target_type):
+def _neighbors(source_type, source_name, target_type, *, allow_project=False):
+    excluded = NON_RELATION_FIELDS - {"project"} if allow_project and "Project" in (source_type, target_type) else NON_RELATION_FIELDS
     if not frappe.db.exists("DocType", target_type) or not _readable(target_type):
         return []
     result = set()
     source_meta = frappe.get_meta(source_type)
     target_meta = frappe.get_meta(target_type)
+    # Child rows are never independently queried as parent records.
+    if getattr(source_meta, "istable", False) or getattr(target_meta, "istable", False):
+        return []
     # Explicit Link from the source to the target.
     if _readable(source_type, source_name):
         for df in source_meta.fields:
-            if df.fieldtype == "Link" and df.options == target_type and df.fieldname not in NON_RELATION_FIELDS:
+            if df.fieldtype == "Link" and df.options == target_type and df.fieldname not in excluded:
                 target = frappe.db.get_value(source_type, source_name, df.fieldname)
                 if target and frappe.db.exists(target_type, target) and _readable(target_type, target):
                     result.add(target)
@@ -38,18 +42,22 @@ def _neighbors(source_type, source_name, target_type):
             continue
         child_meta = frappe.get_meta(table.options)
         for df in child_meta.fields:
-            if df.fieldtype != "Link" or df.options != target_type or df.fieldname in NON_RELATION_FIELDS:
+            if df.fieldname in excluded:
+                continue
+            filters = {"parenttype": source_type, "parent": source_name, "parentfield": table.fieldname}
+            if df.fieldtype == "Dynamic Link" and df.options and child_meta.has_field(df.options):
+                filters[df.options] = target_type
+            elif df.fieldtype != "Link" or df.options != target_type:
                 continue
             rows = frappe.get_all(table.options,
-                filters={"parenttype": source_type, "parent": source_name,
-                         "parentfield": table.fieldname},
+                filters=filters,
                 pluck=df.fieldname, distinct=True, limit_page_length=MAX_PER_EDGE)
             for name in rows:
                 if name and frappe.db.exists(target_type, name) and _readable(target_type, name):
                     result.add(name)
     # Explicit Link from the target to the source.
     for df in target_meta.fields:
-        if df.fieldtype == "Link" and df.options == source_type:
+        if df.fieldtype == "Link" and df.options == source_type and df.fieldname not in excluded:
             for row in frappe.get_list(target_type, filters={df.fieldname: source_name}, pluck="name", limit_page_length=MAX_PER_EDGE):
                 if _readable(target_type, row):
                     result.add(row)
@@ -59,12 +67,17 @@ def _neighbors(source_type, source_name, target_type):
             continue
         child_meta = frappe.get_meta(table.options)
         for df in child_meta.fields:
-            if df.fieldtype != "Link" or df.options != source_type or df.fieldname in NON_RELATION_FIELDS:
+            if df.fieldname in excluded:
+                continue
+            filters = {"parenttype": target_type, "parentfield": table.fieldname, df.fieldname: source_name}
+            if df.fieldtype == "Dynamic Link" and df.options and child_meta.has_field(df.options):
+                filters[df.options] = source_type
+            elif df.fieldtype != "Link" or df.options != source_type:
                 continue
             # Child rows are queried for candidate parent IDs only. Parent
             # records are checked individually against Frappe read permissions.
             rows = frappe.get_all(table.options,
-                filters={"parenttype": target_type, "parentfield": table.fieldname, df.fieldname: source_name},
+                filters=filters,
                 pluck="parent", distinct=True, limit_page_length=MAX_PER_EDGE)
             for name in rows:
                 if _readable(target_type, name):
@@ -104,10 +117,120 @@ def resolve_verified_chain(doc, stages):
     return {doctype: sorted(names) for doctype, names in found.items()}
 
 
-def verified_stage_evidence(doc, stages):
-    from qorg.qorg.experience.journey_evidence import _display_fields, _state
-    from qorg.qorg.experience.journey_metrics import get_document_metrics, completion_from_metrics
-    connected = resolve_verified_chain(doc, stages)
+# Explicit shortcuts reflect document-level links used by ERPNext and QOrg.
+# No traversal by matching account, supplier, employee, cost center or project.
+PROCUREMENT_TYPES = (
+    "Material Request", "Procurement Process", "Request for Quotation", "Supplier Quotation",
+    "Procurement Notice", "Procurement Submission", "Procurement Bid Opening", "Bid Precheck",
+    "Technical Evaluation", "Financial Evaluation", "Evaluation Summary", "Award Recommendation",
+    "Award Decision", "Contract", "Framework Agreement", "Framework Call Off", "Purchase Order",
+    "Purchase Receipt", "Procure Acceptance", "Purchase Invoice", "Payment Entry", "Stock Entry", "Asset",
+)
+PROCUREMENT_SHORTCUTS = {
+    ("Material Request", target) for target in ("Request for Quotation", "Supplier Quotation",
+        "Procurement Process", "Purchase Order", "Purchase Receipt", "Purchase Invoice", "Stock Entry", "Framework Call Off")
+} | {
+    ("Procurement Process", target) for target in ("Procurement Notice", "Procurement Submission",
+        "Procurement Bid Opening", "Bid Precheck", "Technical Evaluation", "Financial Evaluation",
+        "Evaluation Summary", "Award Recommendation", "Award Decision", "Contract", "Framework Agreement", "Purchase Order", "Procure Acceptance")
+} | {
+    ("Request for Quotation", "Supplier Quotation"), ("Supplier Quotation", "Purchase Order"),
+    ("Award Decision", "Contract"), ("Award Decision", "Purchase Order"),
+    ("Framework Agreement", "Framework Call Off"), ("Framework Call Off", "Purchase Order"),
+    ("Contract", "Purchase Order"), ("Purchase Order", "Purchase Receipt"),
+    ("Purchase Order", "Purchase Invoice"), ("Purchase Order", "Procure Acceptance"),
+    ("Purchase Receipt", "Purchase Invoice"), ("Purchase Receipt", "Procure Acceptance"),
+    ("Purchase Receipt", "Asset"), ("Purchase Invoice", "Asset"),
+    ("Purchase Invoice", "Payment Entry"), ("Purchase Order", "Payment Entry"),
+}
+DOMAIN_SHORTCUTS = {
+    "procure_to_pay": PROCUREMENT_SHORTCUTS,
+    "grant_lifecycle": {("Funding Agreement", "Project"), ("Funding Agreement", "Budget Line"),
+                        ("Project", "Budget Line"), ("Project", "Project Compliance Deliverable"),
+                        ("Project", "Project Closure"), ("Funding Agreement", "Project Compliance Deliverable")},
+    "expense_settlement": {("Employee Advance", "Expense Claim"), ("Employee Advance", "Payment Entry"),
+                           ("Expense Claim", "Payment Entry")},
+    "order_to_cash": {("Quotation", "Sales Order"), ("Sales Order", "Delivery Note"),
+                      ("Sales Order", "Sales Invoice"), ("Delivery Note", "Sales Invoice"),
+                      ("Sales Invoice", "Payment Entry"), ("Sales Order", "Payment Entry")},
+    "travel_and_settlement": {("Travel Request", "Travel Fund"), ("Travel Request", "Vehicle Trip"),
+                             ("Travel Request", "Travel Report"), ("Travel Request", "Expense Claim"),
+                             ("Travel Fund", "Travel Report"), ("Travel Report", "Expense Claim"),
+                             ("Expense Claim", "Payment Entry"), ("Travel Fund", "Payment Entry")},
+    "training_lifecycle": {("Training Need Request", "Training Event"),
+                           ("Training Event", "Training Assessment"), ("Training Event", "Training Result"),
+                           ("Training Event", "Participation Evaluation"), ("Training Event", "Training Follow-up"),
+                           ("Training Result", "Training Follow-up"), ("Training Follow-up", "Development Action")},
+    "fleet_lifecycle": {("Vehicle Request", "Vehicle Trip"), ("Vehicle Trip", "Vehicle Inspection"),
+                        ("Vehicle Trip", "Trip Feedback"), ("Vehicle Trip", "Vehicle Log")},
+    "stock_handover": {("Material Request", "Stock Handover")},
+    "accountability_lifecycle": {("Accountability Case", "Corrective Action"), ("Accountability Case", "Accountability Response Log"), ("Accountability Case", "Accountability Follow-up")},
+    "asset_lifecycle": {("Material Request", "Purchase Order"), ("Purchase Order", "Purchase Receipt"),
+                        ("Purchase Receipt", "Asset"), ("Asset", "Asset Custody"),
+                        ("Asset", "Asset Incident"), ("Asset Custody", "Asset Incident"),
+                        ("Asset Incident", "Asset Repair"), ("Asset", "Asset Repair"),
+                        ("Asset", "Asset Maintenance"), ("Asset", "Asset Movement"), ("Asset", "Asset Disposal")},
+}
+
+
+def resolve_builtin_chain(doc, stages, journey_key):
+    """Follow directed, typed native links without turning shared peers into evidence.
+
+    Resolve ancestors first. If there is exactly one verified root, follow
+    forward from that root so opening a child exposes the same cycle as its
+    root. A combined invoice/payment may have multiple roots: never expand
+    into unrelated siblings through those ancestors.
+    """
+    ordered = list(dict.fromkeys(row.get("doctype") for row in stages if row.get("doctype")))
+    if doc.doctype not in ordered:
+        return {doc.doctype: [doc.name]}
+    types = set(ordered)
+    pairs = set(zip(ordered, ordered[1:])) | DOMAIN_SHORTCUTS.get(journey_key, set())
+    forward, backward = defaultdict(set), defaultdict(set)
+    for source, target in pairs:
+        if source == target or not {source, target} <= types:
+            continue
+        forward[source].add(target)
+        backward[target].add(source)
+
+    def walk(start, adjacency):
+        visited = set(start)
+        queue = deque((doctype, name, 0) for doctype, name in sorted(start))
+        while queue and len(visited) < MAX_RECORDS:
+            source_type, source_name, depth = queue.popleft()
+            if depth >= MAX_DEPTH:
+                continue
+            for target_type in sorted(adjacency.get(source_type, ())):
+                for name in (_neighbors(source_type, source_name, target_type, allow_project=True)
+                             if journey_key == "grant_lifecycle" else _neighbors(source_type, source_name, target_type)):
+                    identity = (target_type, name)
+                    if identity in visited:
+                        continue
+                    if len(visited) >= MAX_RECORDS:
+                        break
+                    visited.add(identity)
+                    queue.append((target_type, name, depth + 1))
+        return visited
+
+    root_type = ordered[0]
+    current = (doc.doctype, doc.name)
+    ancestors = walk({current}, backward)
+    roots = {identity for identity in ancestors if identity[0] == root_type}
+    if not roots and ancestors:
+        earliest = min(ordered.index(identity[0]) for identity in ancestors)
+        roots = {identity for identity in ancestors if identity[0] == ordered[earliest]}
+    seeds = roots if len(roots) == 1 else {current}
+    found = ancestors | walk(seeds, forward) | {current}
+    grouped = defaultdict(set)
+    for doctype, name in found:
+        grouped[doctype].add(name)
+    return {doctype: sorted(names) for doctype, names in grouped.items()}
+
+
+def verified_stage_evidence(doc, stages, connected=None):
+    from qorg.qorg.experience.journey_evidence import _display_fields, make_evidence
+    if connected is None:
+        connected = resolve_verified_chain(doc, stages)
     result = {}
     stage_occurrences = defaultdict(int)
     for row in stages:
@@ -124,10 +247,6 @@ def verified_stage_evidence(doc, stages):
             row = frappe.db.get_value(target, name, _display_fields(target), as_dict=True)
             if not row:
                 continue
-            metrics = get_document_metrics(target, name)
-            items.append({"doctype": target, "name": name,
-                          "state": completion_from_metrics(target, metrics) or _state(row),
-                          "modified": row.get("modified"), "source": "verified_document_link",
-                          "metrics": metrics})
+            items.append(make_evidence(target, row, "verified_document_link"))
         result[stage["key"]] = items
     return result

@@ -1,0 +1,147 @@
+"""Behavioral regressions for document-specific journeys and configured widgets."""
+import json
+import sys
+import unittest
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
+from unittest.mock import Mock, patch
+
+from qorg.tests.test_qorg143_remediation import fake_frappe, load, Record, EXPERIENCE
+
+
+class JourneyWidgetTests(unittest.TestCase):
+    def setUp(self):
+        self.frappe, self.utils = fake_frappe()
+        self.frappe.db.exists.return_value = True
+        self.frappe.session = SimpleNamespace(user="employee@example.com")
+        self.frappe.get_roles = Mock(return_value=["Employee"])
+        self.frappe.whitelist = lambda *args, **kwargs: (lambda fn: fn)
+        self.frappe.DoesNotExistError = type("DoesNotExistError", (Exception,), {})
+        self.frappe.PermissionError = type("PermissionError", (Exception,), {})
+        self.frappe.get_meta = Mock(return_value=SimpleNamespace(get_field=lambda name: None))
+        self.utils.now_datetime = lambda: None
+        self.patches = patch.dict(sys.modules, {"frappe": self.frappe, "frappe.utils": self.utils})
+        self.patches.start()
+        self.addCleanup(self.patches.stop)
+
+    def experience(self, name):
+        return load(EXPERIENCE + "." + name, "experience/" + name + ".py")
+
+    def test_native_metrics_do_not_raise_for_standard_invoice_or_order(self):
+        metrics = self.experience("domain_operational_metrics")
+        self.assertIsNone(metrics.operational_state("Purchase Invoice", {"outstanding_amount": 100}))
+        self.assertIsNone(metrics.operational_state("Purchase Order", {"per_received": 50}))
+        self.assertEqual(metrics.operational_state("Vehicle Trip", {"trip_status": "Returned"}), "completed")
+        self.assertIsNone(metrics.operational_state("Vehicle Request", {"conflict_status": "Available"}))
+        self.assertEqual(metrics.operational_state("Vehicle Request", {"conflict_status": "Conflict"}), "blocked")
+
+    def test_same_request_chain_from_root_and_downstream_and_no_sibling_leak(self):
+        module = self.experience("journey_verified_links")
+        edges = {(("Material Request", "MR-A"), ("Purchase Order", "PO-A")),
+                 (("Material Request", "MR-B"), ("Purchase Order", "PO-B")),
+                 (("Purchase Order", "PO-A"), ("Purchase Invoice", "PI-A")),
+                 (("Purchase Order", "PO-B"), ("Purchase Invoice", "PI-B")),
+                 (("Purchase Invoice", "PI-A"), ("Payment Entry", "PAY-AB")),
+                 (("Purchase Invoice", "PI-B"), ("Payment Entry", "PAY-AB")),
+                 (("Purchase Order", "PO-B"), ("Purchase Invoice", "PI-B-OTHER"))}
+        def neighbors(dt, name, target):
+            link = (dt, name)
+            return sorted({b[1] for a, b in edges | {(b, a) for a, b in edges} if a == link and b[0] == target})
+        module._neighbors = neighbors
+        stages = [{"key": str(i), "doctype": dt} for i, dt in enumerate(
+            ["Material Request", "Purchase Order", "Purchase Invoice", "Payment Entry"])]
+        root = module.resolve_builtin_chain(SimpleNamespace(doctype="Material Request", name="MR-A"), stages, "procure_to_pay")
+        downstream = module.resolve_builtin_chain(SimpleNamespace(doctype="Purchase Invoice", name="PI-A"), stages, "procure_to_pay")
+        self.assertEqual(root, downstream)
+        self.assertEqual(root["Purchase Order"], ["PO-A"])
+        self.assertEqual(root["Purchase Invoice"], ["PI-A"])
+        merged = module.resolve_builtin_chain(SimpleNamespace(doctype="Payment Entry", name="PAY-AB"), stages, "procure_to_pay")
+        self.assertEqual(merged["Purchase Order"], ["PO-A", "PO-B"])
+        self.assertEqual(merged["Purchase Invoice"], ["PI-A", "PI-B"])
+
+    def test_direct_and_rfq_and_managed_route_are_not_interchangeable(self):
+        graph = self.experience("journey_graph")
+        route = self.experience("journey_route_resolver")
+        definition = {"label": "Procure to Pay", "stages": [
+            {"key": key, "doctype": dt} for key, dt in (("request","Material Request"),
+            ("process","Procurement Process"), ("solicitation","Request for Quotation"),
+            ("submission","Supplier Quotation"), ("award","Award Decision"),
+            ("order","Purchase Order"), ("receipt","Purchase Receipt"), ("payment","Payment Entry"))]}
+        root = Record(doctype="Material Request", material_request_type="Purchase",
+                      custom_procurement_method="Configured Method", items=[])
+        self.frappe.get_doc = Mock(return_value=root)
+        for action, expected, missing in (("Create Purchase Order","direct_purchase",{"process","solicitation","award"}),
+                                          ("Create RFQ","rfq_purchase",{"process","award"}),
+                                          ("Create Procurement Process","extended_procurement",{"solicitation","submission"})):
+            root["custom_procurement_next_action"] = action
+            current = route.resolve_route(root, "procure_to_pay", definition)
+            downstream = route.resolve_route(Record(doctype="Purchase Order"), "procure_to_pay", definition,
+                                              connected={"Material Request":["MR-A"]})
+            self.assertEqual(current["route_key"], expected)
+            self.assertEqual(current["included_stage_keys"], downstream["included_stage_keys"])
+            self.assertFalse(missing.intersection(current["included_stage_keys"]))
+
+    def test_hidden_stage_reconnect_and_cancelled_stage_never_unlocks(self):
+        graph = self.experience("journey_graph")
+        stages = [{"key": "request"}, {"key": "order"}]
+        edges = graph.project_transitions(stages, [
+            {"from_stage":"request","to_stage":"rfq","transition_type":"Next"},
+            {"from_stage":"rfq","to_stage":"order","transition_type":"Next"}])
+        self.assertEqual([(e["from_stage"],e["to_stage"]) for e in edges], [("request","order")])
+        self.assertFalse(graph.prerequisites_satisfied("order", {"request":"cancelled"}, graph.build_graph(stages, edges)))
+
+    def test_widget_scope_and_same_filter_are_respected(self):
+        widget = self.experience("widget_data_sources")
+        definition = Record(data_source_type="DocType", metric_source_doctype="ToDo",
+                            source_filters=[Record(fieldname="owner", operator="=", value_source="Current User")])
+        self.assertEqual(widget.resolve_widget_filters(definition, {"owner":["=",self.frappe.session.user]}),
+                         {"owner": self.frappe.session.user})
+        with self.assertRaises(ValueError):
+            widget.resolve_widget_filters(definition, {"owner":"someone@example.com"})
+        registry = self.experience("widget_registry")
+        self.assertTrue(registry.definition_visible(Record(enabled=1,allowed_roles="Employee",surfaces="my-work-center"), surface="my-work-center"))
+        self.assertFalse(registry.definition_visible(Record(enabled=1,allowed_roles="System Manager",surfaces="my-work-center"), surface="my-work-center"))
+        self.assertFalse(registry.definition_visible(Record(enabled=1,surfaces="executive-brief"), surface="my-work-center"))
+
+    def test_attention_limit_applied_after_rank(self):
+        attention = self.experience("attention")
+        @attention.register_provider(key="fixture", label="Fixture")
+        def provider(context):
+            return [{"key":"pending","severity":"pending"},{"key":"overdue","severity":"overdue"},
+                    {"key":"critical","severity":"critical"}]
+        result = attention.collect_attention({"user":self.frappe.session.user}, [{"key":"fixture","limit":2}], limit=10)
+        self.assertEqual([row["key"] for row in result["items"]], ["critical","overdue"])
+        self.assertEqual(result["provider_counts"]["fixture"], 2)
+        self.assertTrue(result["diagnostics"][0]["truncated"])
+
+    def test_native_docstatus_group_has_correct_total(self):
+        module = self.experience("widget_data_sources")
+        self.frappe.get_list = Mock(return_value=[{"name":"a","docstatus":0},{"name":"b","docstatus":1},{"name":"c","docstatus":1}])
+        result = module.get_grouped_data(Record(data_source_type="DocType",widget_type="Table",
+                    metric_source_doctype="Stock Reconciliation",data_group_field="docstatus",item_limit=1))
+        self.assertEqual(result["rows"], [{"label":"Submitted","value":2}])
+        self.assertEqual(result["omitted_count"], 1)
+        self.assertEqual(result["total"], 3)
+
+
+class LayoutTests(unittest.TestCase):
+    def test_rebalanced_forms_have_no_more_than_three_columns(self):
+        base = Path(__file__).resolve().parents[1] / "qorg" / "doctype"
+        for name in ("payroll_allocation_result", "employee_time_permission", "supplier_registration",
+                     "travel_report", "funding_budget_rule", "budget_period", "workforce_funding_destination",
+                     "vehicle_request", "trip_feedback", "payroll_reconciliation_detail", "monthly_effort_certification",
+                     "managed_task_share", "budget_line", "vehicle_trip", "shared_cost_allocation_run", "stock_handover"):
+            with self.subTest(doctype=name):
+                data = json.loads((base / name / (name + ".json")).read_text())
+                fields = {row["fieldname"]: row for row in data["fields"]}
+                columns = 1
+                for key in data["field_order"]:
+                    kind = fields[key]["fieldtype"]
+                    if kind in ("Section Break","Tab Break"):
+                        columns = 1
+                    elif kind == "Column Break":
+                        columns += 1
+                    self.assertLessEqual(columns, 3)
+
+if __name__ == "__main__":
+    unittest.main()

@@ -37,6 +37,7 @@ CHILD_REFERENCE_ADAPTERS = {
 
 # Parent document child table evidence. The child row itself is evidence for the stage.
 PARENT_CHILD_ADAPTERS = {
+    "grant_lifecycle": {"installment": (("Funding Agreement", "Funding Installment", "installments"),)},
     "fleet_lifecycle": {
         "fuel": (("Vehicle Trip", "Trip Fuel", "fuel_entries"),),
         "incident": (("Vehicle Trip", "Trip Incident", "incidents"),),
@@ -121,15 +122,22 @@ def _payment_reference_evidence(source_doctype, source_name):
 
 
 def _fleet_child_evidence(doc, child_doctype, table_field):
-    if doc.doctype != "Vehicle Trip" or not doc.meta.has_field(table_field):
+    if not doc.meta.has_field(table_field):
         return []
     rows = doc.get(table_field) or []
     result = []
     for row in rows[:LIMIT]:
+        state = "cancelled" if doc.docstatus == 2 else "completed" if doc.docstatus == 1 else "active"
+        if child_doctype == "Funding Installment" and doc.docstatus != 2:
+            state = {"Received":"completed", "Partially Received":"partial", "Overdue":"blocked",
+                     "Cancelled":"cancelled"}.get(row.get("status"), "active")
         result.append({
             "doctype": child_doctype,
             "name": row.name,
-            "state": "completed" if doc.docstatus == 1 else "active",
+            "route_doctype": doc.doctype,
+            "route_name": doc.name,
+            "docstatus": int(doc.docstatus),
+            "state": state,
             "modified": doc.modified,
             "source": "parent_child_table",
         })

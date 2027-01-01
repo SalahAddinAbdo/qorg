@@ -10,10 +10,10 @@
     "vehicle_trip",
     "reviewer",
     "reviewer_user",
-    "feedback_context_column_break",
     "vehicle",
     "driver",
     "feedback_date",
+    "feedback_context_column_break",
     "feedback_due_date",
     "overall_rating",
     "driver_rating",
@@ -70,10 +70,6 @@
       "hidden": 1
     },
     {
-      "fieldname": "feedback_context_column_break",
-      "fieldtype": "Column Break"
-    },
-    {
       "fieldname": "vehicle",
       "label": "Vehicle",
       "fieldtype": "Link",
@@ -97,6 +93,10 @@
       "reqd": 1,
       "in_list_view": 1,
       "read_only": 1
+    },
+    {
+      "fieldname": "feedback_context_column_break",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "feedback_due_date",

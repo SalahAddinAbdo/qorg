@@ -7,6 +7,10 @@ CATALOG = (
  # Open ToDo is already covered by built-in my_work_assignments and registered todo provider.
  ('my_assigned_tasks','Tasks Assigned to Me','Task','List',None,'custom_user_id','Current User',None,'my-work-center'),
  ('my_owned_tasks','Tasks Created by Me','Task','List',None,'owner','Current User',None,'my-work-center'),
+ ('my_overdue_assigned_tasks','My Overdue Assigned Tasks','Task','List',None,'custom_user_id','Current User',None,'my-work-center'),
+ ('overdue_tasks','Overdue Tasks','Task','List',None,'status','Fixed Value','Overdue','executive-brief'),
+ ('overdue_project_deliverables','Overdue Project Deliverables','Project Compliance Deliverable','List',None,'monitoring_status','Fixed Value','Overdue','executive-brief'),
+ ('critical_project_deliverables','Critical Project Deliverables','Project Compliance Deliverable','List',None,'monitoring_status','Fixed Value','Critical','executive-brief'),
  ('my_draft_material_requests','My Draft Material Requests','Material Request','List',None,'owner','Current User',None,'my-work-center'),
  ('my_draft_purchase_invoices','My Draft Purchase Invoices','Purchase Invoice','List',None,'owner','Current User',None,'my-work-center'),
  # Executive category distributions and actionable record feeds.
@@ -101,6 +105,8 @@ def catalog_records():
         if field:filters.append({'fieldname':field,'operator':'=','value_source':source,'value':value or ''})
         if source=='Current User' and doctype=='ToDo':
             filters.append({'fieldname':'status','operator':'=','value_source':'Fixed Value','value':'Open'})
+        if key == 'my_overdue_assigned_tasks':
+            filters.append({'fieldname':'status','operator':'=','value_source':'Fixed Value','value':'Overdue'})
         if key.startswith('my_draft_'):
             filters.append({'fieldname':'docstatus','operator':'=','value_source':'Fixed Value','value':'0'})
         if filters:record['source_filters']=filters
@@ -133,7 +139,7 @@ def provision_catalog():
         meta=frappe.get_meta(source)
         if meta.istable or meta.issingle:skipped+=1;continue
         group=record.get('data_group_field')
-        if group and (not meta.get_field(group) or meta.get_field(group).fieldtype not in ('Select','Link','Data','Check')):
+        if group and group != 'docstatus' and (not meta.get_field(group) or meta.get_field(group).fieldtype not in ('Select','Link','Data','Check')):
             skipped+=1;continue
         if any(not meta.get_field(f['fieldname']) and f['fieldname'] not in ('owner','name','docstatus') for f in record.get('source_filters',[])):
             skipped+=1;continue

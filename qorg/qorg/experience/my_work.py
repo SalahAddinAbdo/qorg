@@ -52,16 +52,20 @@ def build_my_work(*, company=None, user=None, limit=30):
                         continue
                     definition = frappe.get_doc('Widget Definition', definition_name)
                     key = definition.get('work_provider_key')
-                    if (not definition.get('enabled') or row.get('section') not in ('My Responsibilities', 'Needs Attention', 'More Work Categories')
+                    from qorg.qorg.experience.widget_registry import definition_visible
+                    if (not definition_visible(definition, surface='my-work-center', user=user, company=company) or row.get('section') not in ('My Responsibilities', 'Needs Attention', 'More Work Categories')
                             or key not in registry or key in seen
                             or definition.get('data_source_type') != 'Registered Provider'
                             or definition.get('widget_type') not in ('List', 'Attention')):
                         continue
                     seen.add(key)
                     configured_work.append({'key': key, 'label': definition.get('label') or registry[key].label,
-                                            'section': row.get('section'), 'widget_definition': definition_name})
+                                            'section': row.get('section'), 'widget_definition': definition_name,
+                                            'limit': max(1, min(50, int(definition.get('item_limit') or registry[key].default_limit)))})
                 # An explicitly configured table may be entirely disabled: show no provider results.
-                selected = [entry['key'] for entry in configured_work]
+                profile_limits = {entry.get('key') if isinstance(entry, dict) else entry: entry.get('limit') if isinstance(entry, dict) else None for entry in (configured or [])}
+                selected = [{'key': entry['key'], 'limit': min(entry['limit'], int(profile_limits.get(entry['key']) or entry['limit']))}
+                            for entry in configured_work if configured is None or entry['key'] in profile_limits]
         except (frappe.DoesNotExistError, frappe.PermissionError):
             configured_work = []
     # Only query enabled categories; retain explicitly configured profile order.
@@ -80,7 +84,7 @@ def build_my_work(*, company=None, user=None, limit=30):
     # Page visibility switches apply to both native and configured work sources.
     selected = [entry for entry in selected if (entry.get("key") if isinstance(entry, dict) else entry) in permitted]
     if configured_rows_present:
-        allowed = set(selected)
+        allowed = {entry.get("key") if isinstance(entry, dict) else entry for entry in selected}
         configured_work = [entry for entry in configured_work if entry['key'] in allowed]
     # Reuse existing provider registry and its document-level deduplication.
     attention = collect_attention({"user": user, "company": company}, selected, limit=limit)

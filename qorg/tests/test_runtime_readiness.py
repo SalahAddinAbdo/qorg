@@ -308,7 +308,11 @@ class TestRuntimeReadiness(IntegrationTestCase):
                 "contact_person":"CI Contact","contact_phone":"+12025550123","contact_email":email,
                 "business_sectors":"Synthetic goods","registration_certificate":private_file(f"certificate-{index}"),
                 "conflict_of_interest":1,"sanctions_declaration":1,"anti_fraud_declaration":1,
-                "data_consent":1,"registration_status":"Approved"}).insert().submit()
+                "data_consent":1,"registration_status":"Draft"}).insert()
+            from frappe.model.workflow import apply_workflow
+            for action in ("Submit for Review", "Start Due Diligence", "Approve Supplier"):
+                registration = apply_workflow(registration.as_dict(), action)
+            self.assertEqual(int(registration.docstatus), 1)
             bid=frappe.get_doc({"doctype":"Procurement Submission","naming_series":naming,
                 "procurement_process":process.name,"procurement_notice":notice.name,
                 "supplier_registration":registration.name,"supplier":supplier_name,
@@ -1156,6 +1160,30 @@ class TestRuntimeReadiness(IntegrationTestCase):
             validators.validate_policy_rule(rule)
         self.assertEqual(query.call_args.kwargs["filters"]["docstatus"], ["<", 2])
 
+    def test_widget_preview_uses_saved_filters_and_limit(self):
+        from qorg.qorg.experience.widget_record_list import get_record_list
+        from qorg.qorg.experience.widget_runtime import preview_widget
+        user = frappe.session.user
+        open_todo = frappe.get_doc({"doctype":"ToDo", "description":"CI scoped open widget record",
+                                   "allocated_to":user, "status":"Open", "date":today()}).insert()
+        frappe.get_doc({"doctype":"ToDo", "description":"CI scoped closed widget record",
+                        "allocated_to":user, "status":"Closed", "date":today()}).insert()
+        key = "ci_scoped_open_todo"
+        widget = frappe.get_doc({"doctype":"Widget Definition", "widget_key":key, "label":"CI Open Work",
+            "enabled":1,"widget_type":"List","data_source_type":"DocType","metric_source_doctype":"ToDo",
+            "provider_method":"qorg.qorg.experience.widget_record_list.get_record_list","placement":"My Work Center",
+            "permission_mode":"Current User","interaction":"Route","refresh_policy":"On Load","stale_after_seconds":900,
+            "item_limit":1,"surfaces":"my-work-center","source_filters":[
+                {"fieldname":"allocated_to","operator":"=","value_source":"Current User"},
+                {"fieldname":"status","operator":"=","value_source":"Fixed Value","value":"Open"},
+                {"fieldname":"name","operator":"=","value_source":"Fixed Value","value":open_todo.name}]}).insert()
+        result = get_record_list(widget, {"allocated_to":["=",user]})
+        self.assertEqual(len(result["rows"]),1)
+        self.assertEqual(result["rows"][0]["name"],open_todo.name)
+        self.assertEqual(preview_widget(key)["count"],1)
+        with self.assertRaises(ValueError):
+            get_record_list(widget, {"status":"Closed"})
+
     def test_project_budget_tree_independent_of_native_budget(self):
         from qorg.qorg.finance_period_control.budget_sync import sync
         company = self._prepare_stock_company()
@@ -1402,7 +1430,24 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(pos["open_commitment"],60)
         self.assertEqual(pos["posted_actual"],0)
         self.assertEqual(pos["available_after_expected"],40)
+        # The prior order has the same project and budget line but no link to
+        # this request. Its receipt/invoice must not appear in this journey.
+        from qorg.qorg.experience.generic_journeys import get_document_journey_payload
+        def purchasing_journey(doctype, name):
+            payload = get_document_journey_payload(doctype, name)
+            return next(j for j in payload["journeys"] if j["key"] == "procure_to_pay")
+        request_journey = purchasing_journey("Material Request", mr.name)
+        order_journey = purchasing_journey("Purchase Order", from_mr.name)
+        self.assertEqual(request_journey["route"]["route_key"], order_journey["route"]["route_key"])
+        self.assertEqual(request_journey["viewed_stage"], "request")
+        self.assertEqual(order_journey["viewed_stage"], "order")
+        for journey in (request_journey, order_journey):
+            self.assertEqual({r["name"] for stage in journey["stages"] if stage["key"] == "order"
+                              for r in stage["evidence"]}, {from_mr.name})
+            self.assertFalse(any(r["name"] in {po.name, pr.name, pi.name} for stage in journey["stages"] for r in stage["evidence"]))
         from_mr.cancel()
+        cancelled = purchasing_journey("Material Request", mr.name)
+        self.assertEqual(next(stage["state"] for stage in cancelled["stages"] if stage["key"] == "order"), "cancelled")
         self.assertEqual(get_budget_position(leaves[0])["open_commitment"],60)
         mr.reload().cancel()
         self.assertEqual(get_budget_position(leaves[0])["open_commitment"],0)
