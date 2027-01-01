@@ -118,7 +118,7 @@
    "fieldname": "registered_indicator",
    "fieldtype": "Select",
    "label": "Registered Operational Indicator",
-   "options": "\nAll Open Work\nOverdue Work\nPending Approvals\nAssigned Tasks\nUnder My Responsibility\nOther Workflow Responsibilities\nMy Draft Documents\nEvaluation Assignments\nBudget Alerts\nProject Activities\nProject Deliverables\nActive Projects\nOpen Purchase Orders\nOutstanding Sales Invoices\nOpen Asset Incidents\nPending Travel Settlements\nOpen Training Follow-ups",
+   "options": "\nAll Open Work\nOverdue Work\nPending Approvals\nAssigned Tasks\nShared With Me\nMentions Awaiting My Response\nUnder My Responsibility\nOther Workflow Responsibilities\nMy Draft Documents\nEvaluation Assignments\nBudget Alerts\nProject Activities\nProject Deliverables\nActive Projects\nOpen Purchase Orders\nOutstanding Sales Invoices\nOpen Asset Incidents\nPending Travel Settlements\nOpen Training Follow-ups",
    "description": "Choose an approved operational indicator for My Work Center or an executive KPI for Executive Brief. Leave blank for direct DocType or Widget cards."
   },
   {

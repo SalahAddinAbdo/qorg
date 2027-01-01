@@ -42,7 +42,7 @@ def validate_page_rows(doc):
                 frappe.throw('Invalid page metric card design.')
             if row.get('registered_indicator'):
                 work_names = ('All Open Work', 'Overdue Work', 'Pending Approvals',
-                    'Assigned Tasks', 'Under My Responsibility', 'Other Workflow Responsibilities',
+                    'Assigned Tasks', 'Shared With Me', 'Mentions Awaiting My Response', 'Under My Responsibility', 'Other Workflow Responsibilities',
                     'My Draft Documents', 'Evaluation Assignments', 'Budget Alerts',
                     'Project Activities', 'Project Deliverables')
                 executive_names = ('Active Projects', 'Open Purchase Orders',
@@ -146,6 +146,7 @@ def build_page_presentation(page, company=None):
     WORK_KEYS = {
         'All Open Work': 'all', 'Overdue Work': 'overdue',
         'Pending Approvals': 'workflow', 'Assigned Tasks': 'todo',
+        'Shared With Me': 'shared_review', 'Mentions Awaiting My Response': 'mentioned_review',
         'Under My Responsibility': 'current_responsibility',
         'Other Workflow Responsibilities': 'workflow_current_user',
         'My Draft Documents': 'owned_workflow_drafts',
@@ -163,6 +164,7 @@ def build_page_presentation(page, company=None):
         switches_for_work = work.get('settings') or {}
         visibility = {
             'workflow': 'my_work_show_workflow', 'todo': 'my_work_show_tasks',
+            'shared_review': 'my_work_show_tasks', 'mentioned_review': 'my_work_show_tasks',
             'current_responsibility': 'my_work_show_current_user_documents',
             'workflow_current_user': 'my_work_show_current_user_documents',
             'owned_workflow_drafts': 'my_work_show_owned_drafts',

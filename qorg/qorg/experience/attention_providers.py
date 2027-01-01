@@ -64,16 +64,18 @@ def todo_provider(context: dict) -> list[dict]:
                 continue
             from qorg.qorg.experience.work_scope import RESPONSIBLE, active_workflow, is_open_document
             reference_meta = frappe.get_meta(row.reference_type)
-            if reference_meta.has_field(RESPONSIBLE) or active_workflow(row.reference_type):
-                # A stale native ToDo must not bring an approved or reassigned
-                # workflow document back into the employee's actionable queue.
+            workflow = active_workflow(row.reference_type)
+            # A native ToDo is independent of workflow authority. If the
+            # linked document is no longer theirs to process, display the open
+            # task itself rather than falsely listing an approved document.
+            if reference_meta.has_field(RESPONSIBLE) or workflow:
                 reference_doc = frappe.get_doc(row.reference_type, row.reference_name)
-                if not is_open_document(reference_doc, active_workflow(row.reference_type)):
-                    continue
-                if (_personal(context) and reference_meta.has_field(RESPONSIBLE)
-                        and reference_doc.get(RESPONSIBLE) != context["user"]):
-                    continue
-            route = ["Form", row.reference_type, row.reference_name]
+                if (is_open_document(reference_doc, workflow)
+                        and (not _personal(context) or not reference_meta.has_field(RESPONSIBLE)
+                             or reference_doc.get(RESPONSIBLE) == context["user"])):
+                    route = ["Form", row.reference_type, row.reference_name]
+            else:
+                route = ["Form", row.reference_type, row.reference_name]
         output.append({
             "key": row.name,
             "label": strip_html(row.description or row.reference_name or row.name),
@@ -395,3 +397,15 @@ def workflow_current_user_provider(context: dict) -> list[dict]:
 @register_provider(key="owned_workflow_drafts", label="My Draft Documents", default_limit=8)
 def owned_workflow_drafts_provider(context: dict) -> list[dict]:
     return _workflow_documents(context, owned=True)
+
+
+@register_provider(key="shared_review", label="Shared With Me", default_limit=8)
+def shared_review_provider(context: dict) -> list[dict]:
+    from qorg.qorg.experience.review_queue import review_items
+    return review_items(context, "share")
+
+
+@register_provider(key="mentioned_review", label="Mentions Awaiting My Response", default_limit=8)
+def mentioned_review_provider(context: dict) -> list[dict]:
+    from qorg.qorg.experience.review_queue import review_items
+    return review_items(context, "mention")

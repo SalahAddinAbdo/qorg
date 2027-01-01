@@ -65,6 +65,8 @@ CATALOG = (
 # the configurable work-content table, not by generic DocType aggregation.
 WORK_PROVIDER_CATALOG = (
     ('todo', 'Assigned Work', 'My Responsibilities'),
+    ('shared_review', 'Shared With Me', 'More Work Categories'),
+    ('mentioned_review', 'Mentions Awaiting My Response', 'More Work Categories'),
     ('workflow', 'Workflow Approvals', 'Needs Attention'),
     ('current_responsibility', 'Documents Under My Responsibility', 'My Responsibilities'),
     ('workflow_current_user', 'Workflow Documents Awaiting Me', 'My Responsibilities'),
@@ -172,8 +174,22 @@ def provision_catalog():
         _align_personal_draft_source(frappe, record)
         if record.get('work_provider_key'):
             try:
-                frappe.get_doc(record).insert(ignore_permissions=True)
+                widget = frappe.get_doc(record).insert(ignore_permissions=True)
                 created+=1
+                if record['work_provider_key'] in ('shared_review', 'mentioned_review') and frappe.db.exists('DocType', 'Work Content'):
+                    settings = frappe.get_single('Experience Settings')
+                    rows = settings.get('my_work_content') or []
+                    changed = False
+                    if rows and not any(row.get('widget_definition') == widget.name for row in rows):
+                        settings.append('my_work_content', {'widget_definition': widget.name, 'section': 'More Work Categories', 'enabled': 1})
+                        changed = True
+                    metrics = settings.get('my_work_page_metrics') or []
+                    if metrics and not any(row.get('registered_indicator') == record['label'] for row in metrics):
+                        settings.append('my_work_page_metrics', {'label': record['label'], 'registered_indicator': record['label'],
+                            'enabled': 1, 'click_action': 'Open Filtered List', 'color_source': 'Theme Colors'})
+                        changed = True
+                    if changed:
+                        settings.save(ignore_permissions=True)
             except (frappe.ValidationError, frappe.LinkValidationError, frappe.MandatoryError) as exc:
                 frappe.log_error(title='Optional work provider widget skipped', message=f'{key}: {exc}')
                 skipped+=1
@@ -186,6 +202,11 @@ def provision_catalog():
         if group and group != 'docstatus' and (not meta.get_field(group) or meta.get_field(group).fieldtype not in ('Select','Link','Data','Check')):
             skipped+=1;continue
         if any(not meta.get_field(f['fieldname']) and f['fieldname'] not in ('owner','name','docstatus') for f in record.get('source_filters',[])):
+            skipped+=1;continue
+        if any((df := meta.get_field(f['fieldname'])) and df.fieldtype == 'Select'
+               and f.get('value_source') == 'Fixed Value' and f.get('operator') in ('=', '!=')
+               and str(f.get('value') or '') not in (df.options or '').splitlines()
+               for f in record.get('source_filters', [])):
             skipped+=1;continue
         # Do not replace manually created or disabled widgets. All inserts pass
         # the existing Widget Definition server controller validation.

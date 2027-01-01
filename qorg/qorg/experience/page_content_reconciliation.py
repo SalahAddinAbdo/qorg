@@ -15,6 +15,8 @@ WORK_INDICATORS = (
     ('Overdue Work', 'overdue', 'my_work_show_overdue'),
     ('Pending Approvals', 'workflow', 'my_work_show_workflow'),
     ('Assigned Tasks', 'todo', 'my_work_show_tasks'),
+    ('Shared With Me', 'shared_review', 'my_work_show_tasks'),
+    ('Mentions Awaiting My Response', 'mentioned_review', 'my_work_show_tasks'),
     ('Under My Responsibility', 'current_responsibility', 'my_work_show_current_user_documents'),
     ('Other Workflow Responsibilities', 'workflow_current_user', 'my_work_show_current_user_documents'),
     ('My Draft Documents', 'owned_workflow_drafts', 'my_work_show_owned_drafts'),

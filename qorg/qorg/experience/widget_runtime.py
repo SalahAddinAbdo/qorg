@@ -72,7 +72,7 @@ def preview_widget(widget_key):
             key = source_widget.get('work_provider_key')
             if key not in get_provider_registry():
                 return {'status': 'unsupported', 'reason': 'Work provider is not registered.'}
-            result = collect_attention({'user': frappe.session.user}, [{'key': key, 'limit': source_widget.get('item_limit')}], limit=50)
+            result = collect_attention({'user': frappe.session.user, 'scope': 'personal', 'complete': True}, [{'key': key, 'limit': source_widget.get('item_limit')}], limit=50)
             return {'status': 'available', 'widget_key': widget_key, 'count': result['total'], 'surface': 'my-work-center', 'placement': 'Work Content'}
         if source_widget.get('data_source_type') == 'Multiple DocTypes' and source_widget.get('provider_method') == 'qorg.qorg.experience.widget_multi_sources.get_multi_metric':
             from qorg.qorg.experience.widget_multi_sources import get_multi_metric
@@ -114,6 +114,8 @@ def preview_widget(widget_key):
                     'count': result['value'], 'valid_routes': 1,
                     'reason': 'Link this definition from a page Metric Cards row.'}
     if record_name and source_widget and source_widget.enabled and source_widget.data_source_type == 'Report' and source_widget.provider_method == 'qorg.qorg.experience.widget_data_sources.get_report_metric':
+        if source_widget.get('placement') == 'My Work Center':
+            return {'status': 'restricted', 'reason': 'Report cannot guarantee personal work scope.'}
         from qorg.qorg.experience.widget_data_sources import get_report_metric
         try:
             report_value = get_report_metric(source_widget)

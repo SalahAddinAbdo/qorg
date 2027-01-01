@@ -12,6 +12,7 @@ TERMINAL_STATES = frozenset({
     "approved", "completed", "closed", "cancelled", "canceled", "rejected",
     "settled", "paid", "stopped", "waived", "resolved", "inactive", "archived",
     "returned", "withdrawn", "disqualified", "superseded", "expired", "amended",
+    "template", "reversed", "not applicable",
 })
 EXPLICIT_ASSIGNMENTS = {
     "Task": "custom_user_id",

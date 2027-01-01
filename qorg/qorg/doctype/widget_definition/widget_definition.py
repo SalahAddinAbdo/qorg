@@ -33,6 +33,8 @@ class WidgetDefinition(Document):
         if self.get('work_provider_key'):
             from qorg.qorg.experience import attention_providers  # noqa: F401
             from qorg.qorg.experience.attention import get_provider_registry
+            if method != 'qorg.qorg.experience.attention.collect_attention':
+                frappe.throw(_('Work sources require the approved attention provider.'))
             if self.get('work_provider_key') not in get_provider_registry():
                 frappe.throw(_('Choose a registered work source.'))
             if self.get('data_source_type') != 'Registered Provider' or self.widget_type not in ('List', 'Attention'):

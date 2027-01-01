@@ -14,7 +14,17 @@ from qorg.qorg.experience.page_configuration import effective_page_settings
 from qorg.qorg.experience.widget_runtime import bind_page_widgets
 from qorg.qorg.experience.recent_activity import get_recent_activity
 
-DEFAULT_PROVIDERS = ("workflow", "todo", "current_responsibility", "workflow_current_user", "evaluation_assignments", "owned_workflow_drafts")
+DEFAULT_PROVIDERS = ("workflow", "todo", "current_responsibility", "workflow_current_user", "evaluation_assignments", "owned_workflow_drafts", "shared_review", "mentioned_review")
+
+
+
+def work_section(item, sections):
+    providers = set(item.get("source_providers", [item.get("provider")]))
+    if providers and providers <= {"shared_review", "mentioned_review"}:
+        return "review"
+    if item.get("severity") in ("critical", "overdue") or any(sections.get(key) == "Needs Attention" for key in providers):
+        return "attention"
+    return "responsibility"
 
 
 def build_my_work(*, company=None, user=None, limit=30, include_all=False):
@@ -33,6 +43,10 @@ def build_my_work(*, company=None, user=None, limit=30, include_all=False):
     else:
         # Respect explicit profile selection, including Disable All.
         selected = configured
+        # Explicit profiles keep their settings. Review queues accompany enabled assigned work.
+        keys = {entry.get("key") if isinstance(entry, dict) else entry for entry in selected}
+        if "todo" in keys:
+            selected = list(selected) + [key for key in ("shared_review", "mentioned_review") if key not in keys]
     configured_work = []
     configured_rows_present = False
     if frappe.db.exists('DocType', 'Work Content'):
@@ -63,7 +77,7 @@ def build_my_work(*, company=None, user=None, limit=30, include_all=False):
                                             'section': row.get('section'), 'widget_definition': definition_name,
                                             'limit': max(1, min(50, int(definition.get('item_limit') or registry[key].default_limit)))})
                 # An explicitly configured table may be entirely disabled: show no provider results.
-                profile_limits = {entry.get('key') if isinstance(entry, dict) else entry: entry.get('limit') if isinstance(entry, dict) else None for entry in (configured or [])}
+                profile_limits = {entry.get('key') if isinstance(entry, dict) else entry: entry.get('limit') if isinstance(entry, dict) else None for entry in (selected or [])}
                 selected = [{'key': entry['key'], 'limit': min(entry['limit'], int(profile_limits.get(entry['key']) or entry['limit']))}
                             for entry in configured_work if configured is None or entry['key'] in profile_limits]
         except (frappe.DoesNotExistError, frappe.PermissionError):
@@ -78,7 +92,7 @@ def build_my_work(*, company=None, user=None, limit=30, include_all=False):
     if settings.get("my_work_show_owned_drafts", True):
         permitted.add("owned_workflow_drafts")
     if settings.get("my_work_show_tasks", True):
-        permitted.update(("todo", "evaluation_assignments", "project_activities", "project_deliverables"))
+        permitted.update(("todo", "evaluation_assignments", "project_activities", "project_deliverables", "shared_review", "mentioned_review"))
     if settings.get("my_work_show_alerts", True):
         permitted.add("budget_alerts")
     # Page visibility switches apply to both native and configured work sources.
@@ -94,11 +108,9 @@ def build_my_work(*, company=None, user=None, limit=30, include_all=False):
     section_counts = {}
     for item in all_items:
         providers = item.get("source_providers", [item.get("provider")])
-        attention_item = item.get("severity") in ("critical", "overdue") or any(
-            section_map.get(key) == "Needs Attention" for key in providers)
-        section = "attention" if attention_item else "responsibility"
+        section = work_section(item, section_map)
         for category in set(["all", *providers] + (["overdue"] if item.get("severity") == "overdue" else [])):
-            counts = section_counts.setdefault(category, {"responsibility": 0, "attention": 0})
+            counts = section_counts.setdefault(category, {"responsibility": 0, "attention": 0, "review": 0})
             counts[section] += 1
     return {
         "settings": settings,
@@ -137,13 +149,8 @@ def get_my_work_items(category="all", company=None, start=0, page_length=25, sec
     elif category == "overdue":
         rows = [item for item in rows if item.get("severity") == "overdue"]
     sections = {row["key"]: row["section"] for row in data.get("work_content") or []}
-    def attention(item):
-        return (item.get("severity") in ("critical", "overdue") or any(
-            sections.get(key) == "Needs Attention" for key in item.get("source_providers", [item.get("provider")])))
-    if section == "attention":
-        rows = [item for item in rows if attention(item)]
-    elif section == "responsibility":
-        rows = [item for item in rows if not attention(item)]
+    if section in ("attention", "responsibility", "review"):
+        rows = [item for item in rows if work_section(item, sections) == section]
     return {"items": rows[start:start + page_length], "total": len(rows),
             "start": start, "page_length": page_length,
             "partial": any(row.get("status") == "error" for row in data.get("diagnostics") or [])}

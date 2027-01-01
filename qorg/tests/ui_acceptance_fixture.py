@@ -9,6 +9,38 @@ ACTION_LABEL = "CI Open Tasks"
 SCOPE_METRIC_LABEL = "CI Personal Scope Count"
 
 
+
+def check_native_review_queue():
+    """Exercise real v16 shares, mentions and replies using a non-admin recipient."""
+    from frappe.share import add_docshare
+    from qorg.qorg.experience.review_queue import review_items
+
+    email = "ci-review-" + frappe.generate_hash(length=8) + "@example.com"
+    user = frappe.get_doc({"doctype": "User", "email": email, "first_name": "CI Review",
+                           "enabled": 1, "user_type": "System User", "send_welcome_email": 0,
+                           "roles": [{"role": "Projects User"}] if frappe.db.exists("Role", "Projects User") else []}).insert()
+    shared = frappe.get_doc({"doctype": "Task", "subject": "CI Native Share " + email}).insert()
+    mentioned = frappe.get_doc({"doctype": "Task", "subject": "CI Native Mention " + email}).insert()
+    for task in (shared, mentioned):
+        add_docshare("Task", task.name, user=user.name, read=1, write=1, notify=0)
+    # The actual Comment controller uses the native mention HTML format.
+    mentioned.add_comment("Comment", text=f'<span class="mention" data-id="{user.name}">@CI Review</span>')
+    frappe.set_user(user.name)
+    try:
+        context = {"user": user.name, "scope": "personal", "complete": True}
+        shares = review_items(context, "share")
+        mentions = review_items(context, "mention")
+        assert any(row["route"] == ["Form", "Task", shared.name] for row in shares), shares
+        assert any(row["route"] == ["Form", "Task", mentioned.name] for row in mentions), mentions
+        frappe.get_doc("Task", shared.name).add_comment("Comment", text="CI review completed")
+        frappe.get_doc("Task", mentioned.name).add_comment("Comment", text="CI mention answered")
+        assert not any(row["route"] == ["Form", "Task", shared.name] for row in review_items(context, "share"))
+        assert not any(row["route"] == ["Form", "Task", mentioned.name] for row in review_items(context, "mention"))
+    finally:
+        frappe.set_user("Administrator")
+    print("PASS: native share and mention review sources, recipient scoping and subsequent response", flush=True)
+
+
 def prepare():
     if (
         frappe.local.site != "qorg-ci.localhost"
@@ -25,6 +57,7 @@ def prepare():
     for app in ("frappe", "erpnext"):
         enable_setup_wizard_complete(app)
     frappe.db.set_single_value("System Settings", "setup_complete", 1)
+    check_native_review_queue()
 
     for subject in (SUBJECT, OTHER_SUBJECT):
         name = frappe.db.exists("Task", {"subject": subject})

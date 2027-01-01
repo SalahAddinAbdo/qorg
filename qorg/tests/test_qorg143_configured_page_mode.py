@@ -68,8 +68,8 @@ class FixedMetricModeTests(Base):
         rows = [Doc(name=kind, idx=i+1, label=kind, enabled=1, widget_definition=kind,
                     display_placement="Automatic" if kind=="Metric" else "After Main Content",
                     display_width="Full Width", as_dict=lambda:{}) for i,kind in enumerate(types)]
-        grouped=Mock(side_effect=lambda widget, filters: {"kind":widget.widget_type.lower(),"rows":[{"label":"Open","value":3}],"total":3,"group_field":"status","filters":{}})
-        listing=Mock(return_value={"rows":[{"name":"TASK-1","doctype":"Task"}]})
+        grouped=Mock(side_effect=lambda widget, filters, **kwargs: {"kind":widget.widget_type.lower(),"rows":[{"label":"Open","value":3}],"total":3,"group_field":"status","filters":{}})
+        listing=Mock(return_value={"rows":[{"name":"TASK-1","doctype":"Task"}],"total":1,"doctype":"Task","filters":{}})
         multi=Mock(return_value={"value":9,"breakdown":[]})
         with patch.dict(sys.modules,{
             "qorg.qorg.experience.widget_data_sources":mod("data",get_grouped_data=grouped),
@@ -84,6 +84,10 @@ class FixedMetricModeTests(Base):
                 self.assertEqual(result["page_items"][0]["placement"],"After Main Content")
                 self.assertEqual(result["page_items"][0]["display_width"],"Full Width")
                 self.assertEqual(result["page_items"][-1]["value"],9)
+                expected_scope = "personal" if page == "my-work-center" else None
+                self.assertEqual(grouped.call_args.kwargs["scope"], expected_scope)
+                self.assertEqual(listing.call_args.kwargs["scope"], expected_scope)
+                self.assertEqual(multi.call_args.kwargs["scope"], expected_scope)
 
     def test_registered_providers_preserve_routes_without_native_cards(self):
         self.settings.my_work_page_metrics = [Doc(name="WORK", idx=1, label="My tasks", enabled=1, registered_indicator="Assigned Tasks")]
