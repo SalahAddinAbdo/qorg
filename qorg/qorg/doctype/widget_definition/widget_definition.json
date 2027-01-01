@@ -257,7 +257,7 @@
       "fieldname": "work_provider_key",
       "fieldtype": "Select",
       "label": "Work Source",
-      "options": "\nworkflow\ntodo\ncurrent_responsibility\nworkflow_current_user\nowned_workflow_drafts\nevaluation_assignments\nbudget_alerts\nproject_activities\nproject_deliverables",
+      "options": "\nworkflow\ntodo\ncurrent_responsibility\nworkflow_current_user\nowned_workflow_drafts\nevaluation_assignments\nbudget_alerts\nproject_activities\nproject_deliverables\nshared_review\nmentioned_review",
       "depends_on": "eval:doc.data_source_type==\"Registered Provider\" && [\"List\",\"Attention\"].includes(doc.widget_type)",
       "description": "Use an approved attention provider. The current user and record permissions are applied by the provider."
     },

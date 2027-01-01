@@ -4,7 +4,7 @@ import frappe
 from frappe.utils import getdate, nowdate, strip_html
 
 from qorg.qorg.experience.attention import register_provider
-from qorg.qorg.experience.context import candidate_limit, document_company_keys, employee_company_map, project_company_map
+from qorg.qorg.experience.context import candidate_limit, document_company_keys, employee_company_map, project_company_map, readable_fields
 
 
 def _query(context, doctype, **kwargs):
@@ -314,6 +314,7 @@ def _responsibility_records(context, doctypes, *, owned=False):
         meta = frappe.get_meta(doctype)
         if meta.istable or meta.issingle:
             continue
+        permitted_fields = readable_fields(doctype)
         has_assignee = meta.has_field(RESPONSIBLE)
         if not has_assignee and not owned and _personal(context):
             continue
@@ -331,7 +332,7 @@ def _responsibility_records(context, doctypes, *, owned=False):
         elif workflow and _personal(context):
             # Do not infer the assignee of a workflow from its creator.
             continue
-        if meta.has_field("status"):
+        if meta.has_field("status") and "status" in permitted_fields:
             fields.append("status")
         if workflow:
             open_states = open_workflow_states(workflow)
@@ -348,6 +349,8 @@ def _responsibility_records(context, doctypes, *, owned=False):
             filters["company"] = company
         if company and not any(meta.has_field(f) for f in ("company", "project", "employee")):
             continue
+        if not (set(fields) | set(filters)).issubset(permitted_fields):
+            continue  # Never query or infer a protected state/assignee.
         rows = _query(context, doctype, filters=filters, fields=list(dict.fromkeys(fields)),
                       order_by="modified desc", limit_page_length=candidate_limit(context["limit"]))
         allowed = document_company_keys(

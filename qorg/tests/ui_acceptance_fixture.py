@@ -15,6 +15,12 @@ def check_native_review_queue():
     from frappe.share import add_docshare
     from qorg.qorg.experience.review_queue import review_items
 
+    from qorg.qorg.experience.widget_audit import audit_widget_definitions
+    audit = audit_widget_definitions()
+    assert not audit["missing_expected_definitions"], audit["missing_expected_definitions"]
+    for provider in ("shared_review", "mentioned_review"):
+        assert frappe.db.exists("Widget Definition", {
+            "widget_key": "work_" + provider, "work_provider_key": provider})
     email = "ci-review-" + frappe.generate_hash(length=8) + "@example.com"
     user = frappe.get_doc({"doctype": "User", "email": email, "first_name": "CI Review",
                            "enabled": 1, "user_type": "System User", "send_welcome_email": 0,
@@ -23,6 +29,13 @@ def check_native_review_queue():
     mentioned = frappe.get_doc({"doctype": "Task", "subject": "CI Native Mention " + email}).insert()
     for task in (shared, mentioned):
         add_docshare("Task", task.name, user=user.name, read=1, write=1, notify=0)
+    managed = frappe.get_doc({"doctype": "Task", "subject": "CI Managed Visibility " + email}).insert()
+    add_docshare("Task", managed.name, user=user.name, read=1, write=0, notify=0)
+    share = frappe.db.get_value("DocShare", {"share_doctype": "Task", "share_name": managed.name,
+                                             "user": user.name}, "name")
+    assert share
+    frappe.get_doc({"doctype": "Managed Task Share", "task": managed.name, "user": user.name,
+                    "reason": "Supervisor Chain", "docshare": share, "active": 1}).insert()
     # The actual Comment controller uses the native mention HTML format.
     mentioned.add_comment("Comment", text=f'<span class="mention" data-id="{user.name}">@CI Review</span>')
     frappe.set_user(user.name)
@@ -30,6 +43,7 @@ def check_native_review_queue():
         context = {"user": user.name, "scope": "personal", "complete": True}
         shares = review_items(context, "share")
         mentions = review_items(context, "mention")
+        assert not any(row["route"] == ["Form", "Task", managed.name] for row in shares), shares
         assert any(row["route"] == ["Form", "Task", shared.name] for row in shares), shares
         assert any(row["route"] == ["Form", "Task", mentioned.name] for row in mentions), mentions
         frappe.get_doc("Task", shared.name).add_comment("Comment", text="CI review completed")

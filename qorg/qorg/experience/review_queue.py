@@ -34,7 +34,7 @@ def _share_events(user):
         return {}
     events = {}
     for row in _rows("DocShare", {"user": user, "everyone": 0, "read": 1, "owner": ["!=", user]},
-                     ["share_doctype", "share_name", "creation", "modified"]):
+                     ["name", "share_doctype", "share_name", "creation", "modified"]):
         dt, name = row.get("share_doctype"), row.get("share_name")
         if not dt or not name:
             continue
@@ -43,6 +43,13 @@ def _share_events(user):
         explicit = (frappe.db.exists("Notification Log", {"type": "Share", "for_user": user,
                      "document_type": dt, "document_name": name, "creation": [">=", row.get("creation")]})
                     if frappe.db.exists("DocType", "Notification Log") else None)
+        # Supervisor visibility is not a request to take action. Only exclude
+        # shares tracked as app-managed, not independent manual sharing.
+        if (not explicit and dt == "Task" and row.get("name")
+                and frappe.db.exists("DocType", "Managed Task Share")
+                and frappe.db.exists("Managed Task Share", {
+                    "task": name, "user": user, "docshare": row["name"], "active": 1})):
+            continue
         if not explicit and frappe.db.exists("DocType", "ToDo") and frappe.db.exists("ToDo", {
                 "allocated_to": user, "reference_type": dt, "reference_name": name}):
             continue

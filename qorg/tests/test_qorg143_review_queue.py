@@ -52,3 +52,30 @@ class ReviewQueueTests(Base):
         with patch.dict("sys.modules", {"qorg.qorg.experience.context":mod("context",document_company_keys=lambda *a,**k:{("Task","T2")})}):
             rows=self.review.review_items({"user":"alice","company":"Example","complete":True},"share")
         self.assertEqual([r["key"] for r in rows],["Task:T2"])
+
+    def test_managed_supervisor_share_requires_explicit_review_notification(self):
+        self.review._rows = Mock(return_value=[
+            Doc(name="S1", share_doctype="Task", share_name="T1", creation="2026-01-01"),
+            Doc(name="S2", share_doctype="Task", share_name="T2", creation="2026-01-01"),
+            Doc(name="S3", share_doctype="Task", share_name="T3", creation="2026-01-01")])
+        self.f.db.exists.side_effect = lambda dt, spec: (dt == "DocType"
+            or (dt == "Managed Task Share" and spec["docshare"] in ("S1", "S2"))
+            or (dt == "Notification Log" and spec["document_name"] == "T2"))
+        self.assertEqual(self.review._share_events("alice"),
+            {("Task", "T2"): "2026-01-01", ("Task", "T3"): "2026-01-01"})
+
+    def test_widget_schema_accepts_every_registered_work_provider(self):
+        import json
+        from pathlib import Path
+        schema = json.loads((Path(__file__).resolve().parents[1] / "qorg" /
+            "doctype/widget_definition/widget_definition.json").read_text())
+        choices = next(f["options"].splitlines() for f in schema["fields"]
+                       if f["fieldname"] == "work_provider_key")
+        catalog = load("qorg.qorg.experience.widget_catalog", "experience/widget_catalog.py")
+        self.assertTrue({record["work_provider_key"] for record in catalog.work_provider_records()}.issubset(choices))
+
+    def test_widget_audit_reports_incompatible_page_binding(self):
+        audit = load("qorg.qorg.experience.widget_audit", "experience/widget_audit.py")
+        self.assertEqual(audit.binding_issues("my-work-center", {"executive", "work_content"}),
+                         ["Binding outside declared surfaces: executive"])
+        self.assertEqual(audit.binding_issues("my-work-center, executive-brief", {"executive", "my_work"}), [])

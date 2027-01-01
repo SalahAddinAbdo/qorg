@@ -340,6 +340,31 @@ class JourneyWidgetTests(unittest.TestCase):
         self.frappe.get_cached_doc.assert_called_once_with("Workflow", "Active Workflow")
         self.assertEqual(self.frappe.get_doc.call_count, 3)
 
+    def test_restricted_workflow_field_does_not_hide_other_doctypes(self):
+        self.experience("work_scope")
+        path = Path(__file__).resolve().parents[1] / "qorg" / "experience" / "attention_providers.py"
+        tree = ast.parse(path.read_text())
+        nodes = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in
+                 ("_responsibility_records", "_personal", "_limit")]
+        self.frappe.get_meta = Mock(return_value=SimpleNamespace(istable=False, issingle=False,
+            is_submittable=True, has_field=lambda f: f == "custom_current_responsible_user"))
+        workflow = Record(workflow_state_field="workflow_state", states=[
+            Record(state="Pending", doc_status=0), Record(state="Approved", doc_status=1)],
+            transitions=[Record(state="Pending", next_state="Approved")])
+        self.frappe.db.get_value.return_value = "Active Workflow"
+        self.frappe.get_cached_doc = Mock(return_value=workflow)
+        self.frappe._ = lambda value: value
+        query = Mock(return_value=[Record(name="valid", docstatus=0, workflow_state="Pending",
+                        custom_current_responsible_user=self.frappe.session.user)])
+        base = {"name", "docstatus", "custom_current_responsible_user"}
+        namespace = {"frappe": self.frappe, "_query": query, "candidate_limit": lambda n: n,
+                     "readable_fields": lambda dt: base if dt == "Restricted" else base | {"workflow_state"}}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), "exec"), namespace)
+        rows = namespace["_responsibility_records"]({"user": self.frappe.session.user,
+                     "scope": "management", "limit": 10}, ["Restricted", "Visible"])
+        self.assertEqual([row["key"] for row in rows], ["Visible:valid"])
+        self.assertEqual(query.call_args.args[1], "Visible")
+
     def test_personal_widget_scope_uses_assignee_and_draft_not_owner(self):
         scope = self.experience("work_scope")
         self.frappe.db.get_value.return_value = None
