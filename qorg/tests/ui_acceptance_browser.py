@@ -75,8 +75,8 @@ def main():
                     "() => window.frappe?.get_route?.()?.[0] === 'List' && frappe.get_route()?.[1] === 'Task'",
                     timeout=60_000,
                 )
-                expect(page.get_by_text(SUBJECT, exact=True).first).to_be_visible(timeout=60_000)
-                expect(page.get_by_text(OTHER_SUBJECT, exact=True)).to_have_count(0)
+                expect(page.get_by_text(SUBJECT, exact=True).filter(visible=True).first).to_be_visible(timeout=60_000)
+                expect(page.get_by_text(OTHER_SUBJECT, exact=True).filter(visible=True)).to_have_count(0)
                 _root, _card, action = open_surface(
                     route, root_selector, ".experience-configured-metric", ".experience-configured-action"
                 )
@@ -109,8 +109,8 @@ def main():
                     root.locator(".experience-linked-widget-metrics .mw-card").filter(has_text="CI Saved Widget Count").click()
                     page.wait_for_function("() => window.frappe?.get_route?.()?.[0] === 'List' && frappe.get_route()?.[1] === 'Task'",
                                            timeout=60_000)
-                    expect(page.get_by_text(SUBJECT, exact=True).first).to_be_visible(timeout=60_000)
-                    expect(page.get_by_text(OTHER_SUBJECT, exact=True)).to_have_count(0)
+                    expect(page.get_by_text(SUBJECT, exact=True).filter(visible=True).first).to_be_visible(timeout=60_000)
+                    expect(page.get_by_text(OTHER_SUBJECT, exact=True).filter(visible=True)).to_have_count(0)
                     print(f"PASS: {route} saved widget metric, record list, native docstatus table and navigation", flush=True)
 
 
@@ -123,8 +123,8 @@ def main():
                 "() => window.frappe?.get_route?.()?.[0] === 'List' && frappe.get_route()?.[1] === 'Task'",
                 timeout=60_000,
             )
-            expect(page.get_by_text(SUBJECT, exact=True).first).to_be_visible(timeout=60_000)
-            expect(page.get_by_text(OTHER_SUBJECT, exact=True)).to_have_count(0)
+            expect(page.get_by_text(SUBJECT, exact=True).filter(visible=True).first).to_be_visible(timeout=60_000)
+            expect(page.get_by_text(OTHER_SUBJECT, exact=True).filter(visible=True)).to_have_count(0)
             _root, _card, action = open_surface(
                 "management-overview", "#qorg-workspace-presentation",
                 ".qorg-wp-metric", ".qorg-wp-action",

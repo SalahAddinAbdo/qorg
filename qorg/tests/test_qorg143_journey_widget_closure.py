@@ -1,4 +1,5 @@
 """Behavioral regressions for document-specific journeys and configured widgets."""
+import ast
 import json
 import sys
 import unittest
@@ -255,6 +256,65 @@ class JourneyWidgetTests(unittest.TestCase):
         self.assertFalse(graph.build_graph(projected["stages"],projected["transitions"],strict=True)["edges"])
         unknown=config.apply_conditions({"stages":projected["stages"],"transitions":[{"from_stage":"request","to_stage":"report","transition_type":"Next","condition":"doc.qorg_vehicle_required == 1"}]},None,{},"Travel Report")
         self.assertFalse(graph.prerequisites_satisfied("report",{"request":"completed"},graph.build_graph(unknown["stages"],unknown["transitions"])))
+
+    def test_optional_stage_does_not_unlock_invoice_before_receipt(self):
+        self.experience("journey_graph")
+        progress = self.experience("journey_progress")
+        stages = [{"key": "receipt", "state": "active"},
+                  {"key": "acceptance", "optional": True}, {"key": "invoice"}]
+        result = progress.evaluate_progress(stages)
+        self.assertEqual([row["state"] for row in result["stages"]], ["active", "planned", "planned"])
+        stages[0]["state"] = "completed"
+        result = progress.evaluate_progress(stages)
+        self.assertEqual([row["state"] for row in result["stages"]], ["completed", "skipped", "ready"])
+
+    def test_selected_procurement_policy_requires_setup_and_required_evaluations(self):
+        self.experience("journey_graph")
+        route = self.experience("journey_route_resolver")
+        definition = {"label": "Purchase", "stages": [
+            {"key": key, "doctype": dt, "optional": True}
+            for key, dt in (("process", "Procurement Process"), ("notice", "Procurement Notice"),
+                            ("technical", "Technical Evaluation"), ("financial", "Financial Evaluation"),
+                            ("acceptance", "Procure Acceptance"), ("award", "Award Decision"))]}
+        self.frappe.get_doc = Mock(return_value=Record(requires_technical_evaluation=1,
+            requires_financial_evaluation=0, requires_public_notice=0, procurement_mode="Open"))
+        doc = Record(doctype="Procurement Process", procurement_method="Method", procurement_type="Services")
+        result = route.resolve_route(doc, "procure_to_pay", definition)
+        projected = route.apply_route_projection(definition, result)
+        optional = {row["key"]: row["optional"] for row in projected["stages"]}
+        self.assertFalse(optional["process"])
+        self.assertFalse(optional["technical"])
+        self.assertFalse(optional["acceptance"])
+        self.assertFalse(optional["award"])
+        self.assertTrue(optional["notice"])
+        self.assertNotIn("financial", optional)
+
+    def test_customer_journey_key_is_generated_before_frappe_field_naming(self):
+        self.frappe._ = lambda value: value
+        model = ModuleType("frappe.model")
+        model_document = ModuleType("frappe.model.document")
+        model_document.Document = object
+        with patch.dict(sys.modules, {"frappe.model": model, "frappe.model.document": model_document}):
+            module = load("qorg.qorg.doctype.document_journey.document_journey",
+                          "doctype/document_journey/document_journey.py")
+        self.frappe.db.exists.side_effect = lambda dt, name: name == "new_travel_route"
+        doc = module.DocumentJourney()
+        doc.journey_key, doc.label, doc.definition_source, doc.name = None, "New Travel Route", "Customer", None
+        doc.before_naming()
+        self.assertEqual(doc.journey_key, "new_travel_route_2")
+
+    def test_procurement_notification_templates_match_event_and_scheduler_reference_types(self):
+        source = Path(__file__).resolve().parents[1] / "qorg" / "procurement_contracting"
+        tree = ast.parse((source / "communications.py").read_text())
+        templates = ast.literal_eval(next(node.value for node in tree.body if isinstance(node, ast.Assign)
+            and any(isinstance(t, ast.Name) and t.id == "TEMPLATES" for t in node.targets)))
+        events = ast.parse((source / "event_handlers.py").read_text())
+        status_map = ast.literal_eval(next(node.value for node in events.body if isinstance(node, ast.Assign)
+            and any(isinstance(t, ast.Name) and t.id == "STATUS_MAP" for t in node.targets)))
+        for _, template in status_map.values():
+            self.assertEqual(templates[template][0], "Procurement Process")
+        for template in ("Contract Expiry Reminder", "Guarantee Expiry Reminder", "Contract Milestone Reminder"):
+            self.assertEqual(templates[template][0], "Contract")
 
     def test_custom_graph_discovers_direct_root_links_without_sequential_siblings(self):
         module=self.experience("journey_verified_links")

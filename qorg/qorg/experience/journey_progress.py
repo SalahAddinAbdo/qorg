@@ -25,13 +25,14 @@ def evaluate_progress(stages,current_doctype=None,transitions=None, *, strict=Fa
     result=[]; states={}
     for index,raw in enumerate(stages):
         stage=dict(raw); state=stage.get("state") or "available"; evidence=stage.get("evidence") or []; reason=stage.get("state_reason")
+        is_current = stage.get("is_current_document", bool(current_doctype) and stage.get("doctype") == current_doctype)
         if not stage.get("available",True): state,reason="not_applicable","The stage document or required feature is not available for this company."
         elif state in ACTIVE or state in TERMINAL:
             reason=reason or {"active":"A linked record exists and is still in progress.","partial":"Linked records or operational quantities show partial completion.","completed":"The configured completion evidence has been satisfied.","returned":"A linked return or return-state record was detected.","reopened":"A previously completed stage has been reopened.","blocked":"A linked record is blocked, rejected, on hold, or failed.","cancelled":"The linked evidence was cancelled.","skipped":"The selected route allows this stage to be skipped.","not_applicable":"This stage does not apply to the selected route."}.get(state)
-        elif stage.get("optional") and not evidence and not stage.get("is_current_document"):
+        elif stage.get("optional") and not evidence and not is_current and _can_be_ready(stage, result, states, graph):
             state,reason="skipped","Optional stage without linked evidence."
         elif evidence: state,reason="active","A linked record exists and is awaiting completion."
-        elif stage.get("is_current_document", stage.get("doctype") == current_doctype): state,reason="active","This is the document currently being viewed."
+        elif is_current: state,reason="active","This is the document currently being viewed."
         elif _can_be_ready(stage, result, states, graph):
             state,reason="ready","Previous required stages have completed."
         else: state,reason="planned","This stage is expected later in its branch or parallel lane."

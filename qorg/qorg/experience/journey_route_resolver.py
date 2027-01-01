@@ -48,10 +48,20 @@ def _procurement_projection(doc, definition):
                 "reason":f"Request Type is {purpose}; stock fulfilment is monitored rather than purchasing.",
                 "confidence":"High","included_stage_keys":{"request","stock_entry"},
                 "extra_stages":({"key":"stock_entry","label":"Stock Entry","doctype":"Stock Entry","kind":"standard"},)}
+    required = set()
     if action == "Create Procurement Process":
         route, stages = "extended_procurement", set(EXTENDED_PURCHASE)
+        required.update({"process", "summary", "award"})
         if method and frappe.db.exists("Procurement Method", method):
             requirements = frappe.get_doc("Procurement Method", method)
+            for stage_key, field in (("notice", "requires_public_notice"), ("opening", "requires_opening_committee"),
+                                     ("technical", "requires_technical_evaluation"), ("financial", "requires_financial_evaluation")):
+                if requirements.get(field):
+                    required.add(stage_key)
+            if requirements.get("default_minimum_quotations"):
+                required.update({"bid", "precheck"})
+            if requirements.get("procurement_mode") == "Framework":
+                required.update({"framework", "call_off"})
             if not requirements.get("requires_technical_evaluation"):
                 stages.discard("technical")
             if not requirements.get("requires_financial_evaluation"):
@@ -70,6 +80,7 @@ def _procurement_projection(doc, definition):
         route, stages = "standard_purchase", set(STANDARD_PURCHASE)
     if procurement_type in {"Services","Works","Consultancy","Mixed"}:
         stages.add("acceptance")
+        required.add("acceptance")
     # Asset acquisition follows the selected purchase method, not a separate
     # bypass of an approved managed procurement policy.
     extras = ()
@@ -79,7 +90,7 @@ def _procurement_projection(doc, definition):
         extras = ({"key":"asset","label":"Asset Registration","doctype":"Asset","kind":"standard","after_key":"receipt"},)
     return {"route_key":route,"reason_code":"procurement_policy_route" if action else "standard_purchase_fallback",
             "reason":f"Selected purchase route: {action or 'Standard ERPNext purchasing'}{' — ' + method if method else ''}.",
-            "confidence":"High" if action else "Medium","included_stage_keys":stages,"extra_stages":extras,
+            "confidence":"High" if action else "Medium","included_stage_keys":stages,"required_stage_keys":sorted(required),"extra_stages":extras,
             "facts":{"procurement_method":method,"procurement_type":procurement_type,
                      "estimated_value":_get(doc,"custom_estimated_procurement_value") or 0}}
 
@@ -193,6 +204,12 @@ def apply_route_projection(definition, resolution):
     result = deepcopy(definition)
     included = set(resolution.get("included_stage_keys") or ())
     base = [stage for stage in result.get("stages", ()) if stage.get("key") in included]
+    # An enabled feature is not itself a mandatory milestone; the selected
+    # procurement policy determines which projected extension stages are required.
+    required = set(resolution.get("required_stage_keys") or ())
+    for stage in base:
+        if stage.get("key") in required:
+            stage["optional"] = False
     existing = {stage.get("key") for stage in base}
     for stage in resolution.get("extra_stages") or ():
         if stage.get("key") in existing or not frappe.db.exists("DocType", stage.get("doctype")):

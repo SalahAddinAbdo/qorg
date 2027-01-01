@@ -20,6 +20,14 @@ class DocumentJourney(Document):
     revoke, or block normal Frappe document access and navigation.
     """
 
+    def before_naming(self):
+        # field:journey_key is evaluated before before_validate on insert.
+        # Generate a stable unique key for both the form and API callers.
+        if not self.journey_key:
+            self.journey_key = _key(self.label)
+        if self.definition_source != "Built-in":
+            self.journey_key = self._available_key(_key(self.journey_key))
+
     def before_validate(self):
         self.guidance_only = 1
         self.priority = cint(self.priority) or 100
