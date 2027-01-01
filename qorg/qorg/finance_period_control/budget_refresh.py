@@ -142,6 +142,13 @@ def _clear_period(name, status):
     }, update_modified=False)
 
 
+def _has_current_period(company):
+    date = frappe.utils.today()
+    return bool(frappe.db.exists("Budget Period", {
+        "company": company, "from_date": ["<=", date], "to_date": [">=", date],
+    }))
+
+
 def refresh_line(budget_line, revision=None, force=False):
     """Internal job; invoked after commit, with no user's read permission bypass API.
 
@@ -188,6 +195,10 @@ def refresh_line(budget_line, revision=None, force=False):
     try:
         if get_control_policy(company, line.project) == "Disabled":
             _clear_period(line.name, "Not Calculated")
+        elif not _has_current_period(company):
+            # A new financial period is configuration, not a failed worker.
+            # Keep the life-to-date snapshot and mark period values unavailable.
+            _clear_period(line.name, "Review Required")
         else:
             calculate_budget_line_projection(line, persist=True)
     except Exception:

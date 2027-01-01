@@ -120,10 +120,35 @@ class ResponsibilityTests(Base):
         self.m.validate_responsible_user(self.doc)
 
     def test_import_new_clears_both_fields(self):
+        self.f.db.get_value.return_value = None
         self.doc.is_new.return_value = True
         self.m.validate_responsible_user(self.doc)
         self.assertIsNone(self.doc[self.current])
         self.assertIsNone(self.doc[self.previous])
+
+    def test_initial_workflow_draft_uses_session_not_client_assignment(self):
+        self.doc.is_new.return_value = True
+        self.doc.docstatus = 0
+        self.doc.workflow_state = "Draft"
+        self.doc.owner = "other"
+        self.f.db.get_value.return_value = "Flow"
+        self.f.get_cached_doc.return_value = Record(workflow_state_field="workflow_state",
+            states=[Record(state="Draft", doc_status="0")],
+            transitions=[Record(state="Draft", next_state="Review")])
+        self.m.validate_responsible_user(self.doc)
+        self.assertEqual(self.doc[self.current], "alice")
+        self.assertIsNone(self.doc[self.previous])
+
+    def test_new_record_in_noninitial_state_does_not_acquire_responsibility(self):
+        self.doc.is_new.return_value = True
+        self.doc.docstatus = 0
+        self.doc.workflow_state = "Review"
+        self.f.db.get_value.return_value = "Flow"
+        self.f.get_cached_doc.return_value = Record(workflow_state_field="workflow_state",
+            states=[Record(state="Draft", doc_status="0")],
+            transitions=[Record(state="Draft", next_state="Review")])
+        self.m.validate_responsible_user(self.doc)
+        self.assertIsNone(self.doc[self.current])
 
     def test_server_resolved_initial_supervisor_retained(self):
         self.doc.is_new.return_value = True
@@ -201,6 +226,45 @@ class TransitionTests(Base):
         self.f.has_permission.return_value=False
         with self.assertRaises(Denied):
             self.m._prepare_assignment(self.doc,Record(custom_responsibility_routing=self.m.ROUTING_SELECT),"next")
+
+    def test_next_stage_cannot_be_assigned_to_creator_when_self_approval_disabled(self):
+        self.doc.owner = "alice"
+        self.f.get_roles.return_value = ["Reviewer"]
+        self.m.get_workflow = Mock(return_value=Record(
+            states=[Record(state="Review", doc_status=0), Record(state="Approved", doc_status=1)],
+            transitions=[Record(state="Review", next_state="Approved",
+                                allowed="Reviewer", allow_self_approval=0)]))
+        self.m.has_approval_access = lambda user, doc, row: user != doc.owner or row.allow_self_approval
+        self.m._validate_next_user = Mock()
+        transition = Record(next_state="Review", custom_responsibility_routing=self.m.ROUTING_SELECT)
+        with self.assertRaisesRegex(Denied, "self approval is not allowed"):
+            self.m._prepare_assignment(self.doc, transition, "alice")
+        self.assertIsNone(self.doc.get(self.perm.RESPONSIBLE_FIELD))
+        self.m._prepare_assignment(self.doc, transition, "other")
+        self.assertEqual(self.doc[self.perm.RESPONSIBLE_FIELD], "other")
+
+    def test_next_stage_allows_creator_for_configured_self_action(self):
+        self.doc.owner = "alice"
+        self.f.get_roles.return_value = ["Stock User"]
+        self.m.get_workflow = Mock(return_value=Record(
+            states=[Record(state="Counting", doc_status=0), Record(state="Review", doc_status=0)],
+            transitions=[Record(state="Counting", next_state="Review",
+                                allowed="Stock User", allow_self_approval=1)]))
+        self.m.has_approval_access = lambda user, doc, row: user != doc.owner or row.allow_self_approval
+        self.m._validate_next_user = Mock()
+        self.m._prepare_assignment(self.doc, Record(next_state="Counting",
+            custom_responsibility_routing=self.m.ROUTING_SELECT), "alice")
+        self.assertEqual(self.doc[self.perm.RESPONSIBLE_FIELD], "alice")
+
+    def test_next_stage_rejects_user_without_action_role(self):
+        self.f.get_roles.return_value = ["Unrelated"]
+        self.m.get_workflow = Mock(return_value=Record(
+            states=[Record(state="Review", doc_status=0), Record(state="Approved", doc_status=1)],
+            transitions=[Record(state="Review", next_state="Approved", allowed="Reviewer")]))
+        self.m._validate_next_user = Mock()
+        with self.assertRaisesRegex(Denied, "no role permitted"):
+            self.m._prepare_assignment(self.doc, Record(next_state="Review",
+                custom_responsibility_routing=self.m.ROUTING_SELECT), "other")
 
 
 class PolicyTests(Base):

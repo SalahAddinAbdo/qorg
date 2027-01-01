@@ -24,6 +24,10 @@ def validate_responsible_user(doc, method=None):
         if not getattr(doc.flags, "qorg_allow_initial_responsible_user", False):
             for field in fields:
                 doc.set(field, None)
+            # Initial assignment is a server-derived responsibility, not a
+            # caller-supplied value or an inference made by the work dashboard.
+            if _is_initial_workflow_draft(doc):
+                doc.set(RESPONSIBLE_FIELD, frappe.session.user)
         return
     if _must_bypass(doc) or not _has_active_workflow(doc.doctype):
         return
@@ -38,6 +42,26 @@ def validate_responsible_user(doc, method=None):
     if responsible and responsible != frappe.session.user and not can_override_responsibility():
         frappe.throw(_("Only the current responsible user can modify this workflow document. Current responsible user: {0}").format(responsible),
                      frappe.PermissionError)
+
+
+def _is_initial_workflow_draft(doc):
+    if frappe.session.user in (None, "", "Guest") or _must_bypass(doc):
+        return False
+    if int(doc.get("docstatus") or 0) != 0:
+        return False
+    name = frappe.db.get_value("Workflow", {"document_type": doc.doctype, "is_active": 1}, "name")
+    if not name:
+        return False
+    workflow = frappe.get_cached_doc("Workflow", name)
+    states = workflow.get("states") or []
+    if not states:
+        return False
+    initial = states[0]
+    state = doc.get(workflow.workflow_state_field)
+    return (int(initial.get("doc_status") or 0) == 0
+            and (not state or state == initial.get("state"))
+            and any(row.get("state") == initial.get("state")
+                    for row in workflow.get("transitions") or []))
 
 
 def can_override_responsibility(user=None):

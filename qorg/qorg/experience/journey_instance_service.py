@@ -63,6 +63,7 @@ def persist_journey_instance(root_doc, journey_payload, definition_snapshot=None
         stages = journey_payload.get("stages") or []
         current = next((row for row in stages if row.get("key") == journey_payload.get("current_stage")), None) or _current_stage(stages) or {}
         instance.update({
+            "instance_key": name,
             "journey": journey_name,
             "journey_version": journey_payload.get("definition_version") or 1,
             "route_key": route.get("route_key") or journey_payload["key"],

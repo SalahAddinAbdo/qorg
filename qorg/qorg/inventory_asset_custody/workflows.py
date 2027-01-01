@@ -241,6 +241,41 @@ def repair_verification_conditions(workflow):
     return changed
 
 
+def persist_verification_repairs(workflow):
+    """Upgrade individual known transition fields without re-saving legacy Workflow.
+
+    Older apps may have missing routing fields on unrelated transition rows.
+    Do not invoke parent validation or modify custom transition conditions.
+    """
+    if workflow.document_type != "Physical Verification" or workflow.workflow_state_field != "workflow_state":
+        return False
+    before = {row.name: row.condition for row in workflow.transitions}
+    repair_verification_conditions(workflow)
+    meta = frappe.get_meta("Workflow Transition")
+    roles = _state_roles(WORKFLOWS["Verification Approval"])
+    changed = False
+    for row in workflow.transitions:
+        key = (row.state, row.action, row.next_state)
+        values = {}
+        if row.condition != before[row.name]:
+            values["condition"] = row.condition
+        # Backfill absent routing metadata, only on recognizable built-in rows.
+        repair = VERIFICATION_CONDITION_REPAIRS.get(key)
+        if (repair and (row.condition or "") in repair
+                and row.get("custom_responsibility_routing") == "Select Next User"):
+            if meta.has_field("custom_target_role") and not row.get("custom_target_role") and roles.get(row.next_state):
+                values["custom_target_role"] = roles[row.next_state]
+            if meta.has_field("custom_workflow_prompt") and not row.get("custom_workflow_prompt"):
+                values["custom_workflow_prompt"] = SELECT_NEXT_USER_PROMPT
+        if values:
+            frappe.db.set_value("Workflow Transition", row.name, values, update_modified=False)
+            changed = True
+    if changed:
+        frappe.clear_document_cache("Workflow", workflow.name)
+        frappe.clear_cache(doctype=workflow.document_type)
+    return changed
+
+
 def provision_workflows():
     roles = {
         role
@@ -274,7 +309,6 @@ def provision_workflows():
         if frappe.db.exists("Workflow", name):
             if name == "Verification Approval":
                 workflow = frappe.get_doc("Workflow", name)
-                if repair_verification_conditions(workflow):
-                    workflow.save(ignore_permissions=True)
+                persist_verification_repairs(workflow)
             continue
         _build_workflow(name, definition).insert(ignore_permissions=True)

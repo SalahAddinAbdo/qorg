@@ -161,7 +161,7 @@ async function wf_run_standard_action(frm, workflow, transition) {
 
     const proceed = async () => {
         try {
-            await wf_open_action_dialog(frm, transition);
+            await wf_open_action_dialog(frm, transition, workflow);
         } catch (error) {
             console.error("Workflow action dialog failed", error);
             wf_show_error(error);
@@ -186,7 +186,14 @@ function wf_can_execute_workflow(frm) {
     return current === "Administrator" || roles.has("System Manager") || roles.has("Workflow Admin");
 }
 
-async function wf_open_action_dialog(frm, transition) {
+function wf_next_stage_excludes_owner(workflow, transition) {
+    const states = new Map((workflow?.states || []).map(row => [row.state, Number(row.doc_status || 0)]));
+    const outgoing = (workflow?.transitions || []).filter(row =>
+        row.state === transition.next_state && states.get(row.next_state) !== 2);
+    return outgoing.length > 0 && outgoing.every(row => !wf_checked(row.allow_self_approval));
+}
+
+async function wf_open_action_dialog(frm, transition, workflow) {
     if (frm.__wf_processing) {
         frappe.show_alert({
             message: __("A workflow action is already being processed. Please wait."),
@@ -200,6 +207,9 @@ async function wf_open_action_dialog(frm, transition) {
     const apply_signature = wf_checked(transition.custom_apply_employee_signature);
     const target_role = String(transition.custom_target_role || "").trim();
     const show_user = assignment_required;
+    const exclude_owner = wf_next_stage_excludes_owner(workflow, transition);
+    const excluded_users = ["Guest", "Administrator"];
+    if (exclude_owner && frm.doc.owner) excluded_users.push(frm.doc.owner);
     const signature_context = apply_signature
         ? await wf_get_signature_dialog_context(frm, transition)
         : { include_signature_notes: false, signature_notes: "", show_signature_date_in_dialog: false };
@@ -235,14 +245,14 @@ async function wf_open_action_dialog(frm, transition) {
             reqd: 1,
             description: target_role
                 ? __(
-                    "Select an enabled user with role {0}. You may select yourself if you hold this role.",
+                    "Select an enabled user with role {0} who can act in the next workflow state.",
                     [__(target_role)]
                 )
                 : __(
-                    "Select the user responsible for the next stage. You may select yourself when appropriate."
+                    "Select a user eligible to act in the next workflow state."
                 ),
             get_query() {
-                const filters = { enabled: 1 };
+                const filters = { enabled: 1, user_type: "System User", name: ["not in", excluded_users] };
                 if (target_role) filters.role = target_role;
                 return {
                     query: "frappe.core.doctype.user.user.user_query",
@@ -299,6 +309,11 @@ async function wf_open_action_dialog(frm, transition) {
                     message: __("Please select the next responsible user."),
                     indicator: "orange"
                 });
+                return;
+            }
+
+            if (assignment_required && excluded_users.includes(selected_user)) {
+                frappe.msgprint(__("The selected user cannot act in the next workflow state. Select another user."));
                 return;
             }
 

@@ -98,3 +98,23 @@ class VerificationProvisioningTests(Base):
         self.assertEqual(custom.condition, "doc.company == 'C'")
         self.assertEqual(approve.condition, m.COUNT_READY)
         self.assertFalse(m.repair_verification_conditions(workflow))
+
+
+    def test_upgrade_updates_only_known_child_fields_without_parent_save(self):
+        m = load("qorg.qorg.inventory_asset_custody.workflows", "inventory_asset_custody/workflows.py")
+        row = Doc(name="ROW1", state="Draft", action="Start Counting", next_state="Counting",
+                  condition="", custom_responsibility_routing="Select Next User")
+        custom = Doc(name="ROW2", state="Counting", action="Submit for Approval", next_state="Pending Approval",
+                     condition="doc.company == 'C'", custom_responsibility_routing="Select Next User")
+        workflow = Doc(name="Verification Approval", document_type="Physical Verification",
+                       workflow_state_field="workflow_state", transitions=[row, custom])
+        workflow.save = Mock()
+        self.f.get_meta.return_value.has_field.return_value = True
+        self.f.clear_document_cache = Mock()
+        self.f.clear_cache = Mock()
+        self.assertTrue(m.persist_verification_repairs(workflow))
+        self.f.db.set_value.assert_called_once_with("Workflow Transition", "ROW1", {
+            "condition": "doc.snapshot_locked == 1", "custom_target_role": "Stock User",
+            "custom_workflow_prompt": m.SELECT_NEXT_USER_PROMPT}, update_modified=False)
+        workflow.save.assert_not_called()
+        self.f.clear_document_cache.assert_called_once_with("Workflow", "Verification Approval")

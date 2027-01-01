@@ -293,6 +293,8 @@ def _prepare_assignment(doc, transition, next_user: str) -> dict[str, Any]:
         frappe.throw(_("The next user is resolved automatically for this workflow action."))
     if resolved:
         _validate_next_user(resolved, target_role)
+        if routing == ROUTING_SELECT:
+            _validate_next_stage_actor(doc, transition, resolved)
         if resolved == current_user and routing == ROUTING_PREVIOUS:
             frappe.throw(
                 _(
@@ -344,6 +346,29 @@ def _prepare_signature(doc, transition, signature_notes: str, signature_date: st
         signature_date=signature_date,
         user=frappe.session.user,
     )
+
+
+def _validate_next_stage_actor(doc, transition, user):
+    """Do not hand a document to someone barred from every next-stage action.
+
+    Only structural eligibility is checked: conditions may become true after
+    the assignee fills in data, so do not require them to be true at handoff.
+    """
+    if not transition.get("next_state"):
+        return
+    workflow = get_workflow(doc.doctype)
+    states = {row.get("state"): cint(row.get("doc_status")) for row in workflow.get("states") or []}
+    outgoing = [row for row in workflow.get("transitions") or []
+                if row.get("state") == transition.get("next_state")
+                and states.get(row.get("next_state")) != 2]
+    if not outgoing:
+        return
+    roles = set(frappe.get_roles(user))
+    eligible = [row for row in outgoing if row.get("allowed") in roles]
+    if not eligible:
+        frappe.throw(_("The selected user has no role permitted to act in the next workflow state."))
+    if not any(has_approval_access(user, doc, row) for row in eligible):
+        frappe.throw(_("The document creator cannot be assigned to this approval stage because self approval is not allowed."))
 
 
 def _validate_next_user(user: str, required_role: str) -> None:
