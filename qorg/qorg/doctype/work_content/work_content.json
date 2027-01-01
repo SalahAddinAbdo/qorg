@@ -21,7 +21,7 @@
   {
    "fieldname": "section",
    "fieldtype": "Select",
-   "options": "My Responsibilities\nNeeds Attention\nMore Work Categories",
+   "options": "My Responsibilities\nNeeds Attention\nMore Work Categories\nReview Requests",
    "label": "Section",
    "reqd": 1,
    "in_list_view": 1

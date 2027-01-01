@@ -2,6 +2,7 @@
 (function () {
     'use strict';
     const requests = new WeakMap();
+    const sectionLayouts = new WeakMap();
     const allowed = new Set(['New Document', 'Open List', 'Open Report', 'Open Page', 'Open Workspace']);
     const MODES = new Set(['Extend Defaults', 'Defaults Only', 'Configured Only', 'Hide']);
     function modeVisibility(mode) {
@@ -92,6 +93,47 @@
         // the page header, actions, responsibilities, attention and activity.
         root.find('.mw-summary,.mw-more,.eb-metrics,.experience-analytics-panel').prop('hidden', true).hide();
     }
+    function applySections(root, rows) {
+        const element = root?.[0];
+        if (!element || !Array.isArray(rows) || !rows.length) return;
+        sectionLayouts.set(element, rows);
+        const overrides = new Map(rows.map(row => [row.key, row]));
+        const defaultOrder = ['Header', 'Quick Actions', 'KPI Cards', 'Widget Metric Cards',
+            'Responsibilities', 'Needs Attention', 'Analytics', 'Workload', 'Review Requests',
+            'More Work Categories', 'Recent Activity', 'Additional Work Views', 'Data Views'];
+        const rank = key => overrides.has(key) ? Number(overrides.get(key).sequence) || 0 :
+            (defaultOrder.indexOf(key) + 1) * 10;
+        // Separate executive sections only for an explicitly configured layout.
+        // Otherwise the established two-column presentation remains intact.
+        const grid = element.querySelector(':scope > .eb-grid');
+        if (grid) {
+            [...grid.children].forEach(node => grid.before(node));
+            grid.remove();
+        }
+        element.classList.add('experience-sections-configured');
+        element.querySelectorAll('[data-page-section]').forEach(node => {
+            const row = overrides.get(node.dataset.pageSection);
+            node.toggleAttribute('data-section-suppressed', !!row && !row.enabled);
+        });
+        // Keep quick actions within the header and preserve configured widget
+        // placements unless the administrator explicitly orders Data Views.
+        const nodes = [...element.children].filter(node =>
+            defaultOrder.includes(node.dataset.pageSection) &&
+            (node.dataset.pageSection !== 'Data Views' || overrides.has('Data Views')));
+        const ordered = nodes.slice().sort((a, b) =>
+            rank(a.dataset.pageSection) - rank(b.dataset.pageSection));
+        const slots = nodes.map(node => {
+            const marker = document.createComment('page section');
+            node.before(marker);
+            return marker;
+        });
+        slots.forEach((slot, index) => slot.replaceWith(ordered[index]));
+    }
+
+    function reapplySections(root) {
+        applySections(root, sectionLayouts.get(root?.[0]) || []);
+    }
+
     function render(root, response) {
         root.find('.experience-configured-actions,.experience-configured-metrics,.experience-linked-widget-metrics,.experience-content-widgets').remove();
         const visual = response.visual || {};
@@ -398,11 +440,14 @@
             }
         }
         hideNativeMetricContainers(root);
-        // Fixed page layouts: the independent action mode is unchanged.
+        // Fixed page layouts remain the fallback; saved operational sections override them.
         const modes = response.modes || {};
         const visibility = modeVisibility(modes.actions);
         root.find('.mw-quick-actions,.eb-native-actions').prop('hidden', !visibility.native);
         root.find('.experience-configured-actions').prop('hidden', !visibility.configured);
+        sectionLayouts.delete(root[0]);
+        root.removeClass('experience-sections-configured');
+        applySections(root, response.sections || []);
 
 
     }
@@ -482,5 +527,5 @@
         dialog.show();
         load();
     }
-    window.experiencePageComponents = {mount, invalidate, modeVisibility, openWorkQueue};
+    window.experiencePageComponents = {mount, invalidate, modeVisibility, openWorkQueue, reapplySections};
 })();

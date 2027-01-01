@@ -43,12 +43,12 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
     const validRoute = item => Array.isArray(item?.route) && item.route.length >= 2 &&
         ['Form', 'query-report', 'Workspaces'].includes(item.route[0]);
     function openQueue(category, section = null) {
-        window.experiencePageComponents?.openWorkQueue(section === 'attention' ? 'Needs attention' : section === 'review' ? 'Review requests' : 'My work records',
+        window.experiencePageComponents?.openWorkQueue(section === 'attention' ? 'Needs attention' : section === 'review' ? 'Review requests' : section === 'more' ? 'More work categories' : 'My work records',
             'qorg.qorg.experience.my_work.get_my_work_items', {category, section, company: last?.company || null});
     }
     function renderWorkPanel(title, className, items, group, loadingIssue = false, total = items.length) {
         items = items.slice(0, 8);
-        return `<section class="mw-panel ${className}" data-page-section="${group === 'attention' ? 'Needs Attention' : group === 'review' ? 'Review Requests' : 'Responsibilities'}"><div class="mw-panel-head"><h3>${escape(__(title))}</h3><span>${items.length} / ${total} ${total > items.length ? `<button class="btn btn-default btn-xs mw-view-all" type="button" data-section="${group}">${escape(__("View all"))}</button>` : ""}</span></div>
+        return `<section class="mw-panel ${className}" data-page-section="${group === 'attention' ? 'Needs Attention' : group === 'review' ? 'Review Requests' : group === 'more' ? 'More Work Categories' : 'Responsibilities'}"><div class="mw-panel-head"><h3>${escape(__(title))}</h3><span>${items.length} / ${total} ${total > items.length ? `<button class="btn btn-default btn-xs mw-view-all" type="button" data-section="${group}">${escape(__("View all"))}</button>` : ""}</span></div>
         ${items.length ? `<div class="mw-items">${items.map((i, index) => `<button type="button" class="mw-item" data-work-index="${index}" data-work-group="${group}" data-work-key="${escape(String(i.action_id || i.key || ''))}" data-work-provider="${escape(i.provider || '')}"><span class="mw-status" data-severity="${escape(i.severity)}"></span><span class="mw-item-text"><strong>${escape(i.label)}</strong><small>${escape(i.description || (i.source_providers || [i.provider]).join(', '))}</small></span><span class="mw-due">${escape(i.due_date || '')}</span>${validRoute(i) ? `<span class="mw-open-label">${escape(__("Open"))}</span>` : ''}</button>`).join('')}</div>` : `<p class="mw-empty">${escape(__(loadingIssue ? "Some work sources could not be loaded." : "No items match this view."))}</p>`}</section>`;
     }
     function focusWorkResults() {
@@ -73,15 +73,13 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
             ? configuredWork.map(c => [c.key, c.label || c.key, null, c.section])
             : defaultCategories;
         const enabled = categories.filter(c => !c[2] || settings[c[2]] !== false);
-        const available = items.filter(i => (i.source_providers || [i.provider]).some(p => enabled.some(c => c[0] === p)));
         const providerCounts = data.provider_counts || {};
         const completeCounts = data.counts || {};
         const sourceError = (data.diagnostics || []).some(d => d.status === "error");
         const partial = Number(data.total || 0) > items.length || sourceError;
         const workSections = Object.fromEntries(configuredWork.map(c => [c.key, c.section]));
-        const attentionItems = available.filter(i => ['critical', 'overdue'].includes(i.severity) ||
-            (i.source_providers || [i.provider]).some(p => workSections[p] === 'Needs Attention'));
-        const attentionCount = attentionItems.length;
+        
+        const attentionCount = Number(data.section_counts?.all?.attention || 0);
         const countContext = {
             all: attentionCount ? `${attentionCount} ${__("need attention")}` : '',
             overdue: Number(completeCounts.overdue || 0) ? __("Requires follow-up") : '',
@@ -92,22 +90,21 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         if (settings.my_work_show_overdue !== false) cards.push(["overdue", __("Overdue"), Number(completeCounts.overdue || 0)]);
         if (settings.my_work_show_overdue === false && currentFilter === "overdue") currentFilter = "all";
         enabled.forEach(c => cards.push([c[0], __(c[1]), Number(providerCounts[c[0]] || 0)]));
-        const visible = available.filter(i => currentFilter === "all" || (currentFilter === "overdue" ? i.severity === "overdue" : (i.source_providers || [i.provider]).includes(currentFilter)));
-        // Use the exact same rows for display and navigation; a provider can
-        // be assigned to a configured section independent of item severity.
-        const isReview = i => (i.source_providers || [i.provider]).every(p => ['shared_review', 'mentioned_review'].includes(p));
-        const isAttention = i => !isReview(i) && ( ['critical', 'overdue'].includes(i.severity) ||
-            (i.source_providers || [i.provider]).some(p => workSections[p] === 'Needs Attention'));
-        const attentionRows = visible.filter(isAttention);
-        const responsibilityRows = visible.filter(i => !isReview(i) && !isAttention(i) && (!data.work_content_managed ||
-            (i.source_providers || [i.provider]).some(p => workSections[p] === 'My Responsibilities' || workSections[p] === 'More Work Categories')));
-        const reviewRows = visible.filter(isReview);
-        const panelRows = {attention: attentionRows, responsibility: responsibilityRows, review: reviewRows};
+        
+        // The backend partitions the complete queue before applying preview
+        // limits. Use that same partition for counts, routes and View all.
+        const panelRows = data.section_previews?.[currentFilter] || {};
         const totals = data.section_counts?.[currentFilter] || {};
+        const responsibilityRows = panelRows.responsibility || [];
+        const attentionRows = panelRows.attention || [];
+        const reviewRows = panelRows.review || [];
+        const moreRows = panelRows.more || [];
         const selectedCard = cards.find(c => c[0] === currentFilter);
-        const resultSummary = selectedCard
-            ? `<div class="mw-filter-summary" role="status"><span>${escape(selectedCard[1])}: ${visible.length} ${escape(__("loaded records"))}${Number(selectedCard[2]) > visible.length ? ` · ${escape(__("More results may be available"))}` : ''}</span>${visible.length === 1 && Array.isArray(visible[0].route) ? `<button type="button" class="btn btn-default mw-open-selected">${escape(__("Open record"))}</button>` : ''}</div>` : '';
-        const boundWidgets = (data.widgets || []).filter(w => w && w.key && Array.isArray(w.items));
+        const visibleCount = Object.values(totals).reduce((sum, count) => sum + Number(count || 0), 0);
+        const visible = Object.values(panelRows).flat();
+        const resultSummary = currentFilter !== 'all' && selectedCard
+            ? `<div class="mw-filter-summary" role="status"><span>${escape(selectedCard[1])}: ${visibleCount} ${escape(__("matching records"))}</span>${visibleCount === 1 && validRoute(visible[0]) ? `<button type="button" class="btn btn-default btn-xs mw-open-selected">${escape(__("Open record"))}</button>` : ""}</div>` : '';
+        const boundWidgets = (data.widgets || []).filter(w => w && w.key && !['my_work_assignments', 'attention_center'].includes(w.key) && Array.isArray(w.items));
         const mainCards = cards.filter(c => data.work_content_managed ? ['all','overdue'].includes(c[0]) : ['all','overdue','workflow','todo'].includes(c[0]));
         const extraCards = cards.filter(c => data.work_content_managed ? workSections[c[0]] === 'More Work Categories' : !['all','overdue','workflow','todo'].includes(c[0]));
         const metricIcons = {all: 'file-text', overdue: 'clock', workflow: 'users', todo: 'list', current_responsibility: 'users', workflow_current_user: 'git-branch', owned_workflow_drafts: 'file-text', evaluation_assignments: 'file-text', budget_alerts: 'database', project_activities: 'list', project_deliverables: 'box'};
@@ -116,9 +113,10 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         const html = `<header class="mw-header mw-workspace-header qorg-wp-header" data-page-section="Header"><div class="qorg-wp-identity"><span class="qorg-wp-icon" aria-hidden="true">${icon("all")}</span><div class="mw-header-copy"><span class="mw-eyebrow">${escape(__("Your work overview"))}</span><h2>${escape(__("My Work Center"))}</h2><p>${escape(data.profile || __("Personal workspace"))}${data.company ? " · " + escape(data.company) : ""}</p></div></div><small>${escape(__("Updated"))}: ${escape(data.generated_at ? frappe.datetime.str_to_user(data.generated_at) : "")}</small></header>
         ${resultSummary}
         <section class="mw-summary" hidden style="display:none" data-page-section="KPI Cards" aria-label="${escape(__("Work summary"))}"><div class="mw-cards">${mainCards.map(metric).join('')}</div></section>
-        ${renderWorkPanel('My responsibilities', 'mw-responsibilities', responsibilityRows, 'responsibility', sourceError, totals.responsibility ?? responsibilityRows.length)}
-        ${renderWorkPanel('Needs attention', 'mw-attention', attentionRows, 'attention', sourceError, totals.attention ?? attentionRows.length)}
-        ${enabled.some(c => ['shared_review','mentioned_review'].includes(c[0])) ? renderWorkPanel('Review requests', 'mw-review', reviewRows, 'review', sourceError, totals.review ?? reviewRows.length) : ''}
+        ${(!data.work_content_managed || totals.responsibility > 0 || configuredWork.some(c => c.section === 'My Responsibilities')) ? renderWorkPanel('My responsibilities', 'mw-responsibilities', responsibilityRows, 'responsibility', sourceError, totals.responsibility ?? 0) : ''}
+        ${(!data.work_content_managed || totals.attention > 0 || configuredWork.some(c => c.section === 'Needs Attention')) ? renderWorkPanel('Needs attention', 'mw-attention', attentionRows, 'attention', sourceError, totals.attention ?? 0) : ''}
+        ${totals.review > 0 ? renderWorkPanel('Review requests', 'mw-review', reviewRows, 'review', sourceError, totals.review) : ''}
+        ${totals.more > 0 ? renderWorkPanel('More work categories', 'mw-more-records', moreRows, 'more', sourceError, totals.more) : ''}
         ${extraCards.length ? `<section class="mw-more" hidden style="display:none" data-page-section="More Work Categories"><div class="mw-panel-head"><h3>${escape(__("More work categories"))}</h3></div><div class="mw-secondary">${extraCards.map(metric).join('')}</div></section>` : ''}`;
         root.html(html);
         if (stableHeader.length) root.find('.mw-header').replaceWith(stableHeader);
@@ -128,9 +126,7 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
             render(last);
             root.find('.mw-attention')[0]?.scrollIntoView({behavior: 'smooth', block: 'nearest'});
         });
-        if (resultSummary) {
-            root.find('.mw-open-selected').on('click', () => routeTo(visible[0]));
-        }
+        root.find('.mw-open-selected').on('click', () => routeTo(visible[0]));
         if (partial) $('<p class="mw-partial" role="status"></p>').text(__("Showing a limited set of results. Summary totals may include more records.")).insertBefore(root.find('.mw-responsibilities'));
         const cols = Math.max(1, Math.min(4, Number(settings.page_card_columns) || 4));
         root.find('.mw-cards').css('--mw-columns', cols);
@@ -142,11 +138,11 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
             const panel = $('<section class="mw-panel mw-widgets" data-page-section="Additional Work Views"></section>');
             $('<div class="mw-panel-head"><h3></h3></div>').find('h3').text(__("Additional work views")).end().appendTo(panel);
             const list = $('<div class="mw-widget-list"></div>').appendTo(panel);
-            const alreadyDisplayed = new Set(visible.map(i => i.action_id || `${i.provider || ''}:${i.key || JSON.stringify(i.route || [])}`));
+            const alreadyDisplayed = new Set(Object.values(data.section_previews?.all || {}).flat().map(i => JSON.stringify(i.route || [i.provider, i.key])));
             let uniqueCount = 0;
             widgets.forEach(w => {
                 const unique = (w.items || []).filter(i => {
-                    const id = i.action_id || `${i.provider || ''}:${i.key || JSON.stringify(i.route || [])}`;
+                    const id = JSON.stringify(i.route || [i.provider, i.key]);
                     if (alreadyDisplayed.has(id)) return false;
                     alreadyDisplayed.add(id); uniqueCount += 1; return true;
                 });
@@ -191,6 +187,7 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
             const anchor = root.find('.mw-filter-summary').first();
             if (anchor.length) anchor.after(configuredNodes);
             else root.find('.mw-header').first().after(configuredNodes);
+            window.experiencePageComponents?.reapplySections(root);
         }
         if (!filterOnly) {
             const company = data.company || null;

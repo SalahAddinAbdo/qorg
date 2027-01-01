@@ -5,6 +5,7 @@ buttons are exercised in rendered Desk pages. No production records are modified
 """
 from pathlib import Path
 import os
+import re
 
 from playwright.sync_api import sync_playwright, expect
 from ui_acceptance_lifecycle import verify_procurement_method
@@ -91,7 +92,17 @@ def main():
                                                ".experience-configured-action")
                     scoped = root.locator(".experience-configured-metric").filter(has_text="CI Personal Scope Count")
                     expect(scoped.locator("strong")).to_have_text("1" if route == "my-work-center" else "3")
+                    expect(root).to_have_class(re.compile('experience-sections-configured'))
                     if route == "my-work-center":
+                        order = root.locator(":scope > [data-page-section]").evaluate_all(
+                            "nodes => nodes.map(n => n.dataset.pageSection)")
+                        assert order.index("Needs Attention") < order.index("Responsibilities"), order
+                        expect(root.locator(".mw-recent")).not_to_be_visible()
+                        # The actual rendered row is compact while retaining a usable target.
+                        first_row = root.locator(".mw-item:visible").first
+                        if first_row.count():
+                            assert first_row.evaluate("el => parseFloat(getComputedStyle(el).paddingTop)") <= 10
+                            assert first_row.bounding_box()["height"] >= 44
                         scoped.click()
                         page.wait_for_function("() => window.frappe?.get_route?.()?.[0] === 'List' && frappe.get_route()?.[1] === 'Task'", timeout=60_000)
                         expect(page.get_by_text("CI Work Scope Assigned", exact=True).filter(visible=True)).to_have_count(1)

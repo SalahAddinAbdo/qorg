@@ -11,8 +11,8 @@ from qorg.qorg.experience.page_access import validate_company
 from qorg.qorg.experience.page_configuration import effective_page_settings
 
 SECTIONS = {
-    'executive': ('Header','Quick Actions','KPI Cards','Needs Attention','Analytics'),
-    'my_work': ('Header','Quick Actions','KPI Cards','Responsibilities','Needs Attention','More Work Categories','Recent Activity','Additional Work Views'),
+    'executive': ('Header','Quick Actions','KPI Cards','Widget Metric Cards','Needs Attention','Analytics','Workload','Data Views'),
+    'my_work': ('Header','Quick Actions','KPI Cards','Widget Metric Cards','Responsibilities','Needs Attention','Review Requests','More Work Categories','Recent Activity','Additional Work Views','Data Views'),
     'preview': ('Header','Quick Actions','KPI Cards','Effective Modules','Workspace Availability','Page Configuration','Widget Definitions','Attention Providers','Validation','Safe Fallback'),
 }
 
@@ -21,8 +21,15 @@ PAGES = {'executive-brief': 'executive', 'my-work-center': 'my_work', 'experienc
 
 def validate_page_rows(doc):
     for prefix in PAGES.values():
-        # Section ordering is retired. Keep legacy child rows in metadata for
-        # migration compatibility, but do not validate or apply them.
+        if prefix != 'preview':
+            field = f'{prefix}_page_sections'
+            keys = [row.get('section_key') for row in doc.get(field) or []]
+            # Legacy rows were previously ignored. Do not block migrate or
+            # unrelated setting changes because of stale legacy selections.
+            old = doc.get_doc_before_save() if hasattr(doc, 'get_doc_before_save') else None
+            old_keys = [row.get('section_key') for row in old.get(field) or []] if old else []
+            if keys != old_keys and (len(keys) != len(set(keys)) or any(key not in SECTIONS[prefix] for key in keys)):
+                frappe.throw('Page section must be unique and supported on the selected page.')
         # The legacy metric-mode values are storage-compatible but no longer
         # affect rendering. Action modes are independent and remain editable.
         mode = doc.get(f'{prefix}_page_actions_mode') or 'Extend Defaults'
@@ -96,6 +103,23 @@ def validate_page_rows(doc):
                      'Open Workspace': 'workspace'}.get(row.get('action_type'))
             if not field or not row.get(field):
                 frappe.throw('A quick action requires a valid destination.')
+
+
+def configured_sections(doc, prefix):
+    """Only stored, supported rows override placement and visibility.
+    Unlisted sections retain their normal layout; preview stays unchanged.
+    """
+    if prefix == 'preview':
+        return []
+    result, seen = [], set()
+    for index, row in enumerate(doc.get(f'{prefix}_page_sections') or []):
+        key = row.get('section_key')
+        if key not in SECTIONS[prefix] or key in seen:
+            continue
+        seen.add(key)
+        result.append({'key': key, 'enabled': bool(row.get('enabled')),
+                       'sequence': int(row.get('sequence') or 0), 'index': index})
+    return sorted(result, key=lambda row: (row['sequence'], row['index']))
 
 
 def _action(row):
@@ -436,8 +460,7 @@ def build_page_presentation(page, company=None):
                       'filters': row.get('filters') if not row.get('unavailable') else {},
                       'click_action': action, 'click_reference': (row.get('click_reference') if action != 'No Action' else None),
                       'light_colors': row.get('light_colors'), 'dark_colors': row.get('dark_colors')})
-    # Page layout is owned by the page. Legacy section rows are intentionally ignored.
-    sections = []
+    sections = configured_sections(doc, prefix)
     theme = frappe.get_cached_doc('Design System Settings')
     def color(value):
         value = str(value or '')

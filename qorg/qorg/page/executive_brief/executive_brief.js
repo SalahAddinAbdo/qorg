@@ -55,7 +55,7 @@ frappe.pages["executive-brief"].on_page_load = function (wrapper) {
         root.html(`<header class="mw-header mw-workspace-header qorg-wp-header" data-page-section="Header"><div class="qorg-wp-identity"><span class="qorg-wp-icon" aria-hidden="true">${icon("dashboard")}</span><div class="mw-header-copy"><span class="mw-eyebrow">${escape(__("Organization snapshot"))}</span><h2>${escape(__("Executive Brief"))}</h2><p>${escape(data.company || __("Permitted records"))} · ${escape(data.profile || __("Standard experience"))}</p></div></div><small>${escape(__("Updated"))}: ${escape(data.generated_at ? frappe.datetime.str_to_user(data.generated_at) : "")}</small></header>
         ${(showMetrics && metrics.length) ? `<section class="eb-metrics" data-page-section="KPI Cards"><div class="mw-panel-head"><h3>${escape(__("Key indicators"))}</h3></div><div class="mw-cards experience-executive-metrics">${metricMarkup || `<p class="eb-empty">${escape(__("No indicators are available for the current permissions."))}</p>`}</div></section>` : ""}
         ${(showAttention || showNativeAnalytics) ? `<div class="eb-grid ${!(showAttention && showNativeAnalytics) ? "eb-single" : ""}">${showAttention ? `<section class="mw-panel eb-panel experience-executive-attention" data-page-section="Needs Attention"><div class="mw-panel-head"><h3>${escape(__("Needs attention"))}</h3><span>${Math.min(attention.length, 8)} / ${attentionTotal} ${attentionTotal > Math.min(attention.length, 8) ? `<button type="button" class="btn btn-default btn-xs eb-view-all">${escape(__("View all"))}</button>` : ""}</span></div><div class="mw-items">${attentionMarkup || `<p class="eb-empty">${escape(__("No attention items are currently visible."))}</p>`}</div></section>` : ""}
-        ${showNativeAnalytics ? `<section class="mw-panel eb-panel experience-analytics-panel" data-page-section="analytics"><div class="mw-panel-head"><h3>${escape(__("Current indicator distribution"))}</h3></div>${analyticsMarkup ? `<div role="list">${analyticsMarkup}</div>` : `<p class="eb-empty">${escape(__("No current indicator data available."))}</p>`}</section>` : ""}</div>` : ""}
+        ${showNativeAnalytics ? `<section class="mw-panel eb-panel experience-analytics-panel" data-page-section="Analytics"><div class="mw-panel-head"><h3>${escape(__("Current indicator distribution"))}</h3></div>${analyticsMarkup ? `<div role="list">${analyticsMarkup}</div>` : `<p class="eb-empty">${escape(__("No current indicator data available."))}</p>`}</section>` : ""}</div>` : ""}
         <footer class="eb-footer">${escape(__(data.explainability?.comparison_status || ""))} ${escape(__(data.explainability?.trend_status || ""))}</footer>`);
         const cols = Math.max(1, Math.min(4, Number(settings.page_card_columns) || 4));
         root.find(".experience-executive-metrics").css("--mw-columns", cols);
@@ -68,10 +68,10 @@ frappe.pages["executive-brief"].on_page_load = function (wrapper) {
         });
         const workload = Array.isArray(data.workload) ? data.workload : [];
         if (showAttention && workload.length) {
-            const panel = $('<section class="mw-panel eb-panel"></section>').insertAfter(root.find('.eb-grid').first());
+            const panel = $('<section class="mw-panel eb-panel eb-workload" data-page-section="Workload"></section>').insertAfter(root.find('.eb-grid').first());
             const head = $('<div class="mw-panel-head"><h3></h3></div>').appendTo(panel);
             head.find('h3').text(__('Open workload by responsible user'));
-            const table = $('<table class="table table-bordered"><thead><tr></tr></thead><tbody></tbody></table>').appendTo(panel);
+            const table = $('<table class="table table-bordered table-condensed"><thead><tr></tr></thead><tbody></tbody></table>').appendTo(panel);
             [__('Responsible user'), __('Open'), __('Overdue'), __('Critical'), ''].forEach(label => $('<th></th>').text(label).appendTo(table.find('thead tr')));
             let expanded = false;
             const button = $('<button type="button" class="btn btn-default btn-sm"></button>').appendTo(head);

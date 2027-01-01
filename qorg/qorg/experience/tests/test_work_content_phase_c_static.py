@@ -12,6 +12,6 @@ def test_my_work_opt_in_and_sections():
     ast.parse(backend)
     assert 'configured_rows_present' in backend
     assert 'work_content_managed' in frontend
-    assert "workSections[p] === 'My Responsibilities'" in frontend
-    assert "workSections[p] === 'Needs Attention'" in frontend
+    assert '"My Responsibilities": "responsibility"' in backend
+    assert '"Needs Attention": "attention"' in backend
     assert "workSections[c[0]] === 'More Work Categories'" in frontend

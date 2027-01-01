@@ -36,6 +36,8 @@ def check_native_review_queue():
     assert share
     frappe.get_doc({"doctype": "Managed Task Share", "task": managed.name, "user": user.name,
                     "reason": "Supervisor Chain", "docshare": share, "active": 1}).insert()
+    readonly = frappe.get_doc({"doctype":"Task", "subject":"CI Read-only Share " + email}).insert()
+    add_docshare("Task", readonly.name, user=user.name, read=1, write=0, notify=0)
     # The actual Comment controller uses the native mention HTML format.
     mentioned.add_comment("Comment", text=f'<span class="mention" data-id="{user.name}">@CI Review</span>')
     frappe.set_user(user.name)
@@ -43,7 +45,7 @@ def check_native_review_queue():
         context = {"user": user.name, "scope": "personal", "complete": True}
         shares = review_items(context, "share")
         mentions = review_items(context, "mention")
-        assert not any(row["route"] == ["Form", "Task", managed.name] for row in shares), shares
+        assert not any(row["route"] in (["Form", "Task", managed.name], ["Form", "Task", readonly.name]) for row in shares), shares
         assert any(row["route"] == ["Form", "Task", shared.name] for row in shares), shares
         assert any(row["route"] == ["Form", "Task", mentioned.name] for row in mentions), mentions
         frappe.get_doc("Task", shared.name).add_comment("Comment", text="CI review completed")
@@ -160,6 +162,19 @@ def prepare():
                     "widget_definition":name, "click_action":"Open Filtered List", "color_source":"Theme Colors",
                     "display_placement":"Automatic", "card_design":"Summary Card" if kind == "Metric" else None})
 
+    settings.set("my_work_page_sections", [
+        {"section_key":"Header", "enabled":1, "sequence":10},
+        {"section_key":"KPI Cards", "enabled":1, "sequence":20},
+        {"section_key":"Widget Metric Cards", "enabled":1, "sequence":30},
+        {"section_key":"Needs Attention", "enabled":1, "sequence":40},
+        {"section_key":"Responsibilities", "enabled":1, "sequence":50},
+        {"section_key":"Recent Activity", "enabled":0, "sequence":60}])
+    settings.set("executive_page_sections", [
+        {"section_key":"Header", "enabled":1, "sequence":10},
+        {"section_key":"KPI Cards", "enabled":1, "sequence":20},
+        {"section_key":"Widget Metric Cards", "enabled":1, "sequence":30},
+        {"section_key":"Needs Attention", "enabled":1, "sequence":40},
+        {"section_key":"Analytics", "enabled":1, "sequence":50}])
     settings.save()
 
     name = frappe.db.get_value("Workspace Presentation", {"workspace": "Management Overview"}, "name")

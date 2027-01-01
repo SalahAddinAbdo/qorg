@@ -39,7 +39,7 @@ class ReviewQueueTests(Base):
         self.assertEqual(self.review.review_items({"user":"alice","scope":"management","complete":True}, "mention"),[])
 
     def test_named_shares_not_everyone_and_assignment_created_share_excluded(self):
-        self.review._rows=Mock(return_value=[Doc(share_doctype="Task",share_name="T1",creation="2026-01-01"),Doc(share_doctype="Task",share_name="T2",creation="2026-01-01")])
+        self.review._rows=Mock(return_value=[Doc(share_doctype="Task",share_name="T1",write=1,creation="2026-01-01"),Doc(share_doctype="Task",share_name="T2",write=1,creation="2026-01-01")])
         self.f.db.exists.side_effect = lambda dt,spec: dt=="DocType" or (dt=="ToDo" and spec["reference_name"]=="T2")
         self.assertEqual(self.review._share_events("alice"),{("Task","T1"):"2026-01-01"})
         filters=self.review._rows.call_args.args[1]
@@ -55,9 +55,9 @@ class ReviewQueueTests(Base):
 
     def test_managed_supervisor_share_requires_explicit_review_notification(self):
         self.review._rows = Mock(return_value=[
-            Doc(name="S1", share_doctype="Task", share_name="T1", creation="2026-01-01"),
-            Doc(name="S2", share_doctype="Task", share_name="T2", creation="2026-01-01"),
-            Doc(name="S3", share_doctype="Task", share_name="T3", creation="2026-01-01")])
+            Doc(name="S1", share_doctype="Task", share_name="T1", write=1, creation="2026-01-01"),
+            Doc(name="S2", share_doctype="Task", share_name="T2", write=1, creation="2026-01-01"),
+            Doc(name="S3", share_doctype="Task", share_name="T3", write=1, creation="2026-01-01")])
         self.f.db.exists.side_effect = lambda dt, spec: (dt == "DocType"
             or (dt == "Managed Task Share" and spec["docshare"] in ("S1", "S2"))
             or (dt == "Notification Log" and spec["document_name"] == "T2"))
@@ -79,3 +79,54 @@ class ReviewQueueTests(Base):
         self.assertEqual(audit.binding_issues("my-work-center", {"executive", "work_content"}),
                          ["Binding outside declared surfaces: executive"])
         self.assertEqual(audit.binding_issues("my-work-center, executive-brief", {"executive", "my_work"}), [])
+
+    def test_read_only_task_is_not_review_work_even_when_shared(self):
+        self.review._rows = Mock(return_value=[
+            Doc(name="S1", share_doctype="Task", share_name="T1", write=0, creation="2026-01-01"),
+            Doc(name="S2", share_doctype="Task", share_name="T2", write=1, creation="2026-01-01"),
+            Doc(name="S3", share_doctype="Purchase Invoice", share_name="P1", write=0, creation="2026-01-01")])
+        self.f.db.exists.side_effect = lambda dt, spec: dt == "DocType" or dt == "Notification Log"
+        self.assertEqual(self.review._share_events("alice"),
+                         {("Task", "T2"): "2026-01-01", ("Purchase Invoice", "P1"): "2026-01-01"})
+
+    def test_section_preview_matches_full_counts_and_configured_placement(self):
+        import ast
+        from pathlib import Path
+        path = Path(__file__).resolve().parents[1] / "qorg/experience/my_work.py"
+        tree = ast.parse(path.read_text())
+        nodes = [n for n in tree.body if (isinstance(n, ast.FunctionDef)
+                 and n.name in ("work_section", "section_views"))
+                 or (isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)
+                     and n.targets[0].id == "SECTION_KEYS")]
+        ns = {}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), "exec"), ns)
+        rows = [{"key": str(i), "provider": "todo", "severity": "overdue"} for i in range(60)]
+        rows += [{"key":"M", "provider":"shared_review", "severity":"info"},
+                 {"key":"R", "provider":"mentioned_review", "severity":"info"},
+                 {"key":"D", "provider":"workflow", "severity":"pending"}]
+        counts, previews = ns["section_views"](rows, {"todo":"My Responsibilities",
+            "shared_review":"More Work Categories", "mentioned_review":"Review Requests",
+            "workflow":"Needs Attention"}, {"todo":3})
+        self.assertEqual(counts["all"], {"responsibility":60,"attention":1,"more":1,"review":1})
+        self.assertEqual(counts["overdue"]["responsibility"],60)
+        self.assertEqual(len(previews["all"]["responsibility"]),3)
+        self.assertEqual(previews["all"]["attention"][0]["key"],"D")
+        self.assertEqual(previews["all"]["more"][0]["key"],"M")
+        self.assertEqual(previews["all"]["review"][0]["key"],"R")
+        self.assertEqual(sum(counts["all"].values()),len(rows))
+
+    def test_saved_section_order_uses_supported_unique_rows_only(self):
+        import ast
+        from pathlib import Path
+        path = Path(__file__).resolve().parents[1] / "qorg/experience/page_presentation.py"
+        tree = ast.parse(path.read_text())
+        nodes = [n for n in tree.body if (isinstance(n, ast.FunctionDef) and n.name == "configured_sections")
+                 or (isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name) and n.targets[0].id == "SECTIONS")]
+        ns = {}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), "exec"), ns)
+        doc = {"my_work_page_sections":[{"section_key":"Responsibilities","enabled":1,"sequence":30},
+                    {"section_key":"Review Requests","enabled":0,"sequence":10},
+                    {"section_key":"Review Requests","enabled":1,"sequence":20},
+                    {"section_key":"Workload","enabled":1,"sequence":5}]}
+        self.assertEqual([(r["key"],r["enabled"]) for r in ns["configured_sections"](doc,"my_work")],
+                         [("Review Requests",False),("Responsibilities",True)])

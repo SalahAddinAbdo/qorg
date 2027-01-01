@@ -158,3 +158,25 @@
 /* Actionable work records use theme colors without changing document permissions. */
 :is(.experience-my-work,.experience-executive-brief) .mw-item .mw-open-label{color:var(--qorg-wp-primary);background:color-mix(in srgb,var(--qorg-wp-primary) 9%,var(--mw-surface));border-color:transparent;font-weight:600;transition:background-color .15s,color .15s,box-shadow .15s}
 :is(.experience-my-work,.experience-executive-brief) .mw-item:hover .mw-open-label{color:var(--qorg-wp-secondary);background:color-mix(in srgb,var(--qorg-wp-secondary) 14%,var(--mw-surface));border-color:transparent;box-shadow:0 3px 9px color-mix(in srgb,var(--qorg-wp-secondary) 10%,transparent)}
+
+/* Dense Frappe-style operational lists; retain a usable 44px click target. */
+:is(.experience-my-work,.experience-executive-brief) .mw-item {
+ padding:6px 12px;gap:9px;min-block-size:44px;line-height:1.35;
+}
+:is(.experience-my-work,.experience-executive-brief) .mw-item-text {
+ gap:2px;line-height:1.35;
+}
+:is(.experience-my-work,.experience-executive-brief) .mw-item-text strong {font-size:var(--text-base,14px);font-weight:600}
+:is(.experience-my-work,.experience-executive-brief) .mw-item-text small {font-size:var(--text-sm,12px);line-height:1.3}
+:is(.experience-my-work,.experience-executive-brief) .mw-open-label {padding:2px 7px;font-size:var(--text-sm,12px)}
+:is(.experience-my-work,.experience-executive-brief) .mw-panel-head {padding:9px 12px;gap:6px}
+:is(.experience-my-work,.experience-executive-brief) .mw-empty {margin:0;padding:10px 12px}
+:is(.experience-my-work,.experience-executive-brief).mw-compact .mw-item {padding:4px 10px}
+:is(.experience-my-work,.experience-executive-brief) [data-section-suppressed] {display:none!important}
+.experience-executive-brief.experience-sections-configured > [data-page-section] {grid-column:1/-1}
+.experience-executive-brief .eb-workload .table {margin:0}
+.experience-executive-brief .eb-workload .table td,.experience-executive-brief .eb-workload .table th {padding:5px 9px;vertical-align:middle}
+.experience-executive-brief .eb-workload .btn {min-block-size:32px}
+@media(max-width:480px) {
+ :is(.experience-my-work,.experience-executive-brief) .mw-item {gap:6px;padding:7px 10px}
+}

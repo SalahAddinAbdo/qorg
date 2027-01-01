@@ -14,17 +14,54 @@ from qorg.qorg.experience.page_configuration import effective_page_settings
 from qorg.qorg.experience.widget_runtime import bind_page_widgets
 from qorg.qorg.experience.recent_activity import get_recent_activity
 
-DEFAULT_PROVIDERS = ("workflow", "todo", "current_responsibility", "workflow_current_user", "evaluation_assignments", "owned_workflow_drafts", "shared_review", "mentioned_review")
+DEFAULT_PROVIDERS = ("workflow", "todo", "current_responsibility", "workflow_current_user", "evaluation_assignments", "owned_workflow_drafts", "shared_review", "mentioned_review", "budget_alerts", "project_activities", "project_deliverables")
 
+
+
+SECTION_KEYS = {"My Responsibilities": "responsibility", "Needs Attention": "attention",
+                "More Work Categories": "more", "Review Requests": "review"}
 
 
 def work_section(item, sections):
     providers = set(item.get("source_providers", [item.get("provider")]))
-    if providers and providers <= {"shared_review", "mentioned_review"}:
+    # A pending assignment takes precedence over review-only sources on
+    # the same document. An explicit configured section takes precedence
+    # over severity; overdue remains available through its own filter.
+    actionable = providers - {"shared_review", "mentioned_review"}
+    relevant = actionable or providers
+    configured = {SECTION_KEYS[sections[key]] for key in relevant
+                  if sections.get(key) in SECTION_KEYS}
+    for section in ("attention", "responsibility", "more", "review"):
+        if section in configured:
+            return section
+    if not actionable:
         return "review"
-    if item.get("severity") in ("critical", "overdue") or any(sections.get(key) == "Needs Attention" for key in providers):
+    if item.get("severity") in ("critical", "overdue"):
         return "attention"
     return "responsibility"
+
+
+def section_views(items, sections, limits):
+    """One partition for full totals, bounded previews and filtered dialogs."""
+    counts, previews, usage = {}, {}, {}
+    for item in items:
+        item["work_section"] = section = work_section(item, sections)
+        providers = item.get("source_providers", [item.get("provider")])
+        for category in dict.fromkeys(["all", *providers] +
+                                      (["overdue"] if item.get("severity") == "overdue" else [])):
+            tally = counts.setdefault(category, {key: 0 for key in SECTION_KEYS.values()})
+            tally[section] += 1
+            rows = previews.setdefault(category, {}).setdefault(section, [])
+            if len(rows) >= 8:
+                continue
+            candidates = providers if category in ("all", "overdue") else [category]
+            eligible = next((key for key in candidates
+                             if usage.get((category, section, key), 0) < limits.get(key, 8)), None)
+            if eligible is not None:
+                rows.append(item)
+                slot = (category, section, eligible)
+                usage[slot] = usage.get(slot, 0) + 1
+    return counts, previews
 
 
 def build_my_work(*, company=None, user=None, limit=30, include_all=False):
@@ -43,10 +80,7 @@ def build_my_work(*, company=None, user=None, limit=30, include_all=False):
     else:
         # Respect explicit profile selection, including Disable All.
         selected = configured
-        # Explicit profiles keep their settings. Review queues accompany enabled assigned work.
-        keys = {entry.get("key") if isinstance(entry, dict) else entry for entry in selected}
-        if "todo" in keys:
-            selected = list(selected) + [key for key in ("shared_review", "mentioned_review") if key not in keys]
+        # An explicit profile controls its selected sources without additions.
     configured_work = []
     configured_rows_present = False
     if frappe.db.exists('DocType', 'Work Content'):
@@ -67,7 +101,7 @@ def build_my_work(*, company=None, user=None, limit=30, include_all=False):
                     definition = frappe.get_doc('Widget Definition', definition_name)
                     key = definition.get('work_provider_key')
                     from qorg.qorg.experience.widget_registry import definition_visible
-                    if (not definition_visible(definition, surface='my-work-center', user=user, company=company) or row.get('section') not in ('My Responsibilities', 'Needs Attention', 'More Work Categories')
+                    if (not definition_visible(definition, surface='my-work-center', user=user, company=company) or row.get('section') not in SECTION_KEYS
                             or key not in registry or key in seen
                             or definition.get('data_source_type') != 'Registered Provider'
                             or definition.get('widget_type') not in ('List', 'Attention')):
@@ -82,13 +116,14 @@ def build_my_work(*, company=None, user=None, limit=30, include_all=False):
                             for entry in configured_work if configured is None or entry['key'] in profile_limits]
         except (frappe.DoesNotExistError, frappe.PermissionError):
             configured_work = []
+            if configured_rows_present:
+                selected = []
     # Only query enabled categories; retain explicitly configured profile order.
     permitted = set()
     if settings.get("my_work_show_workflow", True):
         permitted.add("workflow")
-        if settings.get("my_work_show_current_user_documents", True):
-            permitted.add("current_responsibility")
-            permitted.add("workflow_current_user")
+    if settings.get("my_work_show_current_user_documents", True):
+        permitted.update(("current_responsibility", "workflow_current_user"))
     if settings.get("my_work_show_owned_drafts", True):
         permitted.add("owned_workflow_drafts")
     if settings.get("my_work_show_tasks", True):
@@ -105,13 +140,8 @@ def build_my_work(*, company=None, user=None, limit=30, include_all=False):
     items = attention.get("items") or []
     all_items = attention.get("all_items", items)
     section_map = {row["key"]: row["section"] for row in configured_work}
-    section_counts = {}
-    for item in all_items:
-        providers = item.get("source_providers", [item.get("provider")])
-        section = work_section(item, section_map)
-        for category in set(["all", *providers] + (["overdue"] if item.get("severity") == "overdue" else [])):
-            counts = section_counts.setdefault(category, {"responsibility": 0, "attention": 0, "review": 0})
-            counts[section] += 1
+    preview_limits = {entry["key"]: entry["limit"] for entry in selected if isinstance(entry, dict)}
+    section_counts, section_previews = section_views(all_items, section_map, preview_limits)
     return {
         "settings": settings,
         "recent_activity": get_recent_activity(user=user, company=company)
@@ -126,6 +156,7 @@ def build_my_work(*, company=None, user=None, limit=30, include_all=False):
         "counts": attention.get("counts") or {},
         "provider_counts": attention.get("provider_counts") or {},
         "section_counts": section_counts,
+        "section_previews": section_previews,
         "work_content": configured_work,
         "work_content_managed": configured_rows_present,
         "diagnostics": attention.get("diagnostics") or [],
@@ -149,7 +180,7 @@ def get_my_work_items(category="all", company=None, start=0, page_length=25, sec
     elif category == "overdue":
         rows = [item for item in rows if item.get("severity") == "overdue"]
     sections = {row["key"]: row["section"] for row in data.get("work_content") or []}
-    if section in ("attention", "responsibility", "review"):
+    if section in ("attention", "responsibility", "review", "more"):
         rows = [item for item in rows if work_section(item, sections) == section]
     return {"items": rows[start:start + page_length], "total": len(rows),
             "start": start, "page_length": page_length,

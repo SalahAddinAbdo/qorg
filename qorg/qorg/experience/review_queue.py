@@ -34,9 +34,13 @@ def _share_events(user):
         return {}
     events = {}
     for row in _rows("DocShare", {"user": user, "everyone": 0, "read": 1, "owner": ["!=", user]},
-                     ["name", "share_doctype", "share_name", "creation", "modified"]):
+                     ["name", "share_doctype", "share_name", "creation", "modified", "write"]):
         dt, name = row.get("share_doctype"), row.get("share_name")
         if not dt or not name:
+            continue
+        # A Task shared read-only is visibility, not assigned work. A direct
+        # mention remains independently actionable even with read-only access.
+        if dt == "Task" and not row.get("write"):
             continue
         # Assignment can silently create a share. Do not bring a closed
         # assignment back as an unsolicited review request.
@@ -139,6 +143,10 @@ def review_items(context, kind):
     results = []
     for (doctype, name), since in permitted.items():
         doc = frappe.get_doc(doctype, name)
+        if (kind == "share" and doctype == "Task"
+                and str(doc.get("status") or "").strip().casefold() in
+                {"completed", "closed", "cancelled", "canceled", "template"}):
+            continue
         if int(doc.get("docstatus") or 0) == 2 or has_responded(doctype, name, doc, user, since):
             continue
         results.append({"key": f"{doctype}:{name}", "label": f"{frappe._(doctype)}: {name}",

@@ -401,16 +401,14 @@
       "fieldtype": "Section Break",
       "label": "Executive Brief Page Sections",
       "collapsible": 1,
-      "description": "Legacy configuration retained for migration compatibility; fixed page layouts are used.",
-      "hidden": 1
+      "description": "Optional section visibility and order; unlisted sections keep their default placement. Quick actions remain inside the header."
     },
     {
       "fieldname": "executive_page_sections",
       "fieldtype": "Table",
       "label": "Executive Brief Sections",
       "options": "Experience Page Section",
-      "description": "Legacy configuration retained for migration compatibility; fixed page layouts are used.",
-      "hidden": 1
+      "description": "Optional section visibility and order; unlisted sections keep their default placement. Quick actions remain inside the header."
     },
     {
       "fieldname": "my_work_page_tab",
@@ -547,16 +545,14 @@
       "fieldtype": "Section Break",
       "label": "My Work Center Page Sections",
       "collapsible": 1,
-      "description": "Legacy configuration retained for migration compatibility; fixed page layouts are used.",
-      "hidden": 1
+      "description": "Optional section visibility and order; unlisted sections keep their default placement. Quick actions remain inside the header."
     },
     {
       "fieldname": "my_work_page_sections",
       "fieldtype": "Table",
       "label": "My Work Center Sections",
       "options": "Experience Page Section",
-      "description": "Legacy configuration retained for migration compatibility; fixed page layouts are used.",
-      "hidden": 1
+      "description": "Optional section visibility and order; unlisted sections keep their default placement. Quick actions remain inside the header."
     },
     {
       "fieldname": "qorg_my_work_content_section",
