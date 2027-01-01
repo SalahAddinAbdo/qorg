@@ -136,13 +136,20 @@ def preview(template_name, doctype, name):
     return render(template_name, doctype, name)
 
 
+def normalize_recipients(recipients):
+    """Accept the string from Desk and the sequence supplied by event hooks."""
+    values = recipients if isinstance(recipients, (list, tuple)) else [recipients or ""]
+    return list(dict.fromkeys(email.strip() for value in values if isinstance(value, str)
+                              for email in value.replace(";", ",").split(",") if email.strip()))
+
+
 @frappe.whitelist()
 def send(template_name, doctype, name, recipients, cc=None):
     result = render(template_name, doctype, name)
-    recipients = [x.strip() for x in (recipients or "").replace(";", ",").split(",") if x.strip()]
+    recipients = normalize_recipients(recipients)
     if not recipients:
         frappe.throw(_("At least one recipient is required."))
-    frappe.sendmail(recipients=recipients, cc=cc, subject=result["subject"], message=result["message"], reference_doctype=doctype, reference_name=name, now=True)
+    frappe.sendmail(recipients=recipients, cc=cc, subject=result["subject"], message=result["message"], reference_doctype=doctype, reference_name=name, now=False)
     return {"sent": True}
 
 

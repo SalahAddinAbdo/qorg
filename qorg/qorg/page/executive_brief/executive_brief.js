@@ -48,12 +48,13 @@ frappe.pages["executive-brief"].on_page_load = function (wrapper) {
         const showNativeAnalytics = settings.executive_show_analytics === true && analytics.length > 0;
         const maximum = Math.max(1, ...analytics.map(x => Number(x.value)));
         const metricMarkup = metrics.map((m, i) => `<button type="button" class="mw-card mw-desktop-card qorg-home-metric qorg-home-metric--action eb-card" title="${escape(__(m.definition || m.label || ""))}" data-kind="metric" data-index="${i}" ${validRoute(m) ? "" : "disabled"}><span class="mw-metric-icon qorg-home-metric__icon" aria-hidden="true">${icon(metricIcons[m.key] || "project")}</span><span class="mw-metric-label">${escape(__(m.label || "Indicator"))}</span><strong>${escape(m.display_value ?? m.value ?? "")}</strong><span class="mw-metric-arrow" aria-hidden="true">${icon("arrow")}</span></button>`).join("");
-        const attentionMarkup = attention.map((a, i) => `<button type="button" class="mw-item eb-item" data-kind="attention" data-index="${i}" ${validRoute(a) ? "" : "disabled"}><span class="mw-status" data-severity="${escape(a.severity || "warning")}"></span><span class="mw-item-text"><strong>${escape(__(a.label || "Attention"))}</strong><small>${escape(a.description || "")}</small></span>${validRoute(a) ? `<span class="mw-open-label">${escape(__("Open"))}</span>` : ""}</button>`).join("");
+        const attentionTotal = Number(data.attention?.total || attention.length);
+        const attentionMarkup = attention.slice(0, 8).map((a, i) => `<button type="button" class="mw-item eb-item" data-kind="attention" data-index="${i}" ${validRoute(a) ? "" : "disabled"}><span class="mw-status" data-severity="${escape(a.severity || "warning")}"></span><span class="mw-item-text"><strong>${escape(__(a.label || "Attention"))}</strong><small>${escape(a.description || "")}</small></span>${validRoute(a) ? `<span class="mw-open-label">${escape(__("Open"))}</span>` : ""}</button>`).join("");
         const analyticsMarkup = analytics.map(a => `<div class="eb-analytics-row" role="listitem"><span>${escape(__(a.label || ""))}</span><div class="eb-analytics-track"><div class="eb-analytics-fill" style="width:${Math.min(100, 100 * Number(a.value) / maximum).toFixed(2)}%"></div></div><strong>${escape(a.display_value ?? a.value)}</strong></div>`).join("");
         window.experiencePageComponents?.invalidate(root);
         root.html(`<header class="mw-header mw-workspace-header qorg-wp-header" data-page-section="Header"><div class="qorg-wp-identity"><span class="qorg-wp-icon" aria-hidden="true">${icon("dashboard")}</span><div class="mw-header-copy"><span class="mw-eyebrow">${escape(__("Organization snapshot"))}</span><h2>${escape(__("Executive Brief"))}</h2><p>${escape(data.company || __("Permitted records"))} · ${escape(data.profile || __("Standard experience"))}</p></div></div><small>${escape(__("Updated"))}: ${escape(data.generated_at ? frappe.datetime.str_to_user(data.generated_at) : "")}</small></header>
         ${(showMetrics && metrics.length) ? `<section class="eb-metrics" data-page-section="KPI Cards"><div class="mw-panel-head"><h3>${escape(__("Key indicators"))}</h3></div><div class="mw-cards experience-executive-metrics">${metricMarkup || `<p class="eb-empty">${escape(__("No indicators are available for the current permissions."))}</p>`}</div></section>` : ""}
-        ${(showAttention || showNativeAnalytics) ? `<div class="eb-grid ${!(showAttention && showNativeAnalytics) ? "eb-single" : ""}">${showAttention ? `<section class="mw-panel eb-panel experience-executive-attention" data-page-section="Needs Attention"><div class="mw-panel-head"><h3>${escape(__("Needs attention"))}</h3><span>${attention.length}</span></div><div class="mw-items">${attentionMarkup || `<p class="eb-empty">${escape(__("No attention items are currently visible."))}</p>`}</div></section>` : ""}
+        ${(showAttention || showNativeAnalytics) ? `<div class="eb-grid ${!(showAttention && showNativeAnalytics) ? "eb-single" : ""}">${showAttention ? `<section class="mw-panel eb-panel experience-executive-attention" data-page-section="Needs Attention"><div class="mw-panel-head"><h3>${escape(__("Needs attention"))}</h3><span>${Math.min(attention.length, 8)} / ${attentionTotal} ${attentionTotal > Math.min(attention.length, 8) ? `<button type="button" class="btn btn-default btn-xs eb-view-all">${escape(__("View all"))}</button>` : ""}</span></div><div class="mw-items">${attentionMarkup || `<p class="eb-empty">${escape(__("No attention items are currently visible."))}</p>`}</div></section>` : ""}
         ${showNativeAnalytics ? `<section class="mw-panel eb-panel experience-analytics-panel" data-page-section="analytics"><div class="mw-panel-head"><h3>${escape(__("Current indicator distribution"))}</h3></div>${analyticsMarkup ? `<div role="list">${analyticsMarkup}</div>` : `<p class="eb-empty">${escape(__("No current indicator data available."))}</p>`}</section>` : ""}</div>` : ""}
         <footer class="eb-footer">${escape(__(data.explainability?.comparison_status || ""))} ${escape(__(data.explainability?.trend_status || ""))}</footer>`);
         const cols = Math.max(1, Math.min(4, Number(settings.page_card_columns) || 4));
@@ -65,6 +66,33 @@ frappe.pages["executive-brief"].on_page_load = function (wrapper) {
             const list = this.dataset.kind === "metric" ? metrics : attention;
             navigate(list[Number(this.dataset.index)]);
         });
+        const workload = Array.isArray(data.workload) ? data.workload : [];
+        if (showAttention && workload.length) {
+            const panel = $('<section class="mw-panel eb-panel"></section>').insertAfter(root.find('.eb-grid').first());
+            const head = $('<div class="mw-panel-head"><h3></h3></div>').appendTo(panel);
+            head.find('h3').text(__('Open workload by responsible user'));
+            const table = $('<table class="table table-bordered"><thead><tr></tr></thead><tbody></tbody></table>').appendTo(panel);
+            [__('Responsible user'), __('Open'), __('Overdue'), __('Critical'), ''].forEach(label => $('<th></th>').text(label).appendTo(table.find('thead tr')));
+            let expanded = false;
+            const button = $('<button type="button" class="btn btn-default btn-sm"></button>').appendTo(head);
+            function fill() {
+                table.find('tbody').empty();
+                (expanded ? workload : workload.slice(0, 8)).forEach(item => {
+                    const row = $('<tr></tr>').appendTo(table.find('tbody'));
+                    [item.assignee === '__unassigned__' ? __('Unassigned') : item.assignee, item.open, item.overdue, item.critical]
+                        .forEach(value => $('<td></td>').text(String(value ?? '')).appendTo(row));
+                    const cell = $('<td></td>').appendTo(row);
+                    $('<button type="button" class="btn btn-default btn-xs"></button>').text(__('View records'))
+                        .on('click', () => window.experiencePageComponents?.openWorkQueue('Management attention records',
+                            'qorg.qorg.experience.executive_brief.get_attention_items',
+                            {company: data.company || null, assignee: item.assignee})).appendTo(cell);
+                });
+                button.text(expanded ? __('Show less') : __('View all') + ' (' + workload.length + ')');
+            }
+            button.toggle(workload.length > 8).on('click', () => { expanded = !expanded; fill(); });
+            fill();
+        }
+        root.find(".eb-view-all").on("click", () => window.experiencePageComponents?.openWorkQueue("Management attention records", "qorg.qorg.experience.executive_brief.get_attention_items", {company: data.company || null}));
         root.find("[data-jump-attention]").on("click", () => root.find(".experience-executive-attention")[0]?.scrollIntoView({behavior: "smooth", block: "start"}));
     }
     async function load(silent = false) {

@@ -129,6 +129,29 @@ def catalog_records():
     return records
 
 
+def _align_personal_draft_source(frappe, record, existing=None):
+    """Only migrate the exact shipped catalog predicate; leave customer edits intact."""
+    if not record["widget_key"].startswith("catalog_my_draft_"):
+        return
+    source = record["metric_source_doctype"]
+    if not frappe.db.exists("DocType", source) or not frappe.get_meta(source).has_field("custom_current_responsible_user"):
+        return
+    old = record.get("source_filters") or []
+    if existing:
+        widget = frappe.get_doc("Widget Definition", existing)
+        if (widget.get("label") != record["label"] or widget.get("definition") != record["definition"]
+                or widget.get("metric_source_doctype") != source or widget.get("surfaces") != "my-work-center"):
+            return
+        rows = widget.get("source_filters") or []
+        fields = ("fieldname", "operator", "value_source", "value")
+        if [{key: row.get(key) or "" for key in fields} for row in rows] != old:
+            return
+        rows[0].fieldname = "custom_current_responsible_user"
+        widget.save(ignore_permissions=True)
+    else:
+        old[0]["fieldname"] = "custom_current_responsible_user"
+
+
 def provision_catalog():
     import frappe
     if not frappe.db.exists('DocType','Widget Definition'):return {'created':0,'skipped':0}
@@ -139,8 +162,14 @@ def provision_catalog():
     for record in catalog_records() + [row for row in work_provider_records()
                                        if row['work_provider_key'] in available]:
         key=record['widget_key']
-        if frappe.db.exists('Widget Definition',key) or frappe.db.exists('Widget Definition',{'widget_key':key}):
+        existing = frappe.db.exists('Widget Definition',key) or frappe.db.exists('Widget Definition',{'widget_key':key})
+        if existing:
+            try:
+                _align_personal_draft_source(frappe, record, existing)
+            except (frappe.ValidationError, frappe.LinkValidationError, frappe.MandatoryError) as exc:
+                frappe.log_error(title='Optional personal draft widget reconciliation skipped', message=f'{key}: {exc}')
             skipped+=1;continue
+        _align_personal_draft_source(frappe, record)
         if record.get('work_provider_key'):
             try:
                 frappe.get_doc(record).insert(ignore_permissions=True)

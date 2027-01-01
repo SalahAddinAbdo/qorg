@@ -61,7 +61,7 @@ def validate_record_list(widget):
     validate_widget_filters(widget)
 
 
-def get_record_list(widget, filters=None):
+def get_record_list(widget, filters=None, *, scope=None, company=None):
     import frappe
     validate_record_list(widget)
     source = widget.get('metric_source_doctype')
@@ -69,18 +69,25 @@ def get_record_list(widget, filters=None):
         return None
     from qorg.qorg.experience.widget_data_sources import resolve_widget_filters
     applied = resolve_widget_filters(widget, filters)
+    if scope == "personal":
+        from qorg.qorg.experience.work_scope import personal_filters
+        applied = personal_filters(source, applied, company=company)
+        if applied is None:
+            return None
     meta = frappe.get_meta(source)
     cols = _columns(widget, meta)
     title_field = meta.title_field if meta.title_field and meta.get_field(meta.title_field) else 'name'
     fields = list(dict.fromkeys(['name',title_field]+cols))
     limit = max(1,min(50,int(widget.get('item_limit') or 10)))
+    counted = frappe.get_list(source, filters=applied, fields=[{"COUNT":"name", "as":"value"}], limit_page_length=1)
+    total = int((counted[0].get("value") if counted else 0) or 0)
     records = frappe.get_list(source,filters=applied,fields=fields,
                               order_by=ORDER[widget.get('list_order_by') or 'Modified (Newest First)'],
                               limit_page_length=limit)
     configured_labels = {row.get('fieldname'): row.get('label') for row in (widget.get('list_column_rows') or []) if row.get('label')}
     field_labels = {name: configured_labels.get(name) or (meta.get_field(name).label if meta.get_field(name) else ('Name' if name == 'name' else name)) for name in cols}
     actionable = widget.get('record_action_type') != 'No Action'
-    return {'kind':'list','doctype':source,'filters':applied,'rows':[
+    return {'kind':'list','doctype':source,'filters':applied,'total':total,'rows':[
         {'doctype':source,'name':record['name'],
          'title':str(record.get(title_field) or record['name']),
          'status':record.get('status'), 'due_date':record.get('due_date'),

@@ -295,6 +295,14 @@
                         list.append(entry);
                     });
                     panel.append(list);
+                    if (Number(widget.total) > rows.length && widget.list_source?.doctype) {
+                        $('<button type="button" class="btn btn-default btn-sm mt-2"></button>')
+                            .text(__('View all') + ' (' + Number(widget.total) + ')')
+                            .on('click', () => {
+                                frappe.route_options = {...(widget.list_source.filters || {})};
+                                frappe.set_route('List', widget.list_source.doctype);
+                            }).appendTo(panel);
+                    }
                 } else if (widget.kind === 'table') {
                     const table = $('<table><thead><tr><th scope="col"></th><th scope="col"></th></tr></thead><tbody></tbody></table>');
                     table.find('th').eq(0).text(__(widget.label || 'Category'));
@@ -430,5 +438,49 @@
         const element = root && root[0];
         if (element) requests.set(element, (requests.get(element) || 0) + 1);
     }
-    window.experiencePageComponents = {mount, invalidate, modeVisibility};
+    function openWorkQueue(title, method, args = {}) {
+        // Only the two trusted, server-scoped queue endpoints are accepted.
+        if (!['qorg.qorg.experience.my_work.get_my_work_items',
+              'qorg.qorg.experience.executive_brief.get_attention_items'].includes(method)) return;
+        const dialog = new frappe.ui.Dialog({title: __(title), size: 'large',
+            fields: [{fieldname: 'queue', fieldtype: 'HTML'}]});
+        const container = dialog.fields_dict.queue.$wrapper;
+        let start = 0, generation = 0;
+        const pageLength = 25;
+        async function load() {
+            const token = ++generation;
+            container.empty().append($('<p role="status"></p>').text(__('Loading...')));
+            try {
+                const response = await frappe.call({method, args: {...args, start, page_length: pageLength}});
+                if (token !== generation) return;
+                const data = response.message || {};
+                const items = Array.isArray(data.items) ? data.items : [];
+                const total = Number(data.total) || 0;
+                container.empty();
+                if (data.partial) $('<p class="text-warning" role="alert"></p>').text(__('Some work sources could not be loaded.')).appendTo(container);
+                $('<p role="status"></p>').text(total ? `${start + 1}–${start + items.length} / ${total}` : __('No matching records.')).appendTo(container);
+                const list = $('<div class="experience-record-list"></div>').appendTo(container);
+                items.forEach(item => {
+                    const row = $('<div class="experience-record-list-item"></div>').appendTo(list);
+                    const details = $('<div class="experience-record-list-details"></div>').appendTo(row);
+                    $('<strong></strong>').text(item.label || item.key || '').appendTo(details);
+                    $('<small></small>').text([item.description, item.due_date].filter(Boolean).join(' · ')).appendTo(details);
+                    if (Array.isArray(item.route) && item.route.length === 3 && item.route[0] === 'Form') {
+                        $('<button type="button" class="btn btn-default btn-sm"></button>').text(__('Open'))
+                            .on('click', () => {dialog.hide(); frappe.set_route(...item.route);}).appendTo(row);
+                    }
+                });
+                const controls = $('<div class="mt-3"></div>').appendTo(container);
+                $('<button type="button" class="btn btn-default btn-sm mr-2"></button>').text(__('Previous'))
+                    .prop('disabled', start === 0).on('click', () => {start = Math.max(0, start - pageLength); load();}).appendTo(controls);
+                $('<button type="button" class="btn btn-default btn-sm"></button>').text(__('Next'))
+                    .prop('disabled', start + items.length >= total).on('click', () => {start += pageLength; load();}).appendTo(controls);
+            } catch (error) {
+                if (token === generation) container.empty().append($('<p role="alert"></p>').text(__('Unable to load work records.')));
+            }
+        }
+        dialog.show();
+        load();
+    }
+    window.experiencePageComponents = {mount, invalidate, modeVisibility, openWorkQueue};
 })();

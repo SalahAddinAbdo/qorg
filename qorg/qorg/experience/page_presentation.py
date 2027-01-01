@@ -215,7 +215,9 @@ def build_page_presentation(page, company=None):
     # position, label or interaction on the same page.
     direct_rows = [r for r in rows if not r.get('widget_definition')]
     linked_rows = [r for r in rows if r.get('widget_definition') and r.get('enabled')]
-    metrics = build_metric_rows(direct_rows, limit=len(direct_rows))
+    scope = "personal" if page == "my-work-center" else None
+    metrics = (build_metric_rows(direct_rows, limit=len(direct_rows), scope=scope, company=company)
+               if scope else build_metric_rows(direct_rows, limit=len(direct_rows)))
     widget_cards = []
     content_widgets = []
     if linked_rows:
@@ -242,7 +244,7 @@ def build_page_presentation(page, company=None):
                     continue
                 from qorg.qorg.experience.widget_multi_sources import get_multi_metric
                 try:
-                    result = get_multi_metric(widget)
+                    result = get_multi_metric(widget, scope=scope, company=company)
                 except Exception:
                     frappe.log_error(title='Multi-source widget unavailable', message=frappe.get_traceback())
                     result = None
@@ -269,10 +271,11 @@ def build_page_presentation(page, company=None):
                         if 'owner' in filters and filters['owner'] not in (frappe.session.user, ['=', frappe.session.user]):
                             raise ValueError('Conflicting owner filter')
                         filters['owner'] = ['=', frappe.session.user]
-                    result = get_record_list(widget, filters)
+                    result = get_record_list(widget, filters, scope=scope, company=company)
                     if result:
                         content_widgets.append({'row_id': row.get('name'), 'label': row.get('label') or widget.label,
                             'description': row.get('description') or '', 'kind': 'list', 'rows': result['rows'],
+                            'total': result['total'], 'list_source': {'doctype': result['doctype'], 'filters': result['filters']} if widget.get('record_action_type') != 'No Action' else None,
                             'placement': row.get('display_placement') or 'Automatic',
                             'display_width': row.get('display_width') or 'Half Width'})
                 except Exception:
@@ -291,7 +294,7 @@ def build_page_presentation(page, company=None):
                         if 'owner' in filters and filters['owner'] not in (frappe.session.user, ['=', frappe.session.user]):
                             raise ValueError('Conflicting owner filter')
                         filters['owner'] = ['=', frappe.session.user]
-                    result = get_grouped_data(widget, filters)
+                    result = get_grouped_data(widget, filters, scope=scope, company=company)
                     if result:
                         content_widgets.append({'row_id': row.get('name'), 'label': row.get('label'), 'description': row.get('description') or '',
                             'kind': result['kind'], 'rows': result['rows'], 'total': result['total'], 'omitted_count': result.get('omitted_count', 0),
@@ -322,7 +325,7 @@ def build_page_presentation(page, company=None):
                         if 'owner' in filters and filters['owner'] not in (frappe.session.user, ['=', frappe.session.user]):
                             raise ValueError('Conflicting owner filter')
                         filters['owner'] = ['=', frappe.session.user]
-                    result = get_metric(widget, filters)
+                    result = get_metric(widget, filters, scope=scope, company=company)
                     if result is None:
                         continue
                     widget_cards.append({'row_id': row.get('name'), 'label': row.get('label'), 'icon': row.get('icon'),
@@ -333,6 +336,9 @@ def build_page_presentation(page, company=None):
                     omitted.append({'label': row.get('label'), 'reason': 'Invalid or unavailable widget source'})
                 continue
             if widget and widget.enabled and widget.widget_type == 'Metric' and widget.get('data_source_type') == 'Report' and widget.provider_method == 'qorg.qorg.experience.widget_data_sources.get_report_metric':
+                if scope == 'personal':
+                    omitted.append({'label': row.get('label'), 'reason': 'Report cannot guarantee personal work scope'})
+                    continue
                 from qorg.qorg.experience.widget_data_sources import get_report_metric
                 # Report filters cannot be silently mapped to card DocType filters.
                 if any(row.get(f'filter_{i}_field') for i in (1, 2)) or row.get('only_my_records'):
@@ -350,6 +356,8 @@ def build_page_presentation(page, company=None):
                         'report_filters': report_value['filters'],
                         'widget_definition': name})
                 continue
+            if scope == 'personal':
+                continue  # Organization-wide registered KPI is not a personal work queue.
             definition = definitions.get(widget.widget_key) if widget and widget.enabled and widget.widget_type == 'Metric' else None
             # A saved row is intentional even when it reuses the same provider.
             # No native-display deduplication is allowed here.
@@ -476,7 +484,7 @@ def build_page_presentation(page, company=None):
     # No native fallback even for empty, disabled or unavailable metric rows.
     # Work providers, responsibilities, attention lists and action modes remain.
     my_work_cards_managed = page == 'my-work-center'
-    return {'page_card_columns': max(1, min(4, int(switches.get('page_card_columns') or 4))), 'my_work_cards_managed': my_work_cards_managed, 'page_items': page_items, 'actions': actions, 'metrics': cards + registered_cards, 'widget_metrics': widget_cards, 'content_widgets': content_widgets, 'metric_diagnostics': omitted, 'scope_notice': ('Metrics use document permissions and configured filters; the selected company is not automatically applied. ' if company else '') + ('Work counts reflect the configured queue limits, not all records in the database.' if page == 'my-work-center' and registered_cards else ''), 'mode': 'extend', 'modes': modes,
+    return {'page_card_columns': max(1, min(4, int(switches.get('page_card_columns') or 4))), 'my_work_cards_managed': my_work_cards_managed, 'page_items': page_items, 'actions': actions, 'metrics': cards + registered_cards, 'widget_metrics': widget_cards, 'content_widgets': content_widgets, 'metric_diagnostics': omitted, 'scope_notice': ('Metrics use document permissions and configured filters; the selected company is not automatically applied. ' if company else '') + ('Work counts reflect all matching assigned, open records; lists show a preview.' if page == 'my-work-center' and registered_cards else ''), 'mode': 'extend', 'modes': modes,
             'visual': visual, 'sections': sections, 'company': company}
 
 

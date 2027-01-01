@@ -117,7 +117,7 @@ def validate_source(doc):
             frappe.throw('Sum requires a numeric DocType field.')
 
 
-def get_metric(widget, filters=None):
+def get_metric(widget, filters=None, *, scope=None, company=None):
     """Return a scalar for a trusted DocType with Frappe row permissions applied."""
     if widget.get('data_source_type') != 'DocType' or widget.get('widget_type') != 'Metric':
         raise ValueError('Unsupported generic metric source')
@@ -128,6 +128,11 @@ def get_metric(widget, filters=None):
     if aggregate not in AGGREGATES:
         raise ValueError('Unsupported aggregation')
     filters = resolve_widget_filters(widget, filters)
+    if scope == "personal":
+        from qorg.qorg.experience.work_scope import personal_filters
+        filters = personal_filters(doctype, filters, company=company)
+        if filters is None:
+            return None
     if aggregate == 'Count':
         fields = [{'COUNT': 'name', 'as': 'value'}]
     else:
@@ -255,7 +260,7 @@ def get_report_metric(widget):
 
 # Bounded grouped data for Chart and Table widgets. The same permission-aware
 # query powers both renderers, and grouping fields are validated against metadata.
-def get_grouped_data(widget, filters=None):
+def get_grouped_data(widget, filters=None, *, scope=None, company=None):
     if widget.get('data_source_type') != 'DocType' or widget.get('widget_type') not in ('Chart', 'Table'):
         raise ValueError('Unsupported grouped widget')
     doctype = widget.get('metric_source_doctype')
@@ -270,6 +275,11 @@ def get_grouped_data(widget, filters=None):
     # A bounded list is intentional. Do not mislabel a partial sample as a full
     # distribution: fail closed when the safe record cap is reached.
     applied_filters = resolve_widget_filters(widget, filters)
+    if scope == "personal":
+        from qorg.qorg.experience.work_scope import personal_filters
+        applied_filters = personal_filters(doctype, applied_filters, company=company)
+        if applied_filters is None:
+            return None
     records = frappe.get_list(doctype, filters=applied_filters, fields=['name', group], limit_page_length=1001)
     if len(records) > 1000:
         raise ValueError('Grouped source exceeds safe record limit; use a report or narrow the page filters')

@@ -118,7 +118,7 @@ def _metric_destination(item):
     item['click_reference'] = target if allowed else None
 
 
-def build_metric_rows(rows, settings=None, limit=4, log_title="Metric card failed"):
+def build_metric_rows(rows, settings=None, limit=4, log_title="Metric card failed", scope=None, company=None):
  settings=settings or frappe.get_cached_doc('Design System Settings')
  light=[settings.get(f'desk_light_number_widget_{i}_bg') for i in range(1,5)]
  dark=[settings.get(f'desk_dark_number_widget_{i}_bg') for i in range(1,5)]
@@ -132,6 +132,10 @@ def build_metric_rows(rows, settings=None, limit=4, log_title="Metric card faile
     if 'owner' in filters and filters['owner'] != ['=', frappe.session.user]:
      raise ValueError('Owner filter conflicts with only-my-records scope')
     filters['owner']=['=', frappe.session.user]
+   if scope == 'personal':
+    from qorg.qorg.experience.work_scope import personal_filters
+    filters=personal_filters(doctype, filters, company=company)
+    if filters is None:continue
    item=row.as_dict();item['filters']=filters
    item['value'],item['unavailable']=_metric_value(row,filters,log_title)
   except (ValueError, TypeError, KeyError):
@@ -142,7 +146,7 @@ def build_metric_rows(rows, settings=None, limit=4, log_title="Metric card faile
   item['light_colors']=[row.get('primary_color'),row.get('secondary_color')] if source=='Custom' else [light[i%4],light[(i+1)%4]]
   item['dark_colors']=[row.get('primary_color'),row.get('secondary_color')] if source=='Custom' else [dark[i%4],dark[(i+1)%4]]
   metrics.append(item)
- return metrics[:max(1,min(int(limit or 4),12))]
+ return metrics[:max(1, int(limit or 4))] if scope == 'personal' else metrics[:max(1,min(int(limit or 4),12))]
 
 @frappe.whitelist()
 def get_workspace_presentation(route_key=None,workspace=None):

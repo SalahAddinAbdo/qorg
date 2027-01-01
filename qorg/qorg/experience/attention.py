@@ -44,6 +44,9 @@ def normalize_item(provider: ProviderDefinition, raw: dict) -> dict:
         "severity": severity,
         "due_date": raw.get("due_date"),
         "route": raw.get("route") if isinstance(raw.get("route"), list) else None,
+        "assignee": raw.get("assignee"),
+        "assignment_known": bool(raw.get("assignment_known")),
+        "assignment_priority": int(raw.get("assignment_priority") or 0),
         "action_kind": raw.get("action_kind") or ("review" if provider.key == "workflow" else "open"),
     }
 
@@ -70,13 +73,13 @@ def collect_attention(context: dict, provider_config: list[dict] | list[str] | N
             normalized = [normalize_item(definition, row) for row in rows]
             severity_order = {"critical": 0, "overdue": 1, "pending": 2, "info": 3}
             normalized.sort(key=lambda row: (severity_order[row["severity"]], str(row.get("due_date") or "9999-12-31"), row["label"]))
-            items.extend(normalized[:provider_limit])
+            items.extend(normalized if context.get("complete") else normalized[:provider_limit])
             diagnostics.append({
                 "provider": key,
                 "provider_label": definition.label,
                 "status": "ok" if rows else "empty",
-                "item_count": min(len(rows), provider_limit),
-                "candidate_count": len(rows), "item_limit": provider_limit, "truncated": len(rows) > provider_limit,
+                "item_count": len(rows) if context.get("complete") else min(len(rows), provider_limit),
+                "candidate_count": len(rows), "item_limit": provider_limit, "truncated": not context.get("complete") and len(rows) > provider_limit,
                 "message": "Items loaded." if rows else "No matching items.",
             })
         except (frappe.DoesNotExistError, frappe.PermissionError):
@@ -87,22 +90,26 @@ def collect_attention(context: dict, provider_config: list[dict] | list[str] | N
     deduped = {}
     for item in items:
         route = item.get("route") or []
-        # A Workflow Action or ToDo is a distinct actionable assignment even
-        # when multiple actions refer to the same underlying document.
-        identity = ((item["provider"], item["key"]) if item["provider"] in ("workflow", "todo")
+        # Full work queues count unique underlying documents once; preserve
+        # all matching categories and available actions on that record.
+        identity = ((item["provider"], item["key"]) if item["provider"] in ("workflow", "todo") and not context.get("complete")
                     else tuple(route) if route else (item["provider"], item["key"]))
         current = deduped.get(identity)
         rank = {"critical": 0, "overdue": 1, "pending": 2, "info": 3}
         if current:
             sources = sorted(set(current.get("source_providers", [current["provider"]])) | {item["provider"]})
             actions = sorted(set(current.get("available_action_kinds", [current["action_kind"]])) | {item["action_kind"]})
+            assignment = max((current, item), key=lambda row: (row.get("assignment_priority", 0), bool(row.get("assignee"))))
+            assignment_fields = {key: assignment.get(key) for key in ("assignee", "assignment_known", "assignment_priority")}
             if rank[item["severity"]] < rank[current["severity"]]:
                 item["source_providers"] = sources
                 item["available_action_kinds"] = actions
+                item.update(assignment_fields)
                 deduped[identity] = item
             else:
                 current["source_providers"] = sources
                 current["available_action_kinds"] = actions
+                current.update(assignment_fields)
         else:
             item["source_providers"] = [item["provider"]]
             item["available_action_kinds"] = [item["action_kind"]]

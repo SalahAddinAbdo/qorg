@@ -107,7 +107,7 @@ def resolve_sources(widget):
         return result
     return legacy
 
-def get_multi_metric(widget):
+def get_multi_metric(widget, *, scope=None, company=None):
     """Fail closed when any source is inaccessible; never show a partial total."""
     import frappe
     if widget.get('data_source_type') != 'Multiple DocTypes' or widget.get('widget_type') != 'Metric':
@@ -119,10 +119,18 @@ def get_multi_metric(widget):
         doctype = entry['doctype']
         if not frappe.has_permission(doctype, 'read'):
             return None
-        rows = frappe.get_list(doctype, filters=entry['filters'],
+        filters = entry["filters"]
+        if scope == "personal":
+            from qorg.qorg.experience.work_scope import personal_filters
+            personal = personal_filters(doctype, {field: [op, value] for field, op, value in filters}, company=company)
+            if personal is None:
+                return None
+            filters = [[field, *(value if isinstance(value, (list, tuple)) else ["=", value])]
+                       for field, value in personal.items()]
+        rows = frappe.get_list(doctype, filters=filters,
                                fields=[{'COUNT': 'name', 'as': 'value'}], limit_page_length=1)
         value = int((rows[0].get('value') if rows else 0) or 0)
-        breakdown.append({'doctype': doctype, 'value': value, 'filters': entry['filters']})
+        breakdown.append({'doctype': doctype, 'value': value, 'filters': filters})
         total += value
     return {'value': total, 'breakdown': breakdown, 'click_action': 'No Action'}
 

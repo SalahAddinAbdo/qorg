@@ -91,7 +91,21 @@ def _count(definition, company, *, user=None):
     }
 
 
-def build_executive_brief(company=None, user=None):
+def workload_by_assignee(items):
+    """Summarize only explicitly assigned records; operational alerts aren't unassigned staff work."""
+    counts = {}
+    for item in items:
+        if not item.get("assignment_known"):
+            continue
+        key = item.get("assignee") or "__unassigned__"
+        row = counts.setdefault(key, {"assignee": key, "open": 0, "overdue": 0, "critical": 0})
+        row["open"] += 1
+        if item.get("severity") in ("overdue", "critical"):
+            row[item["severity"]] += 1
+    return sorted(counts.values(), key=lambda row: (-row["overdue"], -row["critical"], -row["open"], row["assignee"]))
+
+
+def build_executive_brief(company=None, user=None, *, include_all=False):
     user = user or frappe.session.user
     if user == "Guest" or user != frappe.session.user:
         frappe.throw(_("Please sign in to view the executive brief."), frappe.PermissionError)
@@ -114,11 +128,21 @@ def build_executive_brief(company=None, user=None):
     if provider_config is None:
         provider_config = [
         {"key": key, "limit": 5}
-        for key in ("workflow", "budget_alerts", "project_deliverables", "project_activities", "evaluation_assignments")
+        for key in ("workflow", "current_responsibility", "todo", "budget_alerts", "project_deliverables", "project_activities", "evaluation_assignments")
     ]
-    attention = (collect_attention({"user": user, "company": company}, provider_config, limit=15)
+    # The executive view supervises all readable work, not the viewer's
+    # individual approval roles or personal drafts.
+    management_keys = {"workflow", "current_responsibility", "todo", "budget_alerts",
+                       "project_deliverables", "project_activities", "evaluation_assignments"}
+    provider_config = [entry for entry in provider_config if
+                       (entry.get("key") if isinstance(entry, dict) else entry) in management_keys]
+    attention = (collect_attention({"user": user, "company": company, "scope": "management", "complete": True}, provider_config, limit=15)
                  if settings.get("executive_show_attention", True) else {"items": [], "counts": {}})
+    attention["partial"] = any(row.get("status") == "error" for row in attention.get("diagnostics") or [])
     attention.pop("diagnostics", None)
+    workload = workload_by_assignee(attention.get("all_items", attention.get("items", [])))
+    if include_all:
+        attention["items"] = attention.get("all_items", attention.get("items", []))
     attention.pop("all_items", None)
     return {
         "settings": settings,
@@ -133,6 +157,7 @@ def build_executive_brief(company=None, user=None):
                       for metric in analytics_metrics]
             if native_enabled and settings.get("executive_show_analytics", False) else [],
         "attention": attention,
+        "workload": workload,
         "allowed_widget_keys": allowed_page_widget_keys("executive-brief", user=user,
             company=company, profile=experience.get("profile")),
         "widgets": bind_page_widgets("executive-brief", user=user, company=company,
@@ -156,3 +181,16 @@ def get_executive_brief(company=None):
 def get_executive_metric_definitions():
     frappe.only_for("System Manager")
     return {"contract_version": CONTRACT_VERSION, "definitions": KPI_DEFINITIONS}
+
+
+@frappe.whitelist()
+def get_attention_items(company=None, start=0, page_length=25, assignee=None):
+    start, page_length = max(0, int(start or 0)), max(1, min(100, int(page_length or 25)))
+    # Reuse the same saved configuration and permissions as Executive Brief.
+    data = build_executive_brief(company=company, user=frappe.session.user, include_all=True)
+    rows = (data.get("attention") or {}).get("items") or []
+    if assignee:
+        rows = [item for item in rows if item.get("assignment_known") and (item.get("assignee") or "__unassigned__") == assignee]
+    return {"items": rows[start:start + page_length], "total": len(rows),
+            "start": start, "page_length": page_length,
+            "partial": bool((data.get("attention") or {}).get("partial"))}

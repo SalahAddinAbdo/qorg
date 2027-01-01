@@ -77,23 +77,23 @@ def preview_widget(widget_key):
         if source_widget.get('data_source_type') == 'Multiple DocTypes' and source_widget.get('provider_method') == 'qorg.qorg.experience.widget_multi_sources.get_multi_metric':
             from qorg.qorg.experience.widget_multi_sources import get_multi_metric
             try:
-                result = get_multi_metric(source_widget)
+                result = get_multi_metric(source_widget, scope='personal' if source_widget.get('placement') == 'My Work Center' else None)
             except (ValueError, frappe.PermissionError):
                 result = None
             return {'status': 'available', 'count': result['value'], 'surface': 'Configured page'} if result else {'status': 'restricted'}
         if source_widget.get('data_source_type') == 'DocType' and source_widget.get('widget_type') == 'List' and source_widget.get('provider_method') == 'qorg.qorg.experience.widget_record_list.get_record_list':
             from qorg.qorg.experience.widget_record_list import get_record_list
             try:
-                result = get_record_list(source_widget)
+                result = get_record_list(source_widget, scope='personal' if source_widget.get('placement') == 'My Work Center' else None)
             except (ValueError, frappe.PermissionError):
                 result = None
-            return {'status': 'available', 'count': len(result['rows']), 'surface': 'Configured page'} if result else {'status': 'restricted'}
+            return {'status': 'available', 'count': result['total'], 'surface': 'Configured page'} if result else {'status': 'restricted'}
         if source_widget and source_widget.enabled and source_widget.data_source_type == 'DocType' and source_widget.widget_type in ('Chart', 'Table') and source_widget.provider_method == 'qorg.qorg.experience.widget_data_sources.get_metric':
             from qorg.qorg.experience.widget_data_sources import get_grouped_data
             source_widget.data_group_field = frappe.db.get_value('Widget Definition', record_name, 'data_group_field')
             source_widget.item_limit = frappe.db.get_value('Widget Definition', record_name, 'item_limit')
             try:
-                grouped = get_grouped_data(source_widget)
+                grouped = get_grouped_data(source_widget, scope='personal' if source_widget.get('placement') == 'My Work Center' else None)
             except Exception:
                 grouped = None
             if grouped is None:
@@ -104,7 +104,7 @@ def preview_widget(widget_key):
         if source_widget and source_widget.enabled and source_widget.data_source_type == 'DocType' and source_widget.provider_method == 'qorg.qorg.experience.widget_data_sources.get_metric':
             from qorg.qorg.experience.widget_data_sources import get_metric
             try:
-                result = get_metric(source_widget)
+                result = get_metric(source_widget, scope='personal' if source_widget.get('placement') == 'My Work Center' else None)
             except (ValueError, TypeError):
                 result = None
             if result is None:

@@ -89,6 +89,27 @@ def main():
                 if route in ("my-work-center", "executive-brief"):
                     root, _, _ = open_surface(route, root_selector, ".experience-configured-metric",
                                                ".experience-configured-action")
+                    scoped = root.locator(".experience-configured-metric").filter(has_text="CI Personal Scope Count")
+                    expect(scoped.locator("strong")).to_have_text("1" if route == "my-work-center" else "3")
+                    if route == "my-work-center":
+                        scoped.click()
+                        page.wait_for_function("() => window.frappe?.get_route?.()?.[0] === 'List' && frappe.get_route()?.[1] === 'Task'", timeout=60_000)
+                        expect(page.get_by_text("CI Work Scope Assigned", exact=True).filter(visible=True)).to_have_count(1)
+                        expect(page.get_by_text("CI Work Scope Unassigned", exact=True).filter(visible=True)).to_have_count(0)
+                        expect(page.get_by_text("CI Work Scope Completed", exact=True).filter(visible=True)).to_have_count(0)
+                        root, _, _ = open_surface(route, root_selector, ".experience-configured-metric",
+                                                   ".experience-configured-action")
+                        root.locator(".experience-configured-metric").filter(has_text="CI Assigned Work").click()
+                        dialog = page.locator(".modal:visible").filter(has_text="My work records")
+                        expect(dialog.get_by_role("button", name="Next", exact=True)).to_be_enabled(timeout=60_000)
+                        dialog.get_by_role("button", name="Next", exact=True).click()
+                        expect(dialog.get_by_role("button", name="Previous", exact=True)).to_be_enabled(timeout=60_000)
+                        page.keyboard.press("Escape")
+                        print("PASS: personal assignment scope, completed exclusion and work queue pagination", flush=True)
+                    else:
+                        print("PASS: management scope counts all permitted matching records independently of assignment", flush=True)
+                    root, _, _ = open_surface(route, root_selector, ".experience-configured-metric",
+                                               ".experience-configured-action")
                     saved = root.locator(".experience-linked-widget-metrics .mw-card").filter(has_text="CI Saved Widget Count")
                     expect(saved).to_have_count(1, timeout=90_000)
                     expect(saved.locator("strong")).to_have_text("1")

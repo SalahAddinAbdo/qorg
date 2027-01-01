@@ -14,10 +14,10 @@ from qorg.qorg.experience.page_configuration import effective_page_settings
 from qorg.qorg.experience.widget_runtime import bind_page_widgets
 from qorg.qorg.experience.recent_activity import get_recent_activity
 
-DEFAULT_PROVIDERS = ("workflow", "todo", "current_responsibility", "evaluation_assignments", "owned_workflow_drafts")
+DEFAULT_PROVIDERS = ("workflow", "todo", "current_responsibility", "workflow_current_user", "evaluation_assignments", "owned_workflow_drafts")
 
 
-def build_my_work(*, company=None, user=None, limit=30):
+def build_my_work(*, company=None, user=None, limit=30, include_all=False):
     user = user or frappe.session.user
     if user == "Guest" or user != frappe.session.user:
         frappe.throw("Access denied", frappe.PermissionError)
@@ -87,8 +87,19 @@ def build_my_work(*, company=None, user=None, limit=30):
         allowed = {entry.get("key") if isinstance(entry, dict) else entry for entry in selected}
         configured_work = [entry for entry in configured_work if entry['key'] in allowed]
     # Reuse existing provider registry and its document-level deduplication.
-    attention = collect_attention({"user": user, "company": company}, selected, limit=limit)
+    attention = collect_attention({"user": user, "company": company, "scope": "personal", "complete": True}, selected, limit=limit)
     items = attention.get("items") or []
+    all_items = attention.get("all_items", items)
+    section_map = {row["key"]: row["section"] for row in configured_work}
+    section_counts = {}
+    for item in all_items:
+        providers = item.get("source_providers", [item.get("provider")])
+        attention_item = item.get("severity") in ("critical", "overdue") or any(
+            section_map.get(key) == "Needs Attention" for key in providers)
+        section = "attention" if attention_item else "responsibility"
+        for category in set(["all", *providers] + (["overdue"] if item.get("severity") == "overdue" else [])):
+            counts = section_counts.setdefault(category, {"responsibility": 0, "attention": 0})
+            counts[section] += 1
     return {
         "settings": settings,
         "recent_activity": get_recent_activity(user=user, company=company)
@@ -97,11 +108,12 @@ def build_my_work(*, company=None, user=None, limit=30):
         "company": company,
         "profile": effective.get("profile"),
         "widgets": bind_page_widgets("my-work-center", user=user, company=company,
-            profile=effective.get("profile"), data={"items": items}),
-        "items": items,
+            profile=effective.get("profile"), data={"items": all_items}),
+        "items": attention.get("all_items", items) if include_all else items,
         "total": attention.get("total", 0),
         "counts": attention.get("counts") or {},
         "provider_counts": attention.get("provider_counts") or {},
+        "section_counts": section_counts,
         "work_content": configured_work,
         "work_content_managed": configured_rows_present,
         "diagnostics": attention.get("diagnostics") or [],
@@ -112,3 +124,26 @@ def build_my_work(*, company=None, user=None, limit=30):
 @frappe.whitelist()
 def get_my_work(company=None, limit=30):
     return build_my_work(company=company, user=frappe.session.user, limit=limit)
+
+
+@frappe.whitelist()
+def get_my_work_items(category="all", company=None, start=0, page_length=25, section=None):
+    """Native Desk dialog endpoint; never trust a client-selected user or record filter."""
+    start, page_length = max(0, int(start or 0)), max(1, min(100, int(page_length or 25)))
+    data = build_my_work(company=company, user=frappe.session.user, include_all=True)
+    rows = data.get("items") or []
+    if category not in ("all", "overdue"):
+        rows = [item for item in rows if category in item.get("source_providers", [item.get("provider")])]
+    elif category == "overdue":
+        rows = [item for item in rows if item.get("severity") == "overdue"]
+    sections = {row["key"]: row["section"] for row in data.get("work_content") or []}
+    def attention(item):
+        return (item.get("severity") in ("critical", "overdue") or any(
+            sections.get(key) == "Needs Attention" for key in item.get("source_providers", [item.get("provider")])))
+    if section == "attention":
+        rows = [item for item in rows if attention(item)]
+    elif section == "responsibility":
+        rows = [item for item in rows if not attention(item)]
+    return {"items": rows[start:start + page_length], "total": len(rows),
+            "start": start, "page_length": page_length,
+            "partial": any(row.get("status") == "error" for row in data.get("diagnostics") or [])}

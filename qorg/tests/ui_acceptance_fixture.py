@@ -6,6 +6,7 @@ SUBJECT = "CI Browser Acceptance Task"
 OTHER_SUBJECT = "CI Browser Excluded Task"
 METRIC_LABEL = "CI Filtered Task Count"
 ACTION_LABEL = "CI Open Tasks"
+SCOPE_METRIC_LABEL = "CI Personal Scope Count"
 
 
 def prepare():
@@ -26,8 +27,28 @@ def prepare():
     frappe.db.set_single_value("System Settings", "setup_complete", 1)
 
     for subject in (SUBJECT, OTHER_SUBJECT):
-        if not frappe.db.exists("Task", {"subject": subject}):
-            frappe.get_doc({"doctype": "Task", "subject": subject}).insert()
+        name = frappe.db.exists("Task", {"subject": subject})
+        if not name:
+            name = frappe.get_doc({"doctype": "Task", "subject": subject}).insert().name
+        # Isolated presentation fixture: seed the assignment pointer independently
+        # of HR setup so the browser test proves actual personal filter scope.
+        frappe.db.set_value("Task", name, "custom_user_id", frappe.session.user if subject == SUBJECT else None)
+
+    # Same source/filter on both surfaces; only the personal surface must
+    # exclude records assigned to somebody else and completed records.
+    for suffix, assignee, status in (("Assigned", frappe.session.user, "Open"),
+                                     ("Unassigned", None, "Open"),
+                                     ("Completed", frappe.session.user, "Completed")):
+        subject = "CI Work Scope " + suffix
+        name = frappe.db.exists("Task", {"subject": subject})
+        if not name:
+            name = frappe.get_doc({"doctype": "Task", "subject": subject}).insert().name
+        frappe.db.set_value("Task", name, {"custom_user_id": assignee, "status": status})
+    for index in range(30):
+        description = f"CI Work Queue {index:02d}"
+        if not frappe.db.exists("ToDo", {"description": description, "allocated_to": frappe.session.user}):
+            frappe.get_doc({"doctype":"ToDo", "allocated_to":frappe.session.user, "description":description,
+                            "status":"Open", "date":frappe.utils.nowdate()}).insert()
 
     def metric():
         return {
@@ -81,6 +102,12 @@ def prepare():
         settings.set(f"{prefix}_page_metrics", [])
         settings.append(f"{prefix}_page_metrics", metric())
         if prefix in ("executive", "my_work"):
+            scoped = metric()
+            scoped.update({"label":SCOPE_METRIC_LABEL, "filter_1_operator":"Contains", "filter_1_value":"CI Work Scope"})
+            settings.append(f"{prefix}_page_metrics", scoped)
+            if prefix == "my_work":
+                settings.append(f"{prefix}_page_metrics", {"label":"CI Assigned Work", "enabled":1,
+                    "registered_indicator":"Assigned Tasks", "click_action":"Open Filtered List", "color_source":"Theme Colors"})
             for kind, (name, label) in widgets.items():
                 settings.append(f"{prefix}_page_metrics", {"label":label, "enabled":1,
                     "widget_definition":name, "click_action":"Open Filtered List", "color_source":"Theme Colors",

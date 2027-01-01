@@ -303,20 +303,30 @@ class JourneyWidgetTests(unittest.TestCase):
         doc.before_naming()
         self.assertEqual(doc.journey_key, "new_travel_route_2")
 
-    def test_attention_ignores_inactive_workflows_without_raising_user_messages(self):
+    def test_attention_ignores_inactive_workflows_and_other_users_without_messages(self):
+        self.experience("work_scope")
         path = Path(__file__).resolve().parents[1] / "qorg" / "experience" / "attention_providers.py"
         tree = ast.parse(path.read_text())
-        node = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "workflow_provider")
-        node.decorator_list = []
+        nodes = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in
+                 ("workflow_provider", "_personal", "_query")]
+        for node in nodes:
+            node.decorator_list = []
         fields = [SimpleNamespace(fieldname=x) for x in ("reference_doctype", "reference_name", "status", "workflow_state")]
-        self.frappe.get_meta = Mock(return_value=SimpleNamespace(fields=fields))
+        self.frappe.get_meta = Mock(return_value=SimpleNamespace(fields=fields, has_field=lambda field: True))
         self.frappe.get_list = Mock(return_value=[Record(name="stale-action", reference_doctype="Old",
             reference_name="stale", workflow_state="Pending"), Record(name="valid-action",
-            reference_doctype="Active", reference_name="valid", workflow_state="Pending")])
+            reference_doctype="Active", reference_name="valid", workflow_state="Pending"),
+            Record(name="other-action", reference_doctype="Active", reference_name="other", workflow_state="Pending"),
+            Record(name="submitted-action", reference_doctype="Active", reference_name="submitted", workflow_state="Pending")])
         self.frappe.db.get_value.side_effect = lambda dt, filters, field: (
             "Active Workflow" if filters["document_type"] == "Active" else None)
-        self.frappe.get_cached_doc = Mock(return_value=Record(workflow_state_field="workflow_state"))
-        self.frappe.get_doc = Mock(return_value=Record(workflow_state="Pending"))
+        workflow = Record(workflow_state_field="workflow_state", states=[
+            Record(state="Pending", doc_status=0), Record(state="Approved", doc_status=1)],
+            transitions=[Record(state="Pending", next_state="Approved")])
+        self.frappe.get_cached_doc = Mock(return_value=workflow)
+        self.frappe.get_doc = Mock(side_effect=lambda dt, name: Record(workflow_state="Pending",
+            docstatus=1 if name == "submitted" else 0,
+            custom_current_responsible_user="other@example.com" if name == "other" else self.frappe.session.user))
         self.frappe._ = lambda value: value
         workflow_module = ModuleType("frappe.model.workflow")
         workflow_module.get_transitions = Mock(return_value=[{"action": "Approve"}])
@@ -324,11 +334,82 @@ class JourneyWidgetTests(unittest.TestCase):
         namespace = {"frappe": self.frappe, "document_company_keys": lambda *a, **kw: set(),
                      "candidate_limit": lambda n: n}
         with patch.dict(sys.modules, {"frappe.model.workflow": workflow_module}):
-            exec(compile(ast.Module(body=[node], type_ignores=[]), str(path), "exec"), namespace)
-            rows = namespace["workflow_provider"]({"user": "employee@example.com", "limit": 10})
+            exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), "exec"), namespace)
+            rows = namespace["workflow_provider"]({"user": self.frappe.session.user, "limit": 10, "scope":"personal"})
         self.assertEqual([row["key"] for row in rows], ["valid-action"])
         self.frappe.get_cached_doc.assert_called_once_with("Workflow", "Active Workflow")
-        self.frappe.get_doc.assert_called_once_with("Active", "valid")
+        self.assertEqual(self.frappe.get_doc.call_count, 3)
+
+    def test_personal_widget_scope_uses_assignee_and_draft_not_owner(self):
+        scope = self.experience("work_scope")
+        self.frappe.db.get_value.return_value = None
+        def meta(dt):
+            fields = {"custom_current_responsible_user"} if dt == "Purchase Invoice" else {"custom_user_id", "status"} if dt == "Task" else set()
+            return SimpleNamespace(istable=False, issingle=False, is_submittable=dt == "Purchase Invoice",
+                has_field=lambda field: field in fields, get_field=lambda field: (
+                    SimpleNamespace(fieldtype="Select", options="Open\nWorking\nCompleted\nCancelled\nOverdue") if field == "status" and field in fields else None))
+        self.frappe.get_meta = Mock(side_effect=meta)
+        self.assertEqual(scope.personal_filters("Purchase Invoice", {"owner":"creator@example.com"}),
+            {"owner":"creator@example.com", "custom_current_responsible_user": self.frappe.session.user, "docstatus":0})
+        self.assertIn("name", scope.personal_filters("Purchase Invoice", {"docstatus":1}))
+        self.assertIsNone(scope.personal_filters("Account"))
+        task = scope.personal_filters("Task", {"status":"Overdue"})
+        self.assertEqual(task["custom_user_id"], self.frappe.session.user)
+        self.assertEqual(task["status"], "Overdue")
+        self.assertIn("name", scope.personal_filters("Task", {"status":"Completed"}))
+
+    def test_complete_work_queue_deduplicates_documents_but_preview_is_bounded(self):
+        attention = self.experience("attention")
+        @attention.register_provider(key="workflow", label="Approval")
+        def approvals(context):
+            return [{"key":str(i), "route":["Form","Task",str(i)], "severity":"pending"} for i in range(75)]
+        @attention.register_provider(key="responsibility", label="Responsibility")
+        def responsibility(context):
+            return [{"key":"shared", "route":["Form","Task","0"], "severity":"overdue"}]
+        result = attention.collect_attention({"user":self.frappe.session.user,"complete":True},
+            [{"key":"workflow","limit":8},{"key":"responsibility","limit":1}], limit=5)
+        self.assertEqual(result["total"],75)
+        self.assertEqual(len(result["items"]),5)
+        self.assertEqual(result["provider_counts"]["workflow"],75)
+        self.assertEqual(result["provider_counts"]["responsibility"],1)
+        self.assertEqual(result["items"][0]["severity"],"overdue")
+        self.assertEqual(set(result["items"][0]["available_action_kinds"]),{"review","open"})
+
+    def test_open_workflow_only_contains_pending_forward_states(self):
+        scope = self.experience("work_scope")
+        workflow = Record(workflow_state_field="workflow_state", states=[
+            Record(state="Draft",doc_status=0), Record(state="Review",doc_status=0),
+            Record(state="Approved",doc_status=1), Record(state="Cancelled",doc_status=2)],
+            transitions=[Record(state="Draft",next_state="Review"),Record(state="Review",next_state="Approved"),
+                         Record(state="Approved",next_state="Cancelled")])
+        self.assertEqual(scope.open_workflow_states(workflow), ["Draft","Review"])
+        self.assertFalse(scope.is_open_document(Record(docstatus=1,workflow_state="Approved"),workflow))
+        self.assertTrue(scope.is_open_document(Record(docstatus=0,workflow_state="Review"),workflow))
+
+    def test_management_workload_counts_real_assignees_not_operational_alerts(self):
+        path = Path(__file__).resolve().parents[1] / "qorg" / "experience" / "executive_brief.py"
+        node = next(n for n in ast.parse(path.read_text()).body if isinstance(n, ast.FunctionDef) and n.name == "workload_by_assignee")
+        ns = {}
+        exec(compile(ast.Module(body=[node], type_ignores=[]), str(path), "exec"), ns)
+        result = ns["workload_by_assignee"]([
+            {"assignee":"alice", "assignment_known":True, "severity":"overdue"},
+            {"assignee":"alice", "assignment_known":True, "severity":"pending"},
+            {"assignee":"bob", "assignment_known":True, "severity":"critical"},
+            {"assignment_known":True, "severity":"pending"},
+            {"assignment_known":False, "severity":"critical"}])
+        self.assertEqual(result[0], {"assignee":"alice","open":2,"overdue":1,"critical":0})
+        self.assertEqual(sum(row["open"] for row in result),4)
+        self.assertTrue(any(row["assignee"] == "__unassigned__" for row in result))
+
+    def test_notification_accepts_comma_string_and_committee_recipient_list(self):
+        path = Path(__file__).resolve().parents[1] / "qorg" / "procurement_contracting" / "communications.py"
+        node = next(n for n in ast.parse(path.read_text()).body if isinstance(n, ast.FunctionDef) and n.name == "normalize_recipients")
+        ns = {}
+        exec(compile(ast.Module(body=[node], type_ignores=[]), str(path), "exec"), ns)
+        normalize = ns["normalize_recipients"]
+        self.assertEqual(normalize(["a@example.invalid","b@example.invalid","a@example.invalid"]),
+                         ["a@example.invalid","b@example.invalid"])
+        self.assertEqual(normalize(" a@example.invalid; b@example.invalid "),["a@example.invalid","b@example.invalid"])
 
     def test_procurement_notification_templates_match_event_and_scheduler_reference_types(self):
         source = Path(__file__).resolve().parents[1] / "qorg" / "procurement_contracting"
