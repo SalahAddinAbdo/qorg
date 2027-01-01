@@ -97,7 +97,9 @@ class FixedMetricModeTests(Base):
         self.assertEqual(result["page_items"][0]["value"],6)
         self.assertEqual(result["page_items"][0]["work_filter"],"todo")
         self.assertEqual(result["page_items"][0]["click_action"],"Filter My Work")
-        self.settings.executive_page_metrics = [Doc(name="KPI",idx=1,label="Projects",enabled=1,registered_indicator="Active Projects")]
+        self.settings.executive_page_metrics = [
+            Doc(name="KPI",idx=1,label="Projects",enabled=1,registered_indicator="Active Projects"),
+            Doc(name="KPI2",idx=2,label="Other display",enabled=1,registered_indicator="Active Projects")]
         definition={"label":"Active Projects","definition":"Projects","doctype":"Project"}
         count=Mock(return_value={"value":4,"filters":{"status":"Open"}})
         with patch.dict(sys.modules,{"qorg.qorg.experience.executive_brief":mod("brief",KPI_DEFINITIONS=[definition],_count=count)}):
@@ -105,6 +107,29 @@ class FixedMetricModeTests(Base):
         count.assert_called_once_with(definition,"Example",user="alice")
         self.assertEqual(result["page_items"][0]["value"],4)
         self.assertEqual(result["page_items"][0]["click_action"],"Open Filtered List")
+        self.assertEqual([item["value"] for item in result["page_items"]], [4,4])
+
+    def test_combined_page_reuses_work_snapshot_without_requery(self):
+        self.settings.my_work_page_metrics = [Doc(name="WORK", idx=1, label="My tasks",
+            enabled=1, registered_indicator="Assigned Tasks")]
+        snapshot = {"company": None, "provider_counts": {"todo": 11}, "settings": {}, "total": 12}
+        builder = Mock(side_effect=AssertionError("Work must not be read twice"))
+        with patch.dict(sys.modules, {"qorg.qorg.experience.my_work": mod("work", build_my_work=builder)}):
+            result = self.p.attach_page_presentation(snapshot, "my-work-center")
+        builder.assert_not_called()
+        self.assertIs(result, snapshot)
+        self.assertEqual(result["presentation"]["page_items"][0]["value"], 11)
+
+    def test_combined_page_failure_keeps_native_data_and_disabled_skips(self):
+        snapshot = {"company": None, "total": 5}
+        self.f.log_error = Mock()
+        self.f.get_traceback = Mock(return_value="widget error")
+        with patch.object(self.p, "build_page_presentation", side_effect=RuntimeError("widget")) as build:
+            self.assertEqual(self.p.attach_page_presentation(snapshot, "my-work-center"), snapshot)
+            self.assertNotIn("presentation", snapshot)
+            self.p.attach_page_presentation({"disabled": True}, "my-work-center")
+            build.assert_called_once()
+        self.f.log_error.assert_called_once()
 
     def test_action_modes_remain_independent(self):
         action = Doc(enabled=1, label="New task", action_type="New Document", document_type="Task")

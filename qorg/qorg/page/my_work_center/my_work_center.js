@@ -15,21 +15,11 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         ["project_deliverables", "Project deliverables", "my_work_show_tasks"]
     ];
     root.on('qorg:work-filter', (event, filter) => { if (typeof filter === 'string' && last) { currentFilter = filter; render(last, true); openQueue(filter); } });
-    // Start the presentation request alongside work data when the user's company is known.
-    // Reuse it only when the resolved company matches, avoiding cross-company content.
-    const initialCompany = frappe.defaults?.get_user_default?.('Company') || null;
-    let initialPresentation = frappe.call({
-        method: 'qorg.qorg.experience.page_presentation.get_page_presentation',
-        args: {page: 'my-work-center', company: initialCompany}
-    });
-    // A rejected prefetch must not become an unhandled promise rejection.
-    initialPresentation.catch(() => {});
     let generation = 0;
     let last = null;
     let currentFilter = "all";
     let loading = false;
     let refreshTimer = null;
-    let refreshQueued = false;
     let disposed = false;
     const routeTo = item => {
         const route = item?.route;
@@ -203,19 +193,17 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         }
         if (!filterOnly) {
             const company = data.company || null;
-            const prefetched = initialPresentation && company === initialCompany ? initialPresentation : null;
-            initialPresentation = null;
-            window.experiencePageComponents?.mount(root, 'my-work-center', {company, prefetched});
+            window.experiencePageComponents?.mount(root, 'my-work-center', {company, presentation: data.presentation});
         }
     }
     async function load(silent = false) {
         if (disposed) return;
-        if (loading) { refreshQueued = true; return; }
+        if (loading) return; // A current request already covers passive show/visibility events.
         loading = true;
         const request = ++generation;
-        if (!silent || !last) root.html(`<div class="mw-empty" role="status">${escape(__("Loading your work..."))}</div>`);
+        if (!last) root.html(`<div class="mw-empty" role="status">${escape(__("Loading your work..."))}</div>`);
         try {
-            const response = await frappe.call({ method: "qorg.qorg.experience.my_work.get_my_work", args: { limit: 50 } });
+            const response = await frappe.call({ method: "qorg.qorg.experience.my_work.get_my_work", args: { limit: 50, include_presentation: 1 } });
             if (request === generation) render(response.message || {});
         } catch (error) {
             if (request === generation) {
@@ -224,10 +212,6 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
             }
         } finally {
             loading = false;
-            if (refreshQueued && !disposed) {
-                refreshQueued = false;
-                if (document.visibilityState === 'visible' && $(wrapper).is(':visible')) load(true);
-            }
         }
     }
     function scheduleRefresh(settings) {

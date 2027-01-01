@@ -173,8 +173,12 @@ def build_executive_brief(company=None, user=None, *, include_all=False):
 
 
 @frappe.whitelist()
-def get_executive_brief(company=None):
-    return build_executive_brief(company=company, user=frappe.session.user)
+def get_executive_brief(company=None, include_presentation=0):
+    data = build_executive_brief(company=company, user=frappe.session.user)
+    if str(include_presentation).lower() in ("1", "true"):
+        from qorg.qorg.experience.page_presentation import attach_page_presentation
+        return attach_page_presentation(data, "executive-brief")
+    return data
 
 
 @frappe.whitelist()

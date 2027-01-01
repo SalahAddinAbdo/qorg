@@ -95,7 +95,8 @@
     }
     function applySections(root, rows) {
         const element = root?.[0];
-        if (!element || !Array.isArray(rows) || !rows.length) return;
+        if (!element || !Array.isArray(rows)) return;
+        if (!element.matches('.experience-my-work,.experience-executive-brief')) return;
         sectionLayouts.set(element, rows);
         const overrides = new Map(rows.map(row => [row.key, row]));
         const defaultOrder = ['Header', 'Quick Actions', 'KPI Cards', 'Widget Metric Cards',
@@ -103,14 +104,14 @@
             'More Work Categories', 'Recent Activity', 'Additional Work Views', 'Data Views'];
         const rank = key => overrides.has(key) ? Number(overrides.get(key).sequence) || 0 :
             (defaultOrder.indexOf(key) + 1) * 10;
-        // Separate executive sections only for an explicitly configured layout.
-        // Otherwise the established two-column presentation remains intact.
+        // Executive panels participate directly in the two equal grid tracks,
+        // whether or not a section layout has been explicitly configured.
         const grid = element.querySelector(':scope > .eb-grid');
         if (grid) {
             [...grid.children].forEach(node => grid.before(node));
             grid.remove();
         }
-        element.classList.add('experience-sections-configured');
+        element.classList.toggle('experience-sections-configured', rows.length > 0);
         element.querySelectorAll('[data-page-section]').forEach(node => {
             const row = overrides.get(node.dataset.pageSection);
             node.toggleAttribute('data-section-suppressed', !!row && !row.enabled);
@@ -120,14 +121,28 @@
         const nodes = [...element.children].filter(node =>
             defaultOrder.includes(node.dataset.pageSection) &&
             (node.dataset.pageSection !== 'Data Views' || overrides.has('Data Views')));
-        const ordered = nodes.slice().sort((a, b) =>
-            rank(a.dataset.pageSection) - rank(b.dataset.pageSection));
+        const ordered = rows.length ? nodes.slice().sort((a, b) =>
+            rank(a.dataset.pageSection) - rank(b.dataset.pageSection)) : nodes;
         const slots = nodes.map(node => {
             const marker = document.createComment('page section');
             node.before(marker);
             return marker;
         });
         slots.forEach((slot, index) => slot.replaceWith(ordered[index]));
+        // Regardless of older section sequences or widget placement, both
+        // kinds of metric card belong above operational tables and charts.
+        // Visibility remains controlled by the saved section switches.
+        const header = element.querySelector(':scope > header');
+        if (header) {
+            element.prepend(header);
+            let anchor = header;
+            const notice = element.querySelector(':scope > .experience-scope-notice');
+            if (notice) { anchor.after(notice); anchor = notice; }
+            for (const key of ['KPI Cards', 'Widget Metric Cards']) {
+                [...element.children].filter(node => node.dataset.pageSection === key)
+                    .forEach(node => { anchor.after(node); anchor = node; });
+            }
+        }
     }
 
     function reapplySections(root) {
@@ -424,7 +439,7 @@
             const nativeAnchor = root.find('.mw-summary,.eb-metrics').first();
             const afterMetrics = metricsAnchor.length ? metricsAnchor : nativeAnchor.length ? nativeAnchor : header;
             const main = root.find('.mw-responsibilities,.experience-executive-attention,.ep-preview-summary').first();
-            const mainEnd = root.find('.mw-attention,.eb-grid,.experience-executive-analytics').last();
+            const mainEnd = root.find('.mw-attention,.eb-grid,.experience-analytics-panel,.eb-workload,.experience-executive-attention').last();
             // Advance each insertion anchor so multiple groups retain their configured order.
             let metricsInsertionAnchor = afterMetrics;
             let mainEndInsertionAnchor = mainEnd;
@@ -460,7 +475,8 @@
         const token = (requests.get(element) || 0) + 1;
         requests.set(element, token);
         try {
-            const result = await (options.prefetched || frappe.call({method: 'qorg.qorg.experience.page_presentation.get_page_presentation', args: {page, company: options.company || null}}));
+            const result = options.presentation != null ? {message: options.presentation} :
+                await (options.prefetched || frappe.call({method: 'qorg.qorg.experience.page_presentation.get_page_presentation', args: {page, company: options.company || null}}));
             if (requests.get(element) !== token || !element.isConnected) return;
             root.find('.experience-presentation-error').remove();
             render(root, result.message || {});
@@ -473,7 +489,7 @@
             $('<span></span>').text(__("Page content could not be loaded. Please retry.")).appendTo(notice);
             $('<button type="button" class="btn btn-default btn-xs"></button>')
                 .text(__("Retry"))
-                .on('click', () => mount(root, page, {...options, prefetched: null}))
+                .on('click', () => mount(root, page, {...options, prefetched: null, presentation: null}))
                 .appendTo(notice);
             root.prepend(notice);
 

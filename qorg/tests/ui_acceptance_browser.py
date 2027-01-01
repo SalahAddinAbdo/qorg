@@ -53,6 +53,10 @@ def main():
                 print(f"FAIL: document lifecycle: {exc}", flush=True)
 
             def open_surface(route, root_selector, metric_selector, action_selector):
+                requests = []
+                def record_request(request):
+                    requests.append(request.url)
+                page.on("request", record_request)
                 page.goto(f"{ORIGIN}/desk/{route}", wait_until="domcontentloaded")
                 root = page.locator(root_selector).filter(visible=True)
                 expect(root).to_be_visible(timeout=90_000)
@@ -63,6 +67,11 @@ def main():
                 action = root.locator(action_selector).filter(has_text=ACTION_LABEL)
                 expect(action).to_be_visible()
                 page.screenshot(path=str(output / f"{route}.png"), full_page=True)
+                page.remove_listener("request", record_request)
+                if route in ("my-work-center", "executive-brief"):
+                    method = "my_work.get_my_work" if route == "my-work-center" else "executive_brief.get_executive_brief"
+                    assert sum(method in url for url in requests) == 1, requests
+                    assert not any("page_presentation.get_page_presentation" in url for url in requests), requests
                 return root, card, action
 
             for route, root_selector in PAGES:
@@ -99,6 +108,12 @@ def main():
                     scoped = root.locator(".experience-configured-metric").filter(has_text="CI Personal Scope Count")
                     expect(scoped.locator("strong")).to_have_text("1" if route == "my-work-center" else "3")
                     expect(root).to_have_class(re.compile('experience-sections-configured'))
+                    # Both card groups must precede every visible content section.
+                    order = root.locator(":scope > [data-page-section]:visible").evaluate_all(
+                        "nodes => nodes.map(n => n.dataset.pageSection)")
+                    assert order.index("KPI Cards") < order.index("Widget Metric Cards"), order
+                    assert all(order.index("Widget Metric Cards") < i for i, key in enumerate(order)
+                               if key not in ("Header", "Quick Actions", "KPI Cards", "Widget Metric Cards")), order
                     if route == "my-work-center":
                         order = root.locator(":scope > [data-page-section]").evaluate_all(
                             "nodes => nodes.map(n => n.dataset.pageSection)")
@@ -124,6 +139,18 @@ def main():
                         page.keyboard.press("Escape")
                         print("PASS: personal assignment scope, completed exclusion and work queue pagination", flush=True)
                     else:
+                        attention = root.locator(".experience-executive-attention")
+                        expect(attention).to_be_visible()
+                        ratio = attention.bounding_box()["width"] / root.bounding_box()["width"]
+                        assert 0.42 <= ratio <= 0.51, ratio
+                        page.set_viewport_size({"width": 540, "height": 900})
+                        page.wait_for_function("""() => {
+                            const root = document.querySelector('.experience-executive-brief');
+                            const attention = root?.querySelector('.experience-executive-attention');
+                            return attention && attention.getBoundingClientRect().width /
+                                root.getBoundingClientRect().width > 0.85;
+                        }""", timeout=15_000)
+                        page.set_viewport_size({"width": 1440, "height": 1000})
                         print("PASS: management scope counts all permitted matching records independently of assignment", flush=True)
                     root, _, _ = open_surface(route, root_selector, ".experience-configured-metric",
                                                ".experience-configured-action")

@@ -20,7 +20,7 @@
  padding:var(--padding-md,16px);color:var(--text-color);direction:inherit;
 }
 :is(.experience-my-work,.experience-executive-brief)>*{min-inline-size:0;max-inline-size:100%}
-:is(.experience-my-work,.experience-executive-brief)>:not(.mw-responsibilities):not(.mw-attention){grid-column:1/-1}
+.experience-my-work>:not(.mw-responsibilities):not(.mw-attention),.experience-executive-brief>:not(.experience-executive-attention,.eb-workload,.experience-analytics-panel){grid-column:1/-1}
 :is(.experience-my-work,.experience-executive-brief)>[hidden],:is(.experience-my-work,.experience-executive-brief) [hidden]{display:none!important}
 /* Native workspace header, with page-specific content flow. */
 :is(.experience-my-work,.experience-executive-brief) .mw-header.qorg-wp-header{
@@ -186,4 +186,18 @@
 .experience-executive-brief .eb-workload .btn {min-block-size:32px}
 @media(max-width:480px) {
  :is(.experience-my-work,.experience-executive-brief) .mw-item {gap:6px;padding:7px 10px}
+}
+
+/* Executive content: two equal tracks on a sufficiently wide page.
+   Metric rows and configured tables/charts remain full-width. */
+.experience-executive-brief {container-type:inline-size;grid-template-columns:repeat(2,minmax(0,1fr))}
+.experience-executive-brief > :is(.experience-executive-attention,.eb-workload,.experience-analytics-panel),
+.experience-executive-brief.experience-sections-configured > :is(.experience-executive-attention,.eb-workload,.experience-analytics-panel) {
+ grid-column:auto;min-inline-size:0;inline-size:100%;max-inline-size:100%;
+}
+.experience-executive-brief > .eb-workload {overflow-x:auto}
+.experience-executive-brief > .eb-workload td:first-child {overflow-wrap:anywhere}
+@container (max-width: 680px) {
+ .experience-executive-brief > :is(.experience-executive-attention,.eb-workload,.experience-analytics-panel),
+ .experience-executive-brief.experience-sections-configured > :is(.experience-executive-attention,.eb-workload,.experience-analytics-panel) {grid-column:1/-1}
 }

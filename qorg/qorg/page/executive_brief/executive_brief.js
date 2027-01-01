@@ -14,14 +14,12 @@ frappe.pages["executive-brief"].on_page_load = function (wrapper) {
     };
     const icon = name => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[name] || paths.project}</svg>`;
     const metricIcons = {active_projects: 'project', open_purchase_orders: 'purchase', outstanding_receivables: 'invoice', asset_incidents: 'asset', travel_settlements: 'travel', training_followups: 'training'};
-    let pendingPresentation = null;
     let generation = 0;
     const selectedCompany = null;
     let refreshTimer = null;
     let latest = null;
     let disposed = false;
     let loading = false;
-    let refreshQueued = false;
     const validRoute = item => Array.isArray(item?.route) && item.route.length >= 2 && item.route.length <= 4 && ["List", "Form", "query-report"].includes(item.route[0]);
     function navigate(item) {
         if (!validRoute(item)) return;
@@ -54,21 +52,19 @@ frappe.pages["executive-brief"].on_page_load = function (wrapper) {
         window.experiencePageComponents?.invalidate(root);
         root.html(`<header class="mw-header mw-workspace-header qorg-wp-header" data-page-section="Header"><div class="qorg-wp-identity"><span class="qorg-wp-icon" aria-hidden="true">${icon("dashboard")}</span><div class="mw-header-copy"><span class="mw-eyebrow">${escape(__("Organization snapshot"))}</span><h2>${escape(__("Executive Brief"))}</h2><p>${escape(data.company || __("Permitted records"))} · ${escape(data.profile || __("Standard experience"))}</p></div></div><small>${escape(__("Updated"))}: ${escape(data.generated_at ? frappe.datetime.str_to_user(data.generated_at) : "")}</small></header>
         ${(showMetrics && metrics.length) ? `<section class="eb-metrics" data-page-section="KPI Cards"><div class="mw-panel-head"><h3>${escape(__("Key indicators"))}</h3></div><div class="mw-cards experience-executive-metrics">${metricMarkup || `<p class="eb-empty">${escape(__("No indicators are available for the current permissions."))}</p>`}</div></section>` : ""}
-        ${(showAttention || showNativeAnalytics) ? `<div class="eb-grid ${!(showAttention && showNativeAnalytics) ? "eb-single" : ""}">${showAttention ? `<section class="mw-panel eb-panel experience-executive-attention" data-page-section="Needs Attention"><div class="mw-panel-head"><h3>${escape(__("Needs attention"))}</h3><span>${Math.min(attention.length, 8)} / ${attentionTotal} ${attentionTotal > Math.min(attention.length, 8) ? `<button type="button" class="btn btn-default btn-xs eb-view-all">${escape(__("View all"))}</button>` : ""}</span></div><div class="mw-items">${attentionMarkup || `<p class="eb-empty">${escape(__("No attention items are currently visible."))}</p>`}</div></section>` : ""}
-        ${showNativeAnalytics ? `<section class="mw-panel eb-panel experience-analytics-panel" data-page-section="Analytics"><div class="mw-panel-head"><h3>${escape(__("Current indicator distribution"))}</h3></div>${analyticsMarkup ? `<div role="list">${analyticsMarkup}</div>` : `<p class="eb-empty">${escape(__("No current indicator data available."))}</p>`}</section>` : ""}</div>` : ""}
+        ${showAttention ? `<section class="mw-panel eb-panel experience-executive-attention" data-page-section="Needs Attention"><div class="mw-panel-head"><h3>${escape(__("Needs attention"))}</h3><span>${Math.min(attention.length, 8)} / ${attentionTotal} ${attentionTotal > Math.min(attention.length, 8) ? `<button type="button" class="btn btn-default btn-xs eb-view-all">${escape(__("View all"))}</button>` : ""}</span></div><div class="mw-items">${attentionMarkup || `<p class="eb-empty">${escape(__("No attention items are currently visible."))}</p>`}</div></section>` : ""}
+        ${showNativeAnalytics ? `<section class="mw-panel eb-panel experience-analytics-panel" data-page-section="Analytics"><div class="mw-panel-head"><h3>${escape(__("Current indicator distribution"))}</h3></div>${analyticsMarkup ? `<div role="list">${analyticsMarkup}</div>` : `<p class="eb-empty">${escape(__("No current indicator data available."))}</p>`}</section>` : ""}
         <footer class="eb-footer">${escape(__(data.explainability?.comparison_status || ""))} ${escape(__(data.explainability?.trend_status || ""))}</footer>`);
         const cols = Math.max(1, Math.min(4, Number(settings.page_card_columns) || 4));
         root.find(".experience-executive-metrics").css("--mw-columns", cols);
         root.toggleClass("mw-compact", settings.page_density === "Compact");
-        window.experiencePageComponents?.mount(root, "executive-brief", {company: selectedCompany, prefetched: pendingPresentation});
-        pendingPresentation = null;
         root.find("[data-kind]").on("click", function () {
             const list = this.dataset.kind === "metric" ? metrics : attention;
             navigate(list[Number(this.dataset.index)]);
         });
         const workload = Array.isArray(data.workload) ? data.workload : [];
         if (showAttention && workload.length) {
-            const panel = $('<section class="mw-panel eb-panel eb-workload" data-page-section="Workload"></section>').insertAfter(root.find('.eb-grid').first());
+            const panel = $('<section class="mw-panel eb-panel eb-workload" data-page-section="Workload"></section>').insertBefore(root.find('.eb-footer').first());
             const head = $('<div class="mw-panel-head"><h3></h3></div>').appendTo(panel);
             head.find('h3').text(__('Open workload by responsible user'));
             const table = $('<table class="table table-bordered table-condensed"><thead><tr></tr></thead><tbody></tbody></table>').appendTo(panel);
@@ -92,19 +88,19 @@ frappe.pages["executive-brief"].on_page_load = function (wrapper) {
             button.toggle(workload.length > 8).on('click', () => { expanded = !expanded; fill(); });
             fill();
         }
+        // Complete the native sections before synchronously arranging configured content.
+        window.experiencePageComponents?.mount(root, "executive-brief", {company: data.company || null, presentation: data.presentation});
         root.find(".eb-view-all").on("click", () => window.experiencePageComponents?.openWorkQueue("Management attention records", "qorg.qorg.experience.executive_brief.get_attention_items", {company: data.company || null}));
         root.find("[data-jump-attention]").on("click", () => root.find(".experience-executive-attention")[0]?.scrollIntoView({behavior: "smooth", block: "start"}));
     }
     async function load(silent = false) {
         if (disposed) return;
-        if (loading) { refreshQueued = true; return; }
+        if (loading) return; // A current request already covers passive show/visibility events.
         loading = true;
         const request = ++generation;
-        if (!silent || !latest) { window.experiencePageComponents?.invalidate(root); root.html(`<div class="mw-empty" role="status">${escape(__("Loading executive brief"))}</div>`); }
+        if (!latest) { window.experiencePageComponents?.invalidate(root); root.html(`<div class="mw-empty" role="status">${escape(__("Loading executive brief"))}</div>`); }
         try {
-            pendingPresentation = frappe.call({method: 'qorg.qorg.experience.page_presentation.get_page_presentation', args: {page: 'executive-brief', company: selectedCompany}});
-            pendingPresentation.catch(() => {});
-            const response = await frappe.call({method: "qorg.qorg.experience.executive_brief.get_executive_brief", args: selectedCompany ? {company: selectedCompany} : {}});
+            const response = await frappe.call({method: "qorg.qorg.experience.executive_brief.get_executive_brief", args: {company: selectedCompany, include_presentation: 1}});
             if (!disposed && request === generation) render(response.message || {});
         } catch (error) {
             if (!disposed && request === generation) {
@@ -113,7 +109,6 @@ frappe.pages["executive-brief"].on_page_load = function (wrapper) {
             }
         } finally {
             loading = false;
-            if (refreshQueued && !disposed) { refreshQueued = false; if (document.visibilityState === "visible" && $(wrapper).is(":visible")) load(true); }
         }
     }
     function scheduleRefresh(settings) {

@@ -165,8 +165,12 @@ def build_my_work(*, company=None, user=None, limit=30, include_all=False):
 
 
 @frappe.whitelist()
-def get_my_work(company=None, limit=30):
-    return build_my_work(company=company, user=frappe.session.user, limit=limit)
+def get_my_work(company=None, limit=30, include_presentation=0):
+    data = build_my_work(company=company, user=frappe.session.user, limit=limit)
+    if str(include_presentation).lower() in ("1", "true"):
+        from qorg.qorg.experience.page_presentation import attach_page_presentation
+        return attach_page_presentation(data, "my-work-center")
+    return data
 
 
 @frappe.whitelist()

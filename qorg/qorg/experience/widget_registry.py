@@ -59,12 +59,13 @@ def _managed():
 def registry():
     result={k:{**v,"source":"builtin"} for k,v in BUILTINS.items()}
     if frappe.db.exists("DocType", "Widget Definition"):
-        for key in BUILTINS:
-            record = frappe.db.get_value("Widget Definition", {"widget_key": key}, "name")
-            if record:
-                enabled = frappe.db.get_value("Widget Definition", record, "enabled")
-                if not enabled:
-                    result.pop(key, None)
+        # Read the builtin switches together instead of issuing two queries
+        # for every key on every page registry resolution.
+        for record in frappe.get_all("Widget Definition",
+                filters={"widget_key": ["in", list(BUILTINS)]},
+                fields=["widget_key", "enabled"], limit_page_length=0):
+            if not record.get("enabled"):
+                result.pop(record.get("widget_key"), None)
     for key, value in _managed().items():
         if key in BUILTINS and key not in result:
             continue

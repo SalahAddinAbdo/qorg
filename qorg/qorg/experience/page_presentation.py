@@ -134,7 +134,7 @@ def _action(row):
             'action_type': row.get('action_type'), 'target': target, 'style': row.get('style')}
 
 
-def build_page_presentation(page, company=None):
+def build_page_presentation(page, company=None, *, work_data=None):
     if frappe.session.user == 'Guest':
         frappe.throw('Sign in required', frappe.PermissionError)
     if page not in PAGES:
@@ -178,12 +178,22 @@ def build_page_presentation(page, company=None):
         'Budget Alerts': 'budget_alerts', 'Project Activities': 'project_activities',
         'Project Deliverables': 'project_deliverables',
     }
+    # Reuse identical registered KPI calculations within the current request.
+    # Different companies or card-level filters still calculate separately.
+    kpi_counts = {}
+    def registered_count(definition, scope_company):
+        from qorg.qorg.experience.executive_brief import _count
+        key = (definition['label'], scope_company)
+        if key not in kpi_counts:
+            kpi_counts[key] = _count(definition, scope_company, user=frappe.session.user)
+        return kpi_counts[key]
+
     registered_cards = []
     if (page == 'my-work-center' and configured_metrics_visible and
             any(row.get('enabled') and row.get('registered_indicator') for row in rows)):
         from qorg.qorg.experience.my_work import build_my_work
         # Use exactly the same permission-filtered service as the page.
-        work = build_my_work(company=company, user=frappe.session.user, limit=50)
+        work = work_data if work_data is not None else build_my_work(company=company, user=frappe.session.user, limit=50)
         counts = work.get('provider_counts') or {}
         switches_for_work = work.get('settings') or {}
         visibility = {
@@ -215,7 +225,7 @@ def build_page_presentation(page, company=None):
                 'value': int(count or 0), 'work_filter': key,
                 'click_action': 'Filter My Work', 'registered_indicator': row.get('registered_indicator')})
     if page == 'executive-brief' and configured_metrics_visible:
-        from qorg.qorg.experience.executive_brief import KPI_DEFINITIONS, _count
+        from qorg.qorg.experience.executive_brief import KPI_DEFINITIONS
         executive_definitions = {d['label']: d for d in KPI_DEFINITIONS}
         for row in rows:
             name = row.get('registered_indicator')
@@ -225,7 +235,7 @@ def build_page_presentation(page, company=None):
             if row.get('widget_definition') or row.get('doctype_name'):
                 continue
             # Use the registered company-scoped KPI only for a selected row.
-            metric = _count(definition, company, user=frappe.session.user)
+            metric = registered_count(definition, company)
             if metric:
                 registered_cards.append({
                     'row_id': row.get('name'), 'label': row.get('label') or definition['label'],
@@ -247,7 +257,7 @@ def build_page_presentation(page, company=None):
     widget_cards = []
     content_widgets = []
     if linked_rows:
-        from qorg.qorg.experience.executive_brief import KPI_DEFINITIONS, _count
+        from qorg.qorg.experience.executive_brief import KPI_DEFINITIONS
         definitions = {d['key']: d for d in KPI_DEFINITIONS}
         for row in linked_rows:
             name = row.get('widget_definition')
@@ -393,7 +403,7 @@ def build_page_presentation(page, company=None):
             if row.get('doctype_name') and row.get('doctype_name') != definition['doctype']:
                 omitted.append({'label': row.get('label'), 'reason': 'Widget source and card DocType differ'})
                 continue
-            result = _count(definition, None, user=frappe.session.user)
+            result = registered_count(definition, None)
             if not result:
                 continue  # No visible card or diagnostic when source permissions deny access.
             # Apply the card's existing filters as additional constraints. Never
@@ -511,6 +521,22 @@ def build_page_presentation(page, company=None):
     my_work_cards_managed = page == 'my-work-center'
     return {'page_card_columns': max(1, min(4, int(switches.get('page_card_columns') or 4))), 'my_work_cards_managed': my_work_cards_managed, 'page_items': page_items, 'actions': actions, 'metrics': cards + registered_cards, 'widget_metrics': widget_cards, 'content_widgets': content_widgets, 'metric_diagnostics': omitted, 'scope_notice': ('Metrics use document permissions and configured filters; the selected company is not automatically applied. ' if company else '') + ('Work counts reflect all matching assigned, open records; lists show a preview.' if page == 'my-work-center' and registered_cards else ''), 'mode': 'extend', 'modes': modes,
             'visual': visual, 'sections': sections, 'company': company}
+
+
+def attach_page_presentation(data, page):
+    """Compose the display in the same request, retaining the base page on failure.
+
+    Only server-built data is accepted here; the public presentation API does
+    not accept externally supplied counts. No cross-request/user cache.
+    """
+    if not data.get('disabled'):
+        try:
+            data['presentation'] = build_page_presentation(
+                page, company=data.get('company'),
+                work_data=data if page == 'my-work-center' else None)
+        except Exception:
+            frappe.log_error(title='Page presentation unavailable', message=frappe.get_traceback())
+    return data
 
 
 @frappe.whitelist()
