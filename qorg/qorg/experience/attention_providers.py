@@ -62,6 +62,17 @@ def todo_provider(context: dict) -> list[dict]:
                 continue
             if not frappe.has_permission(row.reference_type, "read", doc=row.reference_name):
                 continue
+            from qorg.qorg.experience.work_scope import RESPONSIBLE, active_workflow, is_open_document
+            reference_meta = frappe.get_meta(row.reference_type)
+            if reference_meta.has_field(RESPONSIBLE) or active_workflow(row.reference_type):
+                # A stale native ToDo must not bring an approved or reassigned
+                # workflow document back into the employee's actionable queue.
+                reference_doc = frappe.get_doc(row.reference_type, row.reference_name)
+                if not is_open_document(reference_doc, active_workflow(row.reference_type)):
+                    continue
+                if (_personal(context) and reference_meta.has_field(RESPONSIBLE)
+                        and reference_doc.get(RESPONSIBLE) != context["user"]):
+                    continue
             route = ["Form", row.reference_type, row.reference_name]
         output.append({
             "key": row.name,
