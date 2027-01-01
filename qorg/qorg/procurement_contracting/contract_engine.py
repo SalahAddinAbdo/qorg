@@ -32,6 +32,24 @@ def validate_contract(doc, method=None):
         frappe.throw(_("Contract milestone amounts must equal the contract value."))
 
 
+
+def validate_framework_origin(doc):
+    """Only activate an agreement against a completed, submitted procurement."""
+    if not doc.get("procurement_process"):
+        frappe.throw(_("Select a completed Procurement Process."))
+    # Serialize the activation with process changes, rather than trusting a
+    # previously fetched status from the browser.
+    frappe.db.get_value("Procurement Process", doc.procurement_process, "name", for_update=True)
+    process = frappe.get_doc("Procurement Process", doc.procurement_process)
+    if process.docstatus != 1 or process.status != "Closed":
+        frappe.throw(_("Submit and close the Procurement Process before activating its Framework Agreement."))
+    if doc.company != process.company or doc.currency != process.currency:
+        frappe.throw(_("Framework Agreement company and currency must match the Procurement Process."))
+    if process.get("project") and doc.get("project") != process.project:
+        frappe.throw(_("Framework Agreement project must match the Procurement Process."))
+    if doc.get("project") and frappe.db.get_value("Project", doc.project, "company") != doc.company:
+        frappe.throw(_("Framework Agreement Project must belong to the selected Company."))
+
 def framework_consumption(agreement, exclude=None, supplier=None):
     # Locking read: a concurrent submission cannot spend the same ceiling.
     rows = frappe.db.sql(

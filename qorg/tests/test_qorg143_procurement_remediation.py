@@ -176,6 +176,28 @@ class EvaluationTests(Base):
         self.assertEqual(rows[1]["financial_score"],Decimal("50.0000"))
 
 
+    def test_preliminary_only_unique_responsive_supplier(self):
+        rows,supplier=self.rank([bid("A"),bid("B","S2")],
+            {"A":"Responsive","B":"Non-Responsive"},{},{},
+            technical_required=False,financial_required=False,technical_weight=0,financial_weight=0)
+        self.assertEqual(supplier,"S1")
+        self.assertEqual(rows[0]["recommendation"],"Recommended")
+        self.assertEqual(rows[1]["rank"],0)
+
+    def test_preliminary_only_multiple_responsive_suppliers_remain_tied(self):
+        rows,supplier=self.rank([bid("A"),bid("B","S2")],
+            {"A":"Responsive","B":"Responsive"},{},{},
+            technical_required=False,financial_required=False,technical_weight=0,financial_weight=0)
+        self.assertIsNone(supplier)
+        self.assertEqual([r["rank"] for r in rows],[1,1])
+        self.assertTrue(all(r["recommendation"]=="Pending" for r in rows))
+
+    def test_preliminary_only_rejects_fabricated_weights(self):
+        with self.assertRaises(EvaluationError):
+            self.rank([bid("A")],{"A":"Responsive"},{},{},
+                technical_required=False,financial_required=False,technical_weight=0,financial_weight=100)
+
+
 class RouteTests(Base):
     def setUp(self):
         super().setUp()
@@ -325,3 +347,36 @@ class FileTests(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FrameworkOriginTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.engine=load("qorg.qorg.procurement_contracting.contract_engine","procurement_contracting/contract_engine.py")
+        self.agreement=Record(procurement_process="P1",company="C",currency="USD",project="PRJ")
+        self.process=Record(docstatus=1,status="Closed",company="C",currency="USD",project="PRJ")
+        self.f.get_doc.return_value=self.process
+        self.f.db.get_value.return_value="C"
+
+    def test_completed_process_permits_matching_agreement(self):
+        self.engine.validate_framework_origin(self.agreement)
+        self.f.db.get_value.assert_any_call("Procurement Process","P1","name",for_update=True)
+
+    def test_open_draft_and_cancelled_processes_block_agreement(self):
+        for status, docstatus in (("Setup Approved",0),("Closed",0),("Closed",2),("Award Approved",1)):
+            with self.subTest(status=status,docstatus=docstatus),self.assertRaises(Denied):
+                self.process.update(status=status,docstatus=docstatus)
+                self.engine.validate_framework_origin(self.agreement)
+
+    def test_framework_scope_must_match_process(self):
+        for field,value in (("company","Other"),("currency","EUR"),("project","Other")):
+            agreement=Record(self.agreement)
+            agreement[field]=value
+            with self.subTest(field=field),self.assertRaises(Denied):
+                self.engine.validate_framework_origin(agreement)
+
+    def test_project_belongs_to_agreement_company(self):
+        self.process.project=None
+        self.f.db.get_value.return_value="Other"
+        with self.assertRaises(Denied):
+            self.engine.validate_framework_origin(self.agreement)

@@ -164,9 +164,13 @@ def rank_bids(bids, preliminaries, technical, financial, *, technical_required, 
               technical_weight, financial_weight, currency):
     """Only terminal decisions enter ranking. Never treat absent data as zero."""
     tw, fw = _number(technical_weight), _number(financial_weight)
-    require_exact_hundred([tw, fw], "evaluation component weights")
     if (not technical_required and tw) or (not financial_required and fw):
         raise EvaluationError("Weights must match the required evaluation components.")
+    # A managed method may rely on preliminary qualification only, for example
+    # a justified single-source route. It has no scored components. Do not
+    # invent weights or rank tied responsive suppliers by document name.
+    if technical_required or financial_required:
+        require_exact_hundred([tw, fw], "evaluation component weights")
     eligible = []
     excluded = []
     for bid in bids:

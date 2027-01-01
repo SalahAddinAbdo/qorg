@@ -130,3 +130,24 @@ class EstimateCurrencyTests(unittest.TestCase):
 
     def test_total_does_not_drift_at_policy_boundary(self):
         self.assertEqual(self.est.total_base_amount([{"base_amount": 0.1}, {"base_amount": 0.2}]), 0.3)
+
+
+    def test_exchange_rate_custom_field_uses_native_precision_range(self):
+        # Native Frappe Custom Field.precision is a Select allowing 0..9.
+        # Check provisioning metadata before it reaches the migration hook.
+        import ast
+        from pathlib import Path
+        path = Path(__file__).resolve().parents[1] / "qorg" / "procurement_contracting" / "provisioning.py"
+        tree = ast.parse(path.read_text())
+        fields = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Dict):
+                try:
+                    value = ast.literal_eval(node)
+                except (ValueError, TypeError):
+                    continue
+                if value.get("fieldname") == "custom_estimate_exchange_rate":
+                    fields.append(value)
+        self.assertEqual(len(fields), 1)
+        self.assertIn(str(fields[0]["precision"]), {str(i) for i in range(10)})
+        self.assertEqual(fields[0]["fieldtype"], "Float")

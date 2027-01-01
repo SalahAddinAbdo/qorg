@@ -249,15 +249,29 @@ class TestRuntimeReadiness(IntegrationTestCase):
                        "supplier_type":"Company","supplier_group":supplier_group}).insert().name
                      for label in ("A","B","Excluded")]
         naming = "PRO-.YYYY.-.#####"
+        from frappe.utils import add_to_date
+        from unittest.mock import patch
+
+        def committee(kind):
+            return frappe.get_doc({"doctype":"Procure Committee","naming_series":naming,
+                "mandate_title":"CI Framework "+kind,"committee_type":kind,"mandate_type":"Permanent",
+                "company":company,"valid_from":today(),"valid_to":add_days(today(),30),"quorum":1,
+                "members":[{"user":"Administrator","committee_role":"Chair","voting_member":1,
+                            "active":1,"member_weight":100}]}).insert().submit()
+
+        main = committee("Main")
+        financial = committee("Financial Evaluation")
         method = frappe.get_doc({
             "doctype":"Procurement Method","naming_series":naming,"method_name":"CI Framework Method",
-            "procurement_mode":"Framework","allows_direct_purchase_order":1,
-            "requires_procurement_process":1,
+            "procurement_mode":"Framework","requires_procurement_process":1,
+            "requires_competition":1,"requires_main_committee":1,"requires_financial_evaluation":1,
+            "default_minimum_quotations":2,"default_financial_weight":100,"default_technical_weight":0,
         }).insert().submit()
         process = frappe.get_doc({
             "doctype":"Procurement Process","naming_series":naming,"title":"CI Framework Process",
             "company":company,"currency":currency,"estimated_value":100,"procurement_type":"Goods",
-            "procurement_method":method.name,"status":"Draft Setup",
+            "procurement_method":method.name,"status":"Draft Setup","main_committee":main.name,
+            "financial_committee":financial.name,"technical_weight":0,"financial_weight":100,
         }).insert()
         # Stage transitions may not skip the documented native sequence.
         process.status = "Closed"
@@ -267,6 +281,78 @@ class TestRuntimeReadiness(IntegrationTestCase):
         process.status = "Setup Approved"
         process.save()
         self.assertTrue(process.setup_frozen)
+        # Approval freezes setup, but must not itself submit the process.
+        with self.assertRaises(frappe.ValidationError):
+            process.submit()
+        process.reload()
+        self.assertEqual(int(process.docstatus),0)
+
+        deadline=add_to_date(now_datetime(),hours=1)
+        notice=frappe.get_doc({"doctype":"Procurement Notice","naming_series":naming,
+            "procurement_process":process.name,"notice_type":"Tender Notice","title":"CI Framework Notice",
+            "published":1,"publish_on":now_datetime(),"deadline":deadline}).insert().submit()
+        process.status="Published or Invited"
+        process.save()
+
+        def private_file(label):
+            return frappe.get_doc({"doctype":"File","file_name":"ci-framework-"+label+".txt",
+                "content":"Synthetic CI fixture: "+label,"is_private":1}).insert().file_url
+
+        bids=[]
+        for index,supplier_name in enumerate(suppliers[:2]):
+            legal_name=frappe.db.get_value("Supplier",supplier_name,"supplier_name")
+            email=f"ci-framework-{index}@example.com"
+            registration=frappe.get_doc({"doctype":"Supplier Registration","naming_series":"SUP-.YYYY.-.#####",
+                "legal_name":legal_name,"supplier_type":"Company","supplier":supplier_name,"email":email,
+                "phone":"+12025550123","address_line_1":"CI Street","city":"CI City",
+                "contact_person":"CI Contact","contact_phone":"+12025550123","contact_email":email,
+                "business_sectors":"Synthetic goods","registration_certificate":private_file(f"certificate-{index}"),
+                "conflict_of_interest":1,"sanctions_declaration":1,"anti_fraud_declaration":1,
+                "data_consent":1,"registration_status":"Approved"}).insert().submit()
+            bid=frappe.get_doc({"doctype":"Procurement Submission","naming_series":naming,
+                "procurement_process":process.name,"procurement_notice":notice.name,
+                "supplier_registration":registration.name,"supplier":supplier_name,
+                "profile_current_confirmation":1,"declaration":1,
+                "technical_proposal":private_file(f"technical-{index}"),
+                "financial_proposal":private_file(f"financial-{index}")}).insert().submit()
+            bids.append(bid)
+
+        # Advance the simulated clock, not the persisted notice or bid history.
+        process.status="Submission Closed"
+        with patch("qorg.qorg.procurement_contracting.stage_controls.now_datetime",
+                   return_value=add_to_date(deadline,minutes=1)):
+            process.save()
+        process.status="Opening Completed"
+        process.save()
+        for bid in bids:
+            frappe.get_doc({"doctype":"Bid Precheck","naming_series":naming,
+                "procurement_process":process.name,"submission":bid.name,
+                "result":"Responsive"}).insert().submit()
+        process.status="Technical Evaluation Approved"
+        process.save()
+        for bid,price in zip(bids,(100,120)):
+            frappe.get_doc({"doctype":"Financial Evaluation","naming_series":naming,
+                "procurement_process":process.name,"submission":bid.name,"supplier":bid.supplier,
+                "committee":financial.name,"currency":currency,"original_price":price}).insert().submit()
+        process.status="Financial Evaluation Approved"
+        process.save()
+        summary=frappe.get_doc({"doctype":"Evaluation Summary","naming_series":naming,
+            "procurement_process":process.name}).insert().submit()
+        self.assertEqual(summary.recommended_supplier,suppliers[0])
+        self.assertEqual([row.rank for row in summary.rows],[1,2])
+        process.status="Combined Evaluation Completed"
+        process.save()
+        recommendation=frappe.get_doc({"doctype":"Award Recommendation","naming_series":naming,
+            "procurement_process":process.name,"evaluation_summary":summary.name,"recommended_supplier":suppliers[0],
+            "recommended_amount":100,"recommendation":"Recommend Award","best_value_rationale":"Lowest evaluated price",
+            "main_committee":main.name}).insert().submit()
+        award=frappe.get_doc({"doctype":"Award Decision","naming_series":naming,
+            "procurement_process":process.name,"award_recommendation":recommendation.name,"decision":"Approved",
+            "awarded_supplier":suppliers[0],"awarded_amount":100,"decision_rationale":"Approved evaluated ranking"}).insert().submit()
+        self.assertEqual(award.decision,"Approved")
+        for stage in ("Award Approved","Closed"):
+            process.status=stage
+            process.save()
         process.submit()
         self.assertEqual(int(process.docstatus),1)
         agreement = frappe.get_doc({
@@ -1324,12 +1410,15 @@ class TestRuntimeReadiness(IntegrationTestCase):
         # The request must reserve 60 in company currency, not nominal 45.
         foreign = "EUR" if currency != "EUR" else "USD"
         self._ensure_ci_exchange_rates(currency, foreign)
+        foreign_item=frappe.get_doc({"doctype":"Item","item_code":"CI-BUDGET-FX-RECEIPT",
+            "item_name":"CI Budget Foreign Estimate Item","item_group":frappe.db.get_value("Item",item,"item_group"),
+            "stock_uom":"Nos","is_stock_item":1}).insert().name
         mixed_rows = [
-            {"item_code":item,"warehouse":warehouse,"qty":6,"schedule_date":today(),
+            {"item_code":item_code,"warehouse":warehouse,"qty":6,"schedule_date":today(),
              "uom":"Nos","stock_uom":"Nos","conversion_factor":1,"project":project.name,
              "budget_line":leaves[0],"custom_estimate_currency":source,
              "custom_estimated_unit_cost":cost,"rate":5}
-            for source, cost in ((foreign,2.5),(currency,5))
+            for item_code,source,cost in ((foreign_item,foreign,2.5),(item,currency,5))
         ]
         mixed = frappe.get_doc({"doctype":"Material Request","company":company,
             "material_request_type":"Purchase","transaction_date":today(),

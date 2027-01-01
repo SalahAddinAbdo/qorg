@@ -2,7 +2,7 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from qorg.qorg.procurement_contracting.doctype_validators import validate_framework
-from qorg.qorg.procurement_contracting.contract_engine import framework_consumption, lock_framework
+from qorg.qorg.procurement_contracting.contract_engine import framework_consumption, lock_framework, validate_framework_origin
 from qorg.qorg.workflow.provisioning import has_active_workflow
 
 
@@ -13,6 +13,7 @@ class FrameworkAgreement(Document):
             self.status = "Draft"
 
     def before_submit(self):
+        validate_framework_origin(self)
         self.consumed_amount = 0
         self.status = "Active"
 
