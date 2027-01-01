@@ -64,12 +64,13 @@
             const result = response.message;
             if (!result || !Array.isArray(result.sources) || !result.sources.length) return;
             const dialog = new frappe.ui.Dialog({title: __(result.label || 'Indicator breakdown'), size: 'large'});
+            themeDialog(dialog, root);
             const panel = $('<div class="experience-source-breakdown"></div>');
             $('<p></p>').text(__('Total') + ': ' + String(result.value ?? 0)).appendTo(panel);
             const list = $('<div class="experience-source-breakdown-list"></div>').appendTo(panel);
             result.sources.forEach(source => {
                 if (!source.doctype || !source.filters || typeof source.filters !== 'object' || Array.isArray(source.filters)) return;
-                const button = $('<button type="button" class="btn btn-default btn-sm"></button>');
+                const button = $('<button type="button" class="btn btn-default btn-sm experience-queue-action"></button>');
                 button.text(__(source.doctype) + ' · ' + String(source.value ?? 0));
                 button.on('click', () => {
                     frappe.route_options = {...source.filters};
@@ -136,8 +137,10 @@
         if (header) {
             element.prepend(header);
             let anchor = header;
-            const notice = element.querySelector(':scope > .experience-scope-notice');
-            if (notice) { anchor.after(notice); anchor = notice; }
+            for (const selector of ['.mw-filter-summary', '.experience-scope-notice', '.mw-partial:not(.eb-refresh-alert)']) {
+                const notice = element.querySelector(':scope > ' + selector);
+                if (notice) { anchor.after(notice); anchor = notice; }
+            }
             for (const key of ['KPI Cards', 'Widget Metric Cards']) {
                 [...element.children].filter(node => node.dataset.pageSection === key)
                     .forEach(node => { anchor.after(node); anchor = node; });
@@ -146,11 +149,28 @@
         // These two operational panels form one two-column management row.
         // Keep their saved relative order, but do not let a full-width chart
         // split the pair and create two half-empty rows.
-        if (element.matches('.experience-executive-brief')) {
-            const pair = [...element.children].filter(node =>
-                node.matches('.experience-executive-attention,.eb-workload') &&
-                !node.hasAttribute('data-section-suppressed') && !node.hidden);
-            if (pair.length === 2) pair[0].after(pair[1]);
+        const pairSelector = element.matches('.experience-executive-brief')
+            ? '.experience-executive-attention,.eb-workload' : '.mw-responsibilities,.mw-attention';
+        const pair = [...element.children].filter(node =>
+            node.matches(pairSelector) && !node.hasAttribute('data-section-suppressed') && !node.hidden);
+        element.classList.toggle('experience-has-operational-pair', pair.length === 2);
+        if (pair.length === 2) pair[0].after(pair[1]);
+        // Filter-only renders preserve existing widget nodes. Restore their
+        // configured placement after rebuilding the operational panels.
+        if (!overrides.has('Data Views')) {
+            const views = [...element.children].filter(node => node.matches('.experience-content-widgets'));
+            const operational = [...element.children].filter(node =>
+                node.matches('.mw-panel,.eb-workload') && !node.hidden && !node.hasAttribute('data-section-suppressed'));
+            const top = [...element.children].filter(node =>
+                node.matches('header,.mw-filter-summary,.experience-scope-notice,.mw-partial,.experience-configured-metrics,.experience-linked-widget-metrics')).pop();
+            let afterMetrics = top, afterMain = operational[operational.length - 1] || top;
+            for (const view of views) {
+                if (view.dataset.widgetPlacement === 'After Main Content' && afterMain) {
+                    afterMain.after(view); afterMain = view;
+                } else if (view.dataset.widgetPlacement === 'Before Main Content' && operational.length) {
+                    operational[0].before(view);
+                } else if (afterMetrics) { afterMetrics.after(view); afterMetrics = view; }
+            }
         }
     }
 
@@ -158,6 +178,28 @@
         applySections(root, sectionLayouts.get(root?.[0]) || []);
     }
 
+    function contrastInk(color) {
+        const match = String(color || '').trim().match(/^#([0-9a-f]{6})$/i);
+        const rgb = match ? match[1].match(/../g).map(x => parseInt(x, 16)) :
+            String(color || '').match(/^rgba?\(\s*(\d+(?:\.\d+)?)[, ]+\s*(\d+(?:\.\d+)?)[, ]+\s*(\d+(?:\.\d+)?)/)?.slice(1, 4).map(Number);
+        if (!rgb) return '#ffffff';
+        const l = rgb.map(x => x / 255).map(x => x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+        return .2126 * l[0] + .7152 * l[1] + .0722 * l[2] > .179 ? '#000000' : '#ffffff';
+    }
+    function themeDialog(dialog, root) {
+        if (!dialog.$wrapper) return;
+        dialog.$wrapper.addClass('experience-work-queue');
+        if (!root?.[0] || typeof getComputedStyle !== 'function') return;
+        const style = getComputedStyle(root[0]);
+        for (const name of ['--qorg-wp-primary', '--qorg-wp-secondary', '--experience-action-ink',
+            '--experience-action-hover-ink', '--experience-action-radius']) {
+            const value = style.getPropertyValue(name).trim();
+            if (value) dialog.$wrapper[0].style.setProperty(name, value);
+        }
+    }
+    function textWithTooltip(node, value) {
+        return node.text(value).attr('title', value).attr('dir', 'auto');
+    }
     function render(root, response) {
         root.find('.experience-configured-actions,.experience-configured-metrics,.experience-linked-widget-metrics,.experience-content-widgets').remove();
         const visual = response.visual || {};
@@ -171,6 +213,11 @@
             if (visual[field] !== null && visual[field] !== undefined && Number.isInteger(number) && number >= 0 && number <= 32)
                 root[0].style.setProperty(variable, `${number}px`);
             else root[0].style.removeProperty(variable);
+        }
+        if (typeof getComputedStyle === 'function') {
+            const theme = getComputedStyle(root[0]);
+            root[0].style.setProperty('--experience-action-ink', contrastInk(theme.getPropertyValue('--qorg-wp-primary')));
+            root[0].style.setProperty('--experience-action-hover-ink', contrastInk(theme.getPropertyValue('--qorg-wp-secondary')));
         }
         const height = Number(visual.button_height);
         if (Number.isInteger(height) && height >= 32 && height <= 64)
@@ -304,7 +351,7 @@
             content.forEach(widget => {
                 const placement = ['Automatic', 'After Metrics', 'Before Main Content', 'After Main Content'].includes(widget.placement)
                     ? widget.placement : 'Automatic';
-                if (!groups.has(placement)) groups.set(placement, $('<section class="experience-content-widgets" data-page-section="Data Views" aria-label="Data views"></section>'));
+                if (!groups.has(placement)) groups.set(placement, $('<section class="experience-content-widgets" data-page-section="Data Views" aria-label="Data views"></section>').attr('data-widget-placement', placement));
                 const container = groups.get(placement);
                 container.attr('aria-label', __('Data views'));
                 const panel = $('<article class="experience-content-widget"></article>');
@@ -335,7 +382,7 @@
                     const list = $('<div class="experience-record-list" role="list"></div>');
                     rows.forEach(r => {
                         const entry = $('<div class="experience-record-list-item" role="listitem"></div>');
-                        const button = $('<button type="button" class="btn btn-default btn-sm experience-record-open"></button>').text(__('Open')); 
+                        const button = $('<button type="button" class="btn btn-default btn-sm experience-record-open experience-queue-action"></button>').text(__('Open')); 
                         if (Array.isArray(r.route) && r.route.length === 3 && r.route[0] === 'Form' && r.route[1] === r.doctype && r.route[2] === r.name) {
                             entry.addClass('is-actionable');
                             button.on('click', () => frappe.set_route(...r.route));
@@ -343,26 +390,27 @@
                             entry.attr('tabindex', '0').attr('aria-label', String(r.title || r.name || __('Open record')));
                             entry.on('keydown', event => { if (event.target === entry[0] && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); frappe.set_route(...r.route); } });
                         } else button.prop('disabled', true);
-                        $('<strong class="experience-record-list-title"></strong>').text(String(r.title || r.name || '')).appendTo(entry);
+                        const copy = $('<div class="experience-record-copy"></div>').appendTo(entry);
+                        textWithTooltip($('<strong class="experience-record-list-title"></strong>'), String(r.title || r.name || '')).appendTo(copy);
                         const configured = r.columns && typeof r.columns === 'object' ? Object.entries(r.columns) : [];
                         if (configured.length) {
                             const details = $('<span class="experience-record-list-details"></span>');
                             configured.forEach(([key, value]) => {
                                 if (value === null || value === undefined || value === '') return;
                                 const label = r.column_labels && r.column_labels[key] || key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-                                $('<small></small>').text(__(String(label)) + ': ' + (['status', 'approval_status', 'workflow_state'].includes(key) ? __(String(value)) : String(value))).appendTo(details);
+                                textWithTooltip($('<small></small>'), __(String(label)) + ': ' + (['status', 'approval_status', 'workflow_state'].includes(key) ? __(String(value)) : String(value))).appendTo(details);
                             });
-                            entry.append(details);
+                            copy.append(details);
                         } else {
-                            if (r.status) $('<span></span>').text(__(String(r.status))).appendTo(entry);
-                            if (r.due_date) $('<small></small>').text(String(r.due_date)).appendTo(entry);
+                            if (r.status) textWithTooltip($('<small></small>'), __(String(r.status))).appendTo(copy);
+                            if (r.due_date) textWithTooltip($('<small></small>'), String(r.due_date)).appendTo(copy);
                         }
                         if (Array.isArray(r.route)) entry.append(button);
                         list.append(entry);
                     });
                     panel.append(list);
                     if (Number(widget.total) > rows.length && widget.list_source?.doctype) {
-                        $('<button type="button" class="btn btn-default btn-sm mt-2"></button>')
+                        $('<button type="button" class="btn btn-default btn-sm mt-2 experience-queue-action"></button>')
                             .text(__('View all') + ' (' + Number(widget.total) + ')')
                             .on('click', () => {
                                 frappe.route_options = {...(widget.list_source.filters || {})};
@@ -447,8 +495,8 @@
             const metricsAnchor = root.children('.experience-linked-widget-metrics,.experience-configured-metrics').last();
             const nativeAnchor = root.find('.mw-summary,.eb-metrics').first();
             const afterMetrics = metricsAnchor.length ? metricsAnchor : nativeAnchor.length ? nativeAnchor : header;
-            const main = root.find('.mw-responsibilities,.experience-executive-attention,.ep-preview-summary').first();
-            const mainEnd = root.find('.mw-attention,.eb-grid,.experience-analytics-panel,.eb-workload,.experience-executive-attention').last();
+            const main = root.find('.mw-responsibilities,.mw-attention,.experience-executive-attention,.eb-workload,.ep-preview-summary').first();
+            const mainEnd = root.find('.mw-responsibilities,.mw-attention,.mw-review,.mw-more-records,.mw-widgets,.mw-recent,.eb-grid,.experience-analytics-panel,.eb-workload,.experience-executive-attention').last();
             // Advance each insertion anchor so multiple groups retain their configured order.
             let metricsInsertionAnchor = afterMetrics;
             let mainEndInsertionAnchor = mainEnd;
@@ -508,12 +556,13 @@
         const element = root && root[0];
         if (element) requests.set(element, (requests.get(element) || 0) + 1);
     }
-    function openWorkQueue(title, method, args = {}) {
+    function openWorkQueue(title, method, args = {}, root) {
         // Only the two trusted, server-scoped queue endpoints are accepted.
         if (!['qorg.qorg.experience.my_work.get_my_work_items',
               'qorg.qorg.experience.executive_brief.get_attention_items'].includes(method)) return;
         const dialog = new frappe.ui.Dialog({title: __(title), size: 'large',
             fields: [{fieldname: 'queue', fieldtype: 'HTML'}]});
+        themeDialog(dialog, root);
         const container = dialog.fields_dict.queue.$wrapper;
         let start = 0, generation = 0;
         const pageLength = 25;
@@ -533,17 +582,17 @@
                 items.forEach(item => {
                     const row = $('<div class="experience-record-list-item"></div>').appendTo(list);
                     const details = $('<div class="experience-record-list-details"></div>').appendTo(row);
-                    $('<strong></strong>').text(item.label || item.key || '').appendTo(details);
-                    $('<small></small>').text([item.description, item.due_date].filter(Boolean).join(' · ')).appendTo(details);
+                    textWithTooltip($('<strong></strong>'), String(item.label || item.key || '')).appendTo(details);
+                    textWithTooltip($('<small></small>'), [item.description, item.due_date].filter(Boolean).join(' · ')).appendTo(details);
                     if (Array.isArray(item.route) && item.route.length === 3 && item.route[0] === 'Form') {
-                        $('<button type="button" class="btn btn-default btn-sm"></button>').text(__('Open'))
+                        $('<button type="button" class="btn btn-default btn-sm experience-queue-action"></button>').text(__('Open'))
                             .on('click', () => {dialog.hide(); frappe.set_route(...item.route);}).appendTo(row);
                     }
                 });
                 const controls = $('<div class="mt-3"></div>').appendTo(container);
-                $('<button type="button" class="btn btn-default btn-sm mr-2"></button>').text(__('Previous'))
+                $('<button type="button" class="btn btn-default btn-sm mr-2 experience-queue-action"></button>').text(__('Previous'))
                     .prop('disabled', start === 0).on('click', () => {start = Math.max(0, start - pageLength); load();}).appendTo(controls);
-                $('<button type="button" class="btn btn-default btn-sm"></button>').text(__('Next'))
+                $('<button type="button" class="btn btn-default btn-sm experience-queue-action"></button>').text(__('Next'))
                     .prop('disabled', start + items.length >= total).on('click', () => {start += pageLength; load();}).appendTo(controls);
             } catch (error) {
                 if (token === generation) container.empty().append($('<p role="alert"></p>').text(__('Unable to load work records.')));
@@ -552,5 +601,5 @@
         dialog.show();
         load();
     }
-    window.experiencePageComponents = {mount, invalidate, modeVisibility, openWorkQueue, reapplySections};
+    window.experiencePageComponents = {mount, invalidate, modeVisibility, openWorkQueue, reapplySections, themeDialog, contrastInk};
 })();

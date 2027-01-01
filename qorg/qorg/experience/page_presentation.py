@@ -68,7 +68,7 @@ def validate_page_rows(doc):
             if not frappe.db.exists('Widget Definition', widget_name):
                 frappe.throw('Selected Widget Definition does not exist.')
             widget = frappe.db.get_value('Widget Definition', widget_name,
-                ['widget_key', 'widget_type', 'metric_source_doctype', 'provider_method', 'data_source_type', 'data_aggregate', 'data_value_field', 'data_group_field', 'item_limit', 'data_report', 'data_allow_empty_report_filters', 'multi_source_json', 'enabled'], as_dict=True)
+                ['widget_key', 'widget_type', 'metric_source_doctype', 'provider_method', 'data_source_type', 'data_aggregate', 'data_value_field', 'data_group_field', 'item_limit', 'data_report', 'data_allow_empty_report_filters', 'multi_source_json', 'enabled', 'surfaces'], as_dict=True)
             from qorg.qorg.experience.executive_brief import KPI_DEFINITIONS
             supported = {d['key']: d['doctype'] for d in KPI_DEFINITIONS}
             valid_source = (widget and (
@@ -86,6 +86,15 @@ def validate_page_rows(doc):
                  and supported.get(widget.widget_key) == widget.metric_source_doctype)))
             if not widget or not widget.enabled or not valid_source:
                 frappe.throw('Select an enabled registered KPI Metric Widget Definition.')
+            # Existing mismatched rows remain editable/disableable; reject a new
+            # incompatible selection instead of silently hiding it at runtime.
+            surfaces = {value.strip() for value in (widget.get('surfaces') or '').split(',') if value.strip()}
+            page = next(name for name, key in PAGES.items() if key == prefix)
+            old = doc.get_doc_before_save() if hasattr(doc, 'get_doc_before_save') else None
+            previous = next((r for r in old.get(f'{prefix}_page_metrics') or [] if r.name == row.name), None) if old else None
+            if (surfaces and page not in surfaces and not getattr(frappe.flags, 'in_migrate', False)
+                    and not (previous and previous.get('widget_definition') == widget_name)):
+                frappe.throw('Widget Definition is not enabled for the selected page surface.')
             placement = row.get('display_placement') or 'Automatic'
             if placement not in ('Automatic', 'After Metrics', 'Before Main Content', 'After Main Content'):
                 frappe.throw('Unsupported page widget placement.')
@@ -267,6 +276,7 @@ def build_page_presentation(page, company=None, *, work_data=None):
             widget = frappe.get_doc('Widget Definition', name)
             from qorg.qorg.experience.widget_registry import definition_visible
             if not definition_visible(widget, surface=page, company=company):
+                omitted.append({'label': row.get('label'), 'reason': 'Widget is unavailable for this page or current permissions'})
                 continue
             if (widget and widget.enabled and widget.widget_type == 'Metric'
                     and widget.get('data_source_type') == 'Multiple DocTypes'

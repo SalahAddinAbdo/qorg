@@ -16,11 +16,19 @@ frappe.ui.form.on("Workspace Presentation Metric", {
     const selected = row.widget_definition;
     try {
       const result = await frappe.db.get_value("Widget Definition", selected,
-        ["widget_type", "enabled", "metric_source_doctype", "data_source_type", "data_report"]);
+        ["widget_type", "enabled", "metric_source_doctype", "data_source_type", "data_report", "surfaces"]);
       if (locals[cdt]?.[cdn]?.widget_definition !== selected) return;
       const definition = result?.message || {};
       if (!definition.enabled || !["Metric", "Chart", "Table", "List"].includes(definition.widget_type) || (definition.data_source_type === "DocType" && !definition.metric_source_doctype) || (definition.data_source_type === "Report" && !definition.data_report)) {
         frappe.msgprint(__("Select an enabled Metric, Chart, Table, or List Widget Definition with a valid source."));
+        await frappe.model.set_value(cdt, cdn, "widget_definition", "");
+        return;
+      }
+      const surface = {executive_page_metrics: "executive-brief", my_work_page_metrics: "my-work-center",
+        preview_page_metrics: "experience-preview"}[row.parentfield];
+      const surfaces = String(definition.surfaces || "").split(",").map(s => s.trim()).filter(Boolean);
+      if (surface && surfaces.length && !surfaces.includes(surface)) {
+        frappe.msgprint(__("This Widget Definition is not enabled for the selected page. Select a widget for this page."));
         await frappe.model.set_value(cdt, cdn, "widget_definition", "");
         return;
       }

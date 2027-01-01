@@ -79,7 +79,8 @@ async function main() {
         {content_type:'List',label:'My tasks',rows:[{name:'T1',doctype:'Task',route:['Form','Task','T1'],status:'Open'}]},
         {content_type:'Chart',label:'Empty chart',rows:[],placement:'After Main Content'},
     ];
-    vm.runInNewContext(pagesCode.slice(start,end),{ordered,$:s=>new Node(s),__:s=>s,root:new Node(),header:new Node('header'),frappe:ctx.frappe});
+    const tooltipHelper = pagesCode.slice(pagesCode.indexOf('    function textWithTooltip('), pagesCode.indexOf('    function render(root, response)'));
+    vm.runInNewContext(tooltipHelper + pagesCode.slice(start,end),{ordered,$:s=>new Node(s),__:s=>s,root:new Node(),header:new Node('header'),frappe:ctx.frappe});
     assert.equal(recordAppends,1,'one Open button per record');
     assert.equal(labelled,3,'every configured data view runs without an undefined section');
 

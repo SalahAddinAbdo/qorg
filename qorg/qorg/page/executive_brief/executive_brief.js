@@ -52,7 +52,7 @@ frappe.pages["executive-brief"].on_page_load = function (wrapper) {
         window.experiencePageComponents?.invalidate(root);
         root.html(`<header class="mw-header mw-workspace-header qorg-wp-header" data-page-section="Header"><div class="qorg-wp-identity"><span class="qorg-wp-icon" aria-hidden="true">${icon("dashboard")}</span><div class="mw-header-copy"><span class="mw-eyebrow">${escape(__("Organization snapshot"))}</span><h2>${escape(__("Executive Brief"))}</h2><p>${escape(data.company || __("Permitted records"))} · ${escape(data.profile || __("Standard experience"))}</p></div></div><small>${escape(__("Updated"))}: ${escape(data.generated_at ? frappe.datetime.str_to_user(data.generated_at) : "")}</small></header>
         ${(showMetrics && metrics.length) ? `<section class="eb-metrics" data-page-section="KPI Cards"><div class="mw-panel-head"><h3>${escape(__("Key indicators"))}</h3></div><div class="mw-cards experience-executive-metrics">${metricMarkup || `<p class="eb-empty">${escape(__("No indicators are available for the current permissions."))}</p>`}</div></section>` : ""}
-        ${showAttention ? `<section class="mw-panel eb-panel experience-executive-attention" data-page-section="Needs Attention"><div class="mw-panel-head"><h3>${escape(__("Needs attention"))}</h3><span>${Math.min(attention.length, 8)} / ${attentionTotal} ${attentionTotal > Math.min(attention.length, 8) ? `<button type="button" class="btn btn-default btn-xs eb-view-all">${escape(__("View all"))}</button>` : ""}</span></div><div class="mw-items">${attentionMarkup || `<p class="eb-empty">${escape(__("No attention items are currently visible."))}</p>`}</div></section>` : ""}
+        ${showAttention ? `<section class="mw-panel eb-panel experience-executive-attention" data-page-section="Needs Attention"><div class="mw-panel-head"><h3>${escape(__("Needs attention"))}</h3><span>${Math.min(attention.length, 8)} / ${attentionTotal} ${attentionTotal > Math.min(attention.length, 8) ? `<button type="button" class="btn btn-default btn-xs eb-view-all experience-queue-action">${escape(__("View all"))}</button>` : ""}</span></div><div class="mw-items">${attentionMarkup || `<p class="eb-empty">${escape(__("No attention items are currently visible."))}</p>`}</div></section>` : ""}
         ${showNativeAnalytics ? `<section class="mw-panel eb-panel experience-analytics-panel" data-page-section="Analytics"><div class="mw-panel-head"><h3>${escape(__("Current indicator distribution"))}</h3></div>${analyticsMarkup ? `<div role="list">${analyticsMarkup}</div>` : `<p class="eb-empty">${escape(__("No current indicator data available."))}</p>`}</section>` : ""}
         <footer class="eb-footer">${escape(__(data.explainability?.comparison_status || ""))} ${escape(__(data.explainability?.trend_status || ""))}</footer>`);
         const cols = Math.max(1, Math.min(4, Number(settings.page_card_columns) || 4));
@@ -63,34 +63,57 @@ frappe.pages["executive-brief"].on_page_load = function (wrapper) {
             navigate(list[Number(this.dataset.index)]);
         });
         const workload = Array.isArray(data.workload) ? data.workload : [];
-        if (showAttention && workload.length) {
+        if (showAttention) {
             const panel = $('<section class="mw-panel eb-panel eb-workload" data-page-section="Workload"></section>').insertBefore(root.find('.eb-footer').first());
-            const head = $('<div class="mw-panel-head"><h3></h3></div>').appendTo(panel);
+            const head = $('<div class="mw-panel-head"><h3></h3><span class="mw-panel-controls"></span></div>').appendTo(panel);
             head.find('h3').text(__('Open workload by responsible user'));
-            const table = $('<table class="table table-bordered table-condensed"><thead><tr></tr></thead><tbody></tbody></table>').appendTo(panel);
-            [__('Responsible user'), __('Open'), __('Overdue'), __('Critical'), ''].forEach(label => $('<th></th>').text(label).appendTo(table.find('thead tr')));
-            let expanded = false;
-            const button = $('<button type="button" class="btn btn-default btn-sm"></button>').appendTo(head);
-            function fill() {
-                table.find('tbody').empty();
-                (expanded ? workload : workload.slice(0, 8)).forEach(item => {
-                    const row = $('<tr></tr>').appendTo(table.find('tbody'));
-                    [item.assignee === '__unassigned__' ? __('Unassigned') : item.assignee, item.open, item.overdue, item.critical]
-                        .forEach(value => $('<td></td>').text(String(value ?? '')).appendTo(row));
-                    const cell = $('<td></td>').appendTo(row);
-                    $('<button type="button" class="btn btn-default btn-xs"></button>').text(__('View records'))
-                        .on('click', () => window.experiencePageComponents?.openWorkQueue('Management attention records',
-                            'qorg.qorg.experience.executive_brief.get_attention_items',
-                            {company: data.company || null, assignee: item.assignee})).appendTo(cell);
-                });
-                button.text(expanded ? __('Show less') : __('View all') + ' (' + workload.length + ')');
+            const limit = Math.min(8, attention.length || 6);
+            const list = $('<div class="mw-items"></div>').appendTo(panel);
+            function openAssignee(item, dialog) {
+                dialog?.hide();
+                window.experiencePageComponents?.openWorkQueue('Management attention records',
+                    'qorg.qorg.experience.executive_brief.get_attention_items',
+                    {company: data.company || null, assignee: item.assignee}, root);
             }
-            button.toggle(workload.length > 8).on('click', () => { expanded = !expanded; fill(); });
-            fill();
+            function describe(item) {
+                return [__('Open') + ': ' + (item.open || 0), __('Overdue') + ': ' + (item.overdue || 0),
+                    __('Critical') + ': ' + (item.critical || 0)].join(' · ');
+            }
+            function assigneeLabel(item) {
+                return item.assignee === '__unassigned__' ? __('Unassigned') : String(item.assignee || '');
+            }
+            workload.slice(0, limit).forEach(item => {
+                const row = $('<button type="button" class="mw-item eb-workload-item"></button>').appendTo(list);
+                $('<span class="mw-status" aria-hidden="true"></span>').attr('data-severity',
+                    item.critical ? 'critical' : item.overdue ? 'overdue' : 'normal').appendTo(row);
+                const copy = $('<span class="mw-item-text"></span>').appendTo(row);
+                $('<strong dir="auto"></strong>').text(assigneeLabel(item)).attr('title', assigneeLabel(item)).appendTo(copy);
+                $('<small></small>').text(describe(item)).attr('title', describe(item)).appendTo(copy);
+                $('<span class="mw-open-label"></span>').text(__('View records')).appendTo(row);
+                row.on('click', () => openAssignee(item));
+            });
+            if (!workload.length) $('<p class="mw-empty"></p>').text(__('No open workload.')).appendTo(list);
+            const controls = head.find('.mw-panel-controls');
+            $('<span></span>').text(Math.min(workload.length, limit) + ' / ' + workload.length).appendTo(controls);
+            if (workload.length > limit) $('<button type="button" class="btn btn-default btn-xs experience-queue-action"></button>')
+                .text(__('View all')).appendTo(controls).on('click', () => {
+                    const dialog = new frappe.ui.Dialog({title: __('Open workload by responsible user'), size: 'large'});
+                    window.experiencePageComponents?.themeDialog(dialog, root);
+                    const rows = $('<div class="experience-record-list"></div>').appendTo(dialog.$body);
+                    workload.forEach(item => {
+                        const row = $('<div class="experience-record-list-item"></div>').appendTo(rows);
+                        const copy = $('<div class="experience-record-list-details"></div>').appendTo(row);
+                        $('<strong dir="auto"></strong>').text(assigneeLabel(item)).attr('title', assigneeLabel(item)).appendTo(copy);
+                        $('<small></small>').text(describe(item)).attr('title', describe(item)).appendTo(copy);
+                        $('<button type="button" class="btn btn-default btn-sm experience-queue-action"></button>')
+                            .text(__('View records')).on('click', () => openAssignee(item, dialog)).appendTo(row);
+                    });
+                    dialog.show();
+                });
         }
         // Complete the native sections before synchronously arranging configured content.
         window.experiencePageComponents?.mount(root, "executive-brief", {company: data.company || null, presentation: data.presentation});
-        root.find(".eb-view-all").on("click", () => window.experiencePageComponents?.openWorkQueue("Management attention records", "qorg.qorg.experience.executive_brief.get_attention_items", {company: data.company || null}));
+        root.find(".eb-view-all").on("click", () => window.experiencePageComponents?.openWorkQueue("Management attention records", "qorg.qorg.experience.executive_brief.get_attention_items", {company: data.company || null}, root));
         root.find("[data-jump-attention]").on("click", () => root.find(".experience-executive-attention")[0]?.scrollIntoView({behavior: "smooth", block: "start"}));
     }
     async function load(silent = false) {

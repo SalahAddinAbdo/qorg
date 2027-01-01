@@ -1,4 +1,4 @@
-"""Optional, permission-scoped widget catalog. Never changes user configuration."""
+"""Optional permission-scoped catalog with narrowly targeted legacy repairs."""
 from __future__ import annotations
 
 # (key, title, DocType, kind, group, field, value source, value, audience)
@@ -49,6 +49,7 @@ CATALOG = (
  ('quality_inspections_by_status','Quality Inspection Status','Quality Inspection','Chart','status',None,None,None,'executive-brief'),
  ('recent_payment_entries','Recent Payment Entries','Payment Entry','List',None,None,None,None,'executive-brief'),
  ('recent_stock_entries','Recent Stock Movements','Stock Entry','List',None,None,None,None,'executive-brief'),
+ ('draft_expense_claims','Draft Expense Claims','Expense Claim','List',None,None,None,None,'executive-brief'),
  ('recent_expense_claims','Recent Expense Claims','Expense Claim','List',None,None,None,None,'executive-brief'),
  ('recent_issues','Recent Service Issues','Issue','List',None,None,None,None,'executive-brief'),
  ('my_draft_journal_entries','My Draft Journal Entries','Journal Entry','List',None,'owner','Current User',None,'my-work-center'),
@@ -124,7 +125,7 @@ def catalog_records():
                    'asset_incidents_pending_decision', 'shared_cost_allocation_failures',
                    'physical_verifications_pending_approval', 'stock_handovers_discrepancy_review'}:
             filters.append({'fieldname':'docstatus','operator':'!=','value_source':'Fixed Value','value':'2'})
-        if key.startswith('my_draft_'):
+        if key.startswith('my_draft_') or key == 'draft_expense_claims':
             filters.append({'fieldname':'docstatus','operator':'=','value_source':'Fixed Value','value':'0'})
         if filters:record['source_filters']=filters
         records.append(record)
@@ -152,6 +153,44 @@ def _align_personal_draft_source(frappe, record, existing=None):
         widget.save(ignore_permissions=True)
     else:
         old[0]["fieldname"] = "custom_current_responsible_user"
+
+
+def _repair_executive_expense_selection(frappe):
+    """Replace only the shipped, mismatched personal expense list on Executive Brief."""
+    if not frappe.db.exists("DocType", "Experience Settings"):
+        return
+    personal = frappe.db.exists("Widget Definition", {"widget_key": "catalog_my_draft_expense_claims"})
+    target = frappe.db.exists("Widget Definition", {"widget_key": "catalog_draft_expense_claims", "enabled": 1})
+    if not personal or not target:
+        return
+    destination = frappe.get_doc("Widget Definition", target)
+    if (destination.get("metric_source_doctype") != "Expense Claim"
+            or destination.get("widget_type") != "List" or destination.get("surfaces") != "executive-brief"):
+        return
+    source = frappe.get_doc("Widget Definition", personal)
+    # Never replace customized definitions or widen their specially configured access.
+    if (source.get("label") != "My Draft Expense Claims" or source.get("surfaces") != "my-work-center"
+            or source.get("metric_source_doctype") != "Expense Claim"
+            or source.get("allowed_roles") or source.get("required_feature")):
+        return
+    filters = [{key: row.get(key) or "" for key in ("fieldname", "operator", "value_source", "value")}
+               for row in source.get("source_filters") or []]
+    if len(filters) != 2 or filters[0] not in [
+        {"fieldname": field, "operator": "=", "value_source": "Current User", "value": ""}
+        for field in ("owner", "custom_current_responsible_user")
+    ] or filters[1] != {"fieldname": "docstatus", "operator": "=", "value_source": "Fixed Value", "value": "0"}:
+        return
+    settings = frappe.get_single("Experience Settings")
+    changed = False
+    for row in settings.get("executive_page_metrics") or []:
+        if (row.get("enabled") and row.get("widget_definition") == personal
+                and row.get("doctype_name") == "Expense Claim" and row.get("label") == "My Draft Expense Claims"
+                and not row.get("only_my_records")):
+            frappe.db.set_value(row.doctype, row.name,
+                {"widget_definition": target, "label": "Draft Expense Claims"}, update_modified=False)
+            changed = True
+    if changed:
+        frappe.clear_document_cache("Experience Settings", settings.name)
 
 
 def provision_catalog():
@@ -219,4 +258,5 @@ def provision_catalog():
             frappe.log_error(title='Optional widget catalog entry skipped',
                              message=f'{key}: {exc}')
             skipped+=1
+    _repair_executive_expense_selection(frappe)
     return {'created':created,'skipped':skipped}

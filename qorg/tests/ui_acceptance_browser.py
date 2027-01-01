@@ -134,6 +134,14 @@ def main():
                         root.locator(".experience-configured-metric").filter(has_text="CI Assigned Work").click()
                         dialog = page.locator(".modal:visible").filter(has_text="My work records")
                         expect(dialog.get_by_role("button", name="Next", exact=True)).to_be_enabled(timeout=60_000)
+                        assert root.locator(".mw-header").evaluate("el => el.nextElementSibling.matches('.mw-filter-summary')")
+                        queue_row = dialog.locator(".experience-record-list-item").first
+                        expect(queue_row).to_be_visible()
+                        assert queue_row.evaluate("el => getComputedStyle(el).display === 'grid'")
+                        assert queue_row.locator(".experience-record-list-details strong").evaluate(
+                            "el => getComputedStyle(el).textOverflow === 'ellipsis'")
+                        assert queue_row.locator(".experience-queue-action").evaluate(
+                            "el => getComputedStyle(el).whiteSpace === 'nowrap'")
                         dialog.get_by_role("button", name="Next", exact=True).click()
                         expect(dialog.get_by_role("button", name="Previous", exact=True)).to_be_enabled(timeout=60_000)
                         page.keyboard.press("Escape")
@@ -148,6 +156,8 @@ def main():
                         a_box, w_box = attention.bounding_box(), workload.bounding_box()
                         assert abs(a_box["y"] - w_box["y"]) <= 2, (a_box, w_box)
                         assert abs(a_box["width"] - w_box["width"]) <= 2, (a_box, w_box)
+                        assert abs(a_box["height"] - w_box["height"]) <= 2, (a_box, w_box)
+                        expect(workload.locator(".eb-workload-item").first).to_be_visible()
                         assert abs(a_box["x"] - w_box["x"]) >= a_box["width"], (a_box, w_box)
                         page.set_viewport_size({"width": 540, "height": 900})
                         page.wait_for_function("""() => {
