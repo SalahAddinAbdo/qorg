@@ -17,6 +17,8 @@
 | الويدجت | القائمة تقطع عند 20 والمخطط لا يوضح الفئات المتبقية | احترام حد القائمة حتى 50 وإظهار مجموع الفئات الأخرى دون رابط خاطئ |
 | الويدجت | نقص تعريفات اختيارية للمتأخرات | تعريفات للمهام المتأخرة ومسؤوليات المستخدم والتسليمات المتأخرة والحرجة، دون فرضها في الصفحة |
 
+| الموردون | قفل الملف أثناء المراجعة لم يتعرف على الحالة الفعلية Under Due Diligence وقد يرفض تغيير القفل المحسوب | توحيد حالات المراجعة والسماح بتحديث الحقل المحسوب فقط مع استمرار منع تعديل بيانات المورد دون طلب تحديث |
+
 ## ترتيب الحقول
 
 تعديل مواقع Column Break فقط في: Payroll Allocation Result، Employee Time Permission، Supplier Registration، Travel Report، Funding Budget Rule، Budget Period، Workforce Funding Destination، Vehicle Request، Trip Feedback، Payroll Reconciliation Detail، Monthly Effort Certification، Managed Task Share، Budget Line، Vehicle Trip، Shared Cost Allocation Run، Stock Handover.

@@ -3,7 +3,8 @@ from frappe import _
 from frappe.utils import add_days, nowdate
 from qorg.qorg.procurement_contracting.settings import get_setting
 
-LOCKED_STATUSES = {"Submitted", "Under Review", "Due Diligence", "Approved", "Suspended", "Expired"}
+REVIEW_STATUSES = {"Submitted", "Under Review", "Due Diligence", "Under Due Diligence"}
+LOCKED_STATUSES = REVIEW_STATUSES | {"Approved", "Suspended", "Expired"}
 BANK_FIELDS = {"bank_name", "account_name", "account_number", "iban", "swift_code", "bank_currency", "bank_confirmation"}
 
 
@@ -11,13 +12,13 @@ def validate_supplier_registration(doc, method=None):
     settings = frappe.get_single("Buying Settings")
     old = None if doc.is_new() else frappe.get_doc(doc.doctype, doc.name)
     should_lock = (
-        (settings.qorg_lock_profile_during_review and doc.registration_status in {"Submitted", "Under Review", "Due Diligence"})
+        (settings.qorg_lock_profile_during_review and doc.registration_status in REVIEW_STATUSES)
         or (settings.qorg_lock_profile_after_approval and doc.registration_status == "Approved")
     )
     doc.profile_locked = int(bool(should_lock))
     if old and old.profile_locked and not doc.update_requested:
         changed = [f.fieldname for f in doc.meta.fields if doc.get(f.fieldname) != old.get(f.fieldname)]
-        allowed = {"update_requested", "documents", "registration_status", "reviewer", "risk_rating", "review_expiry_date"}
+        allowed = {"update_requested", "documents", "registration_status", "reviewer", "risk_rating", "review_expiry_date", "profile_locked"}
         forbidden = [f for f in changed if f not in allowed]
         if forbidden:
             frappe.throw(_("Supplier profile is locked. Request an update before changing: {0}").format(", ".join(forbidden)))

@@ -27,6 +27,36 @@ class JourneyWidgetTests(unittest.TestCase):
     def experience(self, name):
         return load(EXPERIENCE + "." + name, "experience/" + name + ".py")
 
+    def test_supplier_review_lock_matches_native_workflow_state(self):
+        self.frappe._ = lambda value: value
+        self.utils.add_days = lambda *_: "2027-01-01"
+        self.frappe.get_single = Mock(return_value=Record(qorg_lock_profile_during_review=1,
+                qorg_lock_profile_after_approval=0,qorg_lock_bank_information=0,qorg_profile_validity_days=365))
+        settings = ModuleType("qorg.qorg.procurement_contracting.settings")
+        settings.get_setting = lambda *_: None
+        sys.modules[settings.__name__] = settings
+        module = load("qorg.qorg.procurement_contracting.supplier_profile", "procurement_contracting/supplier_profile.py")
+        class SupplierDoc(Record):
+            def __setattr__(self, name, value):
+                self[name] = value
+        fields = SimpleNamespace(fields=[SimpleNamespace(fieldname=field) for field in
+                                         ("registration_status","profile_locked","legal_name")])
+        previous = SupplierDoc(registration_status="Submitted", profile_locked=1, legal_name="Supplier")
+        self.frappe.get_doc = Mock(return_value=previous)
+        self.frappe.throw = Mock(side_effect=ValueError("Locked"))
+        doc = SupplierDoc(doctype="Supplier Registration", name="CI", is_new=lambda:False,
+                          meta=fields, registration_status="Under Due Diligence",
+                          profile_locked=1, legal_name="Supplier")
+        module.validate_supplier_registration(doc)
+        self.assertEqual(doc.profile_locked, 1)
+        doc.legal_name = "Changed without approval"
+        with self.assertRaises(ValueError):
+            module.validate_supplier_registration(doc)
+        doc.legal_name = "Supplier"
+        doc.registration_status = "Approved"
+        module.validate_supplier_registration(doc)
+        self.assertEqual(doc.profile_locked, 0)
+
     def test_native_metrics_do_not_raise_for_standard_invoice_or_order(self):
         metrics = self.experience("domain_operational_metrics")
         self.assertIsNone(metrics.operational_state("Purchase Invoice", {"outstanding_amount": 100}))
