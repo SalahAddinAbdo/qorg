@@ -64,11 +64,11 @@ async function main() {
     const start=pagesCode.indexOf('        const content = ordered.filter');
     const end=pagesCode.indexOf('        hideNativeMetricContainers(root);',start);
     assert.ok(start>=0 && end>start);
-    let recordAppends=0, labelled=0;
+    let recordAppends=0, labelled=0, renderedFields=[], renderedTitles=[];
     class Node {
         constructor(markup='', length=1) {this.markup=markup;this.length=length;this[0]={};}
         attr(key,value){if(this.markup.includes('experience-content-widgets') && key==='aria-label' && value==='Data views')labelled++;return this;}
-        addClass(){return this;} text(){return this;} css(){return this;} on(){return this;} prop(){return this;}
+        addClass(){return this;} text(value){if(this.markup==='<small></small>')renderedFields.push(value);if(this.markup.includes('experience-record-list-title'))renderedTitles.push(value);return this;} css(){return this;} on(){return this;} prop(){return this;}
         append(node){if(this.markup.includes('experience-record-list-item') && node?.markup.includes('experience-record-open'))recordAppends++;return this;}
         appendTo(node){node.append(this);return this;}
         find(){return new Node('',0);} children(){return new Node('',0);} first(){return this;} last(){return this;}
@@ -76,13 +76,19 @@ async function main() {
     }
     const ordered=[
         {content_type:'Chart',label:'Task status',rows:[{label:'Open',value:2}]},
-        {content_type:'List',label:'My tasks',rows:[{name:'T1',doctype:'Task',route:['Form','Task','T1'],status:'Open'}]},
+        {content_type:'List',label:'My tasks',item_limit:1,rows:[
+            {name:'T1',doctype:'Task',route:['Form','Task','T1'],columns:{status:'Open',amount:0},column_order:['amount','status'],column_labels:{amount:'Amount',status:'Status'}},
+            {name:'T2',doctype:'Task',route:['Form','Task','T2']}]},
+        {content_type:'List',label:'No actions',show_item_actions:false,rows:[{name:'T3',doctype:'Task',route:['Form','Task','T3'],columns:{},status:'Hidden'}]},
+        {content_type:'List',label:'Hidden empty',show_empty_state:false,rows:[]},
         {content_type:'Chart',label:'Empty chart',rows:[],placement:'After Main Content'},
     ];
     const tooltipHelper = pagesCode.slice(pagesCode.indexOf('    function textWithTooltip('), pagesCode.indexOf('    function render(root, response)'));
     vm.runInNewContext(tooltipHelper + pagesCode.slice(start,end),{ordered,$:s=>new Node(s),__:s=>s,root:new Node(),header:new Node('header'),frappe:ctx.frappe});
     assert.equal(recordAppends,1,'one Open button per record');
-    assert.equal(labelled,3,'every configured data view runs without an undefined section');
+    assert.equal(labelled,4,'every visible configured data view runs without an undefined section');
+    assert.deepEqual(renderedFields,['Amount: 0','Status: Open'],'configured order and zero preserved; hidden legacy status not resurrected');
+    assert.deepEqual(renderedTitles,['T1','T3'],'row cap and empty state respected');
 
     // Exercise the actual hiding helper; it must target only retired native
     // indicators, not configured widgets, the header, work lists or actions.

@@ -200,6 +200,65 @@
     function textWithTooltip(node, value) {
         return node.text(value).attr('title', value).attr('dir', 'auto');
     }
+    // Widget-defined record lists use the same panel/header/row geometry as
+    // Needs attention. The server owns the fields, order, count and routes.
+    function renderRecordPanel(panel, widget, rows) {
+        panel.addClass('experience-record-panel mw-panel');
+        if (widget.display_style === 'Compact List') panel.addClass('experience-record-panel-compact');
+        const head = $('<div class="mw-panel-head"></div>').appendTo(panel);
+        textWithTooltip($('<h3></h3>'), __(widget.label || 'Data view')).appendTo(head);
+        const controls = $('<span class="mw-panel-controls"></span>').appendTo(head);
+        const total = Math.max(rows.length, Number(widget.total) || 0);
+        const showActions = widget.show_item_actions !== false;
+        if (widget.show_item_count !== false) $('<span class="experience-record-count"></span>')
+            .text(rows.length + ' / ' + total).appendTo(controls);
+        if (showActions && total > rows.length && widget.list_source?.doctype) {
+            $('<button type="button" class="experience-queue-action experience-record-view-all"></button>')
+                .text(__('View all')).on('click', () => {
+                    frappe.route_options = {...(widget.list_source.filters || {})};
+                    frappe.set_route('List', widget.list_source.doctype);
+                }).appendTo(controls);
+        }
+        if (widget.description) $('<p class="experience-record-description"></p>').text(__(widget.description)).appendTo(panel);
+        if (!rows.length) {
+            $('<p class="mw-empty" role="status"></p>').text(__('No data available for the selected filters.')).appendTo(panel);
+            return;
+        }
+        const list = $('<div class="experience-record-list mw-items" role="list"></div>').appendTo(panel);
+        rows.forEach(r => {
+            const actionable = showActions && Array.isArray(r.route) && r.route.length === 3 &&
+                r.route[0] === 'Form' && r.route[1] === r.doctype && r.route[2] === r.name;
+            const entry = $('<div class="experience-record-list-item mw-item" role="listitem"></div>').appendTo(list);
+            $('<span class="mw-status experience-record-dot" aria-hidden="true"></span>').appendTo(entry);
+            const copy = $('<div class="experience-record-copy mw-item-text"></div>').appendTo(entry);
+            textWithTooltip($('<strong class="experience-record-list-title"></strong>'), String(r.title || r.name || '')).appendTo(copy);
+            const details = $('<div class="experience-record-list-details"></div>');
+            if (r.columns && typeof r.columns === 'object' && !Array.isArray(r.columns)) {
+                // Explicit order survives JSON key sorting. An empty selection
+                // is intentional: never resurrect hidden status/due-date fields.
+                const keys = Array.isArray(r.column_order) ? r.column_order : Object.keys(r.columns);
+                keys.forEach(key => {
+                    if (!Object.prototype.hasOwnProperty.call(r.columns, key)) return;
+                    const value = r.columns[key];
+                    const label = r.column_labels?.[key] || key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+                    const display = value === null || value === undefined || value === '' ? '—' :
+                        (['status', 'approval_status', 'workflow_state'].includes(key) ? __(String(value)) : String(value));
+                    textWithTooltip($('<small></small>'), __(String(label)) + ': ' + display).appendTo(details);
+                });
+            } else {
+                if (r.status) textWithTooltip($('<small></small>'), __(String(r.status))).appendTo(details);
+                if (r.due_date) textWithTooltip($('<small></small>'), String(r.due_date)).appendTo(details);
+            }
+            copy.append(details);
+            if (actionable) {
+                entry.addClass('is-actionable');
+                entry.on('click', event => { if (!$(event.target).closest('button').length) frappe.set_route(...r.route); });
+                $('<button type="button" class="experience-record-open experience-queue-action mw-open-label"></button>')
+                    .text(__('Open')).attr('aria-label', __('Open') + ' ' + String(r.title || r.name || ''))
+                    .on('click', () => frappe.set_route(...r.route)).appendTo(entry);
+            }
+        });
+    }
     function render(root, response) {
         root.find('.experience-configured-actions,.experience-configured-metrics,.experience-linked-widget-metrics,.experience-content-widgets').remove();
         const visual = response.visual || {};
@@ -349,6 +408,9 @@
         if (content.length) {
             const groups = new Map();
             content.forEach(widget => {
+                const limit = Math.max(1, Math.min(50, Number(widget.item_limit) || 50));
+                const rows = (Array.isArray(widget.rows) ? widget.rows : []).slice(0, widget.kind === 'list' ? limit : 20);
+                if (widget.kind === 'list' && !rows.length && widget.show_empty_state === false) return;
                 const placement = ['Automatic', 'After Metrics', 'Before Main Content', 'After Main Content'].includes(widget.placement)
                     ? widget.placement : 'Automatic';
                 if (!groups.has(placement)) groups.set(placement, $('<section class="experience-content-widgets" data-page-section="Data Views" aria-label="Data views"></section>').attr('data-widget-placement', placement));
@@ -356,9 +418,13 @@
                 container.attr('aria-label', __('Data views'));
                 const panel = $('<article class="experience-content-widget"></article>');
                 if (widget.display_width === 'Full Width') panel.addClass('experience-content-widget-full');
+                if (widget.kind === 'list') {
+                    renderRecordPanel(panel, widget, rows);
+                    container.append(panel);
+                    return;
+                }
                 $('<h3></h3>').text(__(widget.label || 'Data view')).appendTo(panel);
                 if (widget.description) $('<p></p>').text(__(widget.description)).appendTo(panel);
-                const rows = (Array.isArray(widget.rows) ? widget.rows : []).slice(0, widget.kind === 'list' ? 50 : 20);
                 if (Number(widget.omitted_count) > 0) rows.push({label: 'Other categories', value: Number(widget.omitted_count), aggregate: true});
                 if (!rows.length) {
                     $('<p class="experience-content-empty" role="status"></p>')
@@ -378,46 +444,7 @@
                 };
                 const canDrill = row => Boolean(widget.drilldown && row && !row.aggregate && row.label != null &&
                     row.label !== '' && row.label !== 'Not Set');
-                if (widget.kind === 'list') {
-                    const list = $('<div class="experience-record-list" role="list"></div>');
-                    rows.forEach(r => {
-                        const entry = $('<div class="experience-record-list-item" role="listitem"></div>');
-                        const button = $('<button type="button" class="btn btn-default btn-sm experience-record-open experience-queue-action"></button>').text(__('Open')); 
-                        if (Array.isArray(r.route) && r.route.length === 3 && r.route[0] === 'Form' && r.route[1] === r.doctype && r.route[2] === r.name) {
-                            entry.addClass('is-actionable');
-                            button.on('click', () => frappe.set_route(...r.route));
-                            entry.on('click', event => { if (!$(event.target).closest('button').length) frappe.set_route(...r.route); });
-                            entry.attr('tabindex', '0').attr('aria-label', String(r.title || r.name || __('Open record')));
-                            entry.on('keydown', event => { if (event.target === entry[0] && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); frappe.set_route(...r.route); } });
-                        } else button.prop('disabled', true);
-                        const copy = $('<div class="experience-record-copy"></div>').appendTo(entry);
-                        textWithTooltip($('<strong class="experience-record-list-title"></strong>'), String(r.title || r.name || '')).appendTo(copy);
-                        const configured = r.columns && typeof r.columns === 'object' ? Object.entries(r.columns) : [];
-                        if (configured.length) {
-                            const details = $('<span class="experience-record-list-details"></span>');
-                            configured.forEach(([key, value]) => {
-                                if (value === null || value === undefined || value === '') return;
-                                const label = r.column_labels && r.column_labels[key] || key.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-                                textWithTooltip($('<small></small>'), __(String(label)) + ': ' + (['status', 'approval_status', 'workflow_state'].includes(key) ? __(String(value)) : String(value))).appendTo(details);
-                            });
-                            copy.append(details);
-                        } else {
-                            if (r.status) textWithTooltip($('<small></small>'), __(String(r.status))).appendTo(copy);
-                            if (r.due_date) textWithTooltip($('<small></small>'), String(r.due_date)).appendTo(copy);
-                        }
-                        if (Array.isArray(r.route)) entry.append(button);
-                        list.append(entry);
-                    });
-                    panel.append(list);
-                    if (Number(widget.total) > rows.length && widget.list_source?.doctype) {
-                        $('<button type="button" class="btn btn-default btn-sm mt-2 experience-queue-action"></button>')
-                            .text(__('View all') + ' (' + Number(widget.total) + ')')
-                            .on('click', () => {
-                                frappe.route_options = {...(widget.list_source.filters || {})};
-                                frappe.set_route('List', widget.list_source.doctype);
-                            }).appendTo(panel);
-                    }
-                } else if (widget.kind === 'table') {
+                if (widget.kind === 'table') {
                     const table = $('<table><thead><tr><th scope="col"></th><th scope="col"></th></tr></thead><tbody></tbody></table>');
                     table.find('th').eq(0).text(__(widget.label || 'Category'));
                     table.find('th').eq(1).text(__("Count"));

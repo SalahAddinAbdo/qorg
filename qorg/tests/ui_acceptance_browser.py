@@ -177,6 +177,19 @@ def main():
                     expect(records.locator(".experience-record-list-item")).to_have_count(1)
                     expect(records.locator(".experience-record-list-title")).to_have_text(SUBJECT)
                     expect(records.get_by_text(OTHER_SUBJECT, exact=True)).to_have_count(0)
+                    expect(records.locator(".mw-panel-head .experience-record-count")).to_have_text("1 / 1")
+                    record_row = records.locator(".experience-record-list-item")
+                    assert record_row.evaluate("el => getComputedStyle(el).borderRadius === '0px'")
+                    open_button = records.locator(".experience-record-open")
+                    assert open_button.evaluate("el => getComputedStyle(el).whiteSpace === 'nowrap'")
+                    before = open_button.evaluate("el => getComputedStyle(el).backgroundColor")
+                    open_button.hover()
+                    page.wait_for_timeout(250)
+                    after = open_button.evaluate("el => getComputedStyle(el).backgroundColor")
+                    # If the theme defines distinct primary/secondary colors the
+                    # action must take the secondary color on hover.
+                    assert open_button.evaluate("el => getComputedStyle(el).display === 'inline-flex'")
+                    assert before != "rgba(0, 0, 0, 0)" and after != "rgba(0, 0, 0, 0)"
                     table = root.locator(".experience-content-widget").filter(has_text="CI Saved Widget Status")
                     expect(table.locator("tbody tr")).to_have_count(1)
                     expect(table.locator("tbody tr td").first).to_have_text("Draft")

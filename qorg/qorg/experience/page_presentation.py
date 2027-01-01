@@ -321,7 +321,13 @@ def build_page_presentation(page, company=None, *, work_data=None):
                     if result:
                         content_widgets.append({'row_id': row.get('name'), 'label': row.get('label') or widget.label,
                             'description': row.get('description') or '', 'kind': 'list', 'rows': result['rows'],
-                            'total': result['total'], 'list_source': {'doctype': result['doctype'], 'filters': result['filters']} if widget.get('record_action_type') != 'No Action' else None,
+                            'total': result['total'], 'item_limit': result.get('item_limit', 5),
+                            'display_style': result.get('display_style', 'List'),
+                            'show_empty_state': result.get('show_empty_state', True),
+                            'show_item_count': result.get('show_item_count', True),
+                            'show_item_actions': result.get('show_item_actions', True),
+                            'list_source': {'doctype': result['doctype'], 'filters': result['filters']}
+                            if widget.get('record_action_type') != 'No Action' and result.get('show_item_actions', True) else None,
                             'placement': row.get('display_placement') or 'Automatic',
                             'display_width': row.get('display_width') or 'Half Width'})
                 except Exception:

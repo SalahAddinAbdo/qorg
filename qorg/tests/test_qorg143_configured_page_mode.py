@@ -69,7 +69,9 @@ class FixedMetricModeTests(Base):
                     display_placement="Automatic" if kind=="Metric" else "After Main Content",
                     display_width="Full Width", as_dict=lambda:{}) for i,kind in enumerate(types)]
         grouped=Mock(side_effect=lambda widget, filters, **kwargs: {"kind":widget.widget_type.lower(),"rows":[{"label":"Open","value":3}],"total":3,"group_field":"status","filters":{}})
-        listing=Mock(return_value={"rows":[{"name":"TASK-1","doctype":"Task"}],"total":1,"doctype":"Task","filters":{}})
+        listing=Mock(return_value={"rows":[{"name":"TASK-1","doctype":"Task"}],"total":3,"doctype":"Task","filters":{},
+            "item_limit":1,"display_style":"Compact List","show_empty_state":False,
+            "show_item_count":False,"show_item_actions":False})
         multi=Mock(return_value={"value":9,"breakdown":[]})
         with patch.dict(sys.modules,{
             "qorg.qorg.experience.widget_data_sources":mod("data",get_grouped_data=grouped),
@@ -84,6 +86,13 @@ class FixedMetricModeTests(Base):
                 self.assertEqual(result["page_items"][0]["placement"],"After Main Content")
                 self.assertEqual(result["page_items"][0]["display_width"],"Full Width")
                 self.assertEqual(result["page_items"][-1]["value"],9)
+                record_list = result["page_items"][2]
+                self.assertEqual(record_list["item_limit"], 1)
+                self.assertEqual(record_list["display_style"], "Compact List")
+                self.assertFalse(record_list["show_empty_state"])
+                self.assertFalse(record_list["show_item_count"])
+                self.assertFalse(record_list["show_item_actions"])
+                self.assertIsNone(record_list["list_source"])
                 expected_scope = "personal" if page == "my-work-center" else None
                 self.assertEqual(grouped.call_args.kwargs["scope"], expected_scope)
                 self.assertEqual(listing.call_args.kwargs["scope"], expected_scope)
@@ -150,3 +159,57 @@ class FixedMetricModeTests(Base):
             self.assertFalse(fields[f"{prefix}_page_actions_mode"].get("hidden"))
             self.assertFalse(fields[f"{prefix}_page_metrics"].get("hidden"))
             self.assertFalse(fields[f"{prefix}_page_actions"].get("hidden"))
+
+
+class RecordListConfigurationTests(Base):
+    def setUp(self):
+        super().setUp()
+        self.module = load("qorg.qorg.experience.widget_record_list", "experience/widget_record_list.py")
+        self.f.has_permission = Mock(return_value=True)
+        fields = {"subject":Doc(fieldtype="Data",label="Subject"),
+                  "grand_total":Doc(fieldtype="Currency",label="Grand Total"),
+                  "status":Doc(fieldtype="Select",label="Status")}
+        self.f.get_meta.return_value = Doc(istable=False,issingle=False,title_field="subject",
+                                          get_field=lambda name:fields.get(name))
+        self.f.get_list = Mock(side_effect=lambda *args, **kwargs:
+            [{"value":9}] if kwargs["fields"] == [{"COUNT":"name","as":"value"}] else
+            [{"name":"R1","subject":"Title","grand_total":0}])
+        data = mod("data", validate_widget_filters=lambda widget:None,
+                   resolve_widget_filters=lambda widget, filters:filters or {})
+        patcher = patch.dict(sys.modules,{"qorg.qorg.experience.widget_data_sources":data})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_order_labels_limit_and_hidden_fields(self):
+        widget = Doc(data_source_type="DocType",widget_type="List",metric_source_doctype="Task",
+            item_limit=2,list_order_by="Created (Oldest First)",display_style="Compact List",
+            show_empty_state=0,show_item_count=0,show_item_actions=0,
+            list_column_rows=[Doc(fieldname="grand_total",label="Amount",enabled=1),
+                Doc(fieldname="title",label="Chosen title",enabled=1),
+                Doc(fieldname="status",enabled=0)])
+        result = self.module.get_record_list(widget, {"name":"R1"})
+        self.assertEqual(result["total"],9)
+        self.assertEqual(result["item_limit"],2)
+        self.assertEqual(result["display_style"],"Compact List")
+        self.assertFalse(result["show_item_count"])
+        self.assertFalse(result["show_empty_state"])
+        self.assertFalse(result["show_item_actions"])
+        row = result["rows"][0]
+        self.assertEqual(row["column_order"],["grand_total","subject"])
+        self.assertEqual(row["columns"],{"grand_total":0,"subject":"Title"})
+        self.assertEqual(row["column_labels"]["subject"],"Chosen title")
+        self.assertIsNone(row["route"])
+        query = self.f.get_list.call_args.kwargs
+        self.assertEqual(query["fields"],["name","subject","grand_total"])
+        self.assertEqual(query["order_by"],"creation asc")
+        self.assertEqual(query["limit_page_length"],2)
+        self.assertEqual(query["filters"],{"name":"R1"})
+
+    def test_all_columns_hidden_and_no_action(self):
+        widget = Doc(data_source_type="DocType",widget_type="List",metric_source_doctype="Task",
+            record_action_type="No Action",list_column_rows=[Doc(fieldname="status",enabled=0)])
+        result = self.module.get_record_list(widget)
+        self.assertEqual(result["item_limit"],5)
+        self.assertEqual(result["rows"][0]["columns"],{})
+        self.assertEqual(result["rows"][0]["column_order"],[])
+        self.assertIsNone(result["rows"][0]["route"])
