@@ -215,6 +215,12 @@
     function textWithTooltip(node, value) {
         return node.text(value).attr('title', value).attr('dir', 'auto');
     }
+    function queueDate(value) {
+        if (!value) return '';
+        const raw = String(value);
+        const iso = raw.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+        return iso ? (frappe.datetime?.str_to_user?.(iso) || iso) : raw;
+    }
     // Widget-defined record lists use the same panel/header/row geometry as
     // Needs attention. The server owns the fields, order, count and routes.
     function renderRecordPanel(panel, widget, rows) {
@@ -625,7 +631,10 @@
                     const row = $('<div class="experience-record-list-item"></div>').appendTo(list);
                     const details = $('<div class="experience-record-list-details"></div>').appendTo(row);
                     textWithTooltip($('<strong></strong>'), String(item.label || item.key || '')).appendTo(details);
-                    textWithTooltip($('<small></small>'), [item.description, item.due_date].filter(Boolean).join(' · ')).appendTo(details);
+                    const description = item.description || (item.provider === 'todo' ? __('Assigned work') : '');
+                    const date = queueDate(item.due_date);
+                    textWithTooltip($('<small></small>'), [description, date].filter(Boolean).join(' · '))
+                        .attr('title', [description, item.due_date].filter(Boolean).join(' · ')).appendTo(details);
                     if (Array.isArray(item.route) && item.route.length === 3 && item.route[0] === 'Form') {
                         $('<button type="button" class="btn btn-default btn-sm experience-queue-action"></button>').text(__('Open'))
                             .on('click', () => {dialog.hide(); frappe.set_route(...item.route);}).appendTo(row);

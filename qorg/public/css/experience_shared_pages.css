@@ -374,3 +374,30 @@ html[data-qorg-theme-runtime="1"] :is(.experience-my-work,.experience-executive-
  color:var(--experience-action-hover-ink,#000) !important;
  border-color:transparent !important;
 }
+
+/* The Desk sidebar consumes viewport width. Limit card columns using the
+   actual content pane, while keeping the saved column count as the ceiling. */
+.experience-profile-preview-page {container-type:inline-size}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page)
+.experience-summary-host .mw-card .mw-metric-label {
+ word-break:normal;overflow-wrap:break-word;min-inline-size:0;
+}
+@container (max-width:1120px) {
+ :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page)
+ > .experience-configured-metrics,
+ :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) > .experience-summary-host > .mw-cards {
+  grid-template-columns:repeat(min(3,var(--experience-grid-columns,4)),minmax(0,1fr));
+ }
+}
+@container (max-width:840px) {
+ :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) > .experience-configured-metrics,
+ :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) > .experience-summary-host > .mw-cards {
+  grid-template-columns:repeat(min(2,var(--experience-grid-columns,4)),minmax(0,1fr));
+ }
+}
+@container (max-width:540px) {
+ :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) > .experience-configured-metrics,
+ :is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) > .experience-summary-host > .mw-cards {
+  grid-template-columns:minmax(0,1fr);
+ }
+}

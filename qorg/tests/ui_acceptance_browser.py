@@ -25,6 +25,64 @@ PAGES = (
 )
 
 
+def verify_responsive_theme_geometry(page):
+    """Probe real loaded Desk styles without editing configuration or records."""
+    result = page.evaluate("""() => {
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:absolute;inset:0 auto auto 0;opacity:0;pointer-events:none';
+        const card = '<button class="mw-card mw-desktop-card qorg-home-metric qorg-home-metric--action">' +
+            '<span class="mw-metric-icon qorg-home-metric__icon"></span>' +
+            '<span class="mw-metric-label">Other workflow responsibilities</span>' +
+            '<strong>12345</strong><span class="mw-metric-arrow">›</span></button>';
+        const stage = '<span class="experience-journey__stage" data-state="completed">' +
+            '<b>Vehicle Assignment and Trip</b><i></i><em>Completed</em>' +
+            '<span class="experience-journey__evidence"><a>CI-RECORD</a></span></span>';
+        probe.innerHTML = '<div class="experience-my-work" style="padding:0;max-inline-size:none">' +
+            '<section class="experience-summary-host"><div class="mw-cards" style="--experience-grid-columns:4">' +
+            card.repeat(4) + '</div></section></div>' +
+            '<div class="experience-journey__rail" style="width:700px;--qorg-journey-completed-color:#137934">' +
+            stage.repeat(2) + '</div>';
+        document.body.append(probe);
+        try {
+            const root = probe.querySelector('.experience-my-work');
+            const grid = root.querySelector('.mw-cards');
+            const cards = [1260, 1024, 800, 480].map(width => {
+                root.style.inlineSize = width + 'px';
+                const label = grid.querySelector('.mw-metric-label');
+                return [width, getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+                    getComputedStyle(label).wordBreak];
+            });
+            const rail = probe.querySelector('.experience-journey__rail');
+            const journeys = [];
+            for (const dir of ['ltr', 'rtl']) {
+                rail.dir = dir;
+                for (const [width, marker] of [[120,16], [120,36], [280,16], [280,36]]) {
+                    rail.style.setProperty('--qorg-journey-stage-min-width', width + 'px');
+                    rail.style.setProperty('--qorg-journey-marker-size', marker + 'px');
+                    const first = rail.firstElementChild;
+                    const box = first.getBoundingClientRect();
+                    const dot = first.querySelector('i');
+                    const mark = dot.getBoundingClientRect();
+                    const line = getComputedStyle(first, '::after');
+                    journeys.push({dir, width, marker, actualWidth:box.width, actualMarker:mark.width,
+                        alignment:Math.abs(mark.top + mark.height/2 - box.top - parseFloat(line.top) - 1),
+                        separated:mark.bottom <= first.querySelector('em').getBoundingClientRect().top + 1,
+                        color:getComputedStyle(dot).backgroundColor});
+                }
+            }
+            return {cards, journeys};
+        } finally { probe.remove(); }
+    }""")
+    assert [row[1] for row in result["cards"]] == [4, 3, 2, 1], result
+    assert all(row[2] == "normal" for row in result["cards"]), result
+    for row in result["journeys"]:
+        assert abs(row["actualWidth"] - row["width"]) < 1, row
+        assert abs(row["actualMarker"] - row["marker"]) < 1, row
+        assert row["alignment"] <= 2 and row["separated"], row
+        assert row["color"] == "rgb(19, 121, 52)", row
+    print("PASS: content-pane metric columns and journey theme geometry at min/max sizes in LTR/RTL", flush=True)
+
+
 def main():
     output = Path(os.environ.get("QORG_UI_EVIDENCE_DIR", "ui-evidence"))
     output.mkdir(parents=True, exist_ok=True)
@@ -115,6 +173,7 @@ def main():
                     assert all(order.index("Widget Metric Cards") < i for i, key in enumerate(order)
                                if key not in ("Header", "Quick Actions", "KPI Cards", "Widget Metric Cards")), order
                     if route == "my-work-center":
+                        verify_responsive_theme_geometry(page)
                         order = root.locator(":scope > [data-page-section]").evaluate_all(
                             "nodes => nodes.map(n => n.dataset.pageSection)")
                         assert order.index("Needs Attention") < order.index("Responsibilities"), order
