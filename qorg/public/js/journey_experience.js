@@ -34,7 +34,7 @@
             <b>${esc(__(stage.label || stage.doctype || stage.key))}</b>
             <i aria-hidden="true"></i>
             ${ids ? `<span class="experience-journey__evidence">${ids}${more}</span>` : ""}
-            <em>${esc(labels[stage.state] || __(stage.state || "planned"))}</em>
+            <em>${esc(labels[stage.state] || __(stage.state || "planned"))}${stage.optional ? " · " + esc(__("Optional")) : ""}</em>
         </span>`;
     }
 
@@ -51,12 +51,12 @@
 
     function render(host, payload, selectedKey) {
         const journeys = payload.journeys || [];
-        const ordered = [...journeys].sort((a, b) => (a.applicability_status === "applicable" ? 0 : 1) - (b.applicability_status === "applicable" ? 0 : 1));
+        const ordered = [...journeys].sort((a, b) => (a.applicability_status === "applicable" ? 0 : 1) - (b.applicability_status === "applicable" ? 0 : 1) || Number(Boolean(b.company_specific)) - Number(Boolean(a.company_specific)) || Number(Boolean(b.is_default && b.applicability_status !== "applicable")) - Number(Boolean(a.is_default && a.applicability_status !== "applicable")) || Number(a.priority || 100) - Number(b.priority || 100));
         const journey = ordered.find((item) => item.key === selectedKey) || ordered[0];
         if (!journey) { host.remove(); return; }
         const counts = journey.stages.reduce((result, stage) => { result[stage.state] = (result[stage.state] || 0) + 1; return result; }, {});
         const completed = Number(journey.completed_stages || 0);
-        const total = Number(journey.total_stages || journey.stages.length);
+        const total = Number(journey.total_stages ?? journey.stages.length);
         const percent = Math.max(0, Math.min(100, Number(journey.progress_percent || 0)));
         const choices = ordered.filter((item) => item.applicability_status !== "not_applicable");
         host.innerHTML = `

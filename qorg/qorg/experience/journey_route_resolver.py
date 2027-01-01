@@ -101,12 +101,12 @@ def _travel_projection(doc, definition, connected):
     costs = root.get("costings") or []
     funding = root.get("qorg_funding") or []
     no_cost = bool(costs) and all(row.get("qorg_method") == "No Cost" for row in costs) and not funding
-    if no_cost:
+    if no_cost and not definition.get("configured_conditions"):
         stages.difference_update({"fund", "advance", "expense", "payment"})
-    elif funding and not any(row.get("settlement_method") == "Employee Advance" and
+    elif not definition.get("configured_conditions") and funding and not any(row.get("settlement_method") == "Employee Advance" and
                              row.get("payment_responsibility") == "Employee" for row in funding):
         stages.discard("advance")
-    if root.get("qorg_vehicle_required") in (0, "0", False) and not root.get("qorg_vehicle_request"):
+    if not definition.get("configured_conditions") and root.get("qorg_vehicle_required") in (0, "0", False) and not root.get("qorg_vehicle_request"):
         stages.difference_update({"vehicle_request", "trip"})
     return {"route_key": "no_cost_travel" if no_cost else "funded_travel" if funding else "generic",
             "reason_code": "verified_travel_requirements",
@@ -204,6 +204,6 @@ def apply_route_projection(definition, resolution):
         existing.add(item.get("key"))
     result["stages"] = tuple(base)
     from qorg.qorg.experience.journey_graph import project_transitions
-    result["transitions"] = tuple(project_transitions(base, result.get("transitions") or ()))
+    result["transitions"] = tuple(project_transitions(base, result.get("transitions") or (), strict=result.get("reconnect_policy") == "Strict"))
     result["route_label"] = resolution["route_label"]
     return result

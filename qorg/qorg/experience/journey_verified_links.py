@@ -176,7 +176,7 @@ DOMAIN_SHORTCUTS = {
 }
 
 
-def resolve_builtin_chain(doc, stages, journey_key):
+def resolve_builtin_chain(doc, stages, journey_key, *, definition=None):
     """Follow directed, typed native links without turning shared peers into evidence.
 
     Resolve ancestors first. If there is exactly one verified root, follow
@@ -188,7 +188,22 @@ def resolve_builtin_chain(doc, stages, journey_key):
     if doc.doctype not in ordered:
         return {doc.doctype: [doc.name]}
     types = set(ordered)
-    pairs = set(zip(ordered, ordered[1:])) | DOMAIN_SHORTCUTS.get(journey_key, set())
+    if definition:
+        by_key = {row["key"]: row["doctype"] for row in stages}
+        root_type = definition.get("root_doctype") or ordered[0]
+        # Configured connections, not table adjacency, drive evidence lookup.
+        pairs = {(by_key[edge["from_stage"]], by_key[edge["to_stage"]])
+                 for edge in definition.get("transitions", ())
+                 if edge.get("transition_type") in {"Next","Branch","Parallel","Join"}
+                 and edge.get("from_stage") in by_key and edge.get("to_stage") in by_key}
+        if not pairs and not definition.get("transitions") and definition.get("reconnect_policy") != "Strict":
+            pairs = set(zip(ordered, ordered[1:]))
+        # A direct root link remains evidence even when an optional intermediate
+        # document does not exist. Shared company or employee fields never count.
+        pairs |= {(root_type, target) for target in ordered if target != root_type}
+    else:
+        root_type = ordered[0]
+        pairs = set(zip(ordered, ordered[1:])) | DOMAIN_SHORTCUTS.get(journey_key, set())
     forward, backward = defaultdict(set), defaultdict(set)
     for source, target in pairs:
         if source == target or not {source, target} <= types:
@@ -205,7 +220,7 @@ def resolve_builtin_chain(doc, stages, journey_key):
                 continue
             for target_type in sorted(adjacency.get(source_type, ())):
                 for name in (_neighbors(source_type, source_name, target_type, allow_project=True)
-                             if journey_key == "grant_lifecycle" else _neighbors(source_type, source_name, target_type)):
+                             if journey_key == "grant_lifecycle" or (definition and root_type == "Project") else _neighbors(source_type, source_name, target_type)):
                     identity = (target_type, name)
                     if identity in visited:
                         continue
@@ -215,7 +230,6 @@ def resolve_builtin_chain(doc, stages, journey_key):
                     queue.append((target_type, name, depth + 1))
         return visited
 
-    root_type = ordered[0]
     current = (doc.doctype, doc.name)
     ancestors = walk({current}, backward)
     roots = {identity for identity in ancestors if identity[0] == root_type}

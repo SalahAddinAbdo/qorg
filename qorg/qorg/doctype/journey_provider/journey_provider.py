@@ -22,9 +22,6 @@ class JourneyProvider(Document):
         if not KEY.fullmatch(self.provider_key or ""):
             frappe.throw(_("Provider Key must use lowercase letters, numbers and underscores."))
         method = (self.method or "").strip()
-        if not method.startswith("qorg.") or "._" in method or method.endswith("._"):
-            frappe.throw(_("Provider Method must be a public method inside the application namespace."))
-        try:
-            frappe.get_attr(method)
-        except Exception:
-            frappe.throw(_("Provider Method could not be imported. Check the full public Python path."))
+        from qorg.qorg.experience.journey_configuration import SUPPORTED_PROVIDER_METHODS
+        if self.enabled and method not in SUPPORTED_PROVIDER_METHODS:
+            frappe.throw(_("Select a registered journey evidence provider method. Arbitrary Python calls are not supported."))

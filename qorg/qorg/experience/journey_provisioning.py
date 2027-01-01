@@ -31,6 +31,14 @@ def provision_builtin_document_journeys():
         return
     from qorg.qorg.experience.generic_journeys import GENERIC_JOURNEY_REGISTRY
 
+    # Provision one explicit, safe special evidence adapter. Existing provider
+    # records are never overwritten or dynamically invoked as arbitrary methods.
+    if frappe.db.exists("DocType","Journey Provider") and not frappe.db.exists("Journey Provider","special_document_evidence"):
+        from qorg.qorg.experience.journey_configuration import PROVIDER_METHOD
+        frappe.get_doc({"doctype":"Journey Provider","provider_key":"special_document_evidence",
+                        "label":"Related Document and Child Table Evidence","enabled":1,
+                        "method":PROVIDER_METHOD,
+                        "description":"Resolves supported child-table stages from readable parent documents."}).insert(ignore_permissions=True)
     default_roots = set()
     for journey_key, definition in GENERIC_JOURNEY_REGISTRY.items():
         available = [stage for stage in definition.get("stages", ()) if frappe.db.exists("DocType", stage.get("doctype"))]
@@ -89,6 +97,7 @@ def provision_builtin_document_journeys():
                 "enabled": 1,
                 "feature_key": stage.get("feature"),
                 "parallel_group": stage.get("parallel_group"),
+                "condition": stage.get("condition"),
             })
         doc.set("transitions", [])
         transitions = list(definition.get("transitions") or [])
@@ -107,6 +116,7 @@ def provision_builtin_document_journeys():
                 "branch_key": transition.get("branch_key"),
                 "parallel_group": transition.get("parallel_group"),
                 "join_policy": transition.get("join_policy"),
+                "condition": transition.get("condition"),
             })
         if existing:
             doc.save(ignore_permissions=True)

@@ -20,14 +20,16 @@ def _can_be_ready(stage, previous, states, graph):
     return False
 
 
-def evaluate_progress(stages,current_doctype=None,transitions=None):
-    graph=build_graph(stages,transitions or [])
+def evaluate_progress(stages,current_doctype=None,transitions=None, *, strict=False):
+    graph=build_graph(stages,transitions or [],strict=strict)
     result=[]; states={}
     for index,raw in enumerate(stages):
         stage=dict(raw); state=stage.get("state") or "available"; evidence=stage.get("evidence") or []; reason=stage.get("state_reason")
         if not stage.get("available",True): state,reason="not_applicable","The stage document or required feature is not available for this company."
         elif state in ACTIVE or state in TERMINAL:
             reason=reason or {"active":"A linked record exists and is still in progress.","partial":"Linked records or operational quantities show partial completion.","completed":"The configured completion evidence has been satisfied.","returned":"A linked return or return-state record was detected.","reopened":"A previously completed stage has been reopened.","blocked":"A linked record is blocked, rejected, on hold, or failed.","cancelled":"The linked evidence was cancelled.","skipped":"The selected route allows this stage to be skipped.","not_applicable":"This stage does not apply to the selected route."}.get(state)
+        elif stage.get("optional") and not evidence and not stage.get("is_current_document"):
+            state,reason="skipped","Optional stage without linked evidence."
         elif evidence: state,reason="active","A linked record exists and is awaiting completion."
         elif stage.get("is_current_document", stage.get("doctype") == current_doctype): state,reason="active","This is the document currently being viewed."
         elif _can_be_ready(stage, result, states, graph):
@@ -41,6 +43,9 @@ def evaluate_progress(stages,current_doctype=None,transitions=None):
              or next((x for x in reversed(result) if x["state"] in {"active","partial"}),None)
              or next((x for x in result if x["state"]=="ready"),None)
              or (result[-1] if result else None))
-    completed=sum(x["state"]=="completed" for x in result); applicable=sum(x["state"]!="not_applicable" for x in result)
+    required=[x for x in result if not x.get("optional") and x["state"]!="not_applicable"]
+    completed=sum(x["state"] in {"completed","skipped"} for x in required); applicable=len(required)
+    if required and completed==applicable:
+        current=required[-1]
     graph_view={k:v for k,v in graph.items() if k not in {"incoming","outgoing"}}
-    return {"stages":result,"current_stage":current.get("key") if current else None,"current_stage_label":current.get("label") if current else None,"current_position":current.get("position") if current else 0,"total_stages":applicable,"completed_stages":completed,"progress_percent":round(completed/applicable*100,1) if applicable else 0,"counts":{s:sum(x["state"]==s for x in result) for s in STATE_LABELS},"graph":graph_view,"guidance_only":True,"blocking":False}
+    return {"stages":result,"current_stage":current.get("key") if current else None,"current_stage_label":current.get("label") if current else None,"current_position":current.get("position") if current else 0,"total_stages":applicable,"completed_stages":completed,"progress_percent":round(completed/applicable*100,1) if applicable else (100 if result else 0),"counts":{s:sum(x["state"]==s for x in result) for s in STATE_LABELS},"graph":graph_view,"guidance_only":True,"blocking":False}

@@ -55,7 +55,7 @@ def persist_journey_instance(root_doc, journey_payload, definition_snapshot=None
     if not frappe.db.exists("DocType", INSTANCE):
         return None
     try:
-        journey_name = _journey_name(journey_payload["key"])
+        journey_name = journey_payload.get("definition_name") or _journey_name(journey_payload["key"])
         name = _instance_name(journey_name, root_doc.doctype, root_doc.name)
         exists = frappe.db.exists(INSTANCE, name)
         instance = frappe.get_doc(INSTANCE, name) if exists else frappe.new_doc(INSTANCE)
@@ -75,7 +75,7 @@ def persist_journey_instance(root_doc, journey_payload, definition_snapshot=None
             "guidance_only": 1,
             "started_on": instance.started_on or root_doc.get("creation") or now_datetime(),
             "last_evaluated_on": now_datetime(),
-            "completed_on": (instance.completed_on or now_datetime()) if stages and all(row.get("state") in {"completed","skipped","not_applicable"} for row in stages) else None,
+            "completed_on": (instance.completed_on or now_datetime()) if stages and all(row.get("optional") or row.get("state") in {"completed","skipped","not_applicable"} for row in stages) else None,
             "resolution_source": "Fallback" if route.get("reason_code", "").endswith("fallback") else "Automatic",
             "resolution_reason": route.get("reason"),
             "resolution_confidence": route.get("confidence") or "Medium",

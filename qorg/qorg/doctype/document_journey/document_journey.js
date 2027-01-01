@@ -144,8 +144,12 @@ function validate_route(frm) {
 }
 function preview_route(frm) {
   frappe.call({method:"qorg.qorg.doctype.document_journey.document_journey.preview_route", args:{name:frm.doc.name}}).then((r) => {
-    const rows=(r.message?.stages||[]).map((x)=>`<li><strong>${frappe.utils.escape_html(x.label)}</strong> <span class="text-muted">${frappe.utils.escape_html(x.document_type)}</span></li>`).join("");
-    frappe.msgprint({title:__("Route Preview"),message:`<p>${__("Guidance only. This route does not block navigation.")}</p><ol>${rows}</ol>`});
+    const esc = frappe.utils.escape_html;
+    const stages = r.message?.stages || [];
+    const labels = Object.fromEntries(stages.map(row => [row.key,row.label]));
+    const rows=stages.map(x=>`<li><strong>${esc(x.label)}</strong> <span class="text-muted">${esc(x.document_type)} · ${esc(__(x.required?"Required":"Optional"))} · ${esc(__(x.completion_policy || ""))}</span>${x.condition ? `<div class="text-muted">${esc(x.condition)}</div>` : ""}</li>`).join("");
+    const edges = (r.message?.transitions || []).map(edge => `<li>${esc(labels[edge.from_stage] || edge.from_stage)} → ${esc(labels[edge.to_stage] || edge.to_stage)} · ${esc(__(edge.type))}${edge.condition ? ` <code>${esc(edge.condition)}</code>` : ""}</li>`).join("");
+    frappe.msgprint({title:__("Route Preview"),message:`<p>${__("Guidance only. This route does not block navigation.")}</p><ol>${rows}</ol><p><strong>${__("Transitions")}</strong> · ${esc(__(r.message?.reconnect_policy || ""))}</p><ul>${edges}</ul>`});
   });
 }
 function duplicate_route(frm) {

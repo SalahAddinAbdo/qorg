@@ -72,7 +72,7 @@
    "fieldtype": "Data",
    "label": "Provider Method",
    "reqd": 1,
-   "description": "Developer-only public Python method inside the qorg namespace, for example qorg.qorg.experience.providers.resolve_example."
+   "description": "Registered evidence-provider method. Use qorg.qorg.experience.journey_configuration.resolve_special_evidence for supported child tables."
   }
  ],
  "links": [],

@@ -201,6 +201,77 @@ class JourneyWidgetTests(unittest.TestCase):
             self.assertIn("solicitation",result["included_stage_keys"])
             self.assertTrue(result["route_discrepancy"])
 
+    def test_configured_conditions_use_verified_root_and_never_execute_python(self):
+        self.frappe._ = lambda text: text
+        self.frappe.get_meta = Mock(return_value=SimpleNamespace(get_field=lambda name: SimpleNamespace(fieldname=name,fieldtype="Check",permlevel=0) if name=="qorg_vehicle_required" else None))
+        self.experience("journey_applicability")
+        self.experience("journey_graph")
+        config = self.experience("journey_configuration")
+        root = Record(doctype="Travel Request",qorg_vehicle_required=0,costings=[Record(qorg_method="No Cost")],qorg_funding=[])
+        self.frappe.get_doc = Mock(return_value=root)
+        child = Record(doctype="Travel Report")
+        self.assertIs(config.resolve_root(child,{"root_doctype":"Travel Request"},{"Travel Request":["TR"]}),root)
+        self.assertIsNone(config.resolve_root(child,{"root_doctype":"Travel Request"},{"Travel Request":["TR","TR2"]}))
+        self.assertTrue(config.evaluate_condition("doc.journey_no_cost and not doc.qorg_vehicle_required",root))
+        for expression in ("__import__('os')","doc.__class__","doc.get('bad_field')","doc.qorg_vehicle_required + 1"):
+            with self.assertRaises(ValueError):
+                config.validate_condition(expression,"Travel Request")
+            self.assertIsNone(config.evaluate_condition(expression,root))
+        definition={"root_doctype":"Travel Request","stages":[
+           {"key":"request","doctype":"Travel Request"},{"key":"vehicle","doctype":"Vehicle Request","condition":"doc.qorg_vehicle_required == 1"},
+           {"key":"report","doctype":"Travel Report"}],"transitions":[
+           {"from_stage":"request","to_stage":"vehicle","transition_type":"Next"},
+           {"from_stage":"vehicle","to_stage":"report","transition_type":"Next"}]}
+        projected = config.apply_conditions(definition,root,{"Travel Request":["TR"],"Travel Report":["REPORT"]},"Travel Report")
+        self.assertEqual([row["key"] for row in projected["stages"]],["request","report"])
+        self.assertEqual([(row["from_stage"],row["to_stage"]) for row in projected["transitions"]],[("request","report")])
+        historical = config.apply_conditions(definition,root,{"Vehicle Request":["VR"]},"Travel Request")
+        self.assertEqual(historical["stages"][1]["condition_status"],"not_matched")
+        strict = config.apply_conditions({**definition,"reconnect_policy":"Strict"},root,{},"Travel Report")
+        self.assertFalse(strict["transitions"])
+        self.assertEqual(strict["reconnect_policy"],"Strict")
+
+    def test_explicit_condition_and_optional_stage_control_readiness(self):
+        self.frappe._ = lambda text: text
+        self.frappe.get_meta = Mock(return_value=SimpleNamespace(get_field=lambda name: SimpleNamespace(fieldtype="Check",permlevel=0)))
+        self.experience("journey_applicability")
+        graph = self.experience("journey_graph")
+        progress = self.experience("journey_progress")
+        config = self.experience("journey_configuration")
+        root = Record(doctype="Travel Request",qorg_vehicle_required=0)
+        stages=[{"key":"request","label":"Request","state":"completed"},
+                {"key":"optional","label":"Optional","optional":True},
+                {"key":"report","label":"Report","state":"completed"}]
+        result=progress.evaluate_progress(stages,transitions=[
+            {"from_stage":"request","to_stage":"optional","transition_type":"Next"},
+            {"from_stage":"optional","to_stage":"report","transition_type":"Next"}])
+        self.assertEqual(result["progress_percent"],100)
+        self.assertEqual(result["total_stages"],2)
+        self.assertEqual(result["stages"][1]["state"],"skipped")
+        projected=config.apply_conditions({"stages":[{"key":"request","doctype":"Travel Request"},{"key":"report","doctype":"Travel Report"}],
+                "transitions":[{"from_stage":"request","to_stage":"report","transition_type":"Next","condition":"doc.qorg_vehicle_required == 1"}]},
+                root,{},"Travel Request")
+        self.assertFalse(projected["transitions"])
+        self.assertFalse(graph.build_graph(projected["stages"],projected["transitions"],strict=True)["edges"])
+        unknown=config.apply_conditions({"stages":projected["stages"],"transitions":[{"from_stage":"request","to_stage":"report","transition_type":"Next","condition":"doc.qorg_vehicle_required == 1"}]},None,{},"Travel Report")
+        self.assertFalse(graph.prerequisites_satisfied("report",{"request":"completed"},graph.build_graph(unknown["stages"],unknown["transitions"])))
+
+    def test_custom_graph_discovers_direct_root_links_without_sequential_siblings(self):
+        module=self.experience("journey_verified_links")
+        pairs={(("Travel Request","A"),("Travel Report","RA")),(("Travel Request","B"),("Travel Report","RB")),
+               (("Travel Request","A"),("Vehicle Request","VA"))}
+        def neighbors(dt,name,target):
+            return [b[1] for a,b in pairs | {(b,a) for a,b in pairs} if a==(dt,name) and b[0]==target]
+        module._neighbors=neighbors
+        stages=[{"key":"request","doctype":"Travel Request"},{"key":"vehicle","doctype":"Vehicle Request"},{"key":"report","doctype":"Travel Report"}]
+        definition={"root_doctype":"Travel Request","stages":stages,"transitions":[
+           {"from_stage":"request","to_stage":"vehicle","transition_type":"Branch"},
+           {"from_stage":"request","to_stage":"report","transition_type":"Branch"}]}
+        root=module.resolve_builtin_chain(Record(doctype="Travel Request",name="A"),stages,"custom",definition=definition)
+        child=module.resolve_builtin_chain(Record(doctype="Travel Report",name="RA"),stages,"custom",definition=definition)
+        self.assertEqual(root,child)
+        self.assertEqual(root,{"Travel Request":["A"],"Travel Report":["RA"],"Vehicle Request":["VA"]})
+
     def test_hidden_stage_reconnect_and_cancelled_stage_never_unlocks(self):
         graph = self.experience("journey_graph")
         stages = [{"key": "request"}, {"key": "order"}]

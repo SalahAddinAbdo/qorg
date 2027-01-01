@@ -22,14 +22,17 @@ from qorg.qorg.experience.journey_progress import evaluate_progress
 from qorg.qorg.experience.journey_verified_links import verified_stage_evidence, resolve_builtin_chain
 from qorg.qorg.experience.journey_graph import project_transitions
 from qorg.qorg.experience.journey_applicability import evaluate_applicability
+from qorg.qorg.experience.journey_configuration import apply_conditions, resolve_root, get_provider_evidence
 
 CONTRACT_VERSION = "generic-journey-v2"
 
 
-def _stage(key, label, doctype, *, feature=None, kind="standard", completion_policy=None):
+def _stage(key, label, doctype, *, feature=None, kind="standard", completion_policy=None, condition=None):
     stage = {"key": key, "label": label, "doctype": doctype, "feature": feature, "kind": kind}
     if completion_policy:
         stage["completion_policy"] = completion_policy
+    if condition:
+        stage["condition"] = condition
     return stage
 
 
@@ -170,16 +173,16 @@ GENERIC_JOURNEY_REGISTRY = {
     },
     "travel_and_settlement": {
         "label": "Travel and Settlement",
-        "version": 2,
+        "version": 3,
         "stages": (
             _stage("request", "Travel Request", "Travel Request"),
-            _stage("fund", "Travel Fund", "Travel Fund"),
-            _stage("advance", "Employee Advance", "Employee Advance"),
-            _stage("vehicle_request", "Vehicle Request", "Vehicle Request"),
-            _stage("trip", "Vehicle Trip", "Vehicle Trip"),
+            _stage("fund", "Travel Fund", "Travel Fund", condition="not doc.journey_no_cost"),
+            _stage("advance", "Employee Advance", "Employee Advance", condition="doc.journey_advance_expected"),
+            _stage("vehicle_request", "Vehicle Request", "Vehicle Request", condition="doc.journey_vehicle_expected"),
+            _stage("trip", "Vehicle Trip", "Vehicle Trip", condition="doc.journey_vehicle_expected"),
             _stage("report", "Travel Report", "Travel Report"),
-            _stage("expense", "Expense Claim", "Expense Claim"),
-            _stage("payment", "Payment", "Payment Entry"),
+            _stage("expense", "Expense Claim", "Expense Claim", condition="not doc.journey_no_cost"),
+            _stage("payment", "Payment", "Payment Entry", condition="not doc.journey_no_cost"),
         ),
     },
     "service_allowance_accrual": {
@@ -326,15 +329,18 @@ def get_document_journey_payload(doctype, name, persist=False):
     doc = frappe.get_doc(doctype, name)
     company, project = _company(doc), _project(doc)
     journeys = []
-    managed = dict(get_applicable_managed_definitions(doctype, company))
+    actual_company = doc.get("company") or (frappe.db.get_value("Project",project,"company") if project else None)
+    managed = dict(get_applicable_managed_definitions(doctype, actual_company, document=doc))
     candidates = []
     for key, builtin in _definitions_for(doctype):
         configured = managed.pop(key, None)
         if configured is None and frappe.db.exists("DocType", "Document Journey"):
             rows = frappe.get_all("Document Journey", filters={"journey_key": key}, fields=["company", "enabled"], limit_page_length=0)
-            relevant = [row for row in rows if row.get("company") == company] if company else []
+            relevant = [row for row in rows if row.get("company") == actual_company] if actual_company else []
             relevant = relevant or [row for row in rows if not row.get("company")]
-            if relevant and not any(row.get("enabled") for row in relevant):
+            # A saved definition is authoritative, even if disabled, retired,
+            # invalid, or if this document type was deliberately removed.
+            if relevant:
                 continue
         candidates.append((key, configured or builtin))
     candidates.extend(managed.items())
@@ -342,7 +348,7 @@ def get_document_journey_payload(doctype, name, persist=False):
     for key, definition in candidates:
         # Asset Lifecycle is not an applicable purchase route for an ordinary
         # Material Request without fixed-asset items.
-        if doctype == "Material Request" and key == "asset_lifecycle":
+        if doctype == "Material Request" and key == "asset_lifecycle" and definition.get("definition_source") != "Customer":
             from qorg.qorg.experience.journey_route_resolver import _material_request_has_asset
             if not _material_request_has_asset(doc):
                 continue
@@ -354,26 +360,26 @@ def get_document_journey_payload(doctype, name, persist=False):
                 definition, definition["profile_override"] = apply_override(definition, override)
         except Exception:
             frappe.log_error(frappe.get_traceback(), "Journey profile override resolution failed")
-        if key == "stock_handover" and doctype == "Material Request" and doc.get("material_request_type") == "Purchase":
-            continue
-        applicability = evaluate_applicability(doc, definition)
-        if applicability["status"] == "not_applicable":
+        if key == "stock_handover" and doctype == "Material Request" and doc.get("material_request_type") == "Purchase" and definition.get("definition_source") != "Customer":
             continue
         is_customer_route = definition.get("source") == "managed" and definition.get("definition_source") != "Built-in"
-        # Project Lifecycle intentionally summarizes a project. Procurement,
-        # grants, expenses and other transaction cycles cannot use project-wide
-        # documents as evidence for an individual record.
         is_project_summary = key == "project_lifecycle" and not is_customer_route
         full_stages = [stage for stage in definition["stages"] if _doctype_exists(stage["doctype"])]
-        connected = None if is_customer_route or is_project_summary else resolve_builtin_chain(doc, full_stages, key)
-        if doctype == "Payment Entry" and key in ("procure_to_pay", "order_to_cash"):
+        connected = None if is_project_summary else resolve_builtin_chain(
+            doc, full_stages, key, definition=definition if is_customer_route else None)
+        applicability = evaluate_applicability(doc, definition, connected=connected)
+        if applicability["status"] == "not_applicable":
+            continue
+        root_doc = resolve_root(doc, definition, connected)
+        definition = apply_conditions(definition, root_doc, connected, doctype)
+        if not is_customer_route and doctype == "Payment Entry" and key in ("procure_to_pay", "order_to_cash"):
             party_type = doc.get("party_type")
             if (key == "procure_to_pay" and party_type != "Supplier") or (key == "order_to_cash" and party_type != "Customer"):
                 continue
-        if doctype == "Payment Entry" and key in ("expense_settlement", "travel_and_settlement", "service_allowance_accrual"):
+        if not is_customer_route and doctype == "Payment Entry" and key in ("expense_settlement", "travel_and_settlement", "service_allowance_accrual"):
             if not any(dt != "Payment Entry" and names for dt, names in (connected or {}).items()):
                 continue
-        if key == "asset_lifecycle" and doctype in ("Purchase Order", "Purchase Receipt"):
+        if not is_customer_route and key == "asset_lifecycle" and doctype in ("Purchase Order", "Purchase Receipt"):
             from qorg.qorg.experience.journey_route_resolver import _material_request_has_asset
             if not (connected or {}).get("Asset") and not any(
                 _material_request_has_asset(frappe.get_doc("Material Request", request))
@@ -382,7 +388,7 @@ def get_document_journey_payload(doctype, name, persist=False):
                 continue
         route_resolution = resolve_route(doc, key, definition, connected=connected)
         definition = apply_route_projection(definition, route_resolution)
-        stages = [_resolve_stage(stage, company) for stage in definition["stages"]]
+        stages = [_resolve_stage(stage, definition.get("company") or company) for stage in definition["stages"]]
         for stage in stages:
             if not stage["available"] and (connected or {}).get(stage["doctype"]):
                 stage["available"] = True
@@ -390,10 +396,10 @@ def get_document_journey_payload(doctype, name, persist=False):
         stages = [stage for stage in stages if stage["available"]]
         if not stages or not any(stage["doctype"] == doctype for stage in stages):
             continue
-        definition["transitions"] = project_transitions(stages, definition.get("transitions") or [])
+        definition["transitions"] = project_transitions(stages, definition.get("transitions") or [], strict=definition.get("reconnect_policy") == "Strict")
         project_evidence = _project_evidence(project, definition) if is_project_summary else {}
         if is_customer_route:
-            direct_evidence = verified_stage_evidence(doc, stages)
+            direct_evidence = verified_stage_evidence(doc, stages, connected=connected)
         elif is_project_summary:
             root = frappe.get_doc("Project", project) if project and frappe.has_permission("Project", "read", project) else doc
             direct_evidence = resolve_stage_evidence(root, stages)
@@ -413,6 +419,20 @@ def get_document_journey_payload(doctype, name, persist=False):
                     parent = frappe.get_doc(parent_type, parent_name)
                     for stage_key, items in resolve_domain_evidence(key, parent, stages).items():
                         direct_evidence.setdefault(stage_key, []).extend(items)
+        provider_evidence, provider_status = get_provider_evidence(doc, definition, stages, connected)
+        for stage in stages:
+            key_stage = stage["key"]
+            if stage.get("completion_policy") == "Provider Result":
+                # An unavailable provider must not count ordinary evidence as a
+                # completed provider-backed stage.
+                stage["provider_status"] = provider_status
+                items = provider_evidence.get(key_stage, []) if provider_status == "available" else []
+                stage["provider_completed_state"] = summarize_evidence(items, "All Linked Documents")
+                direct_evidence.setdefault(key_stage, []).extend(items)
+                if provider_status != "available":
+                    stage["provider_unavailable"] = True
+            elif provider_evidence.get(key_stage):
+                direct_evidence.setdefault(key_stage, []).extend(provider_evidence[key_stage])
         for index, stage in enumerate(stages):
             stage["sequence"] = (index + 1) * 10
             stage["is_current_document"] = any(item.get("doctype") == doctype and item.get("name") == name
@@ -427,14 +447,14 @@ def get_document_journey_payload(doctype, name, persist=False):
                 continue
             stage_items = direct_evidence.get(stage["key"]) or []
             if stage_items:
-                stage["state"] = summarize_evidence(stage_items, stage.get("completion_policy"))
+                stage["state"] = (stage.get("provider_completed_state") or "available") if stage.get("completion_policy") == "Provider Result" else summarize_evidence(stage_items, stage.get("completion_policy"))
                 stage["count"] = len(stage_items)
                 stage["evidence"] = stage_items
             else:
                 stage["state"] = _stage_state(stage, doctype if stage["is_current_document"] else None, project_evidence)
                 stage["count"] = int((project_evidence.get(stage["key"]) or {}).get("count") or 0)
                 stage["evidence"] = []
-        progress = evaluate_progress(stages, doctype, definition.get("transitions") or [])
+        progress = evaluate_progress(stages, doctype, definition.get("transitions") or [], strict=definition.get("reconnect_policy") == "Strict")
         stages = progress["stages"]
         journey_payload = {
             "key": key,
@@ -453,6 +473,11 @@ def get_document_journey_payload(doctype, name, persist=False):
             "transitions": list(definition.get("transitions") or []),
             "definition_source": definition.get("source", "code"),
             "definition_version": definition.get("version"),
+            "definition_name": definition.get("definition_name"),
+            "priority": definition.get("priority") or 100,
+            "is_default": bool(definition.get("is_default")),
+            "company_specific": bool(definition.get("company")),
+            "provider_status": provider_status,
             "profile_override": definition.get("profile_override"),
             "relationship_status": ("Confirmed Document Links" if any(stage.get("evidence") for stage in stages if stage.get("doctype") != doctype)
                                     else "Unconfirmed: no related documents found") if is_customer_route else "Built-in Evidence Resolution",
@@ -467,6 +492,10 @@ def get_document_journey_payload(doctype, name, persist=False):
             journeys.append(enrich_with_saved_instance(journey_payload, instance_name))
         else:
             journeys.append(journey_payload)
+    journeys.sort(key=lambda row: (0 if row.get("applicability_status") == "applicable" else 1,
+                                   0 if row.get("company_specific") else 1,
+                                   0 if row.get("applicability_status") != "applicable" and row.get("is_default") else 1,
+                                   int(row.get("priority") or 100)))
     return {
         "contract_version": CONTRACT_VERSION,
         "doctype": doctype,

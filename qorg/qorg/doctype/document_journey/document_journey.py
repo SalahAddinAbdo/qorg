@@ -59,8 +59,11 @@ class DocumentJourney(Document):
         for index, row in enumerate(self.stages or [], 1):
             counters[row.document_type] = counters.get(row.document_type, 0) + 1
             base = _key(row.stage_key or row.document_type or row.label)
-            if base in used:
-                base = f"{base}_{counters[row.document_type]}"
+            original = base
+            suffix = 2
+            while base in used:
+                base = f"{original}_{suffix}"
+                suffix += 1
             row.stage_key = base
             used.add(base)
             row.label = row.label or row.document_type
@@ -89,7 +92,7 @@ class DocumentJourney(Document):
             })
 
     def _validate_default_route(self):
-        if not cint(self.is_default) or not self.reference_document_type:
+        if not cint(self.is_default) or not cint(self.enabled) or self.configuration_status == "Retired" or not self.reference_document_type:
             return
         filters = {
             "reference_document_type": self.reference_document_type,
@@ -117,10 +120,13 @@ class DocumentJourney(Document):
 
 def build_validation_report(doc):
     messages = []
-    stages = [row for row in (doc.stages or []) if row.enabled]
-    keys = [row.stage_key for row in stages]
+    all_stages = list(doc.stages or [])
+    stages = [row for row in all_stages if row.enabled]
+    keys = [row.stage_key for row in all_stages]
     if not stages:
         messages.append(_("Add at least one enabled stage."))
+    if stages and stages[0].document_type != doc.reference_document_type:
+        messages.append(_("The first enabled stage must be the starting document type."))
     if len(keys) != len(set(keys)):
         messages.append(_("Stage keys must be unique."))
     for row in stages:
@@ -142,6 +148,21 @@ def build_validation_report(doc):
             messages.append(_("Parallel and Join connections require a Parallel Group."))
         if row.transition_type == "Join" and not row.join_policy:
             messages.append(_("Join connections require a Join Policy."))
+    from qorg.qorg.experience.journey_governance import validate_definition
+    from qorg.qorg.experience.journey_configuration import validate_condition, SUPPORTED_PROVIDER_METHODS
+    graph = validate_definition({"stages":[{"key":row.stage_key} for row in all_stages],
+                                 "transitions":[row.as_dict() for row in doc.transitions if row.enabled]})
+    messages.extend(_(issue["message"]) for issue in graph["issues"])
+    for row in (*all_stages,*(doc.transitions or [])):
+        if row.enabled and row.get("condition"):
+            try:
+                validate_condition(row.condition,doc.reference_document_type)
+            except ValueError as exc:
+                messages.append(_(str(exc)))
+    if doc.provider:
+        provider = frappe.db.get_value("Journey Provider",doc.provider,["enabled","method"],as_dict=True)
+        if not provider or not provider.get("enabled") or provider.get("method") not in SUPPORTED_PROVIDER_METHODS:
+            messages.append(_("Select an enabled, supported special evidence provider."))
     return {"valid": not messages, "messages": list(dict.fromkeys(messages))}
 
 
@@ -158,8 +179,11 @@ def preview_route(name):
     return {
         "guidance_only": True,
         "label": doc.label,
+        "reconnect_policy": doc.reconnect_policy,
+        "transitions": [{"from_stage":row.from_stage,"to_stage":row.to_stage,"type":row.transition_type,
+                         "condition":row.get("condition")} for row in doc.transitions if row.enabled],
         "stages": [
-            {"key": row.stage_key, "label": row.label, "document_type": row.document_type, "required": bool(row.required_stage), "completion_policy": row.completion_policy}
+            {"key": row.stage_key, "label": row.label, "document_type": row.document_type, "required": bool(row.required_stage), "completion_policy": row.completion_policy, "condition": row.get("condition")}
             for row in doc.stages if row.enabled
         ],
     }
@@ -174,18 +198,16 @@ def duplicate_as_custom(name):
     target = frappe.copy_doc(source)
     target.journey_key = None
     target.label = _("{0} - Custom").format(source.label)
-    # A new route is a fresh configuration, not a second active instance of
-    # the original company's policy, providers or applicability conditions.
+    # A new route is a disabled copy, not a second active instance of the original policy.
     target.company = None
-    target.provider = None
-    target.applicability_rules = []
-    target.applicability_mode = "All"
-    target.transitions = []
-    target.auto_build_transitions = 1
+    # Copy the complete definition, including applicability and provider. The
+    # copied route remains disabled until the administrator enables it.
+    # Retain the route graph, conditions and stable stage keys when copying.
+    target.auto_build_transitions = source.auto_build_transitions
     target.priority = 100
     for stage in target.stages or []:
         stage.name = None
-        stage.stage_key = None
+        # Preserve stage keys referenced by the copied graph.
     target.definition_source = "Customer"
     target.configuration_status = "Draft"
     target.version = 1

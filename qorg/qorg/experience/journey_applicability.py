@@ -147,14 +147,15 @@ def _evaluate_rule(doc, rule):
     return _compare(doc.get(fieldname), rule, df)
 
 
-def evaluate_applicability(doc, definition):
+def evaluate_applicability(doc, definition, connected=None):
     rules = list(definition.get("applicability_rules") or [])
     if not rules:
         return {"status": "candidate", "reason": "No applicability conditions configured", "matched": 0, "total": 0}
     root = definition.get("root_doctype")
     if root and doc.doctype != root:
         from qorg.qorg.experience.journey_verified_links import resolve_verified_chain
-        connected = resolve_verified_chain(doc, definition.get("stages") or [])
+        if connected is None:
+            connected = resolve_verified_chain(doc, definition.get("stages") or [])
         roots = connected.get(root) or []
         if len(roots) != 1 or not frappe.has_permission(root, "read", roots[0]):
             return {"status": "candidate", "reason": "Root document not uniquely verified", "matched": 0, "total": len(rules)}

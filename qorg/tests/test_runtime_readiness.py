@@ -1869,6 +1869,31 @@ class TestRuntimeReadiness(IntegrationTestCase):
                            if j["key"]=="travel_and_settlement")
             self.assertEqual(journey["route"]["route_key"],"no_cost_travel")
             self.assertEqual([stage["key"] for stage in journey["stages"]],["request","report"])
+        # An independently configured route must use its saved root condition,
+        # optional stage, and graph rather than the shipped travel-stage policy.
+        custom = frappe.get_doc({"doctype":"Document Journey","label":"CI Configured Travel Route",
+            "reference_document_type":"Travel Request","journey_type":"Custom","company":company,
+            "enabled":1,"is_default":0,"definition_source":"Customer","auto_build_transitions":0,
+            "reconnect_policy":"Nearest Available","applicability_mode":"All",
+            "applicability_rules":[{"source_field":"qorg_vehicle_required","operator":"Equals","expected_value":"0"}],
+            "stages":[{"stage_key":"begin","document_type":"Travel Request","label":"Begin","enabled":1,"required_stage":1},
+                      {"stage_key":"transport","document_type":"Vehicle Request","label":"Transport","enabled":1,
+                       "required_stage":0,"condition":"doc.qorg_vehicle_required == 1"},
+                      {"stage_key":"finish","document_type":"Travel Report","label":"Finish","enabled":1,"required_stage":1}],
+            "transitions":[{"from_stage":"begin","to_stage":"transport","transition_type":"Next","enabled":1},
+                           {"from_stage":"transport","to_stage":"finish","transition_type":"Next","enabled":1}]}).insert()
+        for source in (request,report):
+            journey = next(j for j in get_document_journey_payload(source.doctype,source.name)["journeys"] if j["key"]==custom.journey_key)
+            self.assertEqual(journey["definition_name"],custom.name)
+            self.assertEqual(journey["applicability_status"],"applicable")
+            self.assertEqual([stage["key"] for stage in journey["stages"]],["begin","finish"])
+            self.assertEqual([(edge["from_stage"],edge["to_stage"]) for edge in journey["transitions"]],[("begin","finish")])
+        self._assert_linked_journey(custom.journey_key,request,report)
+        custom.enabled=0
+        custom.save()
+        for source in (request,report):
+            self.assertNotIn(custom.journey_key,[j["key"] for j in get_document_journey_payload(source.doctype,source.name)["journeys"]])
+
         with self.assertRaises(frappe.ValidationError):
             frappe.copy_doc(report).insert()
         with self.assertRaises(frappe.ValidationError):

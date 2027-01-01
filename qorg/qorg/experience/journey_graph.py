@@ -7,12 +7,12 @@ FORWARD_TYPES = {"Next", "Branch", "Parallel", "Join"}
 CORRECTIVE_TYPES = {"Return", "Reopen"}
 
 
-def build_graph(stages, transitions):
+def build_graph(stages, transitions, *, strict=False):
     ordered = sorted((dict(row) for row in stages), key=lambda row: row.get("sequence") or 0)
     stage_map = {row["key"]: row for row in ordered}
     valid = set(stage_map)
     edges = [dict(row) for row in transitions if row.get("from_stage") in valid and row.get("to_stage") in valid]
-    if not edges:
+    if not edges and not strict:
         edges = [{"from_stage": a["key"], "to_stage": b["key"], "transition_type": "Next", "priority": 100} for a, b in zip(ordered, ordered[1:])]
     incoming = {key: [] for key in valid}
     outgoing = {key: [] for key in valid}
@@ -80,16 +80,18 @@ def prerequisites_satisfied(stage_key, states, graph):
     joins = [edge for edge in edges if edge.get("transition_type") == "Join"]
     if joins:
         policy = next((edge.get("join_policy") for edge in joins if edge.get("join_policy")), "All")
-        checks = [states.get(edge["from_stage"]) in {"completed", "skipped", "not_applicable"} for edge in edges]
+        checks = [edge.get("condition_status") != "unknown" and states.get(edge["from_stage"]) in {"completed", "skipped", "not_applicable"} for edge in edges]
         return any(checks) if policy == "Any" else all(checks)
-    return any(states.get(edge["from_stage"]) in {"completed", "skipped", "not_applicable"} for edge in edges)
+    return any(edge.get("condition_status") != "unknown" and states.get(edge["from_stage"]) in {"completed", "skipped", "not_applicable"} for edge in edges)
 
 
 
-def project_transitions(stages, transitions):
+def project_transitions(stages, transitions, *, strict=False):
     """Reconnect paths through hidden/disabled stages without inventing cross-branch edges."""
     keys = [row["key"] for row in stages]
     valid = set(keys)
+    if strict:
+        return [dict(edge) for edge in transitions if edge.get("from_stage") in valid and edge.get("to_stage") in valid]
     if not transitions:
         return [{"from_stage": a, "to_stage": b, "transition_type": "Next", "priority":100}
                 for a,b in zip(keys, keys[1:])]
@@ -120,5 +122,7 @@ def project_transitions(stages, transitions):
                 merged = dict(path)
                 if edge.get("transition_type") != "Next":
                     merged.update({key:value for key,value in edge.items() if value is not None})
+                if path.get("condition_status") == "unknown" or edge.get("condition_status") == "unknown":
+                    merged["condition_status"] = "unknown"
                 queue.append((edge["to_stage"],merged))
     return result
