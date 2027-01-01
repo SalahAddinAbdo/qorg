@@ -46,10 +46,22 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
         window.experiencePageComponents?.openWorkQueue(section === 'attention' ? 'Needs attention' : section === 'review' ? 'Review requests' : section === 'more' ? 'More work categories' : 'My work records',
             'qorg.qorg.experience.my_work.get_my_work_items', {category, section, company: last?.company || null});
     }
+    function dueLabel(value) {
+        if (!value) return '';
+        const raw = String(value);
+        const iso = raw.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+        return iso ? (frappe.datetime?.str_to_user?.(iso) || iso) : raw;
+    }
+    function rowDescription(item) {
+        const text = item.description || (item.provider === 'todo' ? __('Assigned work') :
+            (item.source_providers || [item.provider]).join(', '));
+        const due = dueLabel(item.due_date);
+        return [text, due].filter(Boolean).join(' · ');
+    }
     function renderWorkPanel(title, className, items, group, loadingIssue = false, total = items.length) {
         items = items.slice(0, 8);
         return `<section class="mw-panel ${className}" data-page-section="${group === 'attention' ? 'Needs Attention' : group === 'review' ? 'Review Requests' : group === 'more' ? 'More Work Categories' : 'Responsibilities'}"><div class="mw-panel-head"><h3>${escape(__(title))}</h3><span>${items.length} / ${total} ${total > items.length ? `<button class="btn btn-default btn-xs mw-view-all" type="button" data-section="${group}">${escape(__("View all"))}</button>` : ""}</span></div>
-        ${items.length ? `<div class="mw-items">${items.map((i, index) => `<button type="button" class="mw-item" data-work-index="${index}" data-work-group="${group}" data-work-key="${escape(String(i.action_id || i.key || ''))}" data-work-provider="${escape(i.provider || '')}"><span class="mw-status" data-severity="${escape(i.severity)}"></span><span class="mw-item-text"><strong>${escape(i.label)}</strong><small>${escape(i.description || (i.source_providers || [i.provider]).join(', '))}</small></span><span class="mw-due">${escape(i.due_date || '')}</span>${validRoute(i) ? `<span class="mw-open-label">${escape(__("Open"))}</span>` : ''}</button>`).join('')}</div>` : `<p class="mw-empty">${escape(__(loadingIssue ? "Some work sources could not be loaded." : "No items match this view."))}</p>`}</section>`;
+        ${items.length ? `<div class="mw-items">${items.map((i, index) => `<button type="button" class="mw-item" data-work-index="${index}" data-work-group="${group}" data-work-key="${escape(String(i.action_id || i.key || ''))}" data-work-provider="${escape(i.provider || '')}"><span class="mw-status" data-severity="${escape(i.severity)}"></span><span class="mw-item-text"><strong title="${escape(i.label)}">${escape(i.label)}</strong><small title="${escape(rowDescription(i))}">${escape(rowDescription(i))}</small></span>${validRoute(i) ? `<span class="mw-open-label">${escape(__("Open"))}</span>` : ''}</button>`).join('')}</div>` : `<p class="mw-empty">${escape(__(loadingIssue ? "Some work sources could not be loaded." : "No items match this view."))}</p>`}</section>`;
     }
     function focusWorkResults() {
         const target = root.find('.mw-filter-summary, .mw-responsibilities:visible, .mw-attention:visible').first();
@@ -187,7 +199,7 @@ frappe.pages["my-work-center"].on_page_load = function (wrapper) {
             const anchor = root.find('.mw-filter-summary').first();
             if (anchor.length) anchor.after(configuredNodes);
             else root.find('.mw-header').first().after(configuredNodes);
-            window.experiencePageComponents?.reapplySections(root);
+            window.experiencePageComponents?.reapplySections?.(root);
         }
         if (!filterOnly) {
             const company = data.company || null;

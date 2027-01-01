@@ -130,3 +130,33 @@ class ReviewQueueTests(Base):
                     {"section_key":"Workload","enabled":1,"sequence":5}]}
         self.assertEqual([(r["key"],r["enabled"]) for r in ns["configured_sections"](doc,"my_work")],
                          [("Review Requests",False),("Responsibilities",True)])
+
+    def test_operational_assets_are_content_versioned_in_desk(self):
+        import hashlib
+        import runpy
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        hooks = runpy.run_path(str(root / "hooks.py"))
+        for hook, relative in (("app_include_js", "js/experience_page_components.js"),
+                               ("app_include_css", "css/experience_shared_pages.css")):
+            digest = hashlib.sha256((root / "public" / relative).read_bytes()).hexdigest()[:12]
+            base = "/assets/qorg/" + relative
+            self.assertIn(base + "?v=" + digest, hooks[hook])
+            self.assertNotIn(base, hooks[hook])
+
+    def test_purchase_policy_fields_balanced_when_empty_and_when_populated(self):
+        import ast
+        from pathlib import Path
+        path = Path(__file__).resolve().parents[1] / "qorg/layout_closure/material_request_layout.py"
+        tree = ast.parse(path.read_text())
+        node = next(n for n in tree.body if isinstance(n, ast.Assign)
+                    and isinstance(n.targets[0], ast.Name) and n.targets[0].id == "PROCUREMENT_FIELDS")
+        fields = ast.literal_eval(node.value)
+        split = fields.index("qorg_procurement_policy_column_2")
+        stop = fields.index("route_planning_section")
+        left, right = fields[1:split], fields[split+1:stop]
+        self.assertEqual((len(left), len(right)), (4,5))
+        always_visible = {"custom_procurement_type","custom_procurement_risk_level",
+                          "custom_estimated_procurement_value","custom_minimum_quotations",
+                          "custom_requires_procurement_process"}
+        self.assertEqual((len(set(left)&always_visible), len(set(right)&always_visible)), (2,3))

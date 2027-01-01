@@ -88,6 +88,12 @@ def main():
                 )
                 print(f"PASS: {route} header, configured card, filtered navigation, action", flush=True)
                 if route in ("my-work-center", "executive-brief"):
+                    # Fresh and long-lived Desk sessions use the same shared
+                    # code revision as the current page.
+                    for asset in ("experience_page_components.js", "experience_shared_pages.css"):
+                        urls = page.locator("script[src],link[href]").evaluate_all(
+                            "nodes => nodes.map(n => n.src || n.href)")
+                        assert any(asset + "?v=" in url for url in urls), (asset, urls)
                     root, _, _ = open_surface(route, root_selector, ".experience-configured-metric",
                                                ".experience-configured-action")
                     scoped = root.locator(".experience-configured-metric").filter(has_text="CI Personal Scope Count")

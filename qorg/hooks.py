@@ -1472,3 +1472,18 @@ _qorg_material_request_layout = "qorg.qorg.layout_closure.material_request_layou
 for _qorg_lifecycle_hooks in (after_install, after_migrate):
     if _qorg_material_request_layout not in _qorg_lifecycle_hooks:
         _qorg_lifecycle_hooks.append(_qorg_material_request_layout)
+
+# Desk includes are served with long-lived browser caching in Frappe. Version
+# the shared page assets by content so a new page bundle cannot accidentally
+# invoke an older presentation API. Paths stay stable on disk.
+def _experience_asset_version(asset):
+    from hashlib import sha256
+    from pathlib import Path
+    file_path = Path(__file__).resolve().parent / "public" / asset.removeprefix("/assets/qorg/")
+    return f"{asset}?v={sha256(file_path.read_bytes()).hexdigest()[:12]}"
+
+
+app_include_js = [_experience_asset_version(asset) if asset == "/assets/qorg/js/experience_page_components.js"
+                  else asset for asset in app_include_js]
+app_include_css = [_experience_asset_version(asset) if asset == "/assets/qorg/css/experience_shared_pages.css"
+                   else asset for asset in app_include_css]

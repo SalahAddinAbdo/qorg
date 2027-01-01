@@ -69,7 +69,7 @@ class TestHooksIntegrity(unittest.TestCase):
         for asset in assets:
             if not asset.startswith("/assets/qorg/"):
                 continue
-            relative_path = asset.removeprefix("/assets/qorg/")
+            relative_path = asset.split("?", 1)[0].removeprefix("/assets/qorg/")
             asset_path = app_root / "public" / relative_path
             self.assertTrue(
                 asset_path.exists(),

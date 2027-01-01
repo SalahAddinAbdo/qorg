@@ -161,13 +161,20 @@
 
 /* Dense Frappe-style operational lists; retain a usable 44px click target. */
 :is(.experience-my-work,.experience-executive-brief) .mw-item {
- padding:6px 12px;gap:9px;min-block-size:44px;line-height:1.35;
+ padding:6px 12px;gap:9px;min-block-size:44px;line-height:1.35;flex-wrap:nowrap;
 }
 :is(.experience-my-work,.experience-executive-brief) .mw-item-text {
  gap:2px;line-height:1.35;
 }
-:is(.experience-my-work,.experience-executive-brief) .mw-item-text strong {font-size:var(--text-base,14px);font-weight:600}
-:is(.experience-my-work,.experience-executive-brief) .mw-item-text small {font-size:var(--text-sm,12px);line-height:1.3}
+:is(.experience-my-work,.experience-executive-brief) .mw-item-text strong {
+ font-size:var(--text-base,14px);font-weight:600;
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+ overflow-wrap:anywhere;
+}
+:is(.experience-my-work,.experience-executive-brief) .mw-item-text small {
+ font-size:var(--text-sm,12px);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+:is(.experience-my-work,.experience-executive-brief) .mw-item .mw-open-label {flex:none;white-space:nowrap}
 :is(.experience-my-work,.experience-executive-brief) .mw-open-label {padding:2px 7px;font-size:var(--text-sm,12px)}
 :is(.experience-my-work,.experience-executive-brief) .mw-panel-head {padding:9px 12px;gap:6px}
 :is(.experience-my-work,.experience-executive-brief) .mw-empty {margin:0;padding:10px 12px}
