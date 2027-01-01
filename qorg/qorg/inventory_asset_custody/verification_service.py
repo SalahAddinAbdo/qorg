@@ -16,6 +16,21 @@ def snapshot_hash(doc):
     return hashlib.sha256(json.dumps(payload, separators=(",", ":")).encode()).hexdigest()
 
 
+def require_count_snapshot(doc):
+    if not doc.snapshot_locked or not doc.snapshot_digest or not doc.get("items"):
+        frappe.throw(_("Load and lock a valid snapshot before starting or approving a count."))
+    if snapshot_hash(doc) != doc.snapshot_digest:
+        frappe.throw(_("Snapshot scope, positions and book quantities are immutable."))
+
+
+def require_complete_counts(doc):
+    require_count_snapshot(doc)
+    if any(not row.count_confirmed for row in doc.get("items")):
+        frappe.throw(_("Confirm every physical count, including zero counts."))
+    if doc.recount_required or any(row.resolution_status == "Recount Required" for row in doc.get("items")):
+        frappe.throw(_("Complete required recount before submission."))
+
+
 def validate_verification(doc, method=None):
     previous = doc.get_doc_before_save()
     loading = doc.flags.get("qorg_loading_snapshot")
@@ -48,6 +63,13 @@ def validate_verification(doc, method=None):
             frappe.throw(_("Incident is required for row {0}.").format(row.idx))
     doc.recount_required = int(recount)
     doc.variance_status = "Not Counted" if incomplete or not (doc.get("items") or []) else ("Variance Found" if variance else "No Variance")
+    # Workflow handoffs save a draft; before_submit alone cannot protect them.
+    state = doc.get("workflow_state")
+    if state != (previous.get("workflow_state") if previous else None):
+        if state == "Counting":
+            require_count_snapshot(doc)
+        elif state in ("Pending Approval", "Approved"):
+            require_complete_counts(doc)
     if doc.docstatus == 0:
         doc.approval_status = ("Recount Required" if recount else ("Counting" if incomplete or not doc.get("items") else "Pending Approval")) if doc.snapshot_locked else "Draft"
 

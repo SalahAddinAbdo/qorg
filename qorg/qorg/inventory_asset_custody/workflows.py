@@ -31,6 +31,14 @@ FINAL_STATES = {"Acknowledged", "Returned", "Resolved", "Approved"}
 SELECT_NEXT_USER_PROMPT = "Select Next User"
 SELECT_NEXT_USER_PROMPT_TEXT = "Select the next responsible user who has the required target role."
 
+COUNT_READY = "doc.snapshot_locked == 1 and doc.recount_required == 0 and doc.variance_status in ('No Variance', 'Variance Found')"
+VERIFICATION_CONDITION_REPAIRS = {
+    ("Draft", "Start Counting", "Counting"): ("", "doc.snapshot_locked == 1"),
+    ("Counting", "Submit for Approval", "Pending Approval"): ("doc.recount_required == 0", COUNT_READY),
+    ("Recount Required", "Complete Recount", "Pending Approval"): ("doc.recount_required == 0", COUNT_READY),
+    ("Pending Approval", "Approve", "Approved"): ("doc.snapshot_locked == 1", COUNT_READY),
+}
+
 WORKFLOWS = {
     "Stock Handover Approval": {
         "document_type": "Stock Handover",
@@ -84,11 +92,11 @@ WORKFLOWS = {
             ("Approved", 1, "Stock Manager"),
         ),
         "transitions": (
-            ("Draft", "Start Counting", "Counting", "Stock User", ""),
+            ("Draft", "Start Counting", "Counting", "Stock User", "doc.snapshot_locked == 1"),
             ("Counting", "Request Recount", "Recount Required", "Stock Manager", ""),
-            ("Counting", "Submit for Approval", "Pending Approval", "Stock User", "doc.recount_required == 0"),
-            ("Recount Required", "Complete Recount", "Pending Approval", "Stock User", "doc.recount_required == 0"),
-            ("Pending Approval", "Approve", "Approved", "Stock Manager", "doc.snapshot_locked == 1"),
+            ("Counting", "Submit for Approval", "Pending Approval", "Stock User", COUNT_READY),
+            ("Recount Required", "Complete Recount", "Pending Approval", "Stock User", COUNT_READY),
+            ("Pending Approval", "Approve", "Approved", "Stock Manager", COUNT_READY),
         ),
     },
 }
@@ -220,6 +228,19 @@ def _build_workflow(name: str, definition: dict):
     return workflow
 
 
+def repair_verification_conditions(workflow):
+    """Tighten only unchanged, app-provisioned transition conditions."""
+    if workflow.document_type != "Physical Verification" or workflow.workflow_state_field != "workflow_state":
+        return False
+    changed = False
+    for row in workflow.transitions:
+        repair = VERIFICATION_CONDITION_REPAIRS.get((row.state, row.action, row.next_state))
+        if repair and (row.condition or "") == repair[0]:
+            row.condition = repair[1]
+            changed = True
+    return changed
+
+
 def provision_workflows():
     roles = {
         role
@@ -251,5 +272,9 @@ def provision_workflows():
 
     for name, definition in WORKFLOWS.items():
         if frappe.db.exists("Workflow", name):
+            if name == "Verification Approval":
+                workflow = frappe.get_doc("Workflow", name)
+                if repair_verification_conditions(workflow):
+                    workflow.save(ignore_permissions=True)
             continue
         _build_workflow(name, definition).insert(ignore_permissions=True)

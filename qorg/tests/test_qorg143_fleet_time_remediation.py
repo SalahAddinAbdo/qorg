@@ -26,6 +26,7 @@ class InitialMobilityRoutingTests(MobilityBase):
     def setUp(self):
         super().setUp()
         self.routing = load(M + ".routing", "employee_mobility/routing.py")
+        self.f.db.get_value.return_value = None
         from types import SimpleNamespace
         self.namespace = SimpleNamespace
 
@@ -41,7 +42,7 @@ class InitialMobilityRoutingTests(MobilityBase):
     def test_vehicle_request_initial_assignment_with_no_employee_field(self):
         doc = self.strict_doc("Vehicle Request", requester="EMP-UAT")
         self.assertFalse(hasattr(doc, "employee"))
-        self.f.db.get_value.side_effect = ["SUP", "supervisor@example.test", 1]
+        self.f.db.get_value.side_effect = [None, "SUP", "supervisor@example.test", 1]
         self.routing.set_initial_responsibility(doc)
         self.assertEqual(doc.custom_current_responsible_user, "supervisor@example.test")
         self.assertIsNone(doc.custom_previous_responsible_user)
@@ -62,6 +63,32 @@ class InitialMobilityRoutingTests(MobilityBase):
                     self.routing.set_initial_responsibility(doc)
                     resolve.assert_called_once_with("EMP-1")
                     self.assertEqual(doc.custom_current_responsible_user, "manager")
+
+    def test_select_next_user_draft_stays_with_authenticated_creator(self):
+        for doctype, employee_field in (("Vehicle Request", "requester"), ("Travel Request", "employee")):
+            with self.subTest(doctype=doctype):
+                doc = self.strict_doc(doctype, **{employee_field: "EMP-1"},
+                                      workflow_state="Draft", owner="spoofed")
+                self.f.db.get_value.return_value = "Active Flow"
+                self.f.get_doc.return_value = Record(workflow_state_field="workflow_state",
+                    states=[Record(state="Draft", doc_status="0")],
+                    transitions=[Record(state="Draft", custom_responsibility_routing="Select Next User")])
+                with patch.object(self.routing, "resolve_supervisor") as resolve:
+                    self.routing.set_initial_responsibility(doc)
+                    resolve.assert_not_called()
+                self.assertEqual(doc.custom_current_responsible_user, "alice")
+
+    def test_mixed_initial_routes_preserve_supervisor_resolution(self):
+        doc = self.strict_doc("Travel Request", employee="EMP-1", workflow_state="Draft")
+        self.f.db.get_value.return_value = "Active Flow"
+        self.f.get_doc.return_value = Record(workflow_state_field="workflow_state",
+            states=[Record(state="Draft", doc_status="0")],
+            transitions=[Record(state="Draft", custom_responsibility_routing="Select Next User"),
+                         Record(state="Draft", custom_responsibility_routing="Keep Current")])
+        with patch.object(self.routing, "resolve_supervisor", return_value="manager") as resolve:
+            self.routing.set_initial_responsibility(doc)
+            resolve.assert_called_once_with("EMP-1")
+        self.assertEqual(doc.custom_current_responsible_user, "manager")
 
     def test_missing_requester_fails_with_validation_not_attribute_error(self):
         doc = self.strict_doc("Vehicle Request")
