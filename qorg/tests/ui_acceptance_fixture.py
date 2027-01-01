@@ -175,10 +175,11 @@ def prepare():
         {"section_key":"Header", "enabled":1, "sequence":10},
         {"section_key":"KPI Cards", "enabled":1, "sequence":20},
         {"section_key":"Widget Metric Cards", "enabled":1, "sequence":30},
-        # Older settings can place tables before cards; cards must stay first.
-        {"section_key":"Data Views", "enabled":1, "sequence":15},
         {"section_key":"Needs Attention", "enabled":1, "sequence":40},
-        {"section_key":"Analytics", "enabled":1, "sequence":50}])
+        # A saved full-width chart must not split the two half-width panels.
+        {"section_key":"Data Views", "enabled":1, "sequence":45},
+        {"section_key":"Analytics", "enabled":1, "sequence":50},
+        {"section_key":"Workload", "enabled":1, "sequence":60}])
     settings.save()
 
     name = frappe.db.get_value("Workspace Presentation", {"workspace": "Management Overview"}, "name")

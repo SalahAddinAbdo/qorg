@@ -411,6 +411,29 @@ class JourneyWidgetTests(unittest.TestCase):
         self.assertFalse(scope.is_open_document(Record(docstatus=1,workflow_state="Approved"),workflow))
         self.assertTrue(scope.is_open_document(Record(docstatus=0,workflow_state="Review"),workflow))
 
+    def test_project_workload_assignees_respect_workflow_and_employee_permissions(self):
+        path = Path(__file__).resolve().parents[1] / "qorg" / "experience" / "attention_providers.py"
+        names = {"_project_assignment_fields", "_project_employee_users", "_project_assignment"}
+        nodes = [node for node in ast.parse(path.read_text()).body if isinstance(node, ast.FunctionDef) and node.name in names]
+        employees = Mock(return_value=[{"name": "E1", "user_id": "alice"}])
+        readable = Mock(return_value={"responsible_employee"})
+        self.frappe.get_meta.return_value = SimpleNamespace(has_field=lambda field: True)
+        ns = {"frappe": self.frappe, "permission_safe_list": employees, "readable_fields": readable}
+        exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), "exec"), ns)
+        fields = ns["_project_assignment_fields"]("Project Workplan Activity")
+        self.assertEqual(fields, ["responsible_employee"])
+        rows = [{"responsible_employee": "E1"}, {"responsible_employee": "E2"},
+                {"responsible_employee": "E3", "custom_current_responsible_user": "bob"}]
+        mapping = ns["_project_employee_users"](rows)
+        employees.assert_called_once_with("Employee", filters={"name": ["in", ["E1", "E2"]]},
+                                          fields=["name", "user_id"], limit_page_length=2)
+        resolve = ns["_project_assignment"]
+        self.assertEqual(resolve(rows[0], mapping)["assignee"], "alice")
+        self.assertFalse(resolve(rows[1], mapping)["assignment_known"])
+        self.assertEqual(resolve(rows[2], mapping)["assignee"], "bob")
+        self.assertTrue(resolve({"responsible_employee": None}, mapping)["assignment_known"])
+        self.assertFalse(resolve({}, mapping)["assignment_known"])
+
     def test_management_workload_counts_real_assignees_not_operational_alerts(self):
         path = Path(__file__).resolve().parents[1] / "qorg" / "experience" / "executive_brief.py"
         node = next(n for n in ast.parse(path.read_text()).body if isinstance(n, ast.FunctionDef) and n.name == "workload_by_assignee")

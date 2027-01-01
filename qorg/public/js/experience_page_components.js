@@ -143,6 +143,15 @@
                     .forEach(node => { anchor.after(node); anchor = node; });
             }
         }
+        // These two operational panels form one two-column management row.
+        // Keep their saved relative order, but do not let a full-width chart
+        // split the pair and create two half-empty rows.
+        if (element.matches('.experience-executive-brief')) {
+            const pair = [...element.children].filter(node =>
+                node.matches('.experience-executive-attention,.eb-workload') &&
+                !node.hasAttribute('data-section-suppressed') && !node.hidden);
+            if (pair.length === 2) pair[0].after(pair[1]);
+        }
     }
 
     function reapplySections(root) {

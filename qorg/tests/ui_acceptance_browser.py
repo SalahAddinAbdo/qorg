@@ -143,6 +143,12 @@ def main():
                         expect(attention).to_be_visible()
                         ratio = attention.bounding_box()["width"] / root.bounding_box()["width"]
                         assert 0.42 <= ratio <= 0.51, ratio
+                        workload = root.locator(".eb-workload")
+                        expect(workload).to_be_visible()
+                        a_box, w_box = attention.bounding_box(), workload.bounding_box()
+                        assert abs(a_box["y"] - w_box["y"]) <= 2, (a_box, w_box)
+                        assert abs(a_box["width"] - w_box["width"]) <= 2, (a_box, w_box)
+                        assert abs(a_box["x"] - w_box["x"]) >= a_box["width"], (a_box, w_box)
                         page.set_viewport_size({"width": 540, "height": 900})
                         page.wait_for_function("""() => {
                             const root = document.querySelector('.experience-executive-brief');

@@ -4,7 +4,7 @@ import frappe
 from frappe.utils import getdate, nowdate, strip_html
 
 from qorg.qorg.experience.attention import register_provider
-from qorg.qorg.experience.context import candidate_limit, document_company_keys, employee_company_map, project_company_map, readable_fields
+from qorg.qorg.experience.context import candidate_limit, document_company_keys, employee_company_map, project_company_map, readable_fields, permission_safe_list
 
 
 def _query(context, doctype, **kwargs):
@@ -220,6 +220,38 @@ def budget_alert_provider(context: dict) -> list[dict]:
         output.append({"key": row.name, "label": f"{frappe._('Budget Line')}: {row.budget_line}", "description": f"{row.new_status or row.delivery_status} · {row.utilization or 0}%", "severity": severity, "route": ["Form", doctype, row.name]})
     return _limit(context, output)
 
+def _project_assignment_fields(doctype):
+    """Only expose assignee fields readable by the current viewer."""
+    meta = frappe.get_meta(doctype)
+    permitted = readable_fields(doctype)
+    return [field for field in ("custom_current_responsible_user", "responsible_employee")
+            if meta.has_field(field) and field in permitted]
+
+
+def _project_employee_users(rows):
+    """Resolve employee links in one permission-aware query; no owner fallback."""
+    names = sorted({row.get("responsible_employee") for row in rows
+                    if row.get("responsible_employee") and not row.get("custom_current_responsible_user")})
+    if not names or not frappe.db.exists("DocType", "Employee"):
+        return {}
+    return {row.get("name"): row.get("user_id") for row in permission_safe_list(
+        "Employee", filters={"name": ["in", names]}, fields=["name", "user_id"],
+        limit_page_length=len(names))}
+
+
+def _project_assignment(row, employee_users):
+    current = row.get("custom_current_responsible_user")
+    if current:
+        return {"assignee": current, "assignment_known": True, "assignment_priority": 3}
+    employee = row.get("responsible_employee")
+    if employee:
+        user = employee_users.get(employee)
+        # An employee without a visible user link is not genuinely unassigned.
+        return {"assignee": user, "assignment_known": bool(user), "assignment_priority": 2 if user else 0}
+    known = "responsible_employee" in row or "custom_current_responsible_user" in row
+    return {"assignee": None, "assignment_known": known, "assignment_priority": 0}
+
+
 @register_provider(key="project_deliverables", label="Project Deliverables", default_limit=8)
 def project_deliverable_provider(context: dict) -> list[dict]:
     doctype = "Project Compliance Deliverable"
@@ -237,14 +269,15 @@ def project_deliverable_provider(context: dict) -> list[dict]:
                 return []
             filters["responsible_employee"] = ["in", employees]
     filters["docstatus"] = ["!=", 2]
-    rows = _query(context, doctype, filters=filters, fields=["name", "deliverable_title", "priority", "submission_due_date", "status", "project"], order_by="submission_due_date asc", limit_page_length=candidate_limit(context["limit"]))
+    rows = _query(context, doctype, filters=filters, fields=["name", "deliverable_title", "priority", "submission_due_date", "status", "project"] + _project_assignment_fields(doctype), order_by="submission_due_date asc", limit_page_length=candidate_limit(context["limit"]))
     companies = project_company_map(row.project for row in rows)
+    rows = [row for row in rows if not context.get("company") or companies.get(row.project) == context["company"]]
+    employees = _project_employee_users(rows)
     output = []
     for row in rows:
-        if context.get("company") and companies.get(row.project) != context["company"]: continue
         due = getdate(row.submission_due_date)
         severity = "overdue" if due < today else ("critical" if row.priority == "Critical" else "pending")
-        output.append({"key": row.name, "label": row.deliverable_title or row.name, "description": row.status, "severity": severity, "due_date": row.submission_due_date, "route": ["Form", doctype, row.name]})
+        output.append({"key": row.name, "label": row.deliverable_title or row.name, "description": row.status, "severity": severity, "due_date": row.submission_due_date, "route": ["Form", doctype, row.name], **_project_assignment(row, employees)})
     return output
 
 
@@ -265,9 +298,11 @@ def project_activity_provider(context: dict) -> list[dict]:
                 return []
             filters["responsible_employee"] = ["in", employees]
     filters["docstatus"] = ["!=", 2]
-    rows = _query(context, doctype, filters=filters, fields=["name", "activity_name", "planned_end_date", "status", "project"], order_by="planned_end_date asc", limit_page_length=candidate_limit(context["limit"]))
+    rows = _query(context, doctype, filters=filters, fields=["name", "activity_name", "planned_end_date", "status", "project"] + _project_assignment_fields(doctype), order_by="planned_end_date asc", limit_page_length=candidate_limit(context["limit"]))
     companies = project_company_map(row.project for row in rows)
-    return _limit(context, [{"key": row.name, "label": row.activity_name or row.name, "description": row.status, "severity": "overdue" if getdate(row.planned_end_date) < today else ("critical" if row.status == "Delayed" else "pending"), "due_date": row.planned_end_date, "route": ["Form", doctype, row.name]} for row in rows if not context.get("company") or companies.get(row.project) == context["company"]])
+    rows = [row for row in rows if not context.get("company") or companies.get(row.project) == context["company"]]
+    employees = _project_employee_users(rows)
+    return _limit(context, [{"key": row.name, "label": row.activity_name or row.name, "description": row.status, "severity": "overdue" if getdate(row.planned_end_date) < today else ("critical" if row.status == "Delayed" else "pending"), "due_date": row.planned_end_date, "route": ["Form", doctype, row.name], **_project_assignment(row, employees)} for row in rows])
 
 
 @register_provider(key="evaluation_assignments", label="Evaluation Assignments", default_limit=8)
