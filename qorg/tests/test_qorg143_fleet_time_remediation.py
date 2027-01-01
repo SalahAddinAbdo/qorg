@@ -22,6 +22,61 @@ class MobilityBase(Base):
         self.f.get_cached_value=Mock(return_value="USD")
 
 
+class InitialMobilityRoutingTests(MobilityBase):
+    def setUp(self):
+        super().setUp()
+        self.routing = load(M + ".routing", "employee_mobility/routing.py")
+        from types import SimpleNamespace
+        self.namespace = SimpleNamespace
+
+    def strict_doc(self, doctype, **fields):
+        # Unlike the previous Record mock, absent Frappe attributes raise.
+        doc = self.namespace(doctype=doctype, **fields)
+        doc.get = lambda field: getattr(doc, field, None)
+        doc.is_new = Mock(return_value=True)
+        doc.flags = self.namespace()
+        doc.meta = self.namespace(has_field=lambda field: field == "custom_previous_responsible_user")
+        return doc
+
+    def test_vehicle_request_initial_assignment_with_no_employee_field(self):
+        doc = self.strict_doc("Vehicle Request", requester="EMP-UAT")
+        self.assertFalse(hasattr(doc, "employee"))
+        self.f.db.get_value.side_effect = ["SUP", "supervisor@example.test", 1]
+        self.routing.set_initial_responsibility(doc)
+        self.assertEqual(doc.custom_current_responsible_user, "supervisor@example.test")
+        self.assertIsNone(doc.custom_previous_responsible_user)
+        self.assertTrue(doc.flags.qorg_allow_initial_responsible_user)
+        self.f.db.get_value.assert_any_call("Employee", "EMP-UAT", "reports_to")
+
+    def test_vehicle_request_uses_declared_requester_even_with_custom_employee_field(self):
+        doc = self.strict_doc("Vehicle Request", requester="REQUESTER", employee="UNRELATED")
+        with patch.object(self.routing, "resolve_supervisor", return_value="manager") as resolve:
+            self.routing.set_initial_responsibility(doc)
+            resolve.assert_called_once_with("REQUESTER")
+
+    def test_employee_based_requests_do_not_require_requester_field(self):
+        for doctype in ("Travel Request", "Employee Time Permission"):
+            with self.subTest(doctype=doctype):
+                doc = self.strict_doc(doctype, employee="EMP-1")
+                with patch.object(self.routing, "resolve_supervisor", return_value="manager") as resolve:
+                    self.routing.set_initial_responsibility(doc)
+                    resolve.assert_called_once_with("EMP-1")
+                    self.assertEqual(doc.custom_current_responsible_user, "manager")
+
+    def test_missing_requester_fails_with_validation_not_attribute_error(self):
+        doc = self.strict_doc("Vehicle Request")
+        with self.assertRaisesRegex(Denied, "Select the requesting employee"):
+            self.routing.set_initial_responsibility(doc)
+        self.f.db.get_value.assert_not_called()
+
+    def test_existing_responsibility_is_not_reassigned_on_edit(self):
+        doc = self.strict_doc("Vehicle Request", requester="EMP-UAT", custom_current_responsible_user="existing")
+        doc.is_new.return_value = False
+        self.routing.set_initial_responsibility(doc)
+        self.assertEqual(doc.custom_current_responsible_user, "existing")
+        self.f.db.get_value.assert_not_called()
+
+
 class FleetTests(MobilityBase):
     def setUp(self):
         super().setUp()

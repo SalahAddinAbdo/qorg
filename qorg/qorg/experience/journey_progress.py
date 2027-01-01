@@ -20,7 +20,7 @@ def _can_be_ready(stage, previous, states, graph):
     return False
 
 
-def evaluate_progress(stages,current_doctype=None,transitions=None, *, strict=False):
+def evaluate_progress(stages,current_doctype=None,transitions=None, *, strict=False, require_prior_evidence_for=()):
     graph=build_graph(stages,transitions or [],strict=strict)
     result=[]; states={}
     for index,raw in enumerate(stages):
@@ -29,6 +29,11 @@ def evaluate_progress(stages,current_doctype=None,transitions=None, *, strict=Fa
         if not stage.get("available",True): state,reason="not_applicable","The stage document or required feature is not available for this company."
         elif state in ACTIVE or state in TERMINAL:
             reason=reason or {"active":"A linked record exists and is still in progress.","partial":"Linked records or operational quantities show partial completion.","completed":"The configured completion evidence has been satisfied.","returned":"A linked return or return-state record was detected.","reopened":"A previously completed stage has been reopened.","blocked":"A linked record is blocked, rejected, on hold, or failed.","cancelled":"The linked evidence was cancelled.","skipped":"The selected route allows this stage to be skipped.","not_applicable":"This stage does not apply to the selected route."}.get(state)
+        elif (stage.get("key") in require_prior_evidence_for and not evidence and not is_current
+              and any(prior.get("evidence") and prior["state"] in ACTIVE for prior in result)):
+            # A later completed setup stage cannot silently bypass earlier
+            # linked, unfinished evidence when advertising close-out readiness.
+            state,reason="planned","Complete the earlier linked records before starting close-out."
         elif stage.get("optional") and not evidence and not is_current and _can_be_ready(stage, result, states, graph):
             state,reason="skipped","Optional stage without linked evidence."
         elif evidence: state,reason="active","A linked record exists and is awaiting completion."

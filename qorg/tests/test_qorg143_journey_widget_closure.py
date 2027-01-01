@@ -286,6 +286,28 @@ class JourneyWidgetTests(unittest.TestCase):
         unknown=config.apply_conditions({"stages":projected["stages"],"transitions":[{"from_stage":"request","to_stage":"report","transition_type":"Next","condition":"doc.qorg_vehicle_required == 1"}]},None,{},"Travel Report")
         self.assertFalse(graph.prerequisites_satisfied("report",{"request":"completed"},graph.build_graph(unknown["stages"],unknown["transitions"])))
 
+    def test_grant_closeout_waits_for_existing_unfinished_agreement(self):
+        self.experience("journey_graph")
+        progress = self.experience("journey_progress")
+        stages = [
+            {"key":"agreement","optional":True,"state":"active","evidence":[{"name":"FA-DRAFT"}]},
+            {"key":"installment","optional":True},
+            {"key":"implementation","state":"completed","evidence":[{"name":"PROJ"}]},
+            {"key":"budget","optional":True,"state":"completed","evidence":[{"name":"BL"}]},
+            {"key":"reporting","optional":True},
+            {"key":"closure","doctype":"Project Closure"},
+        ]
+        result = progress.evaluate_progress(stages, require_prior_evidence_for=("closure",))
+        self.assertEqual(result["stages"][-1]["state"], "planned")
+        self.assertEqual(result["current_stage"], "agreement")
+        # Customer routes preserve their configured predecessor semantics.
+        self.assertEqual(progress.evaluate_progress(stages)["stages"][-1]["state"], "ready")
+        stages[0]["state"] = "completed"
+        self.assertEqual(progress.evaluate_progress(stages, require_prior_evidence_for=("closure",))["stages"][-1]["state"], "ready")
+        stages[0]["state"] = "active"
+        stages[-1].update(state="active", evidence=[{"name":"CLOSURE-DRAFT"}])
+        self.assertEqual(progress.evaluate_progress(stages, require_prior_evidence_for=("closure",))["stages"][-1]["state"], "active")
+
     def test_optional_stage_does_not_unlock_invoice_before_receipt(self):
         self.experience("journey_graph")
         progress = self.experience("journey_progress")

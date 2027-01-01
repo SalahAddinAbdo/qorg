@@ -456,7 +456,11 @@ def get_document_journey_payload(doctype, name, persist=False):
                 stage["state"] = _stage_state(stage, doctype if stage["is_current_document"] else None, project_evidence)
                 stage["count"] = int((project_evidence.get(stage["key"]) or {}).get("count") or 0)
                 stage["evidence"] = []
-        progress = evaluate_progress(stages, doctype, definition.get("transitions") or [], strict=definition.get("reconnect_policy") == "Strict")
+        progress = evaluate_progress(
+            stages, doctype, definition.get("transitions") or [],
+            strict=definition.get("reconnect_policy") == "Strict",
+            require_prior_evidence_for=("closure",) if key == "grant_lifecycle" and not is_customer_route else (),
+        )
         stages = progress["stages"]
         journey_payload = {
             "key": key,

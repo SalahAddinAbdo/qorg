@@ -14,7 +14,12 @@ def resolve_supervisor(employee):
 
 def set_initial_responsibility(doc):
  if doc.is_new():
-  doc.custom_current_responsible_user=resolve_supervisor(doc.employee or doc.requester)
+  # Vehicle Request has a requester Link, not an employee Link. Frappe
+  # raises AttributeError for undeclared fields; read optional fields via get.
+  employee = doc.get("requester") if doc.doctype == "Vehicle Request" else doc.get("employee") or doc.get("requester")
+  if not employee:
+   frappe.throw(_("Select the requesting employee before assigning workflow responsibility."))
+  doc.custom_current_responsible_user=resolve_supervisor(employee)
   if doc.meta.has_field("custom_previous_responsible_user"):
    doc.custom_previous_responsible_user=None
   doc.flags.qorg_allow_initial_responsible_user=True
