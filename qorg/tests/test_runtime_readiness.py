@@ -11,6 +11,34 @@ class TestRuntimeReadiness(IntegrationTestCase):
             self.skipTest("Requires the explicitly designated disposable QOrg CI site.")
         frappe.set_user("Administrator")
 
+    def _assert_linked_journey(self, journey_key, *documents):
+        """Exercise the same public payload used by Desk from every real linked form."""
+        from qorg.qorg.experience.generic_journeys import get_document_journey_payload
+        expected = {(doc.doctype, doc.name) for doc in documents}
+        for source in documents:
+            with self.subTest(journey=journey_key, doctype=source.doctype, name=source.name):
+                payload = get_document_journey_payload(source.doctype, source.name)
+                matches = [journey for journey in payload["journeys"] if journey["key"] == journey_key]
+                self.assertEqual(len(matches), 1, payload.get("doctype"))
+                journey = matches[0]
+                stages = {row["key"]: row for row in journey["stages"]}
+                self.assertIn(journey["viewed_stage"], stages)
+                self.assertEqual(stages[journey["viewed_stage"]]["doctype"], source.doctype)
+                self.assertTrue(stages[journey["viewed_stage"]]["is_current_document"])
+                found = {(item["doctype"], item["name"]) for row in stages.values()
+                         for item in row.get("evidence", ())}
+                self.assertTrue(expected <= found, f"Missing linked documents: {expected - found}")
+                self.assertTrue(all(edge["from_stage"] in stages and edge["to_stage"] in stages
+                                    for edge in journey["transitions"]))
+                self.assertTrue(journey["guidance_only"])
+                self.assertFalse(journey["blocking"])
+                for row in stages.values():
+                    for item in row.get("evidence", ()):
+                        if (item["doctype"], item["name"]) in expected:
+                            stored_status = frappe.db.get_value(item["doctype"], item["name"], "docstatus")
+                            if stored_status == 2:
+                                self.assertEqual(item["state"], "cancelled")
+
     def test_managed_web_form_request_is_bound_to_account(self):
         from frappe.utils import add_to_date
         from qorg.qorg.people_and_opportunities.web_form_request_security import MANAGED_FORMS
@@ -687,6 +715,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
         rec.submit()
         self.assertEqual(float(frappe.db.get_value("Bin", filters, "actual_qty")), 4)
         self.assertEqual(get_linked_reconciliation(verification.name).docstatus, 1)
+        self._assert_linked_journey("physical_verification", verification, rec)
         with self.assertRaises(frappe.ValidationError):
             verification.cancel()
         rec.reload()
@@ -695,6 +724,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
         verification.reload()
         verification.cancel()
         self.assertEqual(verification.approval_status, "Cancelled")
+        self._assert_linked_journey("physical_verification", verification, rec)
 
         # Standard issue and a QOrg-linked partial receipt return, without Workflow.
         if not frappe.db.exists("Stock Entry Type", "Material Issue"):
@@ -827,6 +857,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
         replacement.insert().submit()
         self.assertEqual(frappe.db.get_value("Asset Incident",incident.name,"asset_repair"),replacement.name)
         self.assertFalse(frappe.db.exists("GL Entry",{"voucher_type":"Asset Repair","voucher_no":replacement.name}))
+        self._assert_linked_journey("asset_lifecycle", asset, incident, replacement)
         replacement.cancel()
         self.assertFalse(frappe.db.get_value("Asset Incident",incident.name,"asset_repair"))
         incident.reload().cancel()
@@ -1831,6 +1862,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(report.docstatus, 0)
         self.assertEqual(travel_api.make_report(request.name), report.name)
         self.assertEqual(frappe.db.get_value("Travel Request",request.name,"qorg_travel_report"),report.name)
+        self._assert_linked_journey("travel_and_settlement", request, report)
         with self.assertRaises(frappe.ValidationError):
             frappe.copy_doc(report).insert()
         with self.assertRaises(frappe.ValidationError):
@@ -1910,6 +1942,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(generate_follow_ups(event.name), {"created": [], "existing": names})
         follow = frappe.get_doc("Training Follow-up", names[0])
         self.assertEqual((follow.training_result, follow.employee), (result.name, employee))
+        self._assert_linked_journey("training_lifecycle", event, result, follow)
 
 
     def test_foreign_service_allowance_journal_roundtrip(self):
@@ -2042,6 +2075,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
             frappe.get_doc(values).insert()
         agreement.submit()
         self.assertEqual(agreement.status, "Active")
+        self._assert_linked_journey("grant_lifecycle", agreement, project)
         eligible_date=add_days(today(),3)
         self.assertEqual(validate_funding_agreement(agreement.name,company,project.name,eligible_date,
             new_commitment=True,enforce_eligibility=True).name,agreement.name)
@@ -2242,6 +2276,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
         feedback_name = frappe.db.get_value("Trip Feedback", {"vehicle_trip": trip.name, "reviewer": people[0][0]}, "name")
         self.assertTrue(feedback_name)
         self.assertFalse(frappe.db.exists("Trip Feedback", {"vehicle_trip": trip.name, "reviewer": people[1][0]}))
+        self._assert_linked_journey("fleet_lifecycle", req, trip, log, frappe.get_doc("Trip Feedback", feedback_name))
         try:
             frappe.set_user(people[1][1])
             with self.assertRaises(frappe.PermissionError):

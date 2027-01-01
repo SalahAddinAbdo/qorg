@@ -86,6 +86,33 @@ def main():
                     timeout=60_000,
                 )
                 print(f"PASS: {route} header, configured card, filtered navigation, action", flush=True)
+                if route in ("my-work-center", "executive-brief"):
+                    root, _, _ = open_surface(route, root_selector, ".experience-configured-metric",
+                                               ".experience-configured-action")
+                    saved = root.locator(".experience-linked-widget-metrics .mw-card").filter(has_text="CI Saved Widget Count")
+                    expect(saved).to_have_count(1, timeout=90_000)
+                    expect(saved.locator("strong")).to_have_text("1")
+                    records = root.locator(".experience-content-widget").filter(has_text="CI Saved Widget Records")
+                    expect(records.locator(".experience-record-list-item")).to_have_count(1)
+                    expect(records.locator(".experience-record-list-title")).to_have_text(SUBJECT)
+                    expect(records.get_by_text(OTHER_SUBJECT, exact=True)).to_have_count(0)
+                    table = root.locator(".experience-content-widget").filter(has_text="CI Saved Widget Status")
+                    expect(table.locator("tbody tr")).to_have_count(1)
+                    expect(table.locator("tbody tr td").first).to_have_text("Draft")
+                    expect(table.locator("tbody tr td").last).to_have_text("1")
+                    page.screenshot(path=str(output / f"{route}-saved-widgets.png"), full_page=True)
+                    records.locator(".experience-record-open").click()
+                    page.wait_for_function("subject => window.cur_frm?.doctype === 'Task' && cur_frm.doc.subject === subject",
+                                           arg=SUBJECT, timeout=60_000)
+                    root, _, _ = open_surface(route, root_selector, ".experience-configured-metric",
+                                               ".experience-configured-action")
+                    root.locator(".experience-linked-widget-metrics .mw-card").filter(has_text="CI Saved Widget Count").click()
+                    page.wait_for_function("() => window.frappe?.get_route?.()?.[0] === 'List' && frappe.get_route()?.[1] === 'Task'",
+                                           timeout=60_000)
+                    expect(page.get_by_text(SUBJECT, exact=True).first).to_be_visible(timeout=60_000)
+                    expect(page.get_by_text(OTHER_SUBJECT, exact=True)).to_have_count(0)
+                    print(f"PASS: {route} saved widget metric, record list, native docstatus table and navigation", flush=True)
+
 
             _root, card, action = open_surface(
                 "management-overview", "#qorg-workspace-presentation",

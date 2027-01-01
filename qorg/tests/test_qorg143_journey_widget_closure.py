@@ -110,6 +110,38 @@ class JourneyWidgetTests(unittest.TestCase):
             self.assertEqual(current["route_key"], expected)
             self.assertEqual(current["included_stage_keys"], downstream["included_stage_keys"])
             self.assertFalse(missing.intersection(current["included_stage_keys"]))
+            projection = route.apply_route_projection(definition, current)
+            downstream_projection = route.apply_route_projection(definition, downstream)
+            self.assertEqual(projection["stages"], downstream_projection["stages"])
+            self.assertEqual(projection["transitions"], downstream_projection["transitions"])
+            self.assertEqual({row["key"] for row in projection["stages"]},
+                             current["included_stage_keys"].intersection({row["key"] for row in definition["stages"]}))
+
+    def test_generic_fleet_projection_preserves_stages_without_purchase_context(self):
+        self.experience("journey_graph")
+        route = self.experience("journey_route_resolver")
+        definition = {"label":"Fleet", "stages":[{"key":"trip","doctype":"Vehicle Trip"},
+                      {"key":"feedback","doctype":"Trip Feedback"}]}
+        resolution = route.resolve_route(Record(doctype="Vehicle Trip"), "fleet_lifecycle", definition)
+        projected = route.apply_route_projection(definition, resolution)
+        self.assertEqual(list(projected["stages"]), definition["stages"])
+        self.assertEqual([(edge["from_stage"], edge["to_stage"]) for edge in projected["transitions"]],
+                         [("trip","feedback")])
+        self.assertNotIn("transitions", definition)
+
+    def test_outside_route_evidence_remains_visible(self):
+        self.experience("journey_graph")
+        route = self.experience("journey_route_resolver")
+        definition = {"label":"Purchase", "stages":[{"key":"request","doctype":"Material Request"},
+                      {"key":"solicitation","doctype":"Request for Quotation"},{"key":"order","doctype":"Purchase Order"}]}
+        self.frappe.get_doc = Mock(return_value=Record(doctype="Material Request",material_request_type="Purchase",
+                     custom_procurement_next_action="Create Purchase Order",items=[]))
+        resolution = route.resolve_route(Record(doctype="Request for Quotation"), "procure_to_pay", definition,
+                                         connected={"Material Request":["MR-1"]})
+        self.assertTrue(resolution["route_discrepancy"])
+        self.assertEqual([row["key"] for row in route.apply_route_projection(definition, resolution)["stages"]],
+                         ["request","solicitation","order"])
+
 
     def test_hidden_stage_reconnect_and_cancelled_stage_never_unlocks(self):
         graph = self.experience("journey_graph")

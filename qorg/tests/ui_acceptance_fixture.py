@@ -43,6 +43,31 @@ def prepare():
             "document_type": "Task", "style": "Secondary",
         }
 
+    # Reuse the same saved definition on both operational pages. The source
+    # predicate, rather than a duplicate page filter, decides what is shown.
+    from qorg.qorg.experience.widget_source_contract import approved_provider
+    widgets = {}
+    for kind, label in (("Metric", "CI Saved Widget Count"), ("List", "CI Saved Widget Records"),
+                        ("Table", "CI Saved Widget Status")):
+        key = "ci_browser_saved_" + kind.lower()
+        existing = frappe.db.get_value("Widget Definition", {"widget_key": key}, "name")
+        widget = frappe.get_doc("Widget Definition", existing) if existing else frappe.new_doc("Widget Definition")
+        widget.update({"widget_key": key, "label": label, "enabled": 1,
+            "widget_type": kind, "data_source_type": "DocType", "metric_source_doctype": "Task",
+            "provider_method": approved_provider("DocType", kind), "placement": "My Work Center",
+            "permission_mode": "Current User", "interaction": "Route", "refresh_policy": "On Load",
+            "stale_after_seconds": 900, "item_limit": 1, "data_aggregate": "Count",
+            "surfaces": "my-work-center,executive-brief"})
+        widget.set("source_filters", [{"fieldname": "subject", "operator": "=",
+                                       "value_source": "Fixed Value", "value": SUBJECT}])
+        if kind == "List":
+            widget.list_columns = "status"
+            widget.record_action_type = "Open Record"
+        if kind == "Table":
+            widget.data_group_field = "docstatus"
+        widget.save()
+        widgets[kind] = (widget.name, label)
+
     settings = frappe.get_single("Experience Settings")
     for prefix, switch in (
         ("executive", "enable_executive_brief"),
@@ -55,6 +80,12 @@ def prepare():
         settings.append(f"{prefix}_page_actions", action())
         settings.set(f"{prefix}_page_metrics", [])
         settings.append(f"{prefix}_page_metrics", metric())
+        if prefix in ("executive", "my_work"):
+            for kind, (name, label) in widgets.items():
+                settings.append(f"{prefix}_page_metrics", {"label":label, "enabled":1,
+                    "widget_definition":name, "click_action":"Open Filtered List", "color_source":"Theme Colors",
+                    "display_placement":"Automatic", "card_design":"Summary Card" if kind == "Metric" else None})
+
     settings.save()
 
     name = frappe.db.get_value("Workspace Presentation", {"workspace": "Management Overview"}, "name")

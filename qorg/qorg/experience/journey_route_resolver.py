@@ -144,11 +144,5 @@ def apply_route_projection(definition, resolution):
     result["stages"] = tuple(base)
     from qorg.qorg.experience.journey_graph import project_transitions
     result["transitions"] = tuple(project_transitions(base, result.get("transitions") or ()))
-    if journey_key == "procure_to_pay" and doc.doctype != "Material Request":
-        viewed = {stage["key"] for stage in definition.get("stages", ()) if stage["doctype"] == doc.doctype}
-        if viewed and not viewed.intersection(result["included_stage_keys"]):
-            result["included_stage_keys"].update(viewed)
-            result["reason"] += " The viewed document is outside the selected route and is shown as linked evidence."
-            result["route_discrepancy"] = True
     result["route_label"] = resolution["route_label"]
     return result
