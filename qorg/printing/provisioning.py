@@ -263,7 +263,7 @@ def _upsert_print_format(name, doctype, html, rule=None):
         options = [x.strip() for x in (field.options or "").splitlines() if x.strip()]
         policy = rule.get("pdf_renderer_policy") or "Automatic"
         preferred = "Chromium" if policy in ("Automatic", "Chromium") else policy
-        aliases = {"Chromium": ("Chromium", "Chrome"), "PlutoPrint": ("PlutoPrint",)}
+        aliases = {"Chromium": ("chrome", "Chromium", "Chrome"), "PlutoPrint": ("PlutoPrint",)}
         selected = next((x for x in aliases.get(preferred, ()) if x in options), None)
         if selected:
             values["pdf_generator"] = selected

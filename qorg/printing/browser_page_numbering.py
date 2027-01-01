@@ -35,14 +35,19 @@ def _row_values(row, defaults):
     unit = _value(row.offset_unit if adjustment else None, defaults["offset_unit"])
     low, high = (-20, 20) if unit == "%" else (-30, 30)
 
+    position = _value(row.page_number_position if row else None, defaults["position"])
+    anchor = _value(row.page_number_anchor if row else None, defaults["anchor"])
+    if position not in ("Top Left", "Top Center", "Top Right", "Bottom Left", "Bottom Center", "Bottom Right"):
+        position = "Bottom Center"
+    # An inherited anchor may be incompatible with a format-specific position.
+    if anchor not in ("Automatic", "Page Edge",
+                      "Below Header" if position.startswith("Top") else "Above Footer"):
+        anchor = "Automatic"
+
     return {
         "enabled": enabled,
-        "position": _value(
-            row.page_number_position if row else None, defaults["position"]
-        ),
-        "anchor": _value(
-            row.page_number_anchor if row else None, defaults["anchor"]
-        ),
+        "position": position,
+        "anchor": anchor,
         "format": _value(
             row.page_number_format if row else None, defaults["format"]
         ),

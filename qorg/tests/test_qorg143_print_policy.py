@@ -33,7 +33,11 @@ class PrintPolicyTest(unittest.TestCase):
             {"family":"ExampleFont","weight":400,"subset":"latin","url":"/assets/qorg/fonts/ExampleFont-400-latin.woff2"},
             {"family":"BadFont","weight":400,"subset":"latin","url":"/assets/qorg/fonts/../../bad.woff2"},
         ]
-        self.modules = patch.dict(sys.modules, {"frappe":fake, service.__name__:service})
+        fake._ = lambda s: s
+        utils = types.ModuleType("frappe.utils")
+        utils.cint = lambda v: int(v or 0)
+        utils.flt = lambda v: float(v or 0)
+        self.modules = patch.dict(sys.modules, {"frappe":fake, "frappe.utils":utils, service.__name__:service})
         self.modules.start()
         self.addCleanup(self.modules.stop)
         self.typography = self.load("typography")
@@ -77,3 +81,37 @@ class PrintPolicyTest(unittest.TestCase):
         self.assertEqual(self.typography.resolve_fonts("Task","Standard")["en"],"Arial")
         first = self.typography.inject_typography("<div>Print</div>","Task","Custom")
         self.assertEqual(first,self.typography.inject_typography(first,"Task","Custom"))
+
+    def test_numbering_exact_generic_and_global_rules(self):
+        self.settings.update(qorg_enable_browser_page_numbers=1,
+                             qorg_default_page_number_first_page=1,
+                             qorg_default_page_number_position="Bottom Right",
+                             qorg_default_page_number_anchor="Above Footer",
+                             qorg_default_page_number_font_size=12)
+        self.settings["qorg_rules"] = [
+            Row(enabled=1, document_type="Task", target_print_format="", idx=1,
+                page_number_mode="Hide"),
+            Row(enabled=1, document_type="Task", target_print_format="Custom", idx=2,
+                page_number_mode="Show", page_number_position="Top Left",
+                page_number_first_page="No", page_number_language="Arabic",
+                position_adjustment_mode="Custom", offset_unit="%", horizontal_offset=99,
+                vertical_offset=-99, safe_edge_margin=0),
+            Row(enabled=0, document_type="Task", target_print_format="Standard", idx=3,
+                page_number_mode="Show"),
+        ]
+        service = self.load("browser_page_numbering")
+        exact = service.get_effective_settings("Task", "Custom")
+        self.assertTrue(exact["enabled"])
+        self.assertEqual(exact["position"], "Top Left")
+        self.assertEqual(exact["anchor"], "Automatic")
+        self.assertFalse(exact["show_first_page"])
+        self.assertEqual(exact["language"], "Arabic")
+        self.assertEqual((exact["horizontal_offset"], exact["vertical_offset"], exact["safe_edge_margin"]),
+                         (20, -20, 0))
+        self.assertEqual(exact["font_size"], 12)
+        self.assertFalse(service.get_effective_settings("Task", "Standard")["enabled"])
+        fallback = service.get_effective_settings("Employee", "Standard")
+        self.assertTrue(fallback["enabled"])
+        self.assertTrue(fallback["show_first_page"])
+        self.assertEqual(fallback["position"], "Bottom Right")
+        self.assertEqual(fallback["anchor"], "Above Footer")

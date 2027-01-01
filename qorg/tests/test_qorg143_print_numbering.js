@@ -53,6 +53,12 @@ const config = {enabled: true, show_first_page: true, language:"Arabic", format:
     position:"Bottom Center", page_size:"A4", page_orientation:"Landscape", page_top_margin:10,
     page_bottom_margin:10, footer_reserve_height:12, footer_gap:3};
 (async () => {
+    const css = api.physicalPageCSS({...config, show_first_page:false}, api.geometry(config));
+    assert.match(css, /@bottom-center/);
+    assert.match(css, /counter\(page\).*counter\(pages\)/);
+    assert.match(css, /@page :first/);
+    assert.match(css, /size:297mm 210mm/);
+    assert.match(api.physicalPageCSS({...config, position:"Top Right", anchor:"Above Footer"}, api.geometry(config)), /@top-right/);
     assert.equal(api.context().print_format, "Current Format", "active Desk selection wins over stale markup");
     assert.equal(api.render(config), 1);
     assert.equal(sheet.children[0].textContent, "الصفحة 1 من 1");

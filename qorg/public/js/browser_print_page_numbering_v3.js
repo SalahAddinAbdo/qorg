@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const RUNTIME_VERSION = "2.3.0";
+  const RUNTIME_VERSION = "2.4.0";
   if (window.__qorgBrowserPageNumberingVersion === RUNTIME_VERSION) return;
   window.__qorgBrowserPageNumberingVersion = RUNTIME_VERSION;
   window.__qorgBrowserPageNumberingLoaded = true;
@@ -11,6 +11,7 @@
   const PAGE_CLASS = "qorg-numbered-print-page";
   const PHYSICAL_PAGE_CLASS = "qorg-physical-print-page";
   const FALLBACK_ROOT_CLASS = "qorg-fallback-print-root";
+  const NATIVE_STYLE_ID = "qorg-native-print-page-counters";
   const cache = new Map();
   let bootTimer = null;
   let observer = null;
@@ -28,7 +29,8 @@
     const route = window.frappe?.get_route?.() || [];
     // Desk pages are cached in the DOM even after leaving their route.
     if (/^\/(desk|app)(\/|$)/.test(path)) return route[0] === "print" || (!route.length && /^\/(desk|app)\/print(\/|$)/.test(path));
-    return Boolean(document.querySelector(".print-format, .print-preview, .print-page"));
+    // Server-side PDF engines may render the same markup on a different URL.
+    return false;
   }
 
   function parseSettings(url) {
@@ -175,11 +177,14 @@
   }
 
   function resolveAnchor(config) {
-    if (config.anchor && config.anchor !== "Automatic" && config.anchor !== "Use Global") return config.anchor;
-    return String(config.position || "").startsWith("Top") ? "Below Header" : "Above Footer";
+    const top = String(config.position || "").startsWith("Top");
+    if (config.anchor === "Page Edge" || config.anchor === (top ? "Below Header" : "Above Footer")) return config.anchor;
+    return top ? "Below Header" : "Above Footer";
   }
 
   function removeNumbers() {
+    document.getElementById?.(NATIVE_STYLE_ID)?.remove();
+    document.documentElement.classList?.remove("qorg-native-page-counters");
     document.querySelectorAll("." + NUMBER_CLASS).forEach((node) => node.remove());
     for (const [node, saved] of managedPages) {
       node.classList.remove(PAGE_CLASS, PHYSICAL_PAGE_CLASS, FALLBACK_ROOT_CLASS);
@@ -292,7 +297,7 @@
     const topMargin = Math.max(0, Number(config.page_top_margin == null ? 10 : config.page_top_margin));
     const bottomMargin = Math.max(0, Number(config.page_bottom_margin == null ? 10 : config.page_bottom_margin));
     const printableHeight = Math.max(20, physicalHeight - topMargin - bottomMargin);
-    return { printableHeight, physicalHeight, source, size: configuredSize, orientation };
+    return { printableHeight, physicalHeight, physicalWidth: orientation === "landscape" ? longSide : shortSide, source, size: configuredSize, orientation };
   }
 
   function configurePageGeometry(page, config, geometry) {
@@ -347,6 +352,73 @@
     number.style.setProperty("--qorg-pn-clamp-y", clamp(rect.top, rect.bottom, bounds.top + safe, bounds.bottom - safe) + "px");
   }
 
+
+  // Chromium margin boxes count physical sheets, including automatic breaks
+  // inside a single document container. No DOM total can reliably do that.
+  function physicalPageCSS(config, geometry) {
+    const position = /^(Top|Bottom) (Left|Center|Right)$/.test(config.position)
+      ? config.position.toLowerCase().split(" ") : ["bottom", "center"];
+    const [edge, align] = position;
+    const anchor = resolveAnchor(config);
+    const bound = (value, fallback, low, high) => {
+      const n = value == null || value === "" ? fallback : Number(value);
+      return Math.min(high, Math.max(low, Number.isFinite(n) ? n : fallback));
+    };
+    const safe = bound(config.safe_edge_margin, 3, 0, 15);
+    const size = bound(config.font_size, 10, 8, 24);
+    const limit = config.offset_unit === "%" ? 20 : 30;
+    const offset = (value, distance) => bound(value, 0, -limit, limit) *
+      (config.offset_unit === "%" ? distance / 100 : 1);
+    const x = offset(config.horizontal_offset, geometry.physicalWidth || 210);
+    const y = offset(config.vertical_offset, geometry.physicalHeight || 297);
+    const reserve = anchor === "Above Footer"
+      ? bound(config.footer_reserve_height, 12, 0, 40) + bound(config.footer_gap, 3, 0, 15)
+      : anchor === "Below Header" ? 18 + safe : safe;
+    const padding = Math.max(safe, reserve + (edge === "top" ? y : -y));
+    const margin = Math.max(bound(config[edge === "top" ? "page_top_margin" : "page_bottom_margin"], 10, 0, 100),
+      padding + size * 25.4 / 96 * 1.5);
+    const arabic = getLanguage(config) === "ar";
+    const counter = "counter(page)";
+    const total = "counter(pages)";
+    const content = {
+      "Number": counter,
+      "Number of Total": counter + ' " / " ' + total,
+      "Page Number": (arabic ? '"الصفحة " ' : '"Page " ') + counter,
+      "Page Number of Total": (arabic ? '"الصفحة " ' : '"Page " ') + counter +
+        (arabic ? ' " من " ' : ' " of " ') + total
+    }[config.format] || '"Page " ' + counter + ' " of " ' + total;
+    const box = "@" + edge + "-" + align;
+    const left = align === "left" ? Math.max(0, safe + x) : align === "center" ? Math.max(0, x * 2) : 0;
+    const right = align === "right" ? Math.max(0, safe - x) : align === "center" ? Math.max(0, -x * 2) : 0;
+    const paper = geometry.source === "settings" && geometry.physicalWidth && geometry.physicalHeight
+      ? "size:" + geometry.physicalWidth + "mm " + geometry.physicalHeight + "mm;" : "";
+    return "@media print { @page {" + paper + "margin-" + edge + ":" + margin + "mm;" +
+      box + "{content:" + content + ";font-size:" + size + "px;line-height:1.2;font-weight:600;" +
+      "color:#111;direction:" + (arabic ? "rtl" : "ltr") + ";text-align:" + align + ";vertical-align:" + edge + ";" +
+      "padding-" + edge + ":" + padding + "mm;padding-left:" + left + "mm;padding-right:" + right + "mm;}" +
+      "}" + (!config.show_first_page ? "@page :first {" + box + "{content:none;}}" : "") +
+      "html.qorg-native-page-counters ." + NUMBER_CLASS + "{display:none!important;} }";
+  }
+
+  function installPhysicalCounters(config, geometry) {
+    if (!window.CSSMarginRule || !document.head) return;
+    const style = document.createElement("style");
+    style.id = NATIVE_STYLE_ID;
+    style.textContent = physicalPageCSS(config, geometry);
+    document.head.appendChild(style);
+    document.documentElement.classList.add("qorg-native-page-counters");
+  }
+
+  function suspendPreviewFloor() {
+    if (!document.documentElement.classList?.contains("qorg-native-page-counters")) return;
+    for (const [node, saved] of managedPages) {
+      const [, value, priority] = saved.find(entry => entry[0] === "min-height");
+      node.classList.remove(PHYSICAL_PAGE_CLASS, FALLBACK_ROOT_CLASS);
+      if (value) node.style.setProperty("min-height", value, priority);
+      else node.style.removeProperty("min-height");
+    }
+  }
+
   function render(config) {
     removeNumbers();
     if (!config || !config.enabled || !isPrintView()) return 0;
@@ -356,13 +428,19 @@
     const total = pages.length;
     if (!total) return 0;
     const geometry = resolvePageGeometry(config);
+    installPhysicalCounters(config, geometry);
+    // A long logical page is not a reliable physical-page preview. Do not
+    // display a misleading total on screen when the content already exceeds
+    // the configured sheet; native print still generates every page number.
+    const exceedsSheet = document.documentElement.classList?.contains("qorg-native-page-counters") &&
+      pages.some(page => page.scrollHeight > geometry.printableHeight * 96 / 25.4 + 2);
 
     pages.forEach((page, index) => {
       page.classList.add(PAGE_CLASS);
       page.classList.add(pageInfo.physicalContainers ? PHYSICAL_PAGE_CLASS : FALLBACK_ROOT_CLASS);
       configurePageGeometry(page, config, geometry);
 
-      if (index === 0 && !config.show_first_page) return;
+      if (exceedsSheet || (index === 0 && !config.show_first_page)) return;
 
       const number = document.createElement("div");
       const position = String(config.position || "Bottom Center").toLowerCase().replace(/\s+/g, "-");
@@ -439,7 +517,7 @@
     observer = new MutationObserver(records => {
       // Rendering the numbering itself must not re-trigger the renderer.
       if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(
-        node => !node.classList?.contains(NUMBER_CLASS)))) scheduleRefresh(80);
+        node => node.id !== NATIVE_STYLE_ID && !node.classList?.contains(NUMBER_CLASS)))) scheduleRefresh(80);
     });
     observer.observe(root.parentElement || root, { childList: true, subtree: true });
     // Keep observing for delayed format or language changes. The observer is
@@ -466,6 +544,7 @@
     pageInfo: getPageInfo,
     context: getContext,
     geometry: resolvePageGeometry,
+    physicalPageCSS,
     version: RUNTIME_VERSION,
     prepareAndPrint,
   };
@@ -476,6 +555,7 @@
     const context = getContext();
     const key = context.doctype + "::" + context.print_format;
     if (cache.has(key)) render(cache.get(key));
+    suspendPreviewFloor();
   });
   window.addEventListener("afterprint", () => {
     // Preserve the numbered preview after the native dialog closes.
