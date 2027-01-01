@@ -13,7 +13,7 @@ from frappe import _
 
 from qorg.qorg.experience.service import resolve_experience_feature
 from qorg.qorg.experience.journeys import get_project_journey
-from qorg.qorg.experience.journey_evidence import resolve_project_task_stage, resolve_stage_evidence, summarize_evidence
+from qorg.qorg.experience.journey_evidence import resolve_project_task_stage, resolve_stage_evidence, summarize_evidence, summarize_budget_line_evidence
 from qorg.qorg.experience.journey_domain_adapters import resolve_domain_evidence
 from qorg.qorg.experience.journey_governance import load_managed_definition, get_applicable_managed_definitions, apply_override
 from qorg.qorg.experience.journey_route_resolver import resolve_route, apply_route_projection
@@ -114,7 +114,7 @@ GENERIC_JOURNEY_REGISTRY = {
             _stage("agreement", "Funding Agreement", "Funding Agreement", feature="grants_controls", kind="extension"),
             _stage("installment", "Funding Installment", "Funding Installment", feature="grants_controls", kind="extension", completion_policy="Workflow or Status"),
             _stage("implementation", "Project", "Project"),
-            _stage("budget", "Budget Line", "Budget Line", feature="budget_control", kind="extension"),
+            _stage("budget", "Budget Line", "Budget Line", feature="budget_control", kind="extension", completion_policy="Workflow or Status"),
             _stage("reporting", "Compliance Deliverable", "Project Compliance Deliverable", feature="grants_controls", kind="extension"),
             _stage("closure", "Close-out", "Project Closure", kind="extension"),
         ),
@@ -448,6 +448,8 @@ def get_document_journey_payload(doctype, name, persist=False):
             stage_items = direct_evidence.get(stage["key"]) or []
             if stage_items:
                 stage["state"] = (stage.get("provider_completed_state") or "available") if stage.get("completion_policy") == "Provider Result" else summarize_evidence(stage_items, stage.get("completion_policy"))
+                if key == "grant_lifecycle" and not is_customer_route and stage["key"] == "budget" and stage["doctype"] == "Budget Line" and stage.get("completion_policy") in (None, "Saved Document", "Workflow or Status"):
+                    stage["state"] = summarize_budget_line_evidence(stage_items)
                 stage["count"] = len(stage_items)
                 stage["evidence"] = stage_items
             else:

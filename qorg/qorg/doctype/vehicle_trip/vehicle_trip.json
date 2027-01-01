@@ -9,6 +9,7 @@
     "naming_series",
     "vehicle_request",
     "travel_request",
+    "trip_identity_column_break",
     "vehicle",
     "driver",
     "company",
@@ -80,6 +81,10 @@
       "fieldtype": "Link",
       "options": "Travel Request",
       "in_standard_filter": 1
+    },
+    {
+      "fieldname": "trip_identity_column_break",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "vehicle",

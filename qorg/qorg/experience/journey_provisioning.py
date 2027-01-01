@@ -11,14 +11,19 @@ def _completion_policy(doctype):
     return "Submitted Document" if cint(frappe.get_meta(doctype).is_submittable) else "Saved Document"
 
 
-def _reconcile_builtin_task_policy(doc, journey_key):
+def _reconcile_builtin_completion_policies(doc, journey_key):
     # Correct only the obsolete built-in policy without replacing the route,
     # user overrides, stage identities or transition configuration.
-    if journey_key != "project_lifecycle":
+    status_stages = {
+        "project_lifecycle": ("task", "Task"),
+        "grant_lifecycle": ("budget", "Budget Line"),
+    }
+    target = status_stages.get(journey_key)
+    if not target:
         return
     changed = False
     for row in doc.get("stages") or []:
-        if row.stage_key == "task" and row.document_type == "Task" and row.completion_policy == "Saved Document":
+        if (row.stage_key, row.document_type) == target and row.completion_policy == "Saved Document":
             row.completion_policy = "Workflow or Status"
             changed = True
     if changed:
@@ -52,9 +57,9 @@ def provision_builtin_document_journeys():
         doc = frappe.get_doc("Document Journey", existing) if existing else frappe.new_doc("Document Journey")
         if existing and doc.definition_source not in (None, "", "Built-in"):
             continue
-        # Preserve existing definitions; reconcile the obsolete task policy once.
+        # Preserve existing definitions; reconcile obsolete built-in completion policies once.
         if existing and doc.definition_source == "Built-in" and cint(doc.version) >= target_version:
-            _reconcile_builtin_task_policy(doc, journey_key)
+            _reconcile_builtin_completion_policies(doc, journey_key)
             continue
         doc.flags.qorg_allow_builtin_update = True
         doc.journey_key = journey_key

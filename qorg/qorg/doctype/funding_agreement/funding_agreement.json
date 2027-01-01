@@ -11,7 +11,6 @@
     "agreement_identity_cb",
     "donor",
     "agreement_reference",
-    "agreement_status_cb",
     "status",
     "project_section",
     "company",
@@ -22,6 +21,7 @@
     "financial_section",
     "agreement_currency",
     "agreement_amount",
+    "base_amount",
     "exchange_rate",
     "exchange_rate_type",
     "exchange_details_column_break",
@@ -31,9 +31,8 @@
     "exchange_rate_locked",
     "manual_rate_approval_reference",
     "exchange_rate_audit_section",
-    "base_amount",
-    "column_2",
     "indirect_cost_percent",
+    "column_2",
     "flexibility_percent",
     "requires_donor_approval_above_flexibility",
     "dates_section",
@@ -97,10 +96,6 @@
       "reqd": 1,
       "in_list_view": 1,
       "search_index": 1
-    },
-    {
-      "fieldname": "agreement_status_cb",
-      "fieldtype": "Column Break"
     },
     {
       "fieldname": "status",
@@ -226,7 +221,7 @@
     {
       "fieldname": "exchange_rate_audit_section",
       "fieldtype": "Section Break",
-      "label": "Exchange Rate Audit"
+      "label": "Budget Controls"
     },
     {
       "fieldname": "base_amount",

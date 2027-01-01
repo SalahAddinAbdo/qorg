@@ -43,6 +43,8 @@ def _display_fields(doctype):
     for fieldname in STATUS_FIELDS:
         if meta.has_field(fieldname):
             fields.append(fieldname)
+    if doctype == "Budget Line" and meta.has_field("is_group"):
+        fields.append("is_group")
     title_field = meta.title_field
     if title_field and meta.has_field(title_field):
         fields.append(title_field)
@@ -107,9 +109,12 @@ def make_evidence(doctype, row, source="resolved_link"):
                 state = "active"
         else:
             state = completion_from_metrics(doctype, metrics) or state
-    return {"doctype": doctype, "name": row.get("name"), "state": state,
-            "docstatus": int(row.get("docstatus") or 0),
-            "modified": row.get("modified"), "source": source, "metrics": metrics}
+    result = {"doctype": doctype, "name": row.get("name"), "state": state,
+              "docstatus": int(row.get("docstatus") or 0),
+              "modified": row.get("modified"), "source": source, "metrics": metrics}
+    if doctype == "Budget Line":
+        result["is_group"] = bool(int(row.get("is_group") or 0))
+    return result
 
 
 def resolve_stage_evidence(doc, stages):
@@ -155,6 +160,22 @@ def summarize_evidence(items, policy=None):
     if "completed" in states:
         return "partial"
     return "active"
+
+
+def summarize_budget_line_evidence(items):
+    """A grouping node is not an approved budget allocation.
+
+    Keep group links visible in the journey but judge progress by actual
+    leaf allocations. The non-submittable Budget Line uses its native status.
+    When the capped evidence list is full, avoid claiming all lines complete.
+    """
+    leaves = [item for item in items if not item.get("is_group")]
+    if not leaves:
+        return "active" if items else "available"
+    state = summarize_evidence(leaves, "Workflow or Status")
+    if state == "completed" and len(items) >= MAX_EVIDENCE_PER_STAGE:
+        return "partial"
+    return state
 
 
 def resolve_project_task_stage(doc, project):

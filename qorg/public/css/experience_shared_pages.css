@@ -201,3 +201,29 @@
  .experience-executive-brief > :is(.experience-executive-attention,.eb-workload,.experience-analytics-panel),
  .experience-executive-brief.experience-sections-configured > :is(.experience-executive-attention,.eb-workload,.experience-analytics-panel) {grid-column:1/-1}
 }
+
+/* Keep summary values whole even in four-column cards and narrow Desk layouts.
+   A separate count row also leaves the translated label a usable width. */
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-summary-host .mw-card.qorg-home-metric--action {
+ grid-template-columns:44px minmax(0,1fr) 16px;gap:4px 8px;padding:12px;
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-summary-host .mw-card .mw-metric-icon.qorg-home-metric__icon {
+ inline-size:44px;block-size:48px;
+}
+:is(.experience-my-work,.experience-executive-brief,.experience-profile-preview-page) .experience-summary-host .mw-card strong,
+:is(.experience-my-work,.experience-executive-brief) .mw-card strong {
+ white-space:nowrap;overflow-wrap:normal;word-break:normal;font-variant-numeric:tabular-nums;
+}
+.experience-executive-brief .eb-workload .table {
+ min-inline-size:400px;table-layout:auto;
+}
+.experience-executive-brief .eb-workload .table :is(td,th):not(:first-child),
+.experience-executive-brief .eb-workload .btn {
+ white-space:nowrap;overflow-wrap:normal;word-break:normal;
+}
+.experience-executive-brief .eb-workload .table :is(td,th):nth-child(n+2):nth-child(-n+4) {
+ text-align:center;font-variant-numeric:tabular-nums;
+}
+.experience-executive-brief .eb-workload .table :is(td,th) {
+ padding-inline:6px;
+}

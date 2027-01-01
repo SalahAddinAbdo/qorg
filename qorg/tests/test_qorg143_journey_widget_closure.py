@@ -28,6 +28,35 @@ class JourneyWidgetTests(unittest.TestCase):
     def experience(self, name):
         return load(EXPERIENCE + "." + name, "experience/" + name + ".py")
 
+    def test_grant_budget_stage_uses_approved_leaf_evidence_not_saved_groups(self):
+        self.experience("domain_operational_metrics")
+        self.experience("journey_metrics")
+        evidence = self.experience("journey_evidence")
+        self.frappe.get_meta.return_value = SimpleNamespace(is_submittable=False)
+        with patch.object(evidence, "get_document_metrics", return_value={}):
+            group = evidence.make_evidence("Budget Line", Record(name="ROOT", status="Approved", is_group=1))
+            draft = evidence.make_evidence("Budget Line", Record(name="DRAFT", status="Draft", is_group=0))
+            approved = evidence.make_evidence("Budget Line", Record(name="APPROVED", status="Approved", is_group=0))
+        self.assertEqual(evidence.summarize_budget_line_evidence([group]), "active")
+        self.assertEqual(evidence.summarize_budget_line_evidence([group, draft]), "active")
+        self.assertEqual(evidence.summarize_budget_line_evidence([group, approved]), "completed")
+        self.assertEqual(evidence.summarize_budget_line_evidence([group, approved, draft]), "partial")
+        self.assertEqual(evidence.summarize_budget_line_evidence([approved] * 20), "partial")
+        # A customer's explicitly selected Saved Document policy remains valid.
+        self.assertEqual(evidence.summarize_evidence([draft], "Saved Document"), "completed")
+
+    def test_builtin_grant_policy_migration_is_targeted_and_idempotent(self):
+        provisioning = self.experience("journey_provisioning")
+        row = SimpleNamespace(stage_key="budget", document_type="Budget Line", completion_policy="Saved Document")
+        unrelated = SimpleNamespace(stage_key="implementation", document_type="Project", completion_policy="Saved Document")
+        doc = Record(stages=[row, unrelated], flags=SimpleNamespace(), save=Mock())
+        provisioning._reconcile_builtin_completion_policies(doc, "grant_lifecycle")
+        self.assertEqual(row.completion_policy, "Workflow or Status")
+        self.assertEqual(unrelated.completion_policy, "Saved Document")
+        self.assertTrue(doc.flags.qorg_allow_builtin_update)
+        provisioning._reconcile_builtin_completion_policies(doc, "grant_lifecycle")
+        doc.save.assert_called_once_with(ignore_permissions=True)
+
     def test_supplier_review_lock_matches_native_workflow_state(self):
         self.frappe._ = lambda value: value
         self.utils.add_days = lambda *_: "2027-01-01"
@@ -569,6 +598,23 @@ class LayoutTests(unittest.TestCase):
                     columns += 1
                 with self.subTest(doctype=data.get("name"), field=key):
                     self.assertLessEqual(columns,3)
+
+    def test_vehicle_identity_and_request_context_are_balanced(self):
+        base = Path(__file__).resolve().parents[1] / "qorg" / "doctype"
+        def fields(name):
+            data = json.loads((base / name / (name + ".json")).read_text())
+            return data["field_order"]
+        trip, request, funding = map(fields, ("vehicle_trip", "vehicle_request", "funding_agreement"))
+        self.assertEqual(trip[:trip.index("route_snapshot")],
+                         ["naming_series", "vehicle_request", "travel_request", "trip_identity_column_break",
+                          "vehicle", "driver", "company", "project"])
+        self.assertEqual(request[request.index("context")+1:request.index("schedule")],
+                         ["request_purpose", "travel_request", "request_context_column_break", "project", "task"])
+        self.assertEqual(request[request.index("requirements")+1:request.index("allocation")],
+                         ["driver_required", "cargo_details", "vehicle_requirements_column_break",
+                          "security_requirements", "special_requirements"])
+        self.assertNotIn("agreement_status_cb", funding)
+        self.assertLess(funding.index("base_amount"), funding.index("exchange_details_column_break"))
 
     def test_rebalanced_forms_have_no_more_than_three_columns(self):
         base = Path(__file__).resolve().parents[1] / "qorg" / "doctype"

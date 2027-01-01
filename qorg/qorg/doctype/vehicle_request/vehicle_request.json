@@ -18,6 +18,7 @@
     "context",
     "request_purpose",
     "travel_request",
+    "request_context_column_break",
     "project",
     "task",
     "schedule",
@@ -39,6 +40,7 @@
     "requirements",
     "driver_required",
     "cargo_details",
+    "vehicle_requirements_column_break",
     "security_requirements",
     "special_requirements",
     "allocation",
@@ -139,6 +141,10 @@
       "fieldtype": "Link",
       "options": "Travel Request",
       "in_standard_filter": 1
+    },
+    {
+      "fieldname": "request_context_column_break",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "project",
@@ -260,6 +266,10 @@
       "fieldname": "cargo_details",
       "label": "Cargo Details",
       "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "vehicle_requirements_column_break",
+      "fieldtype": "Column Break"
     },
     {
       "fieldname": "security_requirements",
