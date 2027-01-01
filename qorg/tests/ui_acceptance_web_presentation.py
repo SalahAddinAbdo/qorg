@@ -3,7 +3,47 @@ from playwright.sync_api import expect
 from ui_acceptance_roles import login
 
 
+def verify_disabled_login(browser, origin):
+    """Disabled presentation must leave native authentication usable, including
+    after the compatibility adapter has moved native sections into its shell."""
+    context = browser.new_context()
+    page = context.new_page()
+    try:
+        # Override only the presentation response, not authentication itself.
+        page.route("**/api/method/qorg.qorg.design_system.api.get_login_experience**",
+                   lambda route: route.fulfill(json={"message": {"enable_login_experience": 0}}))
+        with page.expect_response(lambda response: "get_login_experience" in response.url):
+            page.goto(origin + "/login", wait_until="domcontentloaded")
+        expect(page.locator(".qorg-login-shell")).to_have_count(0, timeout=30_000)
+        expect(page.locator(".for-login")).to_be_visible(timeout=30_000)
+        assert page.locator(".for-forgot").count() > 0, "native recovery section was removed"
+        assert page.evaluate("() => !document.documentElement.dataset.qorgLoginMounted")
+        print("PASS: disabling login presentation restores native authentication", flush=True)
+    finally:
+        context.close()
+
+
+def verify_portal_theme_tokens(page):
+    """Use distinct test colors on an actual portal page, without saving settings."""
+    computed = page.evaluate("""() => {
+        const probe = document.createElement("div");
+        probe.className = "qorg-portal";
+        probe.style.setProperty("--qorg-button-text", "#19354a");
+        probe.style.setProperty("--qorg-control-bg", "#dde4e9");
+        probe.style.setProperty("--qorg-web-card-radius", "19px");
+        probe.innerHTML = '<nav class="qorg-supplier-nav"><a class="qorg-supplier-nav__link is-active"><span>Active</span></a></nav><div class="qorg-status-grid"><div class="qorg-status-item"><strong>Example</strong></div></div>';
+        document.body.append(probe);
+        const active = getComputedStyle(probe.querySelector("a span"));
+        const status = getComputedStyle(probe.querySelector(".qorg-status-item"));
+        const result = {ink: active.color, background: status.backgroundColor, radius: status.borderTopLeftRadius};
+        probe.remove();
+        return result;
+    }""")
+    assert computed == {"ink": "rgb(25, 53, 74)", "background": "rgb(221, 228, 233)", "radius": "19px"}, computed
+
+
 def verify_web_presentation(browser, admin_context, origin, output):
+    verify_disabled_login(browser, origin)
     for language, size in (("en", {"width": 1440, "height": 1000}),
                            ("ar", {"width": 390, "height": 844})):
         context = login(browser, origin, f"ci-uat-web-{language}@example.com")
@@ -37,6 +77,7 @@ def verify_web_presentation(browser, admin_context, origin, output):
                 assert response.ok, (route, response.status)
                 expect(page.locator(".qorg-portal .qorg-hero")).to_be_visible(timeout=60_000)
                 assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth + 2"), route
+                verify_portal_theme_tokens(page)
                 page.screenshot(path=str(output / f"web-{route}-{language}.png"), full_page=True)
             print(f"PASS: native Web Form presentation and portal pages ({language}, {size['width']}px)", flush=True)
         except Exception:

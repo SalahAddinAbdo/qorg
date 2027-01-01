@@ -2,10 +2,11 @@
     "use strict";
 
     const root = document.documentElement;
+    if (!["/", "/login", "/update-password", "/forgot", "/set-password"].includes(location.pathname)) return;
+    const authSelector = ".for-login, .for-forgot, .for-signup, .for-email-login, .for-login-with-email-link, .for-reset-password";
     const login = document.querySelector(".for-login, .login-content");
     if (!login || root.dataset.qorgLoginMounted === "1") return;
 
-    root.dataset.qorgLoginMounted = "1";
     const cacheKey = "qorg-login-experience-v1.3";
     const visitKey = "qorg-login-visited-v1";
     const fallback = {
@@ -98,6 +99,12 @@
 
     const originalParent = login.parentNode;
     const originalNextSibling = login.nextSibling;
+    // Remember every native section, not just the first login card. The
+    // compatibility adapter may move all of them before fresh settings arrive.
+    const originalSections = [...new Set([login, ...document.querySelectorAll(authSelector)])]
+        .map(node => ({node, parent: node.parentNode, next: node.nextSibling,
+            attributes: Object.fromEntries(["style", "hidden", "aria-hidden", "dir"]
+                .map(name => [name, node.getAttribute(name)]))}));
     const shell = element("main", "qorg-login-shell");
     const visual = element("section", "qorg-login-visual");
     visual.setAttribute("aria-label", "Organization information");
@@ -117,11 +124,16 @@
     const utility = element("div", "qorg-login-utility");
     const formHost = element("div", "qorg-login-form-host");
     shell.style.setProperty("--qorg-login-media-width", "48%");
-    login.parentNode.insertBefore(shell, login);
     shell.append(visual, formPanel);
     visualHeader.append(utility);
     formPanel.append(formHost);
-    formHost.append(login);
+    function mountExperience() {
+        if (shell.isConnected) return;
+        originalParent.insertBefore(shell, login.parentNode === originalParent ? login :
+            (originalNextSibling?.parentNode === originalParent ? originalNextSibling : null));
+        formHost.append(login);
+        root.dataset.qorgLoginMounted = "1";
+    }
 
 
     let timer = null;
@@ -160,7 +172,7 @@
             slide.style.setProperty("--qorg-slide-image", `url(${JSON.stringify(String(item.image || ""))})`);
             if (item.mobile_image) slide.style.setProperty("--qorg-slide-mobile-image", `url(${JSON.stringify(String(item.mobile_image))})`);
             slide.style.setProperty("--qorg-slide-position", String(item.image_position || "Center").toLowerCase());
-            slide.style.setProperty("--qorg-slide-overlay", String(Math.max(0, Math.min(100, +item.overlay_opacity || 38)) / 100));
+            slide.style.setProperty("--qorg-slide-overlay", String(Math.max(0, Math.min(100, item.overlay_opacity == null ? 38 : Number(item.overlay_opacity))) / 100));
             const copy = element("div", `qorg-login-slide__copy align-${String(item.text_alignment || "Center").toLowerCase()}`);
             if (item.title) {
                 const greeting = returningVisitor
@@ -239,12 +251,18 @@
     function disableExperience() {
         clearInterval(timer);
         if (shell.isConnected) {
-            if (originalNextSibling && originalNextSibling.parentNode === originalParent) originalParent.insertBefore(login, originalNextSibling);
-            else originalParent.append(login);
+            for (const {node, parent, next, attributes} of [...originalSections].reverse()) {
+                if (shell.contains(node)) parent.insertBefore(node, next?.parentNode === parent ? next : null);
+                for (const [name, value] of Object.entries(attributes)) {
+                    if (value === null) node.removeAttribute(name);
+                    else node.setAttribute(name, value);
+                }
+            }
             shell.remove();
         }
         delete root.dataset.qorgLoginExperience;
         delete root.dataset.qorgLoginMounted;
+        delete root.dataset.qorgLoginReady;
     }
 
     function render(config) {
@@ -253,6 +271,7 @@
             disableExperience();
             return;
         }
+        mountExperience();
         applyTokens({...config.ui_tokens, font_stylesheet_url: config.font_stylesheet_url});
         if (!window.qorgUIConfiguration?.apply) loadFont(config.font_stylesheet_url);
         shell.style.setProperty("--qorg-login-media-width", `${Math.max(35, Math.min(60, +config.login_image_panel_width || 48))}%`);
@@ -271,12 +290,13 @@
         root.dataset.qorgLoginExperience = "1";
     }
 
-    const cached = safeJSON(localStorage.getItem(cacheKey), null);
+    let cached = null;
+    try { cached = safeJSON(localStorage.getItem(cacheKey), null); } catch (_) { /* native storage is optional */ }
     render(cached || fallback);
     frappe.call({method: "qorg.qorg.design_system.api.get_login_experience", type: "GET"})
         .then((response) => {
             const config = response.message || fallback;
-            localStorage.setItem(cacheKey, JSON.stringify(config));
+            try { localStorage.setItem(cacheKey, JSON.stringify(config)); } catch (_) { /* apply fresh settings anyway */ }
             render(config);
         })
         .catch(() => render(cached || fallback));
@@ -413,7 +433,7 @@
 
     document.addEventListener("click", (event) => {
         const link = event.target.closest('a[href^="#"]');
-        if (!link) return;
+        if (!link || !AUTH_PATHS.has(location.pathname) || !shell()) return;
         const hash = new URL(link.href, location.href).hash;
         if (!HASHES.has(hash)) return;
         event.preventDefault();

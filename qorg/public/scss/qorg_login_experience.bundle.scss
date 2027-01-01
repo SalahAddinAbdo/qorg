@@ -31,12 +31,12 @@ html[data-qorg-login-experience="1"] {
     h2, .h2 { font-size: var(--font-size-3xl, 24px); }
     h3, .h3 { font-size: var(--font-size-2xl, 20px); }
     h4, .h4 { font-size: var(--font-size-xl, 18px); }
-    h5, .h5 { font-size: var(--font-size-lg, 16px); }
-    h6, .h6 { font-size: var(--font-size-base, 14px); }
+    h5, .h5 { font-size: var(--qorg-font-size-h5, var(--font-size-lg, 16px)); }
+    h6, .h6 { font-size: var(--qorg-font-size-h6, var(--font-size-base, 14px)); }
     h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { line-height: var(--qorg-heading-line-height); }
     p { line-height: var(--qorg-paragraph-line-height); }
     small, .small, .text-muted { font-size: var(--font-size-sm, 12px); }
-    a { color: var(--primary-color); font-size: inherit; }
+    a { color: var(--qorg-link, var(--primary-color)); font-size: inherit; }
 }
 
 .qorg-login-shell {
@@ -59,7 +59,7 @@ html[data-qorg-login-experience="1"] {
     position: relative;
     min-height: calc(100svh - clamp(32px, 2.7vw, 48px));
     overflow: hidden;
-    border-radius: var(--border-radius-lg, 18px);
+    border-radius: var(--qorg-web-card-radius, var(--border-radius-lg, 18px));
     background: color-mix(in srgb, var(--primary-color) 36%, #211c2d);
     isolation: isolate;
 }
@@ -137,17 +137,17 @@ html[data-qorg-login-experience="1"] {
     align-items: center;
     gap: 9px;
     min-width: 150px;
-    min-height: 42px;
+    min-height: var(--qorg-web-button-height, 44px);
     padding: 8px 12px;
     border: 1px solid var(--border-color);
-    border-radius: var(--border-radius);
+    border-radius: var(--qorg-web-button-radius, var(--border-radius));
     background: var(--fg-color);
     color: var(--text-color);
     box-shadow: 0 8px 24px rgb(20 55 73 / .08);
 }
 .qorg-language-name { flex: 1; text-align: start; }
-.qorg-language-options { position: absolute; inset-block-start: calc(100% + 8px); inset-inline-end: 0; width: 210px; max-height: 300px; overflow: auto; padding: 7px; border: 1px solid var(--border-color); border-radius: var(--border-radius-lg); background: var(--fg-color); box-shadow: 0 18px 44px rgb(20 55 73 / .18); }
-.qorg-language-option { display: block; width: 100%; padding: 10px 12px; border: 0; border-radius: var(--border-radius); background: transparent; color: var(--text-color); text-align: start; }
+.qorg-language-options { position: absolute; inset-block-start: calc(100% + 8px); inset-inline-end: 0; width: 210px; max-height: 300px; overflow: auto; padding: 7px; border: 1px solid var(--border-color); border-radius: var(--qorg-menu-radius, var(--border-radius-lg)); background: var(--qorg-menu-bg, var(--fg-color)); box-shadow: 0 18px 44px rgb(20 55 73 / .18); }
+.qorg-language-option { display: block; width: 100%; min-height: var(--qorg-menu-item-height, 36px); padding: 6px var(--qorg-menu-item-padding, 12px); border: 0; border-radius: var(--qorg-menu-item-radius, var(--border-radius)); background: transparent; color: var(--qorg-menu-text, var(--text-color)); text-align: start; }
 .qorg-language-option:hover, .qorg-language-option:focus-visible { background: color-mix(in srgb, var(--primary-color) 10%, var(--fg-color)); color: var(--primary-color); }
 
 .qorg-login-form-host {
@@ -159,28 +159,28 @@ html[data-qorg-login-experience="1"] {
     .page-card-head p { color: var(--text-muted); font-size: var(--font-size-lg); }
     .form-group { margin-bottom: 18px; }
     label { margin-bottom: 8px; color: var(--text-muted); font-size: var(--font-size-base); }
-    .form-control, input, select, textarea {
-        min-height: 56px;
-        padding: 14px 18px;
-        border: 1px solid var(--border-color) !important;
-        border-radius: var(--border-radius) !important;
-        background: var(--control-bg) !important;
-        color: var(--text-color) !important;
+    :is(.form-control, input, select, textarea):not(:where([type="checkbox"], [type="radio"], [type="file"])) {
+        min-height: var(--qorg-web-field-height, 44px);
+        padding: 6px 12px;
+        border: 1px solid var(--qorg-field-border, var(--border-color)) !important;
+        border-radius: var(--qorg-web-field-radius, var(--border-radius)) !important;
+        background: var(--qorg-field-bg, var(--control-bg)) !important;
+        color: var(--qorg-field-text, var(--text-color)) !important;
         font-family: inherit;
         font-size: var(--font-size-base);
         box-shadow: none !important;
     }
-    .form-control:focus, input:focus, select:focus, textarea:focus { border-color: var(--primary-color) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 20%, transparent) !important; }
-    .form-control::placeholder, input::placeholder { color: color-mix(in srgb, var(--text-muted) 72%, transparent); }
+    :is(.form-control, input, select, textarea):not(:where([type="checkbox"], [type="radio"], [type="file"])):focus { border-color: var(--qorg-field-focus, var(--primary-color)) !important; box-shadow: 0 0 0 2px var(--qorg-control-focus-ring, transparent) !important; }
+    .form-control::placeholder, input::placeholder { color: var(--qorg-field-placeholder, var(--text-muted)); }
     .btn, .es-button {
-        min-height: 56px;
-        border-radius: var(--border-radius) !important;
+        min-height: var(--qorg-web-button-height, 44px);
+        border-radius: var(--qorg-web-button-radius, var(--border-radius)) !important;
         font-family: inherit;
         font-size: var(--font-size-base);
         font-weight: 600;
     }
-    .btn-primary, .es-button[data-variant="solid"] { border-color: var(--primary-color) !important; background: var(--primary-color) !important; color: #fff !important; }
-    .btn-primary:hover, .es-button[data-variant="solid"]:hover { filter: brightness(.93); }
+    .btn-primary, .es-button[data-variant="solid"] { border-color: var(--qorg-button-bg, var(--primary-color)) !important; background: var(--qorg-button-bg, var(--primary-color)) !important; color: var(--qorg-button-text, #fff) !important; }
+    .btn-primary:hover, .es-button[data-variant="solid"]:hover { background: var(--qorg-button-hover, var(--primary-color)) !important; border-color: var(--qorg-button-hover, var(--primary-color)) !important; }
     .social-login-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .btn-login-option { display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid var(--border-color) !important; background: transparent !important; color: var(--text-color) !important; }
     .field-error, .invalid-feedback { color: var(--red-600, #e24c4c); font-size: var(--font-size-sm); }
@@ -212,17 +212,6 @@ html[data-qorg-login-experience="1"] {
 
 
 /* v4.0 consolidated compatibility rules; formerly qorg_login_experience_hotfix.css */
-/* Hide Frappe's original authentication card before the Q Org shell is mounted.
-   The page background remains visible, so the legacy card cannot flash on a cold load. */
-html:not([data-qorg-login-ready="1"]) body:has(.for-login) .for-login,
-html:not([data-qorg-login-ready="1"]) body:has(.for-forgot) .for-forgot,
-html:not([data-qorg-login-ready="1"]) body:has(.for-signup) .for-signup,
-html:not([data-qorg-login-ready="1"]) body:has(.for-email-login) .for-email-login,
-html:not([data-qorg-login-ready="1"]) body:has(.for-login-with-email-link) .for-login-with-email-link,
-html:not([data-qorg-login-ready="1"]) body:has(.for-reset-password) .for-reset-password {
-    visibility: hidden !important;
-}
-
 html[data-qorg-login-ready="1"] .qorg-login-shell .for-login,
 html[data-qorg-login-ready="1"] .qorg-login-shell .for-forgot,
 html[data-qorg-login-ready="1"] .qorg-login-shell .for-signup,
@@ -233,20 +222,20 @@ html[data-qorg-login-ready="1"] .qorg-login-shell .for-reset-password {
     justify-items: center;
 }
 
-html,
-body {
+html:has(.qorg-login-shell),
+body:has(.qorg-login-shell) {
     margin: 0 !important;
     padding: 0 !important;
 }
 
-body .page-content-wrapper,
-body .page_content,
-body .page-content,
-body main.page-content,
-body .page-content-wrapper > .container,
-body .page-content-wrapper .container,
-body .page_content > .container,
-body main.container {
+body:has(.qorg-login-shell) .page-content-wrapper,
+body:has(.qorg-login-shell) .page_content,
+body:has(.qorg-login-shell) .page-content,
+body:has(.qorg-login-shell) main.page-content,
+body:has(.qorg-login-shell) .page-content-wrapper > .container,
+body:has(.qorg-login-shell) .page-content-wrapper .container,
+body:has(.qorg-login-shell) .page_content > .container,
+body:has(.qorg-login-shell) main.container {
     width: 100% !important;
     max-width: none !important;
     min-height: 100svh !important;
@@ -321,13 +310,6 @@ body main.container {
     box-shadow: none !important;
 }
 
-.qorg-login-shell .form-control {
-    border-color: var(--border-color) !important;
-    border-radius: var(--border-radius) !important;
-    background: var(--control-bg) !important;
-    color: var(--text-color) !important;
-}
-
 .qorg-login-shell .for-forgot .page-card-actions .btn,
 .qorg-login-shell .for-forgot .page-card-actions button,
 .qorg-login-shell .for-forgot button[type="submit"],
@@ -338,16 +320,21 @@ body main.container {
 .qorg-login-shell .for-login-with-email-link button[type="submit"],
 .qorg-login-shell .for-reset-password button[type="submit"] {
     width: 100% !important;
-    min-height: 56px !important;
-    border: 1px solid var(--primary-color) !important;
-    border-radius: var(--border-radius) !important;
-    background: var(--primary-color) !important;
+    min-height: var(--qorg-web-button-height, 44px) !important;
+    border: 1px solid var(--qorg-button-bg, var(--primary-color)) !important;
+    border-radius: var(--qorg-web-button-radius, var(--border-radius)) !important;
+    background: var(--qorg-button-bg, var(--primary-color)) !important;
     background-image: none !important;
-    color: var(--primary-btn-color, #fff) !important;
+    color: var(--qorg-button-text, #fff) !important;
     font-family: var(--qorg-font-family, inherit) !important;
     font-size: var(--font-size-base, 14px) !important;
-    font-weight: 600 !important;
+    font-weight: var(--qorg-font-weight-semibold, 600) !important;
     box-shadow: none !important;
+}
+
+.qorg-login-shell :is(.for-forgot, .for-signup, .for-email-login, .for-login-with-email-link, .for-reset-password) :is(button[type="submit"], .btn-forgot, .btn-primary):hover {
+    background: var(--qorg-button-hover, var(--primary-color)) !important;
+    border-color: var(--qorg-button-hover, var(--primary-color)) !important;
 }
 
 @media (max-width: 920px) {
@@ -494,7 +481,7 @@ body main.container {
         width:100% !important;
         min-height:clamp(300px,58vw,430px) !important;
         margin:0 !important;
-        border-radius:var(--qorg-default-card-radius,12px) !important;
+        border-radius:var(--qorg-web-card-radius,var(--qorg-default-card-radius,12px)) !important;
         overflow:hidden !important;
     }
     .qorg-login-form-panel{
@@ -528,11 +515,11 @@ body main.container {
         gap:18px !important;
         padding:4px 14px 24px !important;
     }
-    .qorg-login-visual{min-height:420px !important;border-radius:12px !important}
+    .qorg-login-visual{min-height:420px !important;border-radius:var(--qorg-web-card-radius,12px) !important}
     .qorg-login-visual__header{inset-block-start:18px !important;inset-inline:18px !important}
     .qorg-login-brand{display:none !important}
     .qorg-login-visual__header .qorg-login-utility{width:min(230px,72%) !important;max-width:230px !important}
-    .qorg-language-trigger{min-height:52px !important;padding-inline:14px !important;background:rgb(255 255 255 / 92%) !important;color:#1f272e !important;border-color:rgb(255 255 255 / 45%) !important;box-shadow:0 8px 24px rgb(0 0 0 / 14%) !important}
+    .qorg-language-trigger{min-height:var(--qorg-web-button-height,44px) !important;padding-inline:14px !important;background:rgb(255 255 255 / 92%) !important;color:#1f272e !important;border-color:rgb(255 255 255 / 45%) !important;box-shadow:0 8px 24px rgb(0 0 0 / 14%) !important}
     
     .qorg-login-form-panel{padding:0 0 18px !important}
     .qorg-login-form-host .page-card,.qorg-login-form-panel .page-card{padding-inline:0 !important}
@@ -563,49 +550,23 @@ body main.container {
 }
 
 .qorg-login-shell .qorg-login-visual__header .qorg-language-options {
-    color: var(--qorg-text, var(--text-color, #1f272e)) !important;
-    background-color: color-mix(
-        in srgb,
-        var(--qorg-elevated-bg, var(--card-bg, #fff)) 84%,
-        transparent
-    ) !important;
-    background: color-mix(
-        in srgb,
-        var(--qorg-elevated-bg, var(--card-bg, #fff)) 84%,
-        transparent
-    ) !important;
-    border-color: color-mix(
-        in srgb,
-        var(--qorg-border, var(--border-color, #dfe2e5)) 76%,
-        transparent
-    ) !important;
+    color: var(--qorg-menu-text, var(--text-color)) !important;
+    background: var(--qorg-menu-bg, var(--fg-color)) !important;
+    border-color: var(--qorg-menu-border, var(--border-color)) !important;
     box-shadow: 0 16px 36px rgb(0 0 0 / 18%) !important;
-    backdrop-filter: blur(16px) saturate(130%) !important;
-    -webkit-backdrop-filter: blur(16px) saturate(130%) !important;
 }
-
 .qorg-login-shell .qorg-login-visual__header .qorg-language-option {
-    color: var(--qorg-text, var(--text-color, #1f272e)) !important;
+    color: var(--qorg-menu-text, var(--text-color)) !important;
     background: transparent !important;
 }
-
 .qorg-login-shell .qorg-login-visual__header .qorg-language-option:hover,
 .qorg-login-shell .qorg-login-visual__header .qorg-language-option:focus-visible {
-    color: var(--qorg-menu-hover-text, var(--qorg-link, var(--primary-color))) !important;
-    background: color-mix(
-        in srgb,
-        var(--qorg-menu-hover-bg, var(--control-bg, #edf6f7)) 64%,
-        transparent
-    ) !important;
+    color: var(--qorg-menu-hover-text, var(--qorg-link)) !important;
+    background: var(--qorg-menu-hover-bg, var(--control-bg)) !important;
 }
-
 .qorg-login-shell .qorg-login-visual__header .qorg-language-option.is-active {
-    color: var(--qorg-menu-active-text, var(--qorg-link, var(--primary-color))) !important;
-    background: color-mix(
-        in srgb,
-        var(--qorg-menu-active-bg, var(--control-bg, #dceff3)) 68%,
-        transparent
-    ) !important;
+    color: var(--qorg-menu-active-text, var(--qorg-link)) !important;
+    background: var(--qorg-menu-active-bg, var(--control-bg)) !important;
 }
 
 @media (max-width: 920px) {
@@ -626,7 +587,7 @@ body main.container {
     }
 
     .qorg-login-shell .qorg-login-visual__header .qorg-language-trigger {
-        min-height: 48px !important;
+        min-height: var(--qorg-web-button-height, 44px) !important;
         padding-inline: 13px !important;
     }
 
@@ -637,8 +598,8 @@ body main.container {
     }
 
     .qorg-login-shell .qorg-login-visual__header .qorg-language-option {
-        min-height: 42px !important;
-        padding: 9px 12px !important;
+        min-height: var(--qorg-menu-item-height, 36px) !important;
+        padding: 6px var(--qorg-menu-item-padding, 12px) !important;
     }
 }
 

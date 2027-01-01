@@ -82,6 +82,17 @@ async function testRuntime(blockReads) {
     assert.ok(tokenCSS.includes('html[data-qorg-custom-font="1"] body'));
     assert.ok(tokenCSS.includes('--qorg-control-focus-border: var(--qorg-field-focus'));
     assert.ok(!source('public/css/qorg_native_workspace_experience.css').includes('color: var(--qorg-component-text) !important;'));
+    const loginCSS=source('public/scss/qorg_login_experience.bundle.scss');
+    const loginJS=source('public/js/qorg_login_experience.bundle.js');
+    const portalCSS=source('public/css/qorg_portal.css');
+    assert.ok(!/^body \.page-content-wrapper/m.test(loginCSS),'login must not reset every website layout');
+    assert.ok(!loginCSS.includes('html:not([data-qorg-login-ready="1"])'),'native login must remain available when disabled or JS fails');
+    assert.ok(loginCSS.includes('var(--qorg-web-field-height, 44px)'));
+    assert.ok(loginCSS.includes('var(--qorg-button-text, #fff)'));
+    assert.ok(loginJS.includes('originalSections].reverse()'));
+    assert.ok(loginJS.includes('!AUTH_PATHS.has(location.pathname) || !shell()'));
+    assert.ok(!portalCSS.includes('-webkit-text-fill-color: #fff'));
+    assert.ok(portalCSS.includes('.qorg-portal .qorg-status-item'));
     assert.equal(root.dataset.qorgThemeMode,'light');
     media.matches=true;
     mediaListeners.forEach(fn=>fn());

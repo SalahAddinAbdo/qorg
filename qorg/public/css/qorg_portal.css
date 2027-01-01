@@ -8,8 +8,8 @@
     --qorg-web-content-width: 1180px;
     --qorg-web-content-gutter: clamp(16px, 3vw, 32px);
     --qorg-web-section-gap: clamp(16px, 2vw, 24px);
-    --qorg-web-card-shadow: 0 12px 34px rgb(15 23 42 / 7%);
-    --qorg-web-soft-shadow: 0 6px 20px rgb(15 23 42 / 5%);
+    --qorg-web-card-shadow: 0 12px 34px rgb(15 23 42 / calc(var(--qorg-native-surface-shadow, 6) / 100));
+    --qorg-web-soft-shadow: 0 6px 20px rgb(15 23 42 / calc(var(--qorg-native-surface-shadow, 6) / 150));
 }
 
 /* Shared website shell. Website Theme can override body, .web-page and the
@@ -597,7 +597,7 @@ html[dir="rtl"] .web-form-container.qorg-managed-presentation { text-align: star
 .qorg-record-card .qorg-meta-list dt{margin-bottom:3px;font-size:var(--font-size-xs,11px)}
 .qorg-record-card .qorg-meta-list dd{text-align:start;overflow-wrap:anywhere}
 .qorg-record-card .qorg-card-actions{margin-top:2px;padding-top:8px;border-top:1px solid var(--qorg-border,var(--border-color))}
-.qorg-record-card .qorg-card-actions .btn{min-height:38px;padding-inline:14px}
+.qorg-record-card .qorg-card-actions .btn{min-height:var(--qorg-web-button-height,44px);padding-inline:14px}
 @media(max-width:767px){.qorg-record-card{padding:16px}.qorg-record-card .qorg-meta-list{grid-template-columns:1fr}.qorg-record-card .qorg-card-actions{align-items:stretch}}
 
 /* Central supplier portal navigation. */
@@ -655,7 +655,7 @@ html[dir="rtl"] .web-form-container.qorg-managed-presentation { text-align: star
 @media(max-width:991px){.qorg-people-nav{align-items:flex-start}.qorg-people-nav__brand span:last-child{display:none}.qorg-people-nav__brand{padding-inline-end:8px}}
 @media(max-width:767px){.qorg-people-nav{display:block;padding:8px;overflow:hidden}.qorg-people-nav__brand{display:none}.qorg-people-nav__inner{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}.qorg-people-nav__link{white-space:nowrap}.qorg-people-nav__login{margin-inline-start:0}}
 
-/* Final active-item contrast guard: active labels/icons stay white in every interaction state. */
+/* Active labels/icons inherit the configured button ink in every interaction state. */
 .qorg-supplier-nav__link.is-active,
 .qorg-supplier-nav__link.is-active:hover,
 .qorg-supplier-nav__link.is-active:focus,
@@ -672,14 +672,14 @@ html[dir="rtl"] .web-form-container.qorg-managed-presentation { text-align: star
 .qorg-people-nav__link.is-active > span,
 .qorg-people-nav__link.is-active:hover > span,
 .qorg-people-nav__link.is-active:focus > span {
-    color: #fff !important;
-    -webkit-text-fill-color: #fff !important;
+    color: var(--qorg-button-text, #fff) !important;
+    -webkit-text-fill-color: var(--qorg-button-text, #fff) !important;
 }
 .qorg-supplier-nav__link.is-active .qorg-supplier-nav__icon,
 .qorg-supplier-nav__link.is-active:hover .qorg-supplier-nav__icon,
 .qorg-people-nav__link.is-active .qorg-people-nav__icon,
 .qorg-people-nav__link.is-active:hover .qorg-people-nav__icon {
-    color: #fff !important;
+    color: var(--qorg-button-text, #fff) !important;
     border-color: currentColor !important;
 }
 
@@ -693,8 +693,8 @@ html[dir="rtl"] .web-form-container.qorg-managed-presentation { text-align: star
   border-style: dashed;
 }
 .qorg-opportunity-card.is-closed .qorg-status-badge {
-  background: var(--gray-100, #f3f3f3);
-  color: var(--text-muted, #6b7280);
+  background: var(--qorg-control-bg, var(--control-bg));
+  color: var(--qorg-muted-text, var(--text-muted));
 }
 
 
@@ -761,3 +761,25 @@ html[dir="rtl"] .web-form-container.qorg-managed-presentation { text-align: star
 .qorg-accountability-check label { margin:0; }
 .qorg-accountability-page code { overflow-wrap:anywhere; }
 @media(max-width:575px){.qorg-accountability-form{grid-template-columns:minmax(0,1fr)}}
+
+/* Shared contract summary cells, including the current supplier portal. */
+.qorg-portal .qorg-status-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+    gap: 12px;
+    margin-top: 18px;
+}
+.qorg-portal .qorg-status-item {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--qorg-border, var(--border-color));
+    border-radius: var(--qorg-web-card-radius, var(--card-border-radius));
+    background: var(--qorg-control-bg, var(--control-bg));
+    overflow-wrap: anywhere;
+}
+.qorg-portal .qorg-status-item span {
+    display: block;
+    color: var(--qorg-muted-text, var(--text-muted));
+    font-size: var(--font-size-sm, 12px);
+}
+.qorg-portal .qorg-status-item strong { display: block; margin-top: 4px; }
