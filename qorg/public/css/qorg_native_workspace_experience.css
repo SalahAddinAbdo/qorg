@@ -119,7 +119,12 @@ html[data-qorg-theme-runtime="1"] .list-row-head { background: var(--qorg-native
 @media (prefers-reduced-motion: reduce) { html[data-qorg-theme-runtime="1"] * { scroll-behavior:auto; transition-duration:0s; animation-duration:0s; } }
 }
 
-html[data-qorg-journey-show-summary="0"] .experience-journey__summary { display:none; }
+html[data-qorg-journey-show-summary="0"] :is(
+    .experience-journey__summary,
+    .experience-journey__summary-count,
+    .experience-journey__progress-labels,
+    .experience-journey__progress-track
+) { display:none; }
 
 /* ========================================================================
    v1.4 exact legacy-style preservation
@@ -409,44 +414,11 @@ html[data-qorg-journey-show-summary="0"] .experience-journey__summary { display:
  * Visual values come only from the semantic tokens in qorg_ui_tokens.css.
  */
 
-/* Editable controls. Target actual input surfaces, not generic wrappers. */
-html[data-qorg-theme-runtime="1"] :is(
-    .control-input input.form-control,
-    .control-input textarea.form-control,
-    .control-input select.form-control,
-    .control-input .input-with-feedback,
-    .control-input .select-input,
-    .awesomplete > input,
-    input.form-control,
-    textarea.form-control,
-    select.form-control
-) {
-    background: var(--qorg-control-background) !important;
-    border-color: var(--qorg-control-border) !important;
-    border-radius: var(--qorg-control-radius) !important;
-    color: var(--qorg-component-text) !important;
-}
-html[data-qorg-theme-runtime="1"] :is(
-    .control-input input.form-control,
-    .control-input textarea.form-control,
-    .control-input select.form-control,
-    .control-input .input-with-feedback,
-    .control-input .select-input,
-    .awesomplete > input,
-    input.form-control,
-    textarea.form-control,
-    select.form-control
-):is(:focus,:focus-visible) {
-    border-color: var(--qorg-control-focus-border) !important;
-    box-shadow: 0 0 0 2px var(--qorg-control-focus-ring) !important;
-    outline: none !important;
-}
+/* Editable field surfaces, grouped control geometry and focus are owned
+   by qorg_theme_runtime.css. Do not apply a second generic control layer. */
 
 /* Standard Desk dropdowns and autocomplete results. */
-html[data-qorg-theme-runtime="1"] :is(
-    .dropdown-menu .dropdown-item,
-    .awesomplete > ul > li
-):is(:hover,:focus),
+html[data-qorg-theme-runtime="1"] .awesomplete > ul > li:is(:hover,:focus),
 html[data-qorg-theme-runtime="1"] .awesomplete > ul > li[aria-selected="true"] {
     background: var(--qorg-option-hover-background) !important;
     color: var(--qorg-option-hover-text) !important;
@@ -457,7 +429,7 @@ html[data-qorg-theme-runtime="1"] .awesomplete > ul > li[aria-selected="true"] {
 
 /* Common component surfaces. Do not force a background on semantic status
    cards or indicators; only inherit border and radius. */
-html[data-qorg-theme-runtime="1"] :is(
+html[data-qorg-theme-runtime="1"] :where(
     .card,
     .card-section,
     .form-section.card-section,
@@ -495,12 +467,8 @@ html[data-qorg-theme-runtime="1"] .body-sidebar :is(
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    background: linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--qorg-brand-primary) 12%, var(--qorg-sidebar-bg, var(--qorg-surface-bg))) 0%,
-        color-mix(in srgb, var(--qorg-secondary-color) 10%, var(--qorg-sidebar-bg, var(--qorg-surface-bg))) 100%
-    ) !important;
-    color: var(--qorg-brand-primary) !important;
+    background: var(--qorg-sidebar-active-bg, var(--qorg-brand-primary)) !important;
+    color: var(--qorg-sidebar-active-text, var(--qorg-text)) !important;
     border: 1px solid color-mix(in srgb, var(--qorg-brand-primary) 16%, var(--qorg-secondary-color)) !important;
     border-radius: var(--qorg-sidebar-item-radius) !important;
     box-shadow: none !important;
@@ -539,7 +507,7 @@ html[data-qorg-theme-runtime="1"] .body-sidebar :is(
 ) :is(.item-anchor,.sidebar-item-label,.icon,.es-icon,svg) {
     position: relative;
     z-index: 1;
-    color: var(--qorg-brand-primary) !important;
+    color: var(--qorg-sidebar-active-text, var(--qorg-text)) !important;
 }
 
 html[data-qorg-theme-runtime="1"] .body-sidebar :is(
@@ -548,11 +516,7 @@ html[data-qorg-theme-runtime="1"] .body-sidebar :is(
     .active-sidebar.standard-sidebar-item,
     .active-sidebar
 ):hover {
-    background: linear-gradient(
-        135deg,
-        color-mix(in srgb, var(--qorg-brand-primary) 16%, var(--qorg-sidebar-bg, var(--qorg-surface-bg))) 0%,
-        color-mix(in srgb, var(--qorg-secondary-color) 13%, var(--qorg-sidebar-bg, var(--qorg-surface-bg))) 100%
-    ) !important;
+    background: var(--qorg-sidebar-active-bg, var(--qorg-brand-primary)) !important;
     box-shadow: none !important;
 }
 

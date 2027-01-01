@@ -15,9 +15,15 @@ html[data-qorg-theme-runtime="1"] .page-container {
 
 html[data-qorg-theme-runtime="1"] .frappe-card,
 html[data-qorg-theme-runtime="1"] .modal-content {
-    background: var(--qorg-surface-bg) !important;
     border-color: var(--qorg-border) !important;
     border-radius: var(--qorg-runtime-card-radius) !important;
+}
+html[data-qorg-theme-runtime="1"] .frappe-card {
+    background: var(--qorg-surface-bg) !important;
+}
+html[data-qorg-theme-runtime="1"] .modal-content,
+html[data-qorg-theme-runtime="1"] .popover:not(.dropdown-menu):not(.es-menu) {
+    background-color: var(--qorg-elevated-bg, var(--qorg-surface-bg)) !important;
 }
 
 html[data-qorg-theme-runtime="1"] .form-layout {
@@ -45,13 +51,14 @@ html[data-qorg-theme-runtime="1"] [data-fieldtype="Link"] .control-input {
 }
 
 /* Real editable surfaces only. */
-html[data-qorg-theme-runtime="1"] input.form-control:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html[data-qorg-theme-runtime="1"] input.form-control:not(:where([type="checkbox"],[type="radio"],[type="file"])),
 html[data-qorg-theme-runtime="1"] textarea.form-control,
 html[data-qorg-theme-runtime="1"] select.form-control,
 html[data-qorg-theme-runtime="1"] .awesomplete > input,
 html[data-qorg-theme-runtime="1"] .multiselect-input,
+html[data-qorg-theme-runtime="1"] .control-input :is(input.select-input,select.select-input),
 html[data-qorg-theme-runtime="1"] .es-combobox,
-html[data-qorg-theme-runtime="1"] .input-with-feedback:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
+html[data-qorg-theme-runtime="1"] .input-with-feedback:not(:where([type="checkbox"],[type="radio"],[type="file"])) {
     min-height: var(--qorg-runtime-field-height) !important;
     background: var(--qorg-field-bg) !important;
     color: var(--qorg-field-text) !important;
@@ -66,12 +73,13 @@ html[data-qorg-theme-runtime="1"] .grid-heading-row .filter-row .search:not(.row
 /* Radius ownership: standalone fields keep all corners. Fields inside an
    input-group leave the adjoining edge square so the selector/action segment
    forms one continuous control. Logical corners work in both LTR and RTL. */
-html[data-qorg-theme-runtime="1"] input.form-control:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.input-group *),
+html[data-qorg-theme-runtime="1"] input.form-control:not(:where([type="checkbox"],[type="radio"],[type="file"])):not(.input-group *),
 html[data-qorg-theme-runtime="1"] textarea.form-control:not(.input-group *),
 html[data-qorg-theme-runtime="1"] select.form-control:not(.input-group *),
 html[data-qorg-theme-runtime="1"] .awesomplete:not(.input-group *) > input,
 html[data-qorg-theme-runtime="1"] .multiselect-input:not(.input-group *),
-html[data-qorg-theme-runtime="1"] .input-with-feedback:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not(.input-group *) {
+html[data-qorg-theme-runtime="1"] .control-input :is(input.select-input,select.select-input):not(.input-group *),
+html[data-qorg-theme-runtime="1"] .input-with-feedback:not(:where([type="checkbox"],[type="radio"],[type="file"])):not(.input-group *) {
     border-radius: var(--qorg-runtime-field-radius) !important;
 }
 
@@ -106,11 +114,16 @@ html[data-qorg-theme-runtime="1"] .multiselect-input::placeholder {
     color: var(--qorg-field-placeholder) !important;
 }
 
-html[data-qorg-theme-runtime="1"] input.form-control:focus,
-html[data-qorg-theme-runtime="1"] textarea.form-control:focus,
-html[data-qorg-theme-runtime="1"] select.form-control:focus,
-html[data-qorg-theme-runtime="1"] .awesomplete > input:focus {
+/* The outer Espresso combobox owns its focus ring. Standard native
+   inputs (including grouped native inputs) keep one field-specific ring. */
+html[data-qorg-theme-runtime="1"] :is(
+    input.form-control, textarea.form-control, select.form-control,
+    .awesomplete > input, input.input-with-feedback, select.input-with-feedback,
+    textarea.input-with-feedback, .control-input input.select-input,
+    .control-input select.select-input
+):not(:where([type="checkbox"],[type="radio"],[type="file"],.es-combobox *,.es-combo-box *)):focus {
     border-color: var(--qorg-field-focus) !important;
+    box-shadow: 0 0 0 2px var(--qorg-control-focus-ring) !important;
 }
 
 html[data-qorg-theme-runtime="1"] input[type="checkbox"],
@@ -397,6 +410,15 @@ html[data-qorg-theme-runtime="1"] .es-menu__item,
 html[data-qorg-theme-runtime="1"] .dropdown-item { min-height: var(--qorg-menu-item-height) !important; padding-inline: var(--qorg-menu-item-padding) !important; border-radius: var(--qorg-menu-item-radius) !important; color: var(--qorg-menu-text) !important; }
 html[data-qorg-theme-runtime="1"] .es-menu__item:hover,
 html[data-qorg-theme-runtime="1"] .dropdown-item:hover { background: var(--qorg-menu-hover-bg) !important; color: var(--qorg-menu-hover-text) !important; }
+html[data-qorg-theme-runtime="1"] :is(.es-menu__item,.dropdown-item):focus-visible {
+    background: var(--qorg-menu-hover-bg) !important;
+    color: var(--qorg-menu-hover-text) !important;
+}
+html[data-qorg-theme-runtime="1"] :is(.es-menu__item,.dropdown-item):is(.active,[aria-selected="true"]) {
+    background: var(--qorg-menu-active-bg) !important;
+    color: var(--qorg-menu-active-text) !important;
+}
+
 
 /* Workspace links receive the configured menu-item height and comfortable side margins. */
 html[data-qorg-theme-runtime="1"] .widget.links-widget-box {
@@ -810,6 +832,13 @@ html[data-qorg-theme-runtime="1"] .link-field .awesomplete > input {
     color: var(--qorg-field-text) !important;
     border: 1px solid var(--qorg-field-border) !important;
     border-radius: var(--qorg-runtime-field-radius) !important;
+}
+
+/* Match the specificity of the Link geometry rule above on focus. */
+html[data-qorg-theme-runtime="1"] :is([data-fieldtype="Link"],[data-fieldtype="Dynamic Link"],.link-field)
+.awesomplete > input:not(:where(.es-combobox *,.es-combo-box *)):focus {
+    border-color: var(--qorg-field-focus) !important;
+    box-shadow: 0 0 0 2px var(--qorg-control-focus-ring) !important;
 }
 
 /* Do not force the Link action segment to look like a second input. */

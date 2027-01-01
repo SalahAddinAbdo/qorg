@@ -4,11 +4,11 @@
     --qorg-heading-line-height: 1.25;
 }
 
-html[data-qorg-tokens="1"] body,
-html[data-qorg-tokens="1"] button,
-html[data-qorg-tokens="1"] input,
-html[data-qorg-tokens="1"] select,
-html[data-qorg-tokens="1"] textarea {
+html[data-qorg-custom-font="1"] body,
+html[data-qorg-custom-font="1"] button,
+html[data-qorg-custom-font="1"] input,
+html[data-qorg-custom-font="1"] select,
+html[data-qorg-custom-font="1"] textarea {
     font-family: var(--qorg-font-family, inherit);
 }
 
@@ -99,8 +99,19 @@ html[data-qorg-theme-runtime="1"] .form-text {
     color: var(--qorg-muted-text) !important;
 }
 
-html[data-qorg-theme-runtime="1"] a:not(.btn):not(.dropdown-item):hover {
-    color: var(--qorg-link-hover) !important;
+/* Content links use the dedicated link palette. Navigation, buttons,
+   sidebar entries and widget actions keep their own state colors. */
+html[data-qorg-theme-runtime="1"] :is(
+    .control-value a, .comment-content a, .ql-editor a,
+    .web-form-wrapper a, .page-card a, a.text-link
+):not(:where(.btn,.dropdown-item,.body-sidebar *,.widget *)) {
+    color: var(--qorg-link, var(--primary-color));
+}
+html[data-qorg-theme-runtime="1"] :is(
+    .control-value a, .comment-content a, .ql-editor a,
+    .web-form-wrapper a, .page-card a, a.text-link
+):not(:where(.btn,.dropdown-item,.body-sidebar *,.widget *)):is(:hover,:focus-visible) {
+    color: var(--qorg-link-hover, var(--qorg-link)) !important;
 }
 
 html[data-qorg-theme-runtime="1"] .btn-secondary:not(.experience-queue-action),
@@ -114,22 +125,6 @@ html[data-qorg-theme-runtime="1"] .btn-secondary:not(.experience-queue-action):h
 html[data-qorg-theme-runtime="1"] .btn-default:not(.experience-queue-action):hover {
     background: var(--qorg-secondary-button-hover) !important;
     color: var(--qorg-secondary-button-text) !important;
-}
-
-html[data-qorg-theme-runtime="1"] .body-sidebar .standard-sidebar-item .icon,
-html[data-qorg-theme-runtime="1"] .body-sidebar .standard-sidebar-item svg {
-    color: var(--qorg-sidebar-icon) !important;
-}
-
-html[data-qorg-theme-runtime="1"] :is(.es-menu__item,.dropdown-item) .icon,
-html[data-qorg-theme-runtime="1"] :is(.es-menu__item,.dropdown-item) svg {
-    color: var(--qorg-menu-icon) !important;
-}
-
-html[data-qorg-theme-runtime="1"] :is(.es-menu__item,.dropdown-item).active,
-html[data-qorg-theme-runtime="1"] :is(.es-menu__item,.dropdown-item)[aria-selected="true"] {
-    background: var(--qorg-menu-active-bg) !important;
-    color: var(--qorg-menu-active-text) !important;
 }
 
 html[data-qorg-theme-runtime="1"] :is(.widget.number-widget-box,.number-card,.number-card-container .widget) {
@@ -159,13 +154,6 @@ html[data-qorg-theme-runtime="1"][data-qorg-scope="web"] .portal-page {
     border-radius: var(--qorg-web-card-radius) !important;
 }
 
-html[data-qorg-theme-runtime="1"] .modal-content,
-html[data-qorg-theme-runtime="1"] .popover,
-html[data-qorg-theme-runtime="1"] .dropdown-menu,
-html[data-qorg-theme-runtime="1"] .es-menu {
-    background-color: var(--qorg-elevated-bg) !important;
-}
-
 html[data-qorg-theme-runtime="1"] .btn .icon,
 html[data-qorg-theme-runtime="1"] .control-value .icon,
 html[data-qorg-theme-runtime="1"] .page-actions .icon {
@@ -190,8 +178,8 @@ html[data-qorg-theme-runtime="1"] ::selection {
     --qorg-control-radius: var(--qorg-default-field-radius, var(--border-radius));
     --qorg-control-hover-background: var(--qorg-menu-hover-bg, var(--qorg-sidebar-hover-bg, var(--qorg-control-bg)));
     --qorg-control-hover-text: var(--qorg-menu-hover-text, var(--qorg-sidebar-hover-text, var(--qorg-text)));
-    --qorg-control-focus-border: var(--qorg-brand-primary, var(--primary-color));
-    --qorg-control-focus-ring: color-mix(in srgb, var(--qorg-brand-primary, var(--primary-color)) 38%, transparent);
+    --qorg-control-focus-border: var(--qorg-field-focus, var(--qorg-brand-primary, var(--primary-color)));
+    --qorg-control-focus-ring: color-mix(in srgb, var(--qorg-control-focus-border) 38%, transparent);
     --qorg-row-hover-background: var(--qorg-menu-hover-bg, var(--qorg-sidebar-hover-bg, var(--qorg-control-bg)));
     --qorg-row-hover-text: var(--qorg-menu-hover-text, var(--qorg-sidebar-hover-text, var(--qorg-text)));
     --qorg-row-selected-background: color-mix(in srgb, var(--qorg-brand-primary, var(--primary-color)) 12%, var(--qorg-surface-bg));

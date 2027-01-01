@@ -19,6 +19,14 @@ async function testRuntime(blockReads) {
         /^(desk_light_|desk_dark_|web_light_|web_dark_|light_sidebar_|dark_sidebar_|light_menu_|dark_menu_|journey_)/.test(f.fieldname));
     for (const [index,field] of themeColors.entries()) if (!(field.fieldname in fresh.theme.colors))
         fresh.theme.colors[field.fieldname]='#'+(0x100000+index).toString(16);
+    const service=source('qorg/design_system/service.py');
+    const sizeFields=[...service.split('THEME_SIZE_FIELDS = (')[1].split(')')[0].matchAll(/"([a-z_]+)"/g)].map(m=>m[1]);
+    const allCSS=fs.readdirSync(path.join(__dirname,'..','public','css')).filter(f=>f.endsWith('.css'))
+        .map(f=>source('public/css/'+f)).join('\n');
+    for (const [index,name] of sizeFields.entries()) {
+        if (!(name in fresh.theme.sizes)) fresh.theme.sizes[name]=index+3;
+        assert.ok(allCSS.includes('var(--qorg-'+name.replaceAll('_','-')),name+' needs a CSS consumer');
+    }
     let link, requests=0;
     const media = {matches:false,addEventListener:(event,fn)=>mediaListeners.push(fn)};
     const head = {append(el){if(el.rel==='stylesheet')link=el;else elements.set(el.id,el);},appendChild(el){this.append(el);return el;}};
@@ -35,11 +43,14 @@ async function testRuntime(blockReads) {
         queueMicrotask};
     vm.runInNewContext(source('public/js/qorg_ui_tokens.js'),ctx);
     vm.runInNewContext(source('public/js/qorg_theme_runtime.js'),ctx);
-    if(!blockReads){assert.equal(props.get('--qorg-font-family'),'"Old Font"');assert.ok(link);}
+    if(!blockReads){assert.equal(props.get('--qorg-font-family'),'"Old Font"');assert.equal(root.dataset.qorgCustomFont,'1');assert.ok(link);}
     callbacks.forEach(fn=>fn());
     await new Promise(resolve=>setImmediate(resolve));
     assert.equal(requests,1,'both consumers share one configuration request');
     assert.equal(props.get('--primary-color'),'#123456');
+    assert.equal(props.get('--primary'),'#123456');
+    assert.equal(root.dataset.qorgCustomFont,'0');
+    assert.equal(props.get('--link-color'),'var(--qorg-link, var(--primary-color))');
     assert.equal(props.has('--qorg-font-family'),false);
     assert.equal(link==null,true);
     const css = elements.get('qorg-theme-runtime').textContent;
@@ -47,6 +58,10 @@ async function testRuntime(blockReads) {
     for (const {fieldname:name} of themeColors) {
         const key=name.replace(/^(desk_light_|desk_dark_|web_light_|web_dark_|light_|dark_)/,'').replaceAll('_','-');
         assert.ok(css.includes('--qorg-'+key+':'+fresh.theme.colors[name]),name);
+    }
+    for (const name of sizeFields) {
+        const expected=fresh.theme.sizes[name]+(name==='native_surface_shadow'?'':'px');
+        assert.ok(css.includes('--qorg-'+name.replaceAll('_','-')+':'+expected),name);
     }
     for (const [state,color] of Object.entries({completed:'#098765',partial:'#223344',returned:'#334455',blocked:'#445566'}))
         assert.ok(css.includes('--qorg-journey-'+state+'-color:'+color),state);
@@ -64,6 +79,9 @@ async function testRuntime(blockReads) {
     assert.ok(tokenCSS.includes('.btn-default:not(.experience-queue-action)'));
     assert.ok(tokenCSS.includes('var(--qorg-font-size-h5,'));
     assert.ok(tokenCSS.includes('var(--qorg-font-size-h6,'));
+    assert.ok(tokenCSS.includes('html[data-qorg-custom-font="1"] body'));
+    assert.ok(tokenCSS.includes('--qorg-control-focus-border: var(--qorg-field-focus'));
+    assert.ok(!source('public/css/qorg_native_workspace_experience.css').includes('color: var(--qorg-component-text) !important;'));
     assert.equal(root.dataset.qorgThemeMode,'light');
     media.matches=true;
     mediaListeners.forEach(fn=>fn());

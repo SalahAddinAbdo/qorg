@@ -22,6 +22,7 @@
     function apply(tokens = {}) {
         const map = {
             "--primary-color": tokens.primary_color,
+            "--primary": tokens.primary_color,
             "--brand-color": tokens.primary_color,
             "--qorg-secondary-color": tokens.secondary_color,
             // Compatibility aliases for Frappe components that still read the
@@ -33,6 +34,7 @@
             "--control-bg": "var(--qorg-control-bg)",
             "--text-color": "var(--qorg-text)",
             "--text-muted": "var(--qorg-muted-text)",
+            "--link-color": "var(--qorg-link, var(--primary-color))",
             "--border-color": "var(--qorg-border)",
             "--light-border-color": "var(--qorg-border)",
             "--border-radius": "var(--qorg-default-field-radius)",
@@ -62,9 +64,12 @@
         Object.entries(map).forEach(([name, value]) => {
             if (value !== null && value !== undefined && value !== "") root.style.setProperty(name, value);
         });
-        if (Object.prototype.hasOwnProperty.call(tokens, "font_family") && !tokens.font_family) {
-            root.style.removeProperty("--qorg-font-family");
-            root.style.removeProperty("--font-stack");
+        if (Object.prototype.hasOwnProperty.call(tokens, "font_family")) {
+            root.dataset.qorgCustomFont = tokens.font_family ? "1" : "0";
+            if (!tokens.font_family) {
+                root.style.removeProperty("--qorg-font-family");
+                root.style.removeProperty("--font-stack");
+            }
         }
         root.dataset.qorgTokens = "1";
         const oldLink = document.querySelector("link[data-qorg-ui-font]");

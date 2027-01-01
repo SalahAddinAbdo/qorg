@@ -83,6 +83,90 @@ def verify_responsive_theme_geometry(page):
     print("PASS: content-pane metric columns and journey theme geometry at min/max sizes in LTR/RTL", flush=True)
 
 
+def verify_native_theme_contract(page):
+    """Give independent settings distinct values to catch cascade overrides.
+
+    This uses the loaded Desk styles, not a second copy of the CSS, and restores
+    all test-only DOM and tokens immediately. No site settings are persisted.
+    """
+    checks = page.evaluate("""() => {
+        const html = document.documentElement;
+        const previousSummary = html.getAttribute('data-qorg-journey-show-summary');
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:absolute;inset:0 auto auto 0;width:800px;opacity:0;pointer-events:none';
+        probe.innerHTML = '<div class="frappe-control"><div class="control-input">' +
+            '<input class="form-control" data-probe="field" type="text">' +
+            '<div class="input-group"><input class="form-control" data-probe="group" type="text">' +
+            '<span class="input-group-btn"><button class="btn btn-default" type="button">Go</button></span></div></div></div>' +
+            '<div class="modal-content" data-probe="dialog"></div>' +
+            '<div class="dropdown-menu show" data-probe="menu">' +
+            '<button class="dropdown-item active" data-probe="menu-item">Selected</button></div>' +
+            '<div class="body-sidebar"><div class="standard-sidebar-item active-sidebar" data-probe="sidebar">' +
+            '<span class="sidebar-item-label" data-probe="sidebar-label">Active</span></div></div>' +
+            '<div class="widget number-widget-box" data-qorg-palette="1" data-probe="widget">Metric</div>' +
+            '<div class="experience-journey__compact-title"><strong>Journey</strong><small>Current ' +
+            '<span class="experience-journey__summary-count" data-probe="count">1/3</span></small></div>' +
+            '<div class="experience-journey__progress-track" data-probe="progress"></div>';
+        const tokens = {
+            'field-bg':'#123456', 'field-text':'#f2c345', 'field-border':'#285471',
+            'field-focus':'#b84281', 'control-bg':'#abcdef', 'text':'#203040',
+            'elevated-bg':'#e1d2c3', 'surface-bg':'#ffffff', 'menu-bg':'#c1d2e3',
+            'menu-active-bg':'#acbdef', 'menu-active-text':'#102938',
+            'sidebar-active-bg':'#b9d8a7', 'sidebar-active-text':'#294867',
+            'desk-field-height':'43px', 'desk-field-radius':'13px',
+            'desk-card-radius':'11px', 'workspace-widget-radius':'21px',
+            'brand-primary':'#202020'
+        };
+        const saved = Object.keys(tokens).map(key => {
+            const name = '--qorg-' + key;
+            return [name, html.style.getPropertyValue(name), html.style.getPropertyPriority(name)];
+        });
+        document.body.append(probe);
+        const get = name => probe.querySelector('[data-probe="' + name + '"]');
+        const style = name => getComputedStyle(get(name));
+        try {
+            for (const [key, value] of Object.entries(tokens))
+                html.style.setProperty('--qorg-' + key, value);
+            get('field').focus({preventScroll:true});
+            probe.dir = 'ltr';
+            const ltr = [style('group').borderTopLeftRadius, style('group').borderTopRightRadius];
+            probe.dir = 'rtl';
+            const rtl = [style('group').borderTopLeftRadius, style('group').borderTopRightRadius];
+            html.setAttribute('data-qorg-journey-show-summary', '0');
+            const hidden = [style('count').display, style('progress').display];
+            html.setAttribute('data-qorg-journey-show-summary', '1');
+            const shown = [style('count').display, style('progress').display];
+            return {
+                field:[style('field').backgroundColor, style('field').color,
+                    style('field').borderTopColor, style('field').minHeight, style('field').borderTopLeftRadius],
+                normalBorder:style('group').borderTopColor,
+                corners:{ltr,rtl},
+                dialog:[style('dialog').backgroundColor,style('dialog').borderTopLeftRadius],
+                menu:[style('menu').backgroundColor,style('menu-item').backgroundColor,style('menu-item').color],
+                sidebar:[style('sidebar').backgroundColor,style('sidebar-label').color],
+                widget:style('widget').borderTopLeftRadius, hidden, shown
+            };
+        } finally {
+            probe.remove();
+            for (const [name, value, priority] of saved) {
+                if (value) html.style.setProperty(name,value,priority);
+                else html.style.removeProperty(name);
+            }
+            if (previousSummary === null) html.removeAttribute('data-qorg-journey-show-summary');
+            else html.setAttribute('data-qorg-journey-show-summary', previousSummary);
+        }
+    }""")
+    assert checks["field"] == ["rgb(18, 52, 86)", "rgb(242, 195, 69)", "rgb(184, 66, 129)", "43px", "13px"], checks
+    assert checks["normalBorder"] == "rgb(40, 84, 113)", checks
+    assert checks["corners"] == {"ltr": ["13px", "0px"], "rtl": ["0px", "13px"]}, checks
+    assert checks["dialog"] == ["rgb(225, 210, 195)", "11px"], checks
+    assert checks["menu"] == ["rgb(193, 210, 227)", "rgb(172, 189, 239)", "rgb(16, 41, 56)"], checks
+    assert checks["sidebar"] == ["rgb(185, 216, 167)", "rgb(41, 72, 103)"], checks
+    assert checks["widget"] == "21px", checks
+    assert checks["hidden"] == ["none", "none"] and all(x != "none" for x in checks["shown"]), checks
+    print("PASS: actual native field, grouped input, dialog, menu, sidebar, widget and journey settings", flush=True)
+
+
 def main():
     output = Path(os.environ.get("QORG_UI_EVIDENCE_DIR", "ui-evidence"))
     output.mkdir(parents=True, exist_ok=True)
@@ -174,6 +258,7 @@ def main():
                                if key not in ("Header", "Quick Actions", "KPI Cards", "Widget Metric Cards")), order
                     if route == "my-work-center":
                         verify_responsive_theme_geometry(page)
+                        verify_native_theme_contract(page)
                         order = root.locator(":scope > [data-page-section]").evaluate_all(
                             "nodes => nodes.map(n => n.dataset.pageSection)")
                         assert order.index("Needs Attention") < order.index("Responsibilities"), order

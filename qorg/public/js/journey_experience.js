@@ -62,7 +62,7 @@
         host.innerHTML = `
             <div class="experience-journey__compact-head">
                 <div class="experience-journey__compact-title"><strong>${esc(__(journey.label))}</strong>
-                    <small>${esc(__("Current"))}: ${esc(__(journey.current_stage_label || ""))} · ${completed}/${total} ${esc(__("completed"))}</small>
+                    <small>${esc(__("Current"))}: ${esc(__(journey.current_stage_label || ""))}<span class="experience-journey__summary-count"> · ${completed}/${total} ${esc(__("completed"))}</span></small>
                 </div>
                 ${choices.length > 1 ? `<div class="experience-journey__selector" aria-label="${esc(__("Document journey"))}"></div>` : ""}
 
