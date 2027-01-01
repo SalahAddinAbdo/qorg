@@ -1863,6 +1863,12 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertEqual(travel_api.make_report(request.name), report.name)
         self.assertEqual(frappe.db.get_value("Travel Request",request.name,"qorg_travel_report"),report.name)
         self._assert_linked_journey("travel_and_settlement", request, report)
+        from qorg.qorg.experience.generic_journeys import get_document_journey_payload
+        for source in (request,report):
+            journey = next(j for j in get_document_journey_payload(source.doctype,source.name)["journeys"]
+                           if j["key"]=="travel_and_settlement")
+            self.assertEqual(journey["route"]["route_key"],"no_cost_travel")
+            self.assertEqual([stage["key"] for stage in journey["stages"]],["request","report"])
         with self.assertRaises(frappe.ValidationError):
             frappe.copy_doc(report).insert()
         with self.assertRaises(frappe.ValidationError):

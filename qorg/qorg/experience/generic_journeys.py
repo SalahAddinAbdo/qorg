@@ -170,9 +170,12 @@ GENERIC_JOURNEY_REGISTRY = {
     },
     "travel_and_settlement": {
         "label": "Travel and Settlement",
+        "version": 2,
         "stages": (
             _stage("request", "Travel Request", "Travel Request"),
             _stage("fund", "Travel Fund", "Travel Fund"),
+            _stage("advance", "Employee Advance", "Employee Advance"),
+            _stage("vehicle_request", "Vehicle Request", "Vehicle Request"),
             _stage("trip", "Vehicle Trip", "Vehicle Trip"),
             _stage("report", "Travel Report", "Travel Report"),
             _stage("expense", "Expense Claim", "Expense Claim"),
@@ -403,8 +406,9 @@ def get_document_journey_payload(doctype, name, persist=False):
             direct_evidence = verified_stage_evidence(doc, stages, connected=connected)
             # Child-table stages belong to their readable parent, not to an
             # independently navigable child DocType.
-            if key in ("fleet_lifecycle", "grant_lifecycle"):
-                parent_type = "Vehicle Trip" if key == "fleet_lifecycle" else "Funding Agreement"
+            if key in ("fleet_lifecycle", "grant_lifecycle", "travel_and_settlement"):
+                parent_type = {"fleet_lifecycle": "Vehicle Trip", "grant_lifecycle": "Funding Agreement",
+                               "travel_and_settlement": "Travel Request"}[key]
                 for parent_name in (connected or {}).get(parent_type, ()):
                     parent = frappe.get_doc(parent_type, parent_name)
                     for stage_key, items in resolve_domain_evidence(key, parent, stages).items():

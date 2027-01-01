@@ -13,6 +13,9 @@ ROUTE_LABELS = {
     "extended_procurement": "Extended Procurement",
     "asset_purchase": "Asset Purchase",
     "generic": "General Route",
+    "no_cost_travel": "Travel Without Cost",
+    "funded_travel": "Funded Travel",
+    "fleet_policy": "Fleet and Vehicle Lifecycle",
 }
 
 STANDARD_PURCHASE = {"request", "solicitation", "submission", "order", "receipt", "invoice", "payment"}
@@ -81,10 +84,63 @@ def _procurement_projection(doc, definition):
                      "estimated_value":_get(doc,"custom_estimated_procurement_value") or 0}}
 
 
+def _verified_root(doc, doctype, connected):
+    if doc.doctype == doctype:
+        return doc
+    names = (connected or {}).get(doctype, ())
+    if len(names) == 1 and frappe.has_permission(doctype, "read", names[0]):
+        return frappe.get_doc(doctype, names[0])
+    return None
+
+
+def _travel_projection(doc, definition, connected):
+    root = _verified_root(doc, "Travel Request", connected)
+    if root is None:
+        return None
+    stages = {row["key"] for row in definition.get("stages", ())}
+    costs = root.get("costings") or []
+    funding = root.get("qorg_funding") or []
+    no_cost = bool(costs) and all(row.get("qorg_method") == "No Cost" for row in costs) and not funding
+    if no_cost:
+        stages.difference_update({"fund", "advance", "expense", "payment"})
+    elif funding and not any(row.get("settlement_method") == "Employee Advance" and
+                             row.get("payment_responsibility") == "Employee" for row in funding):
+        stages.discard("advance")
+    if root.get("qorg_vehicle_required") in (0, "0", False) and not root.get("qorg_vehicle_request"):
+        stages.difference_update({"vehicle_request", "trip"})
+    return {"route_key": "no_cost_travel" if no_cost else "funded_travel" if funding else "generic",
+            "reason_code": "verified_travel_requirements",
+            "reason": "Travel stages follow the verified request cost and vehicle requirements.",
+            "confidence": "High", "included_stage_keys": stages, "extra_stages": ()}
+
+
+def _fleet_projection(doc, definition, connected):
+    trip = _verified_root(doc, "Vehicle Trip", connected)
+    if trip is None:
+        return None
+    stages = {row["key"] for row in definition.get("stages", ())}
+    # Fuel and incidents are event records, not required milestones.
+    if not trip.get("fuel_entries"):
+        stages.discard("fuel")
+    if not trip.get("incidents"):
+        stages.discard("incident")
+    for key, setting in (("inspection", "inspection_required"), ("feedback", "request_feedback")):
+        if frappe.db.get_single_value("Fleet Settings", setting) in (0, "0", False):
+            stages.discard(key)
+    return {"route_key": "fleet_policy", "reason_code": "verified_fleet_requirements",
+            "reason": "Trip stages reflect configured inspections, feedback and actual recorded events.",
+            "confidence": "High", "included_stage_keys": stages, "extra_stages": ()}
+
+
 def resolve_route(doc, journey_key, definition, connected=None):
     """Use the same uniquely verified request policy on all linked forms."""
     result = None
-    if journey_key == "procure_to_pay":
+    customer_route = definition.get("source") == "managed" and definition.get("definition_source") != "Built-in"
+    if not customer_route and journey_key == "travel_and_settlement":
+        result = _travel_projection(doc, definition, connected)
+    if not customer_route and journey_key == "fleet_lifecycle":
+        result = _fleet_projection(doc, definition, connected)
+    if not customer_route and journey_key == "procure_to_pay":
         if doc.doctype == "Material Request":
             result = _procurement_projection(doc, definition)
         else:
@@ -95,7 +151,7 @@ def resolve_route(doc, journey_key, definition, connected=None):
                 result = {"route_key":"generic","reason_code":"multiple_request_roots",
                           "reason":"Multiple linked Material Requests were verified. No single request policy is assumed.",
                           "confidence":"Medium","included_stage_keys":set(EXTENDED_PURCHASE)|STANDARD_PURCHASE|{"asset","stock_entry"},"extra_stages":()}
-            elif len((connected or {}).get("Procurement Process", ())) == 1:
+            elif len((connected or {}).get("Procurement Process", ())) == 1 and frappe.has_permission("Procurement Process", "read", (connected or {})["Procurement Process"][0]):
                 process = (connected or {})["Procurement Process"][0]
                 result = _procurement_projection(frappe.get_doc("Procurement Process", process), definition)
             elif doc.doctype == "Procurement Process":
@@ -116,11 +172,16 @@ def resolve_route(doc, journey_key, definition, connected=None):
         result = {"route_key":"generic","reason_code":"journey_definition_applies",
                   "reason":"The configured journey contains this document type.","confidence":"Medium",
                   "included_stage_keys":{stage["key"] for stage in definition.get("stages",())},"extra_stages":()}
-    if journey_key == "procure_to_pay" and doc.doctype != "Material Request":
-        viewed = {stage["key"] for stage in definition.get("stages", ()) if stage["doctype"] == doc.doctype}
-        if viewed and not viewed.intersection(result["included_stage_keys"]):
-            result["included_stage_keys"].update(viewed)
-            result["reason"] += " The viewed document is outside the selected route and is shown as linked evidence."
+    # Keep every verified linked historical record, not only the currently
+    # viewed form. This makes the projected route identical along the chain.
+    if not customer_route:
+        evidence_types = {dt for dt, names in (connected or {}).items() if names} | {doc.doctype}
+        evidence_stages = {stage["key"] for stage in definition.get("stages", ())
+                           if stage["doctype"] in evidence_types}
+        outside = evidence_stages - result["included_stage_keys"]
+        if outside:
+            result["included_stage_keys"].update(outside)
+            result["reason"] += " Linked records outside the selected route are retained as evidence."
             result["route_discrepancy"] = True
     result["route_label"] = definition.get("label") if result["route_key"] == "generic" else ROUTE_LABELS[result["route_key"]]
     result["guidance_only"] = True

@@ -143,6 +143,64 @@ class JourneyWidgetTests(unittest.TestCase):
                          ["request","solicitation","order"])
 
 
+    def test_no_cost_travel_route_is_shared_and_preserves_actual_financial_evidence(self):
+        self.experience("journey_graph")
+        route = self.experience("journey_route_resolver")
+        definition = {"label":"Travel", "stages":[{"key":key,"doctype":dt} for key,dt in
+            (("request","Travel Request"),("fund","Travel Fund"),("advance","Employee Advance"),
+             ("vehicle_request","Vehicle Request"),("trip","Vehicle Trip"),("report","Travel Report"),
+             ("expense","Expense Claim"),("payment","Payment Entry"))]}
+        root = Record(doctype="Travel Request", qorg_vehicle_required=0,
+                      costings=[Record(qorg_method="No Cost")], qorg_funding=[])
+        self.frappe.get_doc = Mock(return_value=root)
+        connected = {"Travel Request":["TR"], "Travel Report":["REPORT"]}
+        for viewed in (root, Record(doctype="Travel Report")):
+            resolved = route.resolve_route(viewed,"travel_and_settlement",definition,connected)
+            projected = route.apply_route_projection(definition,resolved)
+            self.assertEqual(resolved["route_key"],"no_cost_travel")
+            self.assertEqual([s["key"] for s in projected["stages"]],["request","report"])
+            self.assertEqual([(e["from_stage"],e["to_stage"]) for e in projected["transitions"]],
+                             [("request","report")])
+        connected["Expense Claim"] = ["HISTORICAL"]
+        self.assertIn("expense", route.resolve_route(root,"travel_and_settlement",definition,connected)["included_stage_keys"])
+        root.update(qorg_vehicle_required=1, costings=[Record(qorg_method="Manual Amount")],
+                    qorg_funding=[Record(settlement_method="Employee Advance",payment_responsibility="Employee")])
+        self.assertEqual(route.resolve_route(root,"travel_and_settlement",definition,connected)["included_stage_keys"],
+                         {s["key"] for s in definition["stages"]})
+        custom = {**definition,"source":"managed","definition_source":"Customer"}
+        root.update(qorg_vehicle_required=0,costings=[Record(qorg_method="No Cost")],qorg_funding=[])
+        self.assertEqual(len(route.resolve_route(root,"travel_and_settlement",custom,connected)["included_stage_keys"]),8)
+
+    def test_fleet_optional_events_and_policy_preserve_historical_records(self):
+        route = self.experience("journey_route_resolver")
+        definition = {"label":"Fleet","stages":[{"key":key,"doctype":dt} for key,dt in
+           (("request","Vehicle Request"),("trip","Vehicle Trip"),("inspection","Vehicle Inspection"),
+            ("fuel","Trip Fuel"),("incident","Trip Incident"),("feedback","Trip Feedback"),("log","Vehicle Log"))]}
+        trip = Record(doctype="Vehicle Trip", fuel_entries=[], incidents=[])
+        self.frappe.get_doc = Mock(return_value=trip)
+        self.frappe.db.get_single_value.return_value = 0
+        connected = {"Vehicle Trip":["TRIP"],"Vehicle Request":["VR"],"Trip Feedback":["HISTORICAL"]}
+        keys = {"request","trip","feedback","log"}
+        for doc in (trip,Record(doctype="Vehicle Request")):
+            self.assertEqual(route.resolve_route(doc,"fleet_lifecycle",definition,connected)["included_stage_keys"],keys)
+        trip["incidents"] = [Record(name="INC")]
+        self.frappe.db.get_single_value.return_value = 1
+        self.assertEqual(route.resolve_route(trip,"fleet_lifecycle",definition,connected)["included_stage_keys"],
+                         keys | {"inspection","incident"})
+
+    def test_procurement_historical_evidence_identical_from_root_and_child(self):
+        route = self.experience("journey_route_resolver")
+        definition = {"label":"Buy","stages":[{"key":"request","doctype":"Material Request"},
+            {"key":"solicitation","doctype":"Request for Quotation"},{"key":"order","doctype":"Purchase Order"}]}
+        root = Record(doctype="Material Request",material_request_type="Purchase",
+                      custom_procurement_next_action="Create Purchase Order",items=[])
+        self.frappe.get_doc = Mock(return_value=root)
+        connected={"Material Request":["MR"],"Request for Quotation":["RFQ"],"Purchase Order":["PO"]}
+        for doc in (root,Record(doctype="Purchase Order")):
+            result=route.resolve_route(doc,"procure_to_pay",definition,connected)
+            self.assertIn("solicitation",result["included_stage_keys"])
+            self.assertTrue(result["route_discrepancy"])
+
     def test_hidden_stage_reconnect_and_cancelled_stage_never_unlocks(self):
         graph = self.experience("journey_graph")
         stages = [{"key": "request"}, {"key": "order"}]
@@ -164,6 +222,27 @@ class JourneyWidgetTests(unittest.TestCase):
         self.assertTrue(registry.definition_visible(Record(enabled=1,allowed_roles="Employee",surfaces="my-work-center"), surface="my-work-center"))
         self.assertFalse(registry.definition_visible(Record(enabled=1,allowed_roles="System Manager",surfaces="my-work-center"), surface="my-work-center"))
         self.assertFalse(registry.definition_visible(Record(enabled=1,surfaces="executive-brief"), surface="my-work-center"))
+
+    def test_domain_exception_widget_definitions_match_source_metadata(self):
+        self.experience("widget_source_contract")
+        catalog = self.experience("widget_catalog")
+        keys = {"catalog_"+key for key in (
+            "training_followups_overdue","vehicle_request_conflicts","travel_reports_pending_settlement",
+            "travel_reports_recoverable","asset_incidents_pending_decision","shared_cost_allocation_failures",
+            "physical_verifications_pending_approval","stock_handovers_discrepancy_review")}
+        records = [row for row in catalog.catalog_records() if row["widget_key"] in keys]
+        self.assertEqual({row["widget_key"] for row in records},keys)
+        base = Path(__file__).resolve().parents[1] / "qorg" / "doctype"
+        for record in records:
+            name = record["metric_source_doctype"].lower().replace(" ","_").replace("-","_")
+            meta = json.loads((base/name/(name+".json")).read_text())
+            filters = record["source_filters"]
+            field = next(f for f in meta["fields"] if f["fieldname"] == filters[0]["fieldname"])
+            self.assertIn(filters[0]["value"],field["options"].splitlines())
+            self.assertEqual(filters[1],{"fieldname":"docstatus","operator":"!=",
+                                         "value_source":"Fixed Value","value":"2"})
+            self.assertEqual(record["surfaces"],"executive-brief")
+            self.assertEqual(record["permission_mode"],"Current User")
 
     def test_attention_limit_applied_after_rank(self):
         attention = self.experience("attention")
@@ -187,6 +266,23 @@ class JourneyWidgetTests(unittest.TestCase):
 
 
 class LayoutTests(unittest.TestCase):
+    def test_all_app_doctype_layouts_have_no_more_than_three_columns(self):
+        base = Path(__file__).resolve().parents[1] / "qorg" / "doctype"
+        for path in base.glob("*/*.json"):
+            data = json.loads(path.read_text())
+            fields = {row["fieldname"]:row for row in data.get("fields",[]) if row.get("fieldname")}
+            columns = 1
+            for key in data.get("field_order") or fields:
+                if key not in fields:
+                    continue
+                kind = fields[key]["fieldtype"]
+                if kind in ("Section Break","Tab Break"):
+                    columns = 1
+                elif kind == "Column Break":
+                    columns += 1
+                with self.subTest(doctype=data.get("name"), field=key):
+                    self.assertLessEqual(columns,3)
+
     def test_rebalanced_forms_have_no_more_than_three_columns(self):
         base = Path(__file__).resolve().parents[1] / "qorg" / "doctype"
         for name in ("payroll_allocation_result", "employee_time_permission", "supplier_registration",

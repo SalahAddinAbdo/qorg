@@ -37,6 +37,7 @@ CHILD_REFERENCE_ADAPTERS = {
 
 # Parent document child table evidence. The child row itself is evidence for the stage.
 PARENT_CHILD_ADAPTERS = {
+    "travel_and_settlement": {"fund": (("Travel Request", "Travel Fund", "qorg_funding"),)},
     "grant_lifecycle": {"installment": (("Funding Agreement", "Funding Installment", "installments"),)},
     "fleet_lifecycle": {
         "fuel": (("Vehicle Trip", "Trip Fuel", "fuel_entries"),),
@@ -156,7 +157,8 @@ def resolve_domain_evidence(journey_key, doc, stages):
             evidence[stage_key].extend(rows)
     for stage_key, adapters in PARENT_CHILD_ADAPTERS.get(journey_key, {}).items():
         for _parent_doctype, child_doctype, table_field in adapters:
-            evidence[stage_key].extend(_fleet_child_evidence(doc, child_doctype, table_field))
+            if doc.doctype == _parent_doctype and any(stage["key"] == stage_key for stage in stages):
+                evidence[stage_key].extend(_fleet_child_evidence(doc, child_doctype, table_field))
     # Deduplicate and cap each stage.
     for stage_key, rows in list(evidence.items()):
         unique = []

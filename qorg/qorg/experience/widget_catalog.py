@@ -11,6 +11,16 @@ CATALOG = (
  ('overdue_tasks','Overdue Tasks','Task','List',None,'status','Fixed Value','Overdue','executive-brief'),
  ('overdue_project_deliverables','Overdue Project Deliverables','Project Compliance Deliverable','List',None,'monitoring_status','Fixed Value','Overdue','executive-brief'),
  ('critical_project_deliverables','Critical Project Deliverables','Project Compliance Deliverable','List',None,'monitoring_status','Fixed Value','Critical','executive-brief'),
+ # Domain-specific exceptions with actionable source records; no global counts
+ # or guessed workflow state names.
+ ('training_followups_overdue','Overdue Training Follow-ups','Training Follow-up','List',None,'status','Fixed Value','Overdue','executive-brief'),
+ ('vehicle_request_conflicts','Vehicle Request Conflicts','Vehicle Request','List',None,'conflict_status','Fixed Value','Conflict','executive-brief'),
+ ('travel_reports_pending_settlement','Travel Reports Pending Settlement','Travel Report','List',None,'settlement_status','Fixed Value','Pending','executive-brief'),
+ ('travel_reports_recoverable','Travel Reports with Recoverable Balances','Travel Report','List',None,'settlement_status','Fixed Value','Recoverable','executive-brief'),
+ ('asset_incidents_pending_decision','Asset Incidents Pending Decision','Asset Incident','List',None,'incident_status','Fixed Value','Decision Pending','executive-brief'),
+ ('shared_cost_allocation_failures','Failed Shared Cost Allocations','Shared Cost Allocation Run','List',None,'run_status','Fixed Value','Failed','executive-brief'),
+ ('physical_verifications_pending_approval','Physical Verifications Pending Approval','Physical Verification','List',None,'approval_status','Fixed Value','Pending Approval','executive-brief'),
+ ('stock_handovers_discrepancy_review','Stock Handovers Requiring Review','Stock Handover','List',None,'handover_status','Fixed Value','Discrepancy Review','executive-brief'),
  ('my_draft_material_requests','My Draft Material Requests','Material Request','List',None,'owner','Current User',None,'my-work-center'),
  ('my_draft_purchase_invoices','My Draft Purchase Invoices','Purchase Invoice','List',None,'owner','Current User',None,'my-work-center'),
  # Executive category distributions and actionable record feeds.
@@ -107,6 +117,11 @@ def catalog_records():
             filters.append({'fieldname':'status','operator':'=','value_source':'Fixed Value','value':'Open'})
         if key == 'my_overdue_assigned_tasks':
             filters.append({'fieldname':'status','operator':'=','value_source':'Fixed Value','value':'Overdue'})
+        if key in {'training_followups_overdue', 'vehicle_request_conflicts',
+                   'travel_reports_pending_settlement', 'travel_reports_recoverable',
+                   'asset_incidents_pending_decision', 'shared_cost_allocation_failures',
+                   'physical_verifications_pending_approval', 'stock_handovers_discrepancy_review'}:
+            filters.append({'fieldname':'docstatus','operator':'!=','value_source':'Fixed Value','value':'2'})
         if key.startswith('my_draft_'):
             filters.append({'fieldname':'docstatus','operator':'=','value_source':'Fixed Value','value':'0'})
         if filters:record['source_filters']=filters
