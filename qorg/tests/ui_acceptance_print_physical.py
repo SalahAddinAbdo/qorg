@@ -74,17 +74,22 @@ def verify_repeated_letterhead(context, output):
               "page_size": "A4", "page_top_margin": 12, "page_bottom_margin": 12,
               "footer_reserve_height": 12, "footer_gap": 3, "safe_edge_margin": 3,
               "repeat_header_footer": True}
-    for variant in ("automatic", "manual-break", "numbering-off", "no-native-counter"):
+    for variant in ("automatic", "manual-break", "numbering-off", "no-native-counter", "nonfixed-footer", "repeat-off", "repeat-off-manual", "repeat-on-stale-marker"):
         page = context.new_page()
         url = ORIGIN + "/printview?ci_letterhead_probe=" + variant
         try:
             markup = fixture
-            if variant == "manual-break":
+            if variant in ("manual-break", "repeat-off-manual"):
                 # Existing explicit pages can include their own Letter Head.
                 # The print runtime must not repeat AND retain that copy.
                 markup = fixture.replace("</tbody></table></div>",
                     "</tbody></table></div><div style='break-before:page' class='print-page'>" +
                     header + "<p>CI MANUAL BREAK CONTENT</p></div>")
+            if variant == "nonfixed-footer":
+                markup = markup.replace("position:fixed;bottom:0;left:0;", "")
+            if variant == "repeat-on-stale-marker":
+                markup = markup.replace('data-repeat="1"', 'data-repeat="0"')
+            repeat = not variant.startswith("repeat-off")
             page.route(url, lambda route: route.fulfill(content_type="text/html", body=markup))
             page.goto(url)
             page.add_script_tag(path=str(Path(__file__).resolve().parents[1] /
@@ -97,10 +102,10 @@ def verify_repeated_letterhead(context, output):
                 # must retain its own visible overlay, never hide it blindly.
                 page.evaluate("() => Object.defineProperty(window,'CSSMarginRule',{value:undefined,configurable:true})")
             page.evaluate("(config) => window.qorgBrowserPageNumbering.render(config)",
-                          {**config, "enabled": variant != "numbering-off"})
-            assert page.locator(".qorg-repeated-letterhead").count() == 1
-            assert page.locator(".letter-head-footer [style*=fixed]").count() == 1
-            assert page.locator(".letter-head-footer[data-qorg-repeat-source]").count() == 0
+                          {**config, "enabled": variant != "numbering-off", "repeat_header_footer": repeat})
+            assert page.locator(".qorg-repeated-letterhead").count() == (2 if repeat else 0)
+            original_footer = page.locator(".print-format .letter-head-footer").filter(has_text="CI REPEATED FOOTER")
+            assert original_footer.count() >= 1
             if variant == "no-native-counter":
                 assert page.locator("#qorg-native-print-page-counters").count() == 0
                 assert page.locator(".qorg-browser-page-number").count() > 0
@@ -130,15 +135,19 @@ def verify_repeated_letterhead(context, output):
             for index, sheet in enumerate(sheets, 1):
                 content = sheet.extract_text()
                 combined += content
-                assert content.count("CI REPEATED HEADER") == 1, (variant, index, content)
-                assert content.count("CI REPEATED FOOTER") == 1, (variant, index, content)
+                if repeat:
+                    assert content.count("CI REPEATED HEADER") == 1, (variant, index, content)
+                    assert content.count("CI REPEATED FOOTER") == 1, (variant, index, content)
                 if variant != "numbering-off":
                     assert content.count(f"Page {index} of {len(sheets)}") == 1, content
                 else:
                     assert not re.search(r"Page \d+ of \d+", content), content
+            if not repeat:
+                assert combined.count("CI REPEATED HEADER") == 1, (variant, combined)
+                assert combined.count("CI REPEATED FOOTER") == 1, (variant, combined)
             for index in range(1, 111):
                 assert combined.count(f"CI-ROW-{index:03d}") == 1, index
-            if variant == "manual-break":
+            if variant in ("manual-break", "repeat-off-manual"):
                 assert combined.count("CI MANUAL BREAK CONTENT") == 1
             print(f"PASS: physical letterhead repetition {variant}, {len(sheets)} sheets without row loss", flush=True)
         finally:
@@ -161,3 +170,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
