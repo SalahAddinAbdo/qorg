@@ -564,7 +564,7 @@ html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] input[type="file"]::fil
     font: inherit;
 }
 html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] input[type="file"]:not(:disabled):hover::file-selector-button { background: var(--qorg-secondary-button-hover); }
-html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .frappe-control .attached-file {
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(.frappe-control,.web-form-container,.modal-content) .attached-file {
     background: var(--qorg-control-bg);
     color: var(--qorg-field-text);
     border-color: var(--qorg-field-border);
