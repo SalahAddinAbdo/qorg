@@ -1,24 +1,61 @@
 """Visual and interaction smoke for native Web Forms in the disposable site."""
+import json
+import re
+
 from playwright.sync_api import expect
 from ui_acceptance_roles import login
 
 
+BOOTSTRAP = re.compile(r'(<script type="application/json" id="qorg-login-bootstrap">)(.*?)(</script>)', re.S)
+
+
+def verify_login_bootstrap(browser, origin):
+    """Fresh guest navigation has authoritative settings before native markup paints."""
+    context = browser.new_context()
+    page = context.new_page()
+    requests = []
+    page.on("request", lambda request: requests.append(request.url))
+    try:
+        response = page.goto(origin + "/login", wait_until="domcontentloaded")
+        assert response.ok
+        match = BOOTSTRAP.search(response.text())
+        assert match, "Login server bootstrap is missing"
+        config = json.loads(match.group(2))
+        assert config.get("theme") and config.get("ui_tokens")
+        if str(config.get("enable_login_experience")) in ("1", "True"):
+            expect(page.locator(".qorg-login-shell")).to_be_visible(timeout=30_000)
+            page.wait_for_function("() => document.documentElement.dataset.qorgLoginReady === '1'")
+        expect(page.locator(".for-login")).to_be_visible(timeout=30_000)
+        assert page.evaluate("() => !document.documentElement.dataset.qorgLoginPending")
+        assert not any("get_login_experience" in url or "get_ui_configuration" in url for url in requests), requests
+        print("PASS: guest login uses server settings without an extra settings request", flush=True)
+    finally:
+        context.close()
+
+
 def verify_disabled_login(browser, origin):
-    """Disabled presentation must leave native authentication usable, including
-    after the compatibility adapter has moved native sections into its shell."""
+    """Disabled presentation must override stale local storage and preserve native authentication."""
     context = browser.new_context()
     page = context.new_page()
     try:
-        # Override only the presentation response, not authentication itself.
-        page.route("**/api/method/qorg.qorg.design_system.api.get_login_experience**",
-                   lambda route: route.fulfill(json={"message": {"enable_login_experience": 0}}))
-        with page.expect_response(lambda response: "get_login_experience" in response.url):
-            page.goto(origin + "/login", wait_until="domcontentloaded")
+        page.add_init_script("localStorage.setItem('qorg-login-experience-v1.3', JSON.stringify({enable_login_experience: 1}))")
+        def disabled_page(route):
+            response = route.fetch()
+            def disable(match):
+                config = json.loads(match.group(2))
+                config["enable_login_experience"] = 0
+                payload = json.dumps(config).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+                return match.group(1) + payload + match.group(3)
+            body, replaced = BOOTSTRAP.subn(disable, response.text(), count=1)
+            assert replaced == 1, "Login server bootstrap is missing"
+            route.fulfill(response=response, body=body)
+        page.route(origin + "/login", disabled_page)
+        page.goto(origin + "/login", wait_until="domcontentloaded")
         expect(page.locator(".qorg-login-shell")).to_have_count(0, timeout=30_000)
         expect(page.locator(".for-login")).to_be_visible(timeout=30_000)
         assert page.locator(".for-forgot").count() > 0, "native recovery section was removed"
-        assert page.evaluate("() => !document.documentElement.dataset.qorgLoginMounted")
-        print("PASS: disabling login presentation restores native authentication", flush=True)
+        assert page.evaluate("() => !document.documentElement.dataset.qorgLoginMounted && !document.documentElement.dataset.qorgLoginPending")
+        print("PASS: disabled login overrides stale settings and preserves native authentication", flush=True)
     finally:
         context.close()
 
@@ -43,6 +80,7 @@ def verify_portal_theme_tokens(page):
 
 
 def verify_web_presentation(browser, admin_context, origin, output):
+    verify_login_bootstrap(browser, origin)
     verify_disabled_login(browser, origin)
     for language, size in (("en", {"width": 1440, "height": 1000}),
                            ("ar", {"width": 390, "height": 844})):

@@ -108,12 +108,22 @@
         }
     }
 
-    try { apply(JSON.parse(localStorage.getItem(cacheKey) || "null") || {}); } catch (_) {}
+    let loginConfiguration = null;
+    try {
+        const embedded = JSON.parse(document.getElementById("qorg-login-bootstrap")?.textContent || "null");
+        if (embedded?.ui_tokens && embedded?.theme) {
+            loginConfiguration = {...embedded.ui_tokens, theme: embedded.theme,
+                font_stylesheet_url: embedded.font_stylesheet_url,
+                local_font_faces: embedded.local_font_faces, user_theme_mode: "Light"};
+        }
+        apply(loginConfiguration || JSON.parse(localStorage.getItem(cacheKey) || "null") || {});
+    } catch (_) {}
 
     // Both runtime consumers use the same configuration for this document.
     // On failure release the promise so subsequent calls can retry.
     let configurationRequest;
     function requestConfiguration() {
+        if (loginConfiguration) return Promise.resolve(loginConfiguration);
         if (!configurationRequest) {
             configurationRequest = Promise.resolve()
                 .then(() => frappe.call({method: "qorg.qorg.design_system.api.get_ui_configuration", type: "GET"}))
@@ -125,7 +135,7 @@
         }
         return configurationRequest;
     }
-    window.qorgUIConfiguration = {load: requestConfiguration, apply};
+    window.qorgUIConfiguration = {load: requestConfiguration, apply, initial: loginConfiguration};
 
     const load = () => requestConfiguration()
         .then(tokens => {

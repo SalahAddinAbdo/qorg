@@ -48,10 +48,19 @@ def request_estimate(doc, row, *, currency=None, rates=None, historical=False):
     rates = rates if rates is not None else {}
     explicit_currency = row.get("custom_estimate_currency")
     unit_cost = _number(row.get("custom_estimated_unit_cost"))
-    native = not unit_cost and not explicit_currency
-    source = explicit_currency or (doc.get("currency") if native else None) or currency
+    native_currency = doc.get("currency") or currency
+    native_rate = _number(row.get("rate"))
+    # Legacy requests often carry the default currency but no custom unit
+    # estimate. A native positive ERPNext rate must not become a zero policy
+    # value merely because the currency field was prefilled.
+    native = not unit_cost and (not explicit_currency or explicit_currency == native_currency)
+    if not historical and not unit_cost and native_rate and explicit_currency and explicit_currency != native_currency:
+        frappe.throw(frappe._(
+            "Enter an estimated unit cost in {0}, or select {1} to use the existing request rate."
+        ).format(explicit_currency, native_currency))
+    source = native_currency if native else (explicit_currency or currency)
     qty = _number(row.get("qty"))
-    cost = unit_cost if not native else _number(row.get("rate"))
+    cost = native_rate if native else unit_cost
     if not isfinite(qty) or not isfinite(cost):
         frappe.throw(frappe._("Estimated procurement amounts must be finite and non-negative."))
     amount = float(Decimal(str(qty)) * Decimal(str(cost)))

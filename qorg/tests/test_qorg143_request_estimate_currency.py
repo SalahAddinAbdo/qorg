@@ -1,4 +1,5 @@
 """Source regression coverage for Material Request estimate conversion."""
+from html import escape
 import sys
 import unittest
 from types import ModuleType
@@ -63,6 +64,18 @@ class EstimateCurrencyTests(unittest.TestCase):
         result = self.est.request_estimate(self.doc, Row(qty=2, rate=50))
         self.assertEqual(result["base_amount"], 100)
 
+    def test_prefilled_company_currency_uses_native_rate(self):
+        row = self.row("USD", 0, qty=2, rate=556)
+        estimate = self.est.request_estimate(self.doc, row)
+        self.est.apply_estimate(row, estimate)
+        self.assertEqual(row.custom_estimated_base_amount, 1112)
+        self.fx.assert_not_called()
+
+    def test_foreign_currency_without_estimate_does_not_mislabel_native_rate(self):
+        with self.assertRaises(ValueError):
+            self.est.request_estimate(self.doc, self.row("EUR", 0, qty=2, rate=556))
+        self.fx.assert_not_called()
+
     def test_ledger_preserves_source_currency_and_submitted_rate(self):
         row = self.row("EUR", 50, custom_estimate_exchange_rate=1.2, custom_estimate_base_currency="USD",
                        custom_estimated_amount=100, custom_estimated_base_amount=120)
@@ -117,6 +130,21 @@ class EstimateCurrencyTests(unittest.TestCase):
             self.assertEqual(self.doc.custom_estimated_procurement_value, 220)
             self.assertEqual(self.doc.custom_procurement_method, "DIRECT")
             self.assertEqual(self.doc["items"][0].custom_estimated_base_amount, 100)
+            self.doc.custom_procurement_type = "Services"
+            self.doc.items = [self.row("USD", 0, qty=2, rate=556)]
+            self.utils.escape_html = escape
+            self.fr.throw.side_effect = lambda message, **kwargs: (_ for _ in ()).throw(ValueError(message))
+            with self.assertRaisesRegex(ValueError, "No active Procurement Policy Rule matches"):
+                mr.apply_procurement_policy(self.doc)
+            message = self.fr.throw.call_args.args[0]
+            for detail in ("1112", "2026-06-01", "Services", "USD"):
+                self.assertIn(detail, message)
+            self.fr.get_all.return_value = [
+                Row(name="SERVICE", company="C", currency="USD", procurement_type="Services", minimum_amount=1000,
+                    maximum_amount=2000, procurement_method="DIRECT", priority=0, emergency_only=0)]
+            self.assertTrue(mr.apply_procurement_policy(self.doc))
+            self.assertEqual(self.doc.custom_estimated_procurement_value, 1112)
+            self.assertEqual(self.doc.custom_procurement_policy_rule, "SERVICE")
 
     def test_preview_cannot_bypass_permissions(self):
         self.fr.whitelist = lambda **kwargs: lambda fn: fn
@@ -151,3 +179,4 @@ class EstimateCurrencyTests(unittest.TestCase):
         self.assertEqual(len(fields), 1)
         self.assertIn(str(fields[0]["precision"]), {str(i) for i in range(10)})
         self.assertEqual(fields[0]["fieldtype"], "Float")
+

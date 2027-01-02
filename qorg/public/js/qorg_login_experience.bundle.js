@@ -5,7 +5,7 @@
     if (!["/", "/login", "/update-password", "/forgot", "/set-password"].includes(location.pathname)) return;
     const authSelector = ".for-login, .for-forgot, .for-signup, .for-email-login, .for-login-with-email-link, .for-reset-password";
     const login = document.querySelector(".for-login, .login-content");
-    if (!login || root.dataset.qorgLoginMounted === "1") return;
+    if (!login || root.dataset.qorgLoginMounted === "1") { delete root.dataset.qorgLoginPending; return; }
 
     const cacheKey = "qorg-login-experience-v1.3";
     const visitKey = "qorg-login-visited-v1";
@@ -263,6 +263,7 @@
         delete root.dataset.qorgLoginExperience;
         delete root.dataset.qorgLoginMounted;
         delete root.dataset.qorgLoginReady;
+        delete root.dataset.qorgLoginPending;
     }
 
     function render(config) {
@@ -272,7 +273,7 @@
             return;
         }
         mountExperience();
-        applyTokens({...config.ui_tokens, font_stylesheet_url: config.font_stylesheet_url});
+        applyTokens({...config.ui_tokens, font_stylesheet_url: config.font_stylesheet_url, local_font_faces: config.local_font_faces});
         if (!window.qorgUIConfiguration?.apply) loadFont(config.font_stylesheet_url);
         shell.style.setProperty("--qorg-login-media-width", `${Math.max(35, Math.min(60, +config.login_image_panel_width || 48))}%`);
         rememberVisit();
@@ -290,22 +291,33 @@
         root.dataset.qorgLoginExperience = "1";
     }
 
+    const bootstrap = document.getElementById("qorg-login-bootstrap");
+    const initial = bootstrap && safeJSON(bootstrap.textContent, null);
+    if (initial) {
+        // Fresh server settings are authoritative, including disabled mode.
+        // Do not briefly render an obsolete localStorage configuration or
+        // make a second network request before showing the native form.
+        try {
+            localStorage.setItem(cacheKey, JSON.stringify(initial));
+        } catch (_) { /* storage is optional */ }
+        try { render(initial); }
+        catch (_) { disableExperience(); }
+        return;
+    }
     let cached = null;
     try { cached = safeJSON(localStorage.getItem(cacheKey), null); } catch (_) { /* native storage is optional */ }
+    // Support older pages that do not provide a server bootstrap.
     render(cached || fallback);
-    // The public page can mount before frappe.call is initialized. A native
-    // same-origin GET does not depend on the Desk RPC bootstrap.
     fetch("/api/method/qorg.qorg.design_system.api.get_login_experience", {
         credentials: "same-origin", cache: "no-store", headers: {Accept:"application/json"}
     }).then(response => {
         if (!response.ok) throw new Error("Login presentation HTTP " + response.status);
         return response.json();
     }).then((response) => {
-            const config = response.message || fallback;
-            try { localStorage.setItem(cacheKey, JSON.stringify(config)); } catch (_) { /* apply fresh settings anyway */ }
-            render(config);
-        })
-        .catch(() => render(cached || fallback));
+        const config = response.message || fallback;
+        try { localStorage.setItem(cacheKey, JSON.stringify(config)); } catch (_) { /* apply fresh settings anyway */ }
+        render(config);
+    }).catch(() => render(cached || fallback));
 })();
 
 
@@ -423,6 +435,7 @@
         revealActiveAuthenticationSection(loginShell);
         normalizeLinks(loginShell);
         document.documentElement.dataset.qorgLoginReady = "1";
+        delete document.documentElement.dataset.qorgLoginPending;
         return true;
     }
 
@@ -454,6 +467,7 @@
     document.addEventListener("DOMContentLoaded", scheduleRepair, {once: true});
 
     if (AUTH_PATHS.has(location.pathname)) {
+        repair();
         observer = new MutationObserver(scheduleRepair);
         observer.observe(document.documentElement, {childList: true, subtree: true});
         let attempts = 0;

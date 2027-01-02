@@ -80,29 +80,35 @@ def apply_procurement_policy(doc):
             fields=["*"],
         )
     ]
-    if not rules:
-        frappe.throw(
-            _(
-                "No active Procurement Policy Rule is configured. Configure and submit a rule "
-                "for Company {0}, Currency {1}, Procurement Type {2}, and the applicable amount range."
-            ).format(doc.company, context.currency, procurement_type)
-        )
-
     try:
         result = resolve_policy(context, rules)
-    except PolicyResolutionError:
+    except PolicyResolutionError as error:
         fallback = get_company_effective_setting("default_procurement_policy", doc.company)
-        if not fallback:
-            raise
         fallback_rule = next((rule for rule in rules if rule.name == fallback), None)
-        if not fallback_rule or not fallback_rule.matches(context):
-            raise
-        result = {
-            "rule": fallback_rule.name,
-            "method": fallback_rule.procurement_method,
-            "requirements": dict(fallback_rule.requirements),
-            "reason": "Matched the configured fallback procurement policy after no higher-precedence rule matched.",
-        }
+        if fallback_rule and fallback_rule.matches(context):
+            result = {
+                "rule": fallback_rule.name,
+                "method": fallback_rule.procurement_method,
+                "requirements": dict(fallback_rule.requirements),
+                "reason": "Matched the configured fallback procurement policy after no higher-precedence rule matched.",
+            }
+        else:
+            # An unmatched or ambiguous configuration is a validation issue,
+            # not an unhandled server exception. Keep the procurement gate
+            # closed and give the administrator the exact matching context.
+            from frappe.utils import escape_html
+            details = _("Company: {0}; Currency: {1}; Procurement Type: {2}; Estimated Value: {3}; Transaction Date: {4}; Project: {5}; Risk Level: {6}.").format(
+                *(escape_html(str(value or "—")) for value in (
+                    context.company, context.currency, context.procurement_type,
+                    context.estimated_value if context.estimated_value else "0",
+                    context.transaction_date, context.project, context.risk_level,
+                ))
+            )
+            if any(rule.matches(context) for rule in rules):
+                message = _("More than one active Procurement Policy Rule has the same precedence. Review the competing rules: {0}").format(escape_html(str(error)))
+            else:
+                message = _("No active Procurement Policy Rule matches this request. Configure and submit a rule covering its company, company currency, procurement type, amount range and transaction date. Review any project or risk restrictions.")
+            frappe.throw(message + "<br>" + details, title=_("Procurement Policy Configuration"))
     method = frappe.get_doc("Procurement Method", result["method"])
     # A previously valid rule can outlive cancellation or disabling of its
     # method. Fail closed instead of silently using a now-ineligible route.

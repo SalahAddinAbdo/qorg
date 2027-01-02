@@ -277,7 +277,7 @@
     }
 
     try {
-        const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+        const cached = window.qorgUIConfiguration?.initial || JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
         if (cached?.theme) render(cached);
     } catch (_) {
         try { localStorage.removeItem(CACHE_KEY); } catch (_) {}
