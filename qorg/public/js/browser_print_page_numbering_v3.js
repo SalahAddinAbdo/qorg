@@ -569,10 +569,11 @@
       // Chromium's bottom-relative fixed boxes in the page margin can be
       // clipped on fragmented documents. Both positions are calculated from
       // the physical paper top, independently of the logical document length.
-      const top = side === "top" ? layout.bandStarts.top - layout.margins.top
-        : (geometry.physicalHeight || 297) - layout.margins.top - layout.bandStarts.bottom - bands[side].height;
-      rules.push("html.qorg-repeated-letterhead-active .qorg-repeat-" + side + "{top:" + top +
-        "mm!important;bottom:auto!important;}");
+      const top = layout.bandStarts.top - layout.margins.top;
+      const shift = layout.margins.bottom - layout.bandStarts.bottom;
+      rules.push("html.qorg-repeated-letterhead-active .qorg-repeat-" + side + "{" +
+        (side === "top" ? "top:" + top + "mm!important;bottom:auto!important;" :
+          "top:auto!important;bottom:0!important;transform:translateY(" + shift + "mm)!important;") + "}");
       for (const node of sources) {
         node.setAttribute("data-qorg-repeat-source", side);
         repeatedSources.add(node);
