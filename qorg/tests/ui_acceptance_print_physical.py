@@ -65,9 +65,12 @@ def verify_numbering_settings_matrix(context, output):
             "page_size": "A4", "page_orientation": "Portrait", "page_top_margin": 12,
             "page_bottom_margin": 12, "safe_edge_margin": 3, "font_size": 10,
             "repeat_header_footer": False}
+    last_css = ""
     def render(label, **changes):
+        nonlocal last_css
         page.wait_for_timeout(120)
         page.evaluate("(config) => window.qorgBrowserPageNumbering.render(config)", {**base, **changes})
+        last_css = page.locator("#qorg-native-print-page-counters").text_content()
         pdf = page.pdf(prefer_css_page_size=True, display_header_footer=False)
         (output / ("numbering-matrix-" + label + ".pdf")).write_bytes(pdf)
         sheets = PdfReader(BytesIO(pdf)).pages
@@ -89,6 +92,22 @@ def verify_numbering_settings_matrix(context, output):
         page.goto(url)
         page.add_script_tag(path=str(Path(__file__).resolve().parents[1] /
                                      "public/js/browser_print_page_numbering_v3.js"))
+        # Chromium implementation probe: these rules can position a margin
+        # counter on the inner side of a repeated header/footer, if supported.
+        probe = context.new_page()
+        try:
+            probe.set_content("<div>CI PROBE</div>")
+            for declaration in ("", "transform:translateY(30mm);", "position:relative;top:30mm;", "margin-top:30mm;margin-bottom:-30mm;"):
+                probe.evaluate("""decl => {
+                    document.querySelector('#probe')?.remove();
+                    const style=document.createElement('style'); style.id='probe';
+                    style.textContent='@page{size:A4;margin:12mm;@top-center{content:"Page Probe";font-size:12px;vertical-align:top;'+decl+'}}';
+                    document.head.append(style);
+                }""", declaration)
+                sheet = PdfReader(BytesIO(probe.pdf(prefer_css_page_size=True))).pages[0]
+                print("Margin-box placement probe", declaration, positions(sheet), flush=True)
+        finally:
+            probe.close()
         points = {}
         for side in ("Top", "Bottom"):
             for alignment in ("Left", "Center", "Right"):
@@ -106,8 +125,7 @@ def verify_numbering_settings_matrix(context, output):
             assert text == expected, (fmt, text)
         sheets = render("Arabic", language="Arabic")
         assert "1" in sheets[0].extract_text() and "2" in sheets[0].extract_text()
-        css = page.locator("#qorg-native-print-page-counters").text_content()
-        assert "الصفحة" in css and "direction:rtl" in css, css
+        assert "الصفحة" in last_css and "direction:rtl" in last_css, last_css
         bigger = positions(render("font-size", font_size=22)[0])
         assert bigger[2] > points["Bottom Center"][2] * 1.5, (bigger, points)
         shifted = positions(render("offset-mm", horizontal_offset=15, vertical_offset=-5)[0])

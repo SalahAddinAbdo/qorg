@@ -116,3 +116,59 @@ class PrintPolicyTest(unittest.TestCase):
         self.assertTrue(fallback["show_first_page"])
         self.assertEqual(fallback["position"], "Bottom Right")
         self.assertEqual(fallback["anchor"], "Above Footer")
+
+    def test_repeat_policy_is_live_and_independent_of_numbering(self):
+        service = self.load("browser_page_numbering")
+        self.settings.update(repeat_header_footer=1, qorg_enable_browser_page_numbers=0)
+        self.settings["qorg_rules"] = [Row(enabled=1, document_type="Task",
+            target_print_format="Custom", page_number_mode="Hide")]
+        policy = service.get_effective_settings("Task", "Custom")
+        self.assertTrue(policy["repeat_header_footer"])
+        self.assertFalse(policy["enabled"])
+        self.settings["repeat_header_footer"] = 0
+        self.assertFalse(service.get_effective_settings("Task", "Custom")["repeat_header_footer"])
+        self.settings["qorg_enable_browser_page_numbers"] = 1
+        self.assertFalse(service.get_effective_settings("Task", "Custom")["repeat_header_footer"])
+
+    def test_all_page_geometry_settings_and_row_overrides(self):
+        service = self.load("browser_page_numbering")
+        self.settings.update(qorg_enable_browser_page_numbers=1,
+            qorg_default_page_number_position="Top Center",
+            qorg_default_page_number_anchor="Below Header",
+            qorg_default_page_number_format="Number of Total",
+            qorg_default_page_number_language="English",
+            qorg_default_page_number_font_size=21,
+            qorg_default_page_number_first_page=1,
+            qorg_default_offset_unit="mm",
+            qorg_default_horizontal_offset=-7,
+            qorg_default_vertical_offset=8,
+            qorg_default_safe_edge_margin=0,
+            qorg_default_footer_reserve_height=19,
+            qorg_default_page_number_footer_gap=0,
+            qorg_default_page_size="Custom",
+            qorg_default_page_orientation="Landscape",
+            qorg_default_page_top_margin=17,
+            qorg_default_page_bottom_margin=23,
+            qorg_default_printable_page_height=190, pdf_page_width=270)
+        base = service.get_effective_settings("Employee", "Standard")
+        expected = dict(enabled=True, position="Top Center", anchor="Below Header",
+            format="Number of Total", language="English", font_size=21, show_first_page=True,
+            offset_unit="mm", horizontal_offset=-7, vertical_offset=8, safe_edge_margin=0,
+            footer_reserve_height=19, footer_gap=0, page_size="Custom", page_orientation="Landscape",
+            page_top_margin=17, page_bottom_margin=23, custom_page_width=270, printable_page_height=190)
+        self.assertEqual({key: base[key] for key in expected}, expected)
+        self.settings["qorg_rules"] = [Row(enabled=1, document_type="Task",
+            target_print_format="Custom", page_number_mode="Show", page_number_position="Bottom Left",
+            page_number_anchor="Above Footer", page_number_format="Page Number",
+            page_number_language="Arabic", page_number_font_size=18, page_number_first_page="No",
+            position_adjustment_mode="Custom", offset_unit="%", horizontal_offset=4, vertical_offset=-3,
+            safe_edge_margin=5, page_container_selector=".custom-sheet",
+            page_break_interpretation="Each Page Break Is a Page Container")]
+        result = service.get_effective_settings("Task", "Custom")
+        overrides = dict(position="Bottom Left", anchor="Above Footer", format="Page Number",
+            language="Arabic", font_size=18, show_first_page=False, offset_unit="%",
+            horizontal_offset=4, vertical_offset=-3, safe_edge_margin=5,
+            selector=".custom-sheet", interpretation="Each Page Break Is a Page Container")
+        self.assertEqual({key: result[key] for key in overrides}, overrides)
+        self.assertEqual(result["footer_reserve_height"], 19)
+        self.assertEqual(result["page_top_margin"], 17)
