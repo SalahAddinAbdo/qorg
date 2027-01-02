@@ -65,9 +65,15 @@ def apply_native_pdf_numbering(html, config, language="en"):
     size = float(config["font_size"])
     sizes = {"A3": (297, 420), "A4": (210, 297), "A5": (148, 210),
              "LETTER": (215.9, 279.4), "LEGAL": (215.9, 355.6), "TABLOID": (279.4, 431.8)}
-    w, h = sizes.get(config["page_size"].upper(), (210, config["printable_page_height"]))
-    if config["page_orientation"] == "Landscape":
-        w, h = h, w
+    paper = sizes.get(config["page_size"].upper())
+    if paper:
+        w, h = paper
+        if config["page_orientation"] == "Landscape":
+            w, h = h, w
+    else:
+        w = float(config.get("custom_page_width") or 210)
+        h = (float(config["printable_page_height"]) + float(config.get("page_top_margin", 10))
+             + float(config.get("page_bottom_margin", 10)))
     x, y = float(config["horizontal_offset"]), float(config["vertical_offset"])
     if config["offset_unit"] == "%":
         x, y = x * w / 100, y * h / 100
@@ -112,3 +118,4 @@ def apply_native_pdf_numbering(html, config, language="en"):
         style.string = ".wrapper:first-child .qorg-native-pdf-hide-first{visibility:hidden!important}"
         soup.insert(0, style)
     return str(soup)
+

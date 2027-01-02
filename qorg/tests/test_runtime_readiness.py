@@ -2482,6 +2482,14 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertTrue(disabled.select_one("p.page-number.visible-pdf .page"))  # Native PDF policy is independent.
         custom = '<div id="footer-html"><div class="custom"><span class="page"></span></div></div>'
         self.assertEqual(apply_native_pdf_numbering(custom, config), custom)
+        custom_geometry = {**config, "page_size":"Custom", "custom_page_width":260,
+                           "printable_page_height":200, "page_top_margin":20, "page_bottom_margin":30,
+                           "offset_unit":"%", "horizontal_offset":-10, "vertical_offset":-10,
+                           "safe_edge_margin":3, "footer_gap":0}
+        custom_number = BeautifulSoup(apply_native_pdf_numbering(html, custom_geometry), "html.parser")
+        self.assertIn("29mm", custom_number.select_one(".qorg-native-pdf-number")["style"])
+        self.assertIn("25mm", custom_number.select_one(".qorg-native-pdf-number")["style"])
+
 
     def test_workspace_action_reference_matches_native_child_row(self):
         from qorg.qorg.experience.workspace_presentation import _action, _allowed, get_workspace_presentation

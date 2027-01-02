@@ -171,7 +171,7 @@ def verify_repeated_letterhead(context, output):
               "page_size": "A4", "page_top_margin": 12, "page_bottom_margin": 12,
               "footer_reserve_height": 12, "footer_gap": 3, "safe_edge_margin": 3,
               "repeat_header_footer": True}
-    for variant in ("automatic", "manual-break", "numbering-off", "no-native-counter", "nonfixed-footer", "repeat-off", "repeat-off-manual", "repeat-on-stale-marker", "below-header", "edge-top", "edge-bottom"):
+    for variant in ("automatic", "manual-break", "numbering-off", "no-native-counter", "nonfixed-footer", "repeat-off", "repeat-off-manual", "repeat-on-stale-marker", "below-header", "edge-top", "edge-bottom", "css-fixed-footer", "repeat-off-css-fixed", "repeat-off-numbering-off", "no-letterhead"):
         page = context.new_page()
         url = ORIGIN + "/printview?ci_letterhead_probe=" + variant
         try:
@@ -182,11 +182,18 @@ def verify_repeated_letterhead(context, output):
                 markup = fixture.replace("</tbody></table></div>",
                     "</tbody></table></div><div style='break-before:page' class='print-page'>" +
                     header + "<p>CI MANUAL BREAK CONTENT</p></div>")
-            if variant == "nonfixed-footer":
+            if variant in ("nonfixed-footer", "css-fixed-footer", "repeat-off-css-fixed"):
                 markup = markup.replace("position:fixed;bottom:0;left:0;", "")
+            if variant in ("css-fixed-footer", "repeat-off-css-fixed"):
+                markup = markup.replace("height:10mm", "height:10mm").replace(
+                    "</style>", "@media print{#footer-html .letter-head-footer>div{position:fixed;bottom:0;left:0}} </style>")
+            if variant == "no-letterhead":
+                markup = markup.replace('data-no-letterhead="0"', 'data-no-letterhead="1"').replace(header, "").replace(footer, "")
             if variant == "repeat-on-stale-marker":
                 markup = markup.replace('data-repeat="1"', 'data-repeat="0"')
             repeat = not variant.startswith("repeat-off")
+            has_letterhead = variant != "no-letterhead"
+            numbering = variant not in ("numbering-off", "repeat-off-numbering-off")
             page.route(url, lambda route: route.fulfill(content_type="text/html", body=markup))
             page.goto(url)
             page.add_script_tag(path=str(Path(__file__).resolve().parents[1] /
@@ -198,22 +205,22 @@ def verify_repeated_letterhead(context, output):
                 # Deliberately disable the replacement capability. The app
                 # must retain its own visible overlay, never hide it blindly.
                 page.evaluate("() => Object.defineProperty(window,'CSSMarginRule',{value:undefined,configurable:true})")
-            effective = {**config, "enabled": variant != "numbering-off", "repeat_header_footer": repeat}
+            effective = {**config, "enabled": numbering, "repeat_header_footer": repeat}
             if variant in ("below-header", "edge-top"):
                 effective.update(position="Top Center", anchor="Below Header" if variant == "below-header" else "Page Edge")
             elif variant == "edge-bottom":
                 effective.update(anchor="Page Edge")
             page.evaluate("(config) => window.qorgBrowserPageNumbering.render(config)", effective)
-            assert page.locator(".qorg-repeated-letterhead").count() == (2 if repeat else 0)
+            assert page.locator(".qorg-repeated-letterhead").count() == (2 if repeat and has_letterhead else 0)
             original_footer = page.locator(".print-format .letter-head-footer").filter(has_text="CI REPEATED FOOTER")
-            assert original_footer.count() >= 1
+            assert (original_footer.count() >= 1) == has_letterhead
             if variant == "no-native-counter":
                 assert page.locator("#qorg-native-print-page-counters").count() == 0
                 assert page.locator(".qorg-browser-page-number").count() > 0
                 expect(page.locator(".qorg-browser-page-number").first).to_be_visible()
                 print("PASS: QOrg number retained when no native counter exists", flush=True)
                 continue
-            if variant == "numbering-off":
+            if not numbering:
                 assert page.locator("#qorg-native-print-page-counters").count() == 0
             else:
                 assert page.locator("#qorg-native-print-page-counters").count() == 1
@@ -236,12 +243,12 @@ def verify_repeated_letterhead(context, output):
             for index, sheet in enumerate(sheets, 1):
                 content = sheet.extract_text()
                 combined += content
-                if repeat:
+                if repeat and has_letterhead:
                     assert content.count("CI REPEATED HEADER") == 1, (variant, index, content)
                     assert content.count("CI REPEATED FOOTER") == 1, (variant, index, content)
-                if variant != "numbering-off":
+                if numbering:
                     assert content.count(f"Page {index} of {len(sheets)}") == 1, content
-                    if repeat:
+                    if repeat and has_letterhead:
                         coords = {}
                         def visit(text, cm, tm, font, size):
                             y = tm[4]*cm[1] + tm[5]*cm[3] + cm[5]
@@ -262,7 +269,9 @@ def verify_repeated_letterhead(context, output):
                             assert number > foot and (not coords.get("rows") or min(coords["rows"]) > number), (variant, index, coords)
                 else:
                     assert not re.search(r"Page \d+ of \d+", content), content
-            if not repeat:
+            if not has_letterhead:
+                assert "CI REPEATED HEADER" not in combined and "CI REPEATED FOOTER" not in combined
+            elif not repeat:
                 assert combined.count("CI REPEATED HEADER") == 1, (variant, combined)
                 assert combined.count("CI REPEATED FOOTER") == 1, (variant, combined)
             for index in range(1, 111):
@@ -272,6 +281,36 @@ def verify_repeated_letterhead(context, output):
             print(f"PASS: physical letterhead repetition {variant}, {len(sheets)} sheets without row loss", flush=True)
         finally:
             page.close()
+
+
+def verify_preview_container_rules(context, output):
+    page = context.new_page()
+    url = ORIGIN + "/printview?ci_preview_rules=1"
+    try:
+        fixture = """<!doctype html><html><body><div class="print-format">
+        <div class="print-page custom-sheet">First custom sheet</div>
+        <div class="print-page custom-sheet">Second custom sheet</div>
+        <div class="page-break">Explicit first break</div><div class="page-break">Explicit second break</div>
+        <div class="page-break"></div></div></body></html>"""
+        page.route(url, lambda route: route.fulfill(content_type="text/html", body=fixture))
+        page.goto(url)
+        page.add_script_tag(path=str(Path(__file__).resolve().parents[1] /
+                                     "public/js/browser_print_page_numbering_v3.js"))
+        page.wait_for_timeout(150)
+        result = page.evaluate("""() => {
+            Object.defineProperty(window,'CSSMarginRule',{value:undefined,configurable:true});
+            const api=window.qorgBrowserPageNumbering, base={enabled:true,show_first_page:true,format:"Number of Total",
+                page_size:"A4",position:"Bottom Center",repeat_header_footer:false};
+            api.render({...base,selector:".custom-sheet"});
+            const custom=[...document.querySelectorAll(".custom-sheet .qorg-browser-page-number")].map(n=>n.textContent);
+            api.render({...base,interpretation:"Each Page Break Is a Page Container"});
+            const breaks=[...document.querySelectorAll(".page-break .qorg-browser-page-number")].map(n=>n.textContent);
+            return {custom,breaks,source:document.documentElement.dataset.qorgPageContainerSource};
+        }""")
+        assert result == {"custom": ["1 / 2", "2 / 2"], "breaks": ["1 / 2", "2 / 2"], "source": "page-break"}, result
+        print("PASS: model-specific page container selector and explicit page break interpretation", flush=True)
+    finally:
+        page.close()
 
 
 def main():
@@ -284,6 +323,7 @@ def main():
             verify_physical_page_numbers(context, output)
             verify_repeated_letterhead(context, output)
             verify_numbering_settings_matrix(context, output)
+            verify_preview_container_rules(context, output)
         finally:
             context.close()
             browser.close()

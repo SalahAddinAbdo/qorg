@@ -428,8 +428,25 @@
   }
 
   function fixedLetterheadNodes(source) {
-    return [source, ...source.querySelectorAll("*")].filter(node =>
-      window.getComputedStyle(node).position === "fixed" || /position\s*:\s*fixed/i.test(node.getAttribute("style") || ""));
+    const nodes = [source, ...source.querySelectorAll("*")];
+    const fixed = new Set(nodes.filter(node =>
+      window.getComputedStyle(node).position === "fixed" || /position\s*:\s*fixed/i.test(node.getAttribute("style") || "")));
+    // A Letter Head may declare position:fixed in @media print rather than
+    // inline. Detect matching authored rules while the screen preview is open.
+    function inspect(rules) {
+      for (const rule of Array.from(rules || [])) {
+        if (rule.selectorText && rule.style?.getPropertyValue("position").trim() === "fixed") {
+          for (const node of nodes) {
+            try { if (node.matches(rule.selectorText)) fixed.add(node); } catch (_) { /* unsupported selector */ }
+          }
+        }
+        if (rule.cssRules) inspect(rule.cssRules);
+      }
+    }
+    for (const sheet of Array.from(document.styleSheets || [])) {
+      try { inspect(sheet.cssRules); } catch (_) { /* external stylesheet */ }
+    }
+    return [...fixed];
   }
 
   function prepareSingleLetterhead(config, root) {
@@ -471,6 +488,9 @@
       layer.className = LETTERHEAD_LAYER + " qorg-repeat-" + edge;
       layer.setAttribute("aria-hidden", "true");
       const clone = source.cloneNode(true);
+      const sourceNodes = [source, ...source.querySelectorAll("*")];
+      const cloneNodes = [clone, ...clone.querySelectorAll("*")];
+      const fixedCopies = fixedLetterheadNodes(source).map(node => cloneNodes[sourceNodes.indexOf(node)]).filter(Boolean);
       clone.removeAttribute("id");
       clone.classList.remove("hidden-pdf", "visible-pdf");
       clone.querySelectorAll("script, p.page-number.visible-pdf").forEach(node => node.remove());
@@ -488,13 +508,11 @@
       repeatedLayers.add(layer);
       // Some customer Letter Heads already contain a fixed element. On our
       // repeating copy it must participate in the band's measured height.
-      for (const node of [clone, ...clone.querySelectorAll("*")]) {
-        if (window.getComputedStyle(node).position === "fixed" || /position\s*:\s*fixed/i.test(node.getAttribute("style") || "")) {
-          node.style.setProperty("position", "relative", "important");
-          node.style.setProperty("inset", "auto", "important");
-          for (const prop of ["top", "right", "bottom", "left"]) node.style.setProperty(prop, "auto", "important");
-          node.style.setProperty("transform", "none", "important");
-        }
+      for (const node of new Set([...fixedCopies, ...fixedLetterheadNodes(clone)])) {
+        node.style.setProperty("position", "relative", "important");
+        node.style.setProperty("inset", "auto", "important");
+        for (const prop of ["top", "right", "bottom", "left"]) node.style.setProperty(prop, "auto", "important");
+        node.style.setProperty("transform", "none", "important");
       }
       const mm = Math.ceil(Math.max(layer.getBoundingClientRect().height, layer.scrollHeight) * 25.4 / 96 * 10) / 10;
       if (!Number.isFinite(mm) || mm <= 0 || mm >= (geometry.physicalHeight || 297) / 2) {

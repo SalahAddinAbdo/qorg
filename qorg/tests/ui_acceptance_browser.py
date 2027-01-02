@@ -251,7 +251,7 @@ def verify_saved_numbering_policy(context, output):
         original = get_settings()
         import copy
         doc = copy.deepcopy(original)
-        doc.update(qorg_enable_browser_page_numbers=1, qorg_default_page_number_position="Top Left",
+        doc.update(repeat_header_footer=1, qorg_enable_browser_page_numbers=1, qorg_default_page_number_position="Top Left",
                    qorg_default_page_number_anchor="Page Edge", qorg_default_page_number_format="Number of Total",
                    qorg_default_page_number_font_size=17, qorg_default_page_number_first_page=1,
                    qorg_default_page_number_language="English", qorg_default_offset_unit="mm",
@@ -273,6 +273,12 @@ def verify_saved_numbering_policy(context, output):
                        page_number_language="Use Global", page_number_font_size=0,
                        page_number_first_page="Use Global", position_adjustment_mode="Use Global")
         doc = save(doc)
+        def effective_policy():
+            response = context.request.get(ORIGIN + "/api/method/qorg.printing.browser_page_numbering.get_effective_settings",
+                params={"doctype":"Task", "print_format":"Standard"})
+            assert response.ok, (response.status,response.text())
+            return response.json()["message"]
+        assert effective_policy()["repeat_header_footer"] is True
         preview.goto(ORIGIN + "/desk/print/Task/" + name, wait_until="domcontentloaded")
         preview.wait_for_function("""() => [...document.querySelectorAll('.preview-beta-wrapper iframe')].some(
             f => f.contentDocument?.querySelector('#qorg-native-print-page-counters'))""", timeout=90_000)
@@ -289,7 +295,9 @@ def verify_saved_numbering_policy(context, output):
                        page_number_language="Arabic", page_number_font_size=22,
                        page_number_first_page="No", position_adjustment_mode="Custom",
                        offset_unit="%", horizontal_offset=-5, vertical_offset=-3, safe_edge_margin=4)
+        doc["repeat_header_footer"] = 0
         doc = save(doc)
+        assert effective_policy()["repeat_header_footer"] is False
         # Same loaded iframe, not a new browser or an injected fake config.
         frame.evaluate("() => window.qorgBrowserPageNumbering.refresh()")
         css = native_css()
@@ -578,3 +586,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
