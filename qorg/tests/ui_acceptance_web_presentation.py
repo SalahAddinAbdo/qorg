@@ -108,8 +108,10 @@ def verify_web_presentation(browser, admin_context, origin, output):
                 trigger.click()
                 choices = control.locator(".qorg-web-select__option:not([aria-disabled='true'])")
                 expect(choices.first).to_be_visible()
-                trigger.press("Escape")
+                choices.filter(has_text="Mobile").click()
                 expect(trigger).to_have_attribute("aria-expanded", "false")
+                assert control.locator("select").input_value() == "Mobile"
+                assert page.evaluate("() => frappe.web_form.get_value('preferred_contact_method')") == "Mobile"
             assert form.evaluate("(el) => el.getBoundingClientRect().width") <= min(size["width"], 980) + 1
             assert form.locator(".web-form-footer").evaluate("(el) => getComputedStyle(el).position") == "sticky"
             if language == "ar":
@@ -121,6 +123,14 @@ def verify_web_presentation(browser, admin_context, origin, output):
             page.wait_for_timeout(300)
             assert page.evaluate("() => frappe.web_form.current_section") == section
             page.screenshot(path=str(output / f"web-profile-{language}.png"), full_page=True)
+
+            if language == "en":
+                response = page.goto(origin + "/employment-application", wait_until="domcontentloaded")
+                assert response.ok, response.status
+                assert "/my-applications" in page.url
+                response = page.goto(origin + "/employment-application/new", wait_until="domcontentloaded")
+                assert response.ok, response.status
+                assert "/opportunities" in page.url
 
             for route in ("opportunities", "procurement"):
                 response = page.goto(origin + "/" + route + "?_lang=" + language, wait_until="domcontentloaded")

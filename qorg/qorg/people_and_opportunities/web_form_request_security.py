@@ -97,7 +97,26 @@ class ManagedPortalWebFormMixin:
                 frappe.redirect("/opportunities")
             else:
                 frappe.redirect("/my-applications")
+        if (self.route == "external-profile-form" and is_website_user()
+                and not frappe.form_dict.get("name") and not frappe.form_dict.get("web_form_request_key")):
+            from qorg.qorg.people_and_opportunities.portal_ownership import get_external_person_for_user
+            person = get_external_person_for_user()
+            if person:
+                # Follow the current user link rather than Frappe's owner-only
+                # single-record discovery (e.g. imported profiles).
+                frappe.redirect("/external-profile-form/" + quote(person.name, safe=""))
         return super().get_context(context)
+
+    def has_web_form_permission(self, doctype, name, ptype="read"):
+        if managed_type(self) == doctype and is_website_user():
+            if not owns_reference(doctype, name):
+                return False
+            if not self.apply_document_permissions:
+                if ptype == "read":
+                    return True
+                if ptype == "write":
+                    return bool(self.allow_edit)
+        return super().has_web_form_permission(doctype, name, ptype)
 
     def get_web_form_request(self, key, *, docname=None, for_update=False, allow_used=False):
         doctype = managed_type(self)
