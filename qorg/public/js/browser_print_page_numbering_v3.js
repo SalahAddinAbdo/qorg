@@ -555,7 +555,7 @@
     try { return contains(style.sheet?.cssRules); } catch (_) { return false; }
   }
 
-  function activateRepeatedLetterhead(style, bands, layout) {
+  function activateRepeatedLetterhead(style, bands, layout, geometry) {
     if (!Object.keys(bands).length) return;
     const rules = ["@media screen { ." + LETTERHEAD_LAYER + "{display:none!important;} }",
       "@media print { html.qorg-repeated-letterhead-active [data-qorg-repeat-source]{display:none!important;}" +
@@ -566,10 +566,13 @@
     for (const side of Object.keys(bands)) {
       const {layer, sources} = bands[side];
       layer.style.cssText = "";
-      const inset = layout.bandStarts[side] - layout.margins[side];
-      const other = side === "top" ? "bottom" : "top";
-      rules.push("html.qorg-repeated-letterhead-active .qorg-repeat-" + side + "{" + side + ":" + inset +
-        "mm!important;" + other + ":auto!important;}");
+      // Chromium's bottom-relative fixed boxes in the page margin can be
+      // clipped on fragmented documents. Both positions are calculated from
+      // the physical paper top, independently of the logical document length.
+      const top = side === "top" ? layout.bandStarts.top - layout.margins.top
+        : (geometry.physicalHeight || 297) - layout.margins.top - layout.bandStarts.bottom - bands[side].height;
+      rules.push("html.qorg-repeated-letterhead-active .qorg-repeat-" + side + "{top:" + top +
+        "mm!important;bottom:auto!important;}");
       for (const node of sources) {
         node.setAttribute("data-qorg-repeat-source", side);
         repeatedSources.add(node);
@@ -617,7 +620,7 @@
         "mm!important;box-sizing:border-box!important;padding-top:" + top +
         "mm!important;padding-bottom:" + bottom + "mm!important;} }";
     }
-    activateRepeatedLetterhead(style, bands, layout);
+    activateRepeatedLetterhead(style, bands, layout, geometry);
     if (counters) document.documentElement.classList.add("qorg-native-page-counters");
     return counters;
   }

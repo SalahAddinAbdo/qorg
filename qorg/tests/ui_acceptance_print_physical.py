@@ -111,6 +111,15 @@ def verify_repeated_letterhead(context, output):
                 assert page.locator("#qorg-native-print-page-counters").count() == 1
                 # Even a long logical page must keep its screen preview number.
                 expect(page.locator(".qorg-browser-page-number").first).to_be_visible()
+            # Keep diagnostics with CI evidence for customer-specific print CSS.
+            page.emulate_media(media="print")
+            geometry = page.locator(".qorg-repeated-letterhead").evaluate_all("""nodes => nodes.map(node => {
+                const css = getComputedStyle(node), rect = node.getBoundingClientRect();
+                return {text:node.textContent.trim(),position:css.position,top:css.top,bottom:css.bottom,
+                        height:rect.height,display:css.display,visibility:css.visibility};
+            })""")
+            print(f"Letterhead print geometry {variant}: {geometry}", flush=True)
+            page.emulate_media(media="screen")
             pdf = page.pdf(prefer_css_page_size=True, display_header_footer=False)
             (output / f"letterhead-{variant}.pdf").write_bytes(pdf)
             sheets = PdfReader(BytesIO(pdf)).pages
