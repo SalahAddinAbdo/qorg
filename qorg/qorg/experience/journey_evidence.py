@@ -98,6 +98,22 @@ def _deduplicate(rows):
 def make_evidence(doctype, row, source="resolved_link"):
     """A cancelled record cannot be resurrected by operational amounts."""
     state = _state(row)
+    # Operational participation statuses are distinct from Frappe docstatus.
+    # A submitted service log is awaiting verification, not completed work.
+    if int(row.get("docstatus") or 0) != 2:
+        status = str(row.get("status") or "").lower().strip()
+        terminal = {
+            "Participation Application": {"selected": "completed", "rejected": "blocked",
+                                          "withdrawn": "cancelled", "cancelled": "cancelled",
+                                          "screened out": "blocked"},
+            "Participation Service Log": {"verified": "completed", "rejected": "cancelled"},
+            "Participation Certificate": {"issued": "completed", "revoked": "cancelled"},
+            "Participation Engagement": {"active": "completed", "completed": "completed",
+                                         "suspended": "blocked", "terminated": "cancelled",
+                                         "withdrawn": "cancelled", "cancelled": "cancelled"},
+        }
+        if doctype in terminal:
+            state = terminal[doctype].get(status, "active")
     metrics = get_document_metrics(doctype, row.get("name"))
     if state not in {"cancelled", "blocked"}:
         if int(row.get("docstatus") or 0) == 0 and frappe.get_meta(doctype).is_submittable:

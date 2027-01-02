@@ -150,15 +150,33 @@ GENERIC_JOURNEY_REGISTRY = {
     },
     "training_lifecycle": {
         "label": "Training Lifecycle",
-        "version": 2,
+        "version": 3,
         "stages": (
             _stage("need", "Training Need", "Training Need Request"),
             _stage("event", "Training Event", "Training Event"),
             _stage("assessment", "Assessment", "Training Assessment"),
             _stage("result", "Training Result", "Training Result"),
-            _stage("evaluation", "Participation Evaluation", "Participation Evaluation"),
             _stage("follow_up", "Follow-up", "Training Follow-up"),
             _stage("development", "Development Action", "Development Action"),
+        ),
+    },
+    "participation_lifecycle": {
+        "label": "Participation Lifecycle",
+        "version": 1,
+        "stages": (
+            _stage("application", "Application", "Participation Application", completion_policy="Workflow or Status"),
+            _stage("assessment", "Assessment", "Participation Assessment", completion_policy="Workflow or Status"),
+            _stage("engagement", "Engagement Activation", "Participation Engagement", completion_policy="Workflow or Status"),
+            _stage("service", "Service Logs", "Participation Service Log", completion_policy="Workflow or Status"),
+            _stage("evaluation", "Evaluation", "Participation Evaluation", completion_policy="Workflow or Status"),
+            _stage("certificate", "Certificate", "Participation Certificate", completion_policy="Workflow or Status"),
+        ),
+        "transitions": (
+            {"from_stage": "application", "to_stage": "assessment", "transition_type": "Next"},
+            {"from_stage": "assessment", "to_stage": "engagement", "transition_type": "Next"},
+            {"from_stage": "engagement", "to_stage": "service", "transition_type": "Parallel"},
+            {"from_stage": "engagement", "to_stage": "evaluation", "transition_type": "Parallel"},
+            {"from_stage": "evaluation", "to_stage": "certificate", "transition_type": "Next"},
         ),
     },
     "performance_evaluation": {

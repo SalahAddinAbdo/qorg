@@ -9,15 +9,19 @@ class ParticipationEngagement(Document):
     def validate(self):
         if int(self.docstatus) == 0 and self.status not in ("Draft", "Pending Onboarding"):
             frappe.throw(_("Submit the Engagement to activate participation."))
+        if int(self.docstatus) == 0:
+            services.validate_engagement_source(self)
         services.validate_engagement(self)
 
     def before_submit(self):
         if self.status not in ("Draft", "Pending Onboarding", "Active"):
             frappe.throw(_("Only an onboarding engagement can be submitted."))
+        services.validate_engagement_source(self)
         self.status = "Active"
         services.validate_engagement(self)
 
     def before_update_after_submit(self):
+        frappe.db.get_value("Participation Engagement", self.name, "name", for_update=True)
         old = self.get_doc_before_save()
         if old and self.status != old.status:
             if self.status not in TRANSITIONS.get(old.status, set()):

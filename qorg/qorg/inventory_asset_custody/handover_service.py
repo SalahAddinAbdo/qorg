@@ -18,6 +18,7 @@ def populate_from_stock_entry(doc):
     if not doc.stock_entry or doc.items:
         return
     stock_entry = frappe.get_doc("Stock Entry", doc.stock_entry)
+    stock_entry.check_permission("read")
     if stock_entry.docstatus != 1:
         frappe.throw(_("Stock Entry must be submitted."))
     doc.company = stock_entry.company
@@ -141,6 +142,23 @@ def validate_source_stock_entry(doc):
         frappe.throw(_("Select a submitted Material Issue or Material Transfer."))
     if source.company != doc.company:
         frappe.throw(_("Handover Company must match the Stock Entry."))
+    currency = frappe.db.get_value("Company", source.company, "default_currency")
+    if doc.currency and doc.currency != currency:
+        frappe.throw(_("Handover currency must match the Stock Entry company currency."))
+    doc.currency = currency
+    for field, source_field in (("project", "project"), ("funding_source", "custom_funding_source"),
+                                ("workplan_activity", "custom_workplan_activity")):
+        value = source.get(source_field)
+        if value and doc.get(field) and doc.get(field) != value:
+            frappe.throw(_("Handover {0} must match the Stock Entry.").format(field))
+        if value:
+            doc.set(field, value)
+    requests = {row.get("material_request") for row in source.items if row.get("material_request")}
+    request = source.get("custom_material_request") or (next(iter(requests)) if len(requests) == 1 else None)
+    if request and doc.material_request and doc.material_request != request:
+        frappe.throw(_("Handover Material Request must match the Stock Entry."))
+    if request:
+        doc.material_request = request
     rows = {row.name: row for row in source.items}
     seen = set()
     for row in doc.items:

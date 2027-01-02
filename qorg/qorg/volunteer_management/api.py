@@ -19,13 +19,19 @@ def create_retry_assessment(assessment,retry_reason=None):
     if source.retry_requires_approval:doc.retry_approved_by=frappe.session.user;doc.retry_approved_on=now_datetime()
     doc.insert();return doc.name
 @frappe.whitelist(methods=["POST"])
-def create_engagement(application):
-    _manager();app=frappe.get_doc("Participation Application",application);app.check_permission("read");frappe.db.get_value("Participation Application",application,"name",for_update=True)
+def create_engagement(application, start_date=None, end_date=None, supervisor=None):
+    _manager();frappe.db.get_value("Participation Application",application,"name",for_update=True);app=frappe.get_doc("Participation Application",application);app.check_permission("read")
     if app.final_decision!="Selected":frappe.throw(_("Only selected applications can create an engagement."))
     existing=frappe.db.get_value("Participation Engagement",{"application":app.name,"docstatus":["<",2]},"name")
-    if existing:return existing
+    if existing:
+        frappe.get_doc("Participation Engagement",existing).check_permission("read")
+        return existing
     opp=frappe.get_doc("External Opportunity",app.opportunity);doc=frappe.new_doc("Participation Engagement")
-    doc.update({"application":app.name,"external_person":app.external_person,"opportunity":app.opportunity,"participation_type":app.participation_type,"project":app.project,"branch":app.branch,"role_title":opp.get("title") or opp.name,"supervisor":opp.get("qorg_supervisor"),"expected_hours":opp.get("qorg_expected_hours"),"status":"Pending Onboarding","company":opp.get("company")})
+    start_date=start_date or opp.get("expected_start_date")
+    supervisor=supervisor or opp.get("qorg_supervisor") or opp.get("responsible_employee")
+    if not start_date or not supervisor:
+        frappe.throw(_("Set Expected Start Date and Default Supervisor in the opportunity, or enter them when creating the Engagement."))
+    doc.update({"application":app.name,"external_person":app.external_person,"opportunity":app.opportunity,"participation_type":app.participation_type,"project":app.project or opp.get("project"),"branch":app.branch,"role_title":opp.get("opportunity_title") or opp.name,"supervisor":supervisor,"start_date":start_date,"end_date":end_date or opp.get("expected_end_date"),"expected_hours":opp.get("qorg_expected_hours"),"status":"Pending Onboarding","company":opp.get("company")})
     doc.insert();return doc.name
 
 @frappe.whitelist(methods=["POST"])
@@ -63,16 +69,24 @@ def transition_engagement(name,action,remarks=None):
 
 @frappe.whitelist(methods=["POST"])
 def create_evaluation(engagement,evaluation_type):
-    _manager();eng=frappe.get_doc("Participation Engagement",engagement);eng.check_permission("read");frappe.db.get_value("Participation Engagement",engagement,"name",for_update=True)
+    _manager();frappe.db.get_value("Participation Engagement",engagement,"name",for_update=True);eng=frappe.get_doc("Participation Engagement",engagement);eng.check_permission("read")
     if eng.docstatus!=1 or eng.status!="Active":frappe.throw(_("Evaluation requires an active submitted engagement."))
     existing=frappe.db.get_value("Participation Evaluation",{"engagement":eng.name,"evaluation_type":evaluation_type,"status":["!=","Cancelled"]},"name")
-    if existing:return existing
+    if existing:
+        frappe.get_doc("Participation Evaluation",existing).check_permission("read")
+        return existing
     doc=frappe.new_doc("Participation Evaluation");doc.engagement=eng.name;doc.external_person=eng.external_person;doc.evaluation_type=evaluation_type;doc.evaluator=frappe.session.user;doc.insert();return doc.name
 
 @frappe.whitelist(methods=["POST"])
 def issue_certificate(engagement):
-    _manager();eng=frappe.get_doc("Participation Engagement",engagement);eng.check_permission("read");frappe.db.get_value("Participation Engagement",engagement,"name",for_update=True)
+    _manager();frappe.db.get_value("Participation Engagement",engagement,"name",for_update=True);eng=frappe.get_doc("Participation Engagement",engagement);eng.check_permission("read")
     if eng.docstatus!=1 or eng.status!="Completed":frappe.throw(_("Certificate requires a completed submitted engagement."))
     existing=frappe.db.get_value("Participation Certificate",{"engagement":eng.name,"status":["!=","Revoked"]},"name")
-    if existing:return existing
-    doc=frappe.new_doc("Participation Certificate");doc.engagement=eng.name;doc.external_person=eng.external_person;doc.participation_type=eng.participation_type;doc.status="Issued";doc.insert();frappe.db.set_value("Participation Engagement",eng.name,"certificate",doc.name,update_modified=False);return doc.name
+    if existing:
+        doc=frappe.get_doc("Participation Certificate",existing)
+        doc.check_permission("read")
+        if doc.status=="Draft":
+            doc.check_permission("write")
+            doc.status="Issued";doc.save()
+        return doc.name
+    doc=frappe.new_doc("Participation Certificate");doc.engagement=eng.name;doc.external_person=eng.external_person;doc.participation_type=eng.participation_type;doc.status="Issued";doc.insert();return doc.name

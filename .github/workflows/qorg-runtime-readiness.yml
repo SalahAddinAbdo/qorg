@@ -75,6 +75,11 @@ jobs:
         working-directory: ${{ runner.temp }}/bench-qorg-ci
         run: |
           bench --site qorg-ci.localhost run-tests --app qorg --test-category all --module qorg.tests.test_runtime_readiness
+      - name: Participation operational lifecycle tests
+        if: ${{ !cancelled() && steps.clean_install.outcome == 'success' }}
+        working-directory: ${{ runner.temp }}/bench-qorg-ci
+        run: |
+          bench --site qorg-ci.localhost run-tests --app qorg --test-category all --module qorg.tests.test_runtime_operational_cycle_closure
       - name: Mobility database and lifecycle tests
         if: ${{ !cancelled() && steps.clean_install.outcome == 'success' }}
         working-directory: ${{ runner.temp }}/bench-qorg-ci

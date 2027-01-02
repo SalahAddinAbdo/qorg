@@ -252,6 +252,43 @@ def rank_applications(opportunity):
         )
 
 
+def validate_engagement_source(doc):
+    """Enforce the selected application even when a document is inserted directly."""
+    if not doc.application:
+        frappe.throw(_("Participation Application is required."))
+    frappe.db.get_value("Participation Application", doc.application, "name", for_update=True)
+    application = frappe.get_doc("Participation Application", doc.application)
+    application.check_permission("read")
+    if application.final_decision != "Selected" or application.status in ("Cancelled", "Withdrawn", "Rejected"):
+        frappe.throw(_("Only a selected application can create or activate an engagement."))
+    for field in ("external_person", "opportunity", "participation_type"):
+        if doc.get(field) and doc.get(field) != application.get(field):
+            frappe.throw(_("Engagement {0} must match its application.").format(field))
+        doc.set(field, application.get(field))
+    company = frappe.db.get_value("External Opportunity", application.opportunity, "company")
+    if company and doc.company != company:
+        frappe.throw(_("Engagement Company must match the opportunity company."))
+    if frappe.db.exists("Participation Engagement", {
+        "application": application.name, "docstatus": ["<", 2], "name": ["!=", doc.name or ""],
+    }):
+        frappe.throw(_("This application already has an engagement."))
+
+
+def lock_active_engagement(doc, *, allow_suspended=False):
+    """Serialize child changes with closing, and never trust a posted person."""
+    previous = doc.get_doc_before_save()
+    if previous and previous.engagement != doc.engagement:
+        frappe.throw(_("The linked Engagement cannot be changed after saving."))
+    frappe.db.get_value("Participation Engagement", doc.engagement, "name", for_update=True)
+    engagement = frappe.get_doc("Participation Engagement", doc.engagement)
+    engagement.check_permission("read")
+    allowed = {"Active", "Suspended"} if allow_suspended else {"Active"}
+    if engagement.docstatus != 1 or engagement.status not in allowed:
+        frappe.throw(_("This record requires an active submitted engagement."))
+    doc.external_person = engagement.external_person
+    return engagement
+
+
 def validate_engagement(doc, method=None):
     from qorg.qorg.doctype.participation_allowance.participation_allowance import validate_allowance
     for row in doc.get("allowances") or []:
@@ -261,6 +298,12 @@ def validate_engagement(doc, method=None):
 
     participation_settings = settings()
     if doc.status == "Active":
+        if participation_settings.prevent_start_with_pending_clearance and any(
+            cint(row.get("required")) and row.get("clearance_type") != "Asset Return"
+            and row.get("status") not in ("Cleared", "Waived", "Not Required")
+            for row in (doc.get("clearance_items") or [])
+        ):
+            frappe.throw(_("Required onboarding clearances must be completed before activation."))
         if participation_settings.prevent_start_with_pending_clearance and (
             doc.safeguarding_clearance_status in ("Pending", "Not Cleared")
             or doc.background_check_status in ("Pending", "Not Cleared")
@@ -296,18 +339,27 @@ def validate_engagement(doc, method=None):
     )
 
     if doc.status == "Completed":
-        if (
-            participation_settings.require_midterm_evaluation
-            and not doc.latest_midterm_evaluation
+        if any(cint(row.get("required")) and row.get("status") not in ("Cleared", "Waived", "Not Required")
+               for row in (doc.get("clearance_items") or [])):
+            frappe.throw(_("Resolve required clearance items before completion."))
+        if frappe.db.exists("Participation Service Log", {
+            "engagement": doc.name, "status": ["in", ["Draft", "Submitted"]],
+        }):
+            frappe.throw(_("Verify or reject pending service logs before completion."))
+        for evaluation_type, required, field, rating in (
+            ("Midterm", participation_settings.require_midterm_evaluation, "latest_midterm_evaluation", "midterm_rating"),
+            ("Final", participation_settings.require_final_evaluation, "latest_final_evaluation", "final_rating"),
         ):
-            frappe.throw(_("A completed Midterm Evaluation is required before completion."))
-        if (
-            participation_settings.require_final_evaluation
-            and not doc.latest_final_evaluation
-        ):
-            frappe.throw(_("A completed Final Evaluation is required before completion."))
-        if participation_settings.require_final_evaluation and not doc.final_rating:
-            frappe.throw(_("Final Rating is required before completion."))
+            if not required:
+                continue
+            row = frappe.db.get_value("Participation Evaluation", {
+                "name": doc.get(field), "engagement": doc.name, "evaluation_type": evaluation_type,
+                "status": "Completed",
+            }, ["name", "overall_rating"], as_dict=True) if doc.get(field) else None
+            if not row:
+                frappe.throw(_("A completed {0} Evaluation is required before completion.").format(evaluation_type))
+            # Zero is a legitimate assessed rating, not an absent evaluation.
+            doc.set(rating, row.overall_rating)
 
 
 def validate_weekly_service_hours(doc, maximum_hours_per_week):
@@ -403,16 +455,24 @@ def validate_expected_hours(doc, participation_settings):
 def validate_service_log(doc, method=None):
     participation_settings = settings()
 
-    if doc.engagement:
-        engagement = frappe.db.get_value(
-            "Participation Engagement",
-            doc.engagement,
-            ["external_person", "supervisor"],
-            as_dict=True,
-        )
-        if engagement:
-            doc.external_person = engagement.external_person
-            doc.supervisor = engagement.supervisor
+    previous = doc.get_doc_before_save()
+    engagement = lock_active_engagement(doc, allow_suspended=doc.status == "Rejected")
+    doc.supervisor = engagement.supervisor
+    if doc.service_date and (
+        (engagement.start_date and getdate(doc.service_date) < getdate(engagement.start_date))
+        or (engagement.end_date and getdate(doc.service_date) > getdate(engagement.end_date))
+    ):
+        frappe.throw(_("Service Date must be within the engagement period."))
+    if previous and previous.status == "Verified":
+        if doc.status not in ("Verified", "Rejected"):
+            frappe.throw(_("Reject the verified service log with a reason before correcting it."))
+        if any(doc.get(field) != previous.get(field) for field in ("service_date", "hours", "activity", "evidence")):
+            frappe.throw(_("Verified service data cannot be changed. Reject it first."))
+        if doc.status == "Rejected" and participation_settings.require_supervisor_verification:
+            if frappe.session.user != "Administrator" and frappe.db.get_value(
+                "Employee", doc.supervisor, "user_id"
+            ) != frappe.session.user:
+                frappe.throw(_("Only the engagement supervisor can reject a verified log."), frappe.PermissionError)
 
     if participation_settings.maximum_hours_per_day <= 0:
         frappe.throw(
@@ -432,17 +492,24 @@ def validate_service_log(doc, method=None):
 
     if flt(doc.hours) <= 0:
         frappe.throw(_("Hours must be greater than zero."))
-    if flt(doc.hours) > flt(participation_settings.maximum_hours_per_day):
+    if doc.status not in EXCLUDED_SERVICE_LOG_STATUSES and flt(doc.hours) > flt(participation_settings.maximum_hours_per_day):
         frappe.throw(_("Hours exceed the maximum allowed per day."))
 
-    validate_weekly_service_hours(
-        doc,
-        participation_settings.maximum_hours_per_week,
-    )
-    validate_expected_hours(doc, participation_settings)
+    if doc.status not in EXCLUDED_SERVICE_LOG_STATUSES:
+        daily = frappe.db.sql(
+            """SELECT COALESCE(SUM(hours), 0) FROM `tabParticipation Service Log`
+                WHERE engagement = %(engagement)s AND service_date = %(service_date)s
+                AND name != %(name)s AND status NOT IN %(excluded_statuses)s""",
+            {"engagement": doc.engagement, "service_date": doc.service_date,
+             "name": doc.name or "", "excluded_statuses": EXCLUDED_SERVICE_LOG_STATUSES},
+        )[0][0]
+        if flt(daily) + flt(doc.hours) > participation_settings.maximum_hours_per_day:
+            frappe.throw(_("Total service hours for this day exceed the configured maximum."))
+        validate_weekly_service_hours(doc, participation_settings.maximum_hours_per_week)
+        validate_expected_hours(doc, participation_settings)
     validate_service_log_verifier(doc, participation_settings)
 
-    if participation_settings.require_service_log_evidence and not doc.evidence:
+    if doc.status not in EXCLUDED_SERVICE_LOG_STATUSES and participation_settings.require_service_log_evidence and not doc.evidence:
         frappe.throw(_("Evidence is required."))
     if doc.status == "Rejected" and not (doc.rejection_reason or "").strip():
         frappe.throw(_("Rejection Reason is required."))

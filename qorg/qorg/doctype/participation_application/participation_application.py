@@ -173,11 +173,16 @@ def validate_profile_completeness(person, opportunity):
 
 
 def get_participation_type(opportunity):
+    from qorg.qorg.people_and_opportunities.type_service import behavior_code
+    behavior = behavior_code(opportunity.get("opportunity_type"))
+    if behavior == "Internship":
+        return "Intern"
+    if behavior == "Volunteering":
+        return "Volunteer"
     explicit = opportunity.get("qorg_participation_type") or opportunity.get("participation_type")
-    if explicit:
+    if explicit in ("Volunteer", "Intern"):
         return explicit
-    opportunity_type = (opportunity.get("opportunity_type") or "").strip()
-    return "Intern" if "intern" in opportunity_type.lower() else "Volunteer"
+    return "Intern" if "intern" in (opportunity.get("opportunity_type") or "").lower() else "Volunteer"
 
 
 def count_capacity_applications(opportunity: str, exclude_name=None) -> int:

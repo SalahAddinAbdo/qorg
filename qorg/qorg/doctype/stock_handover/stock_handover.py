@@ -17,6 +17,8 @@ class StockHandover(Document):
         if self.recipient_type == "Employee":
             return
         method = self.external_confirmation_method
+        if not method:
+            frappe.throw(_("External Confirmation Method is required."))
         if method == "Direct Signature" and not self.recipient_signature:
             frappe.throw(_("External Recipient Signature is required."))
         if method == "Signed Document" and not self.evidence:

@@ -442,7 +442,10 @@ html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .frappe-control[data-fi
 
 /* Field states. Keep readonly values legible and use the configured
    field/surface colors rather than a fixed gray. */
-html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(input.form-control,textarea.form-control,select.form-control,.input-with-feedback):is([readonly],:disabled):not([type="checkbox"],[type="radio"],[type="file"],.qorg-web-select__native),
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(
+    input.form-control:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    textarea.form-control, select.form-control, .input-with-feedback
+):is([readonly],:disabled):not(.qorg-web-select__native),
 html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .frappe-control .like-disabled-input {
     background: var(--qorg-control-bg) !important;
     color: var(--qorg-field-text) !important;
@@ -458,8 +461,11 @@ html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(.btn, .es-button):f
     outline: 2px solid var(--qorg-field-focus);
     outline-offset: 2px;
 }
-html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(.frappe-control.has-error,[aria-invalid="true"]):is(input,textarea,select,.form-control),
-html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .frappe-control.has-error :is(input.form-control,textarea.form-control,select.form-control,.qorg-web-select__trigger):not(.qorg-web-select__native) {
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(
+    input.form-control:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+    textarea.form-control,select.form-control,.input-with-feedback
+)[aria-invalid="true"]:not(.qorg-web-select__native),
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .frappe-control.has-error :is(input.form-control:not([type="checkbox"]):not([type="radio"]):not([type="file"]),textarea.form-control,select.form-control,.qorg-web-select__trigger):not(.qorg-web-select__native) {
     border-color: var(--red-500,#dc3545) !important;
 }
 
