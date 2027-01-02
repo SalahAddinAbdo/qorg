@@ -567,7 +567,13 @@
       "z-index:1000!important;pointer-events:none!important;box-sizing:border-box!important;break-inside:avoid!important;}"];
     for (const side of Object.keys(bands)) {
       const {layer, sources} = bands[side];
-      // Fixed print boxes must not live inside a fragmented table/page root:\n      // Chromium can omit them on the final short sheet. Keep the styling\n      // scope, but place the fixed box directly under document.body.\n      layer.classList.add("print-format");\n      document.body.appendChild(layer);\n      layer.style.cssText = "";\n      const top = layout.bandStarts.top - layout.margins.top;
+      // Fixed print boxes must not live inside a fragmented table/page root:
+      // Chromium can omit them on the final short sheet. Keep the styling
+      // scope, but place the fixed box directly under document.body.
+      layer.classList.add("print-format");
+      document.body.insertBefore(layer, document.body.firstChild);
+      layer.style.cssText = "";
+      const top = layout.bandStarts.top - layout.margins.top;
       rules.push("html.qorg-repeated-letterhead-active .qorg-repeat-" + side + "{top:" + top +
         "mm!important;bottom:auto!important;}");
       for (const node of sources) {
