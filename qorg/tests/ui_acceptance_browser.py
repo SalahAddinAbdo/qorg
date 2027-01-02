@@ -234,12 +234,21 @@ def verify_saved_numbering_policy(context, output):
     original = None
     try:
         settings_page.goto(ORIGIN + "/desk", wait_until="domcontentloaded")
-        settings_page.wait_for_function("() => !!window.frappe?.call && !!frappe.boot", timeout=60_000)
-        original = settings_page.evaluate("""async () =>
-            (await frappe.call({method:'frappe.client.get',args:{doctype:'Print Settings',name:'Print Settings'}})).message""")
+        settings_page.wait_for_function("() => typeof window.frappe?.call === 'function' && !!frappe.boot && !!frappe.csrf_token", timeout=60_000)
+        csrf = settings_page.evaluate("() => frappe.csrf_token")
+        def get_settings():
+            response = context.request.get(ORIGIN + "/api/method/frappe.client.get",
+                params={"doctype": "Print Settings", "name": "Print Settings"})
+            assert response.ok, (response.status, response.text())
+            return response.json()["message"]
         def save(doc):
-            return settings_page.evaluate("""async doc =>
-                (await frappe.call({method:'frappe.client.save', args:{doc:JSON.stringify(doc)}})).message""", doc)
+            # Saving Print Settings can reload Desk. Use the authenticated
+            # request context rather than a transient page JS namespace.
+            response = context.request.post(ORIGIN + "/api/method/frappe.client.save",
+                data={"doc": json.dumps(doc)}, headers={"X-Frappe-CSRF-Token": csrf})
+            assert response.ok, (response.status, response.text())
+            return response.json()["message"]
+        original = get_settings()
         import copy
         doc = copy.deepcopy(original)
         doc.update(qorg_enable_browser_page_numbers=1, qorg_default_page_number_position="Top Left",
@@ -298,8 +307,7 @@ def verify_saved_numbering_policy(context, output):
         print("PASS: saved global settings, model overrides and disabling in native Desk iframe", flush=True)
     finally:
         if original is not None:
-            latest = settings_page.evaluate("""async () =>
-                (await frappe.call({method:'frappe.client.get',args:{doctype:'Print Settings',name:'Print Settings'}})).message""")
+            latest = get_settings()
             original["modified"] = latest["modified"]
             save(original)
         preview.close()
