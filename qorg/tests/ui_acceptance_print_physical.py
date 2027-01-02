@@ -119,7 +119,7 @@ def verify_repeated_letterhead(context, output):
                         height:rect.height,display:css.display,visibility:css.visibility};
             })""")
             print(f"Letterhead print geometry {variant}: {geometry}", flush=True)
-            page.emulate_media(media="screen")
+            # Keep print media active; screen emulation would bypass the page rules.
             pdf = page.pdf(prefer_css_page_size=True, display_header_footer=False)
             (output / f"letterhead-{variant}.pdf").write_bytes(pdf)
             sheets = PdfReader(BytesIO(pdf)).pages
