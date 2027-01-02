@@ -174,8 +174,8 @@ GENERIC_JOURNEY_REGISTRY = {
         "transitions": (
             {"from_stage": "application", "to_stage": "assessment", "transition_type": "Next"},
             {"from_stage": "assessment", "to_stage": "engagement", "transition_type": "Next"},
-            {"from_stage": "engagement", "to_stage": "service", "transition_type": "Parallel"},
-            {"from_stage": "engagement", "to_stage": "evaluation", "transition_type": "Parallel"},
+            {"from_stage": "engagement", "to_stage": "service", "transition_type": "Parallel", "parallel_group": "participation_work"},
+            {"from_stage": "engagement", "to_stage": "evaluation", "transition_type": "Parallel", "parallel_group": "participation_work"},
             {"from_stage": "evaluation", "to_stage": "certificate", "transition_type": "Next"},
         ),
     },
