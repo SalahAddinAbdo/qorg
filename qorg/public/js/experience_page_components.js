@@ -341,7 +341,7 @@
                 const style = String(item.style || 'Secondary').toLowerCase();
                 button.attr('data-style', ['primary', 'secondary', 'ghost'].includes(style) ? style : 'secondary');
                 button.append($(makeIcon(item.icon)));
-                $('<span></span>').text(__(item.label)).appendTo(button);
+                $('<span></span>').text(__(item.label)).attr('title', __(item.label)).appendTo(button);
                 button.on('click', () => navigate(item));
                 nav.append(button);
             });

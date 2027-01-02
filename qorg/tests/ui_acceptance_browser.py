@@ -86,6 +86,67 @@ def verify_responsive_theme_geometry(page):
     print("PASS: content-pane metric columns and journey theme geometry at min/max sizes in LTR/RTL", flush=True)
 
 
+def verify_compact_indicators_and_memorandum(page):
+    """Check the real Desk cascade and both managed print templates in Chromium."""
+    root = Path(__file__).resolve().parents[1]
+    template_root = root / "qorg" / "organizational_correspondence" / "templates"
+    styles = ["\n".join(re.findall(r"<style>(.*?)</style>", (template_root / filename).read_text(), re.S)[-2:])
+              for filename in ("official_memorandum.html", "official_memorandum_without_signatures.html")]
+    result = page.evaluate("""(styles) => {
+        const probe = document.createElement('div');
+        probe.style.cssText = 'position:absolute;inset:0 auto auto 0;opacity:0;pointer-events:none';
+        const card = label => '<button class="experience-configured-metric mw-workspace-metric qorg-wp-metric experience-standard-card">' +
+            '<span class="experience-configured-metric-icon"></span><strong>123</strong><span>' + label + '</span></button>';
+        const labels = ['Open Task', 'Material Request', 'Open Purchase Orders', 'Shared With Me',
+            'Mentions Awaiting My Response'];
+        probe.innerHTML = '<div class="experience-my-work" style="padding:0;max-inline-size:none">' +
+            '<section class="experience-configured-metrics" style="--experience-grid-columns:5">' +
+            labels.map(card).join('') + '</section></div>';
+        document.body.append(probe);
+        try {
+            const root = probe.querySelector('.experience-my-work');
+            const cards = [...root.querySelectorAll('button')];
+            const geometry = [];
+            for (const dir of ['ltr', 'rtl']) {
+                root.dir = dir;
+                for (const width of [1450, 1250, 1140, 1024, 800, 480]) {
+                    root.style.inlineSize = width + 'px';
+                    geometry.push({dir, width, heights:cards.map(c => c.getBoundingClientRect().height),
+                        labelsFit:cards.every(c => {
+                            const box = c.getBoundingClientRect(), label = c.lastElementChild.getBoundingClientRect();
+                            return label.bottom <= box.bottom + 1 && label.top >= box.top - 1;
+                        })});
+                }
+            }
+            const memoColors = styles.map(css => {
+                const style = document.createElement('style');
+                style.textContent = css;
+                const memo = document.createElement('div');
+                memo.innerHTML = '<div class="official-memo"><div class="memo-body">' +
+                    '<p style="color:#b12020"><span style="color:#427ac2">Rich text</span> ' +
+                    '<a style="color:#328b18" href="#">Link</a></p></div>' +
+                    '<table class="data-table"><tr><th>Title</th><td>Value</td></tr></table></div>' +
+                    '<div class="letter-head" style="color:rgb(20, 95, 120)">Letterhead</div>';
+                probe.append(style, memo);
+                const result = [...memo.querySelectorAll('.official-memo, .official-memo *')].map(el =>
+                    [getComputedStyle(el).color, getComputedStyle(el).webkitTextFillColor]);
+                const letterhead = getComputedStyle(memo.querySelector('.letter-head')).color;
+                style.remove(); memo.remove();
+                return {result, letterhead};
+            });
+            return {geometry, memoColors};
+        } finally { probe.remove(); }
+    }""", styles)
+    baseline = result["geometry"][0]["heights"][0]
+    for row in result["geometry"]:
+        assert all(abs(height - baseline) <= 1 for height in row["heights"]), row
+        assert row["labelsFit"], row
+    for memo in result["memoColors"]:
+        assert all(colors == ["rgb(0, 0, 0)", "rgb(0, 0, 0)"] for colors in memo["result"]), memo
+        assert memo["letterhead"] == "rgb(20, 95, 120)", memo
+    print("PASS: compact configured KPI cards at sidebar/mobile widths and black rich text in both memorandum formats", flush=True)
+
+
 def verify_native_theme_contract(page):
     """Give independent settings distinct values to catch cascade overrides.
 
@@ -521,6 +582,7 @@ def main():
                                if key not in ("Header", "Quick Actions", "KPI Cards", "Widget Metric Cards")), order
                     if route == "my-work-center":
                         verify_responsive_theme_geometry(page)
+                        verify_compact_indicators_and_memorandum(page)
                         verify_native_theme_contract(page)
                         order = root.locator(":scope > [data-page-section]").evaluate_all(
                             "nodes => nodes.map(n => n.dataset.pageSection)")

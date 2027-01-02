@@ -401,3 +401,34 @@ html[data-qorg-theme-runtime="1"] :is(.experience-my-work,.experience-executive-
   grid-template-columns:minmax(0,1fr);
  }
 }
+
+/* My Work direct KPI cards: preserve the wide layout's compact height when a
+   translated label wraps inside a narrower Desk pane or an expanded sidebar.
+   The size follows the theme's text scale, not the available column width. */
+.experience-my-work > .experience-configured-metrics > .experience-configured-metric.qorg-wp-metric{
+ --mw-direct-kpi-value-size:1.85rem;
+ --mw-direct-kpi-label-size:var(--text-base,14px);
+ box-sizing:border-box;
+ block-size:max(calc(39px + var(--mw-direct-kpi-value-size) * 1.1 + var(--mw-direct-kpi-label-size) * 1.35),
+                calc(19px + var(--mw-direct-kpi-value-size) * 1.1 + var(--mw-direct-kpi-label-size) * 2.7));
+ min-block-size:0;
+ padding-block:6px;
+ gap:5px;
+}
+.experience-my-work > .experience-configured-metrics > .experience-configured-metric.qorg-wp-metric > strong{
+ font-size:var(--mw-direct-kpi-value-size);
+ flex:none;
+}
+.experience-my-work > .experience-configured-metrics > .experience-configured-metric.qorg-wp-metric > span:last-child{
+ display:-webkit-box;
+ -webkit-box-orient:vertical;
+ -webkit-line-clamp:2;
+ overflow:hidden;
+ overflow-wrap:anywhere;
+ inline-size:100%;
+ min-inline-size:0;
+ max-block-size:2.7em;
+ flex:none;
+ font-size:var(--mw-direct-kpi-label-size);
+ line-height:1.35;
+}
