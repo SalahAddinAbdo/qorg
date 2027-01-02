@@ -404,12 +404,14 @@
     const root = printRoot();
     const bands = {};
     if (!root?.querySelectorAll || !document.body || !shouldRepeatLetterhead(config)) return bands;
+    // Leave the configured Letter Head footer intact. Chromium clips fixed
+    // copies placed below its content area, and a customer-authored fixed
+    // footer must never be hidden in favor of an unverified replacement.
     // Do not repeat the document heading or a table header. Repeat only the
     // official Letter Head markup. Fall back to the native wrapper for custom
     // HTML which has no standard letter-head class.
     const definitions = [
-      ["top", ".letter-head-container, .letter-head", "#header-html"],
-      ["bottom", ".letter-head-footer", "#footer-html"]
+      ["top", ".letter-head-container, .letter-head", "#header-html"]
     ];
     for (const [edge, selector, fallback] of definitions) {
       let sources = [...root.querySelectorAll(selector)].filter(nonemptyLetterhead);
@@ -566,14 +568,9 @@
     for (const side of Object.keys(bands)) {
       const {layer, sources} = bands[side];
       layer.style.cssText = "";
-      // Chromium's bottom-relative fixed boxes in the page margin can be
-      // clipped on fragmented documents. Both positions are calculated from
-      // the physical paper top, independently of the logical document length.
       const top = layout.bandStarts.top - layout.margins.top;
-      const shift = layout.margins.bottom - layout.bandStarts.bottom;
-      rules.push("html.qorg-repeated-letterhead-active .qorg-repeat-" + side + "{" +
-        (side === "top" ? "top:" + top + "mm!important;bottom:auto!important;" :
-          "top:auto!important;bottom:0!important;transform:translateY(" + shift + "mm)!important;") + "}");
+      rules.push("html.qorg-repeated-letterhead-active .qorg-repeat-" + side + "{top:" + top +
+        "mm!important;bottom:auto!important;}");
       for (const node of sources) {
         node.setAttribute("data-qorg-repeat-source", side);
         repeatedSources.add(node);
