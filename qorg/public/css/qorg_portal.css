@@ -371,8 +371,7 @@ html[data-qorg-scope="web"] :is(.web-page, .page_content, main) {
     color: var(--qorg-text, var(--text-color));
     border-color: var(--qorg-border, var(--border-color));
 }
-.web-form-container.qorg-managed-presentation .grid-heading-row,
-.web-form-container.qorg-managed-presentation .grid-footer {
+.web-form-container.qorg-managed-presentation .grid-heading-row {
     background: var(--qorg-control-bg, var(--control-bg));
 }
 .web-form-list-container.qorg-managed-presentation .web-form-list-row {
