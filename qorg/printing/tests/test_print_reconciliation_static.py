@@ -49,7 +49,7 @@ def test_printview_uses_supported_custom_page_renderer():
     assert 'self.path.strip("/") == "printview"' in renderer
     assert 'self.set_standard_path("printview")' in renderer
     assert "super().update_context()" in renderer
-    assert "_with_browser_numbering(body, doctype, print_format)" in renderer
+    assert "attach_browser_policy(body, doctype, print_format" in renderer
 
 
 def test_printview_renderer_is_narrow_and_non_destructive():

@@ -313,6 +313,73 @@ def verify_preview_container_rules(context, output):
         page.close()
 
 
+def verify_native_builder_frame(context, output):
+    """Exercise the v16 builder's distinct document root and native CSS frame."""
+    from io import BytesIO
+    from pypdf import PdfReader
+    rows = "".join(f"<tr><td>BUILDER-ROW-{i:03d}</td></tr>" for i in range(1, 91))
+    table = "<table class='content-rows'><tbody>" + rows + "</tbody></table>"
+    head = "<div class='letter-head'>BUILDER HEADER</div><div class='document-header-content'>LAYOUT HEADER</div>"
+    foot = "<div class='letter-head'>BUILDER FOOTER</div><div class='document-footer-content'>LAYOUT FOOTER</div>"
+    css = """@page {size:A4;margin:12mm;@top-right{content:"NATIVE " counter(page) " / " counter(pages)}}
+    body{margin:0;font:12px Arial}.print-repeating-frame{width:100%;table-layout:fixed;border-collapse:collapse}
+    .print-repeating-frame>thead{display:table-header-group}.print-repeating-frame>tfoot{display:table-footer-group}
+    .print-repeating-frame>thead>tr>td,.print-repeating-frame>tbody>tr>td,.print-repeating-frame>tfoot>tr>td{padding:0}
+    .content-rows{width:100%;border-collapse:collapse}.content-rows td{height:10mm;border:1px solid #ccc}
+    .content-rows tr{break-inside:avoid}.print-frame-footer{display:none}
+    @media print{.print-repeating-frame>tfoot>tr>td{visibility:hidden}.print-frame-footer{display:block;position:fixed;left:0;right:0;bottom:0}}
+    """
+    repeating = "<table class='print-repeating-frame'><thead><tr><td>"+head+"</td></tr></thead><tfoot><tr><td>"+foot+"</td></tr></tfoot><tbody><tr><td>"+table+"</td></tr></tbody></table><div class='print-frame-footer'>"+foot+"</div>"
+    single = "<header><div class='letter-head'>BUILDER HEADER</div></header><div class='document-header-content'>LAYOUT HEADER</div>"+table+"<div class='print-footer-once'>"+foot+"</div>"
+    config = {"enabled":True,"show_first_page":True,"position":"Bottom Center","anchor":"Above Footer",
+              "format":"Page Number of Total","language":"English","page_size":"A4","page_top_margin":12,
+              "page_bottom_margin":12,"footer_reserve_height":12,"footer_gap":3,"safe_edge_margin":3}
+    for variant, native_repeat, repeat, enabled in (
+        ("repeat",True,True,True),("native-number-only",True,True,False),
+        ("repeat-off",True,False,True),("single",False,False,True),("repeat-on",False,True,True)):
+        page = context.new_page()
+        url = ORIGIN + "/printview?ci_native_builder=" + variant
+        try:
+            fixture = "<!doctype html><html><head><style>"+css+"</style></head><body class='print-format-doc'>"+(repeating if native_repeat else single)+"</body></html>"
+            page.route(url, lambda route: route.fulfill(content_type="text/html", body=fixture))
+            page.goto(url)
+            page.add_script_tag(path=str(Path(__file__).resolve().parents[1] / "public/js/browser_print_page_numbering_v3.js"))
+            page.add_style_tag(path=str(Path(__file__).resolve().parents[1] / "public/css/browser_print_page_numbering_v3.css"))
+            page.wait_for_timeout(150)
+            page.evaluate("(config) => window.qorgBrowserPageNumbering.render(config)",
+                          {**config,"enabled":enabled,"repeat_header_footer":repeat})
+            if enabled:
+                assert page.locator("#qorg-native-print-page-counters").count() == 1
+            if native_repeat:
+                assert page.locator(".qorg-letterhead-print-frame").count() == 0, "do not wrap native frame"
+            pdf = page.pdf(prefer_css_page_size=True, display_header_footer=False)
+            (output / f"native-builder-{variant}.pdf").write_bytes(pdf)
+            sheets = PdfReader(BytesIO(pdf)).pages
+            assert len(sheets) >= 3, (variant,len(sheets))
+            combined = ""
+            for index, sheet in enumerate(sheets, 1):
+                content = sheet.extract_text()
+                combined += content
+                if repeat:
+                    for label in ("BUILDER HEADER","BUILDER FOOTER","LAYOUT HEADER","LAYOUT FOOTER"):
+                        assert content.count(label) == 1, (variant,index,content)
+                if enabled:
+                    assert content.count(f"Page {index} of {len(sheets)}") == 1, (variant,index,content)
+                    assert "NATIVE " not in content, (variant,index,content)
+                else:
+                    assert f"NATIVE {index} / {len(sheets)}" in content, content
+            if not repeat:
+                for label in ("BUILDER HEADER","BUILDER FOOTER","LAYOUT HEADER","LAYOUT FOOTER"):
+                    assert combined.count(label) == 1, (variant,label,combined)
+            if not repeat:
+                assert combined.index("BUILDER HEADER") < combined.index("BUILDER-ROW-001") < combined.index("BUILDER-ROW-090") < combined.index("BUILDER FOOTER"), (variant,combined)
+            for index in range(1,91):
+                assert combined.count(f"BUILDER-ROW-{index:03d}") == 1, (variant,index)
+            print(f"PASS: native builder {variant} — {len(sheets)} physical sheets; layout zones, letterhead and counters", flush=True)
+        finally:
+            page.close()
+
+
 def main():
     output = Path(os.environ.get("QORG_UI_EVIDENCE_DIR", "print-evidence"))
     output.mkdir(parents=True, exist_ok=True)
@@ -324,6 +391,7 @@ def main():
             verify_repeated_letterhead(context, output)
             verify_numbering_settings_matrix(context, output)
             verify_preview_container_rules(context, output)
+            verify_native_builder_frame(context, output)
         finally:
             context.close()
             browser.close()

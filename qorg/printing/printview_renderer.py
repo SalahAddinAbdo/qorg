@@ -3,8 +3,7 @@ from __future__ import annotations
 import frappe
 from frappe.website.page_renderers.template_page import TemplatePage
 
-from qorg.printing.provisioning import _with_browser_numbering
-from qorg.printing.typography import inject_typography
+from qorg.printing.browser_integration import attach_browser_policy
 
 
 class QOrgPrintViewPage(TemplatePage):
@@ -41,7 +40,7 @@ class QOrgPrintViewPage(TemplatePage):
         # renderer. A real browser request to /printview remains browser-owned.
         request = getattr(frappe.local, "request", None)
         path = getattr(request, "path", "") or ""
-        if (frappe.form_dict.get("pdf_generator") == "chrome"
+        if (frappe.form_dict.get("pdf_generator") in ("chrome", "PlutoPrint")
                 and path.rstrip("/") != "/printview"
                 and not self.context.get("standalone") and doctype):
             from qorg.printing.browser_page_numbering import get_effective_settings
@@ -50,4 +49,6 @@ class QOrgPrintViewPage(TemplatePage):
             body = apply_native_pdf_numbering(body,
                 get_effective_settings(doctype, print_format),
                 self.context.get("lang") or getattr(frappe.local, "lang", "en"))
-        self.context.body = inject_typography(_with_browser_numbering(body, doctype, print_format), doctype, print_format)
+        self.context.body = attach_browser_policy(body, doctype, print_format,
+            repeat=frappe.db.get_single_value("Print Settings", "repeat_header_footer"),
+            no_letterhead=self.context.get("no_letterhead"))

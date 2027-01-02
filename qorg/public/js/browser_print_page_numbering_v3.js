@@ -18,6 +18,7 @@
   const printFlowSources = new Set();
   const repeatedLayers = new Set();
   let letterheadFrame = null;
+  let nativeFrameFooterMove = null;
   const movedLetterheadRoots = new WeakSet();
   const cache = new Map();
   let bootTimer = null;
@@ -125,7 +126,8 @@
     if (!isDeskPreviewFrame() && /^\/(desk|app)(\/|$)/.test(location.pathname) &&
         document.querySelector(".preview-beta-wrapper iframe")) return null;
     const roots = [...document.querySelectorAll(".print-format, .print-preview")].filter(node => !node.classList?.contains(LETTERHEAD_LAYER));
-    return roots.find(node => node.getClientRects().length) || roots[0] || null;
+    return roots.find(node => node.getClientRects().length) || roots[0] ||
+      (document.body?.classList?.contains("print-format-doc") ? document.body : null);
   }
 
   function getPageInfo(config) {
@@ -214,9 +216,18 @@
     for (const node of repeatedSources) node.removeAttribute("data-qorg-repeat-source");
     for (const node of printFlowSources) node.removeAttribute("data-qorg-print-flow");
     printFlowSources.clear();
+    if (nativeFrameFooterMove) {
+      const {frame, footer, next} = nativeFrameFooterMove;
+      if (next?.parentNode === frame) frame.insertBefore(footer, next);
+      nativeFrameFooterMove = null;
+    }
     if (letterheadFrame) {
       const {frame, root} = letterheadFrame;
-      if (frame.parentNode) frame.parentNode.insertBefore(root, frame);
+      if (frame.parentNode) {
+        if (letterheadFrame.builderBody) {
+          while (root.firstChild) frame.parentNode.insertBefore(root.firstChild, frame);
+        } else frame.parentNode.insertBefore(root, frame);
+      }
       frame.remove();
       letterheadFrame = null;
     }
@@ -402,7 +413,7 @@
 
   function shouldRepeatLetterhead(config) {
     const marker = document.querySelector("#qorg-browser-letterhead-policy");
-    if (marker?.dataset?.noLetterhead === "1") return false;
+    if (marker?.dataset?.noLetterhead === "1" && !document.body?.classList?.contains("print-format-doc")) return false;
     if (config.repeat_header_footer !== undefined) return config.repeat_header_footer === true || Number(config.repeat_header_footer) === 1;
     return marker?.dataset?.repeat === "1";
   }
@@ -449,10 +460,40 @@
     return [...fixed];
   }
 
+  function nativeBuilderFrame(root) {
+    if (!root?.classList?.contains("print-format-doc")) return null;
+    return root.querySelector(".print-repeating-frame");
+  }
+
+  function builderInlineSources(root, side) {
+    const selectors = side === "top" ? ":scope > header, :scope > .document-header-content"
+      : ":scope > .print-footer-once, :scope > footer";
+    return [...root.querySelectorAll(selectors)].filter(nonemptyLetterhead);
+  }
+
+  function markNativeFixedFlow(node) {
+    for (const item of fixedLetterheadNodes(node)) {
+      item.setAttribute("data-qorg-print-flow", "single");
+      printFlowSources.add(item);
+    }
+  }
+
   function prepareSingleLetterhead(config, root) {
     if (!root?.querySelectorAll || shouldRepeatLetterhead(config) ||
-        document.querySelector("#qorg-browser-letterhead-policy")?.dataset?.noLetterhead === "1") return false;
+        (document.querySelector("#qorg-browser-letterhead-policy")?.dataset?.noLetterhead === "1" && !root.classList?.contains("print-format-doc"))) return false;
     let changed = false;
+    if (root.classList?.contains("print-format-doc")) {
+      const frame = nativeBuilderFrame(root);
+      const footer = frame?.querySelector(":scope > tfoot");
+      if (footer && footer.nextElementSibling) {
+        nativeFrameFooterMove = {frame, footer, next: footer.nextSibling};
+        movedLetterheadRoots.add(footer);
+        frame.appendChild(footer);
+      }
+      for (const node of frame ? [frame] : [...builderInlineSources(root, "top"), ...builderInlineSources(root, "bottom")])
+        markNativeFixedFlow(node);
+      return Boolean(frame || printFlowSources.size);
+    }
     for (const [side, selector, fallback] of letterheadDefinitions) {
       const sources = letterheadSources(root, selector, fallback);
       const keep = side === "top" ? sources[0] : sources[sources.length - 1];
@@ -480,23 +521,38 @@
     const root = printRoot();
     const bands = {};
     if (!root?.querySelectorAll || !document.body || !shouldRepeatLetterhead(config)) return bands;
+    const frame = nativeBuilderFrame(root);
+    if (frame) {
+      // Frappe's visual editor supplies a real repeating frame. Reuse it:
+      // wrapping another table would duplicate headers and degrade pagination.
+      for (const [edge, selector] of [["top", ":scope > thead > tr > td"], ["bottom", ":scope > tfoot > tr > td"]]) {
+        const cell = frame.querySelector(selector);
+        if (!nonemptyLetterhead(cell)) continue;
+        const height = Math.ceil(Math.max(cell.getBoundingClientRect().height, cell.scrollHeight) * 25.4 / 96 * 10) / 10;
+        if (height > 0 && height < (geometry.physicalHeight || 297) / 2) bands[edge] = {height, native: true};
+      }
+      return bands;
+    }
+    const builder = root.classList?.contains("print-format-doc");
     for (const [edge, selector, fallback] of letterheadDefinitions) {
-      const sources = letterheadSources(root, selector, fallback);
+      const sources = builder ? builderInlineSources(root, edge) : letterheadSources(root, selector, fallback);
       if (!sources.length) continue;
-      const source = sources[0];
       const layer = document.createElement("div");
       layer.className = LETTERHEAD_LAYER + " qorg-repeat-" + edge;
       layer.setAttribute("aria-hidden", "true");
-      const clone = source.cloneNode(true);
-      const sourceNodes = [source, ...source.querySelectorAll("*")];
-      const cloneNodes = [clone, ...clone.querySelectorAll("*")];
-      const fixedCopies = fixedLetterheadNodes(source).map(node => cloneNodes[sourceNodes.indexOf(node)]).filter(Boolean);
-      clone.removeAttribute("id");
-      clone.classList.remove("hidden-pdf", "visible-pdf");
-      clone.querySelectorAll("script, p.page-number.visible-pdf").forEach(node => node.remove());
-      // Hide only the original Letter Head wrapper in print. Keep all other
-      // document content (including titles and manual page breaks) intact.
-      layer.appendChild(clone);
+      const fixedCopies = [];
+      const copies = [];
+      for (const source of builder ? sources : [sources[0]]) {
+        const clone = source.cloneNode(true);
+        const sourceNodes = [source, ...source.querySelectorAll("*")];
+        const cloneNodes = [clone, ...clone.querySelectorAll("*")];
+        fixedCopies.push(...fixedLetterheadNodes(source).map(node => cloneNodes[sourceNodes.indexOf(node)]).filter(Boolean));
+        clone.removeAttribute("id");
+        clone.classList.remove("hidden-pdf", "visible-pdf");
+        clone.querySelectorAll("script, p.page-number.visible-pdf").forEach(node => node.remove());
+        copies.push(clone);
+        layer.appendChild(clone);
+      }
       // Measure before activating print-only positioning. Use a conservative
       // content width and keep the clone in the same document styling scope.
       const rootWidth = root.getBoundingClientRect().width;
@@ -508,7 +564,7 @@
       repeatedLayers.add(layer);
       // Some customer Letter Heads already contain a fixed element. On our
       // repeating copy it must participate in the band's measured height.
-      for (const node of new Set([...fixedCopies, ...fixedLetterheadNodes(clone)])) {
+      for (const node of new Set([...fixedCopies, ...copies.flatMap(fixedLetterheadNodes)])) {
         node.style.setProperty("position", "relative", "important");
         node.style.setProperty("inset", "auto", "important");
         for (const prop of ["top", "right", "bottom", "left"]) node.style.setProperty(prop, "auto", "important");
@@ -520,7 +576,7 @@
         repeatedLayers.delete(layer);
         continue;
       }
-      const originalNodes = sources.map(node => {
+      const originalNodes = builder ? sources : sources.map(node => {
         const wrapper = node.closest(fallback);
         if (!wrapper || wrapper === node) return node;
         const rest = wrapper.cloneNode(true);
@@ -595,6 +651,22 @@
   // Chromium margin boxes count physical sheets, including automatic breaks.
   // The original QOrg overlay is hidden in print only after CSSOM confirms
   // that the replacement counter is actually supported.
+  function existingPageCounterBoxes() {
+    const boxes = new Set();
+    function scan(rules) {
+      for (const rule of Array.from(rules || [])) {
+        const match = /^@(top|bottom)-(left|center|right)\b/.exec(String(rule.cssText || ""));
+        const value = rule.style?.getPropertyValue("content") || "";
+        if (match && /counter\(pages?\)/.test(value)) boxes.add(match[0]);
+        if (rule.cssRules) scan(rule.cssRules);
+      }
+    }
+    for (const sheet of Array.from(document.styleSheets || [])) {
+      try { scan(sheet.cssRules); } catch (_) { /* external styles */ }
+    }
+    return [...boxes];
+  }
+
   function physicalPageCSS(config, geometry, bands = {}, counters = true) {
     const layout = physicalLayout(config, geometry, bands, counters);
     const {edge, align, safe, size, x, padding, margins} = layout;
@@ -622,10 +694,12 @@
     const shift = layout.innerShift ? (edge === "top" ?
       "margin-top:" + layout.innerShift + "mm;margin-bottom:-" + layout.innerShift + "mm;" :
       "margin-bottom:" + layout.innerShift + "mm;margin-top:-" + layout.innerShift + "mm;") : "";
-    return page + box + "{content:" + content + ";" + shift + "font-size:" + size + "px;line-height:1.2;font-weight:600;" +
+    const replacedBoxes = (config.nativeCounterBoxes || []).filter(name => name !== box)
+      .map(name => name + "{content:none!important;}").join("");
+    return page + replacedBoxes + box + "{content:" + content + "!important;" + shift + "font-size:" + size + "px;line-height:1.2;font-weight:600;" +
       "color:#111;direction:" + (arabic ? "rtl" : "ltr") + ";text-align:" + align + ";vertical-align:" + edge + ";" +
       "padding-" + edge + ":" + padding + "mm;padding-left:" + left + "mm;padding-right:" + right + "mm;}" +
-      "}" + (!config.show_first_page ? "@page :first {" + box + "{content:none;}}" : "") +
+      "}" + (!config.show_first_page ? "@page :first {" + box + "{content:none!important;}}" : "") +
       "html.qorg-native-page-counters ." + NUMBER_CLASS + "{display:none!important;}" +
       "html.qorg-native-page-counters p.text-center.small.page-number.visible-pdf{display:none!important;} }";
   }
@@ -645,21 +719,49 @@
     if (!Object.keys(bands).length) return;
     const root = printRoot();
     if (!root?.parentNode) return;
+    const nativeFrame = nativeBuilderFrame(root);
+    if (nativeFrame && Object.values(bands).every(band => band.native)) {
+      for (const node of [nativeFrame.querySelector(":scope > thead"), nativeFrame.querySelector(":scope > tfoot"),
+                          root.querySelector(".print-frame-footer")].filter(Boolean)) {
+        // Only nested fixed elements are normalized. Frappe's own fixed
+        // frame-footer container must stay fixed and is NOT normalized.
+        for (const child of fixedLetterheadNodes(node).filter(item => item !== node)) {
+          child.setAttribute("data-qorg-print-flow", "single");
+          printFlowSources.add(child);
+        }
+      }
+      style.textContent += "@media print{" +
+        ".print-repeating-frame>thead>tr>td{padding-bottom:" + (layout.bandSpace.top || 0) + "mm!important;}" +
+        ".print-repeating-frame>tfoot>tr>td{height:" + ((layout.bandHeights.bottom || 0) + (layout.bandSpace.bottom || 0)) + "mm!important;}" +
+        ".print-frame-footer{min-height:" + (layout.bandHeights.bottom || 0) + "mm!important;}" +
+        "[data-qorg-print-flow=single]{position:static!important;inset:auto!important;transform:none!important;}}";
+      return;
+    }
 
     // Chromium clips negative-position fixed headers on a short last sheet.
     // A real table header repeats in the page content area and reserves its
     // height in each fragment, including automatically split child tables.
     // Display contents keeps the normal preview layout, without duplicating
     // the original header. Restore the original DOM on every refresh.
+    const builderBody = root === document.body;
+    const contentRoot = builderBody ? document.createElement("div") : root;
     const frame = document.createElement("table");
     frame.className = "qorg-letterhead-print-frame";
 
     const body = frame.createTBody();
     const cell = body.insertRow().insertCell();
     movedLetterheadRoots.add(root);
-    root.parentNode.insertBefore(frame, root);
-    cell.appendChild(root);
-    letterheadFrame = {frame, root};
+    if (builderBody) {
+      contentRoot.className = "qorg-builder-inline-content";
+      const children = [...root.children].filter(node => !node.matches("script,style,link,[hidden],." + LETTERHEAD_LAYER));
+      root.insertBefore(frame, children[0] || null);
+      for (const child of children) {
+        movedLetterheadRoots.add(child);
+        contentRoot.appendChild(child);
+      }
+    } else root.parentNode.insertBefore(frame, root);
+    cell.appendChild(contentRoot);
+    letterheadFrame = {frame, root: contentRoot, builderBody};
     for (const [side, {layer, sources}] of Object.entries(bands)) {
       const group = side === "top" ? frame.createTHead() : frame.createTFoot();
       const bandCell = group.insertRow().insertCell();
@@ -705,13 +807,14 @@
   function installPhysicalCounters(config, geometry) {
     if (!document.head) return false;
     const single = prepareSingleLetterhead(config, printRoot());
+    config = {...config, nativeCounterBoxes: existingPageCounterBoxes()};
     let bands = prepareRepeatedLetterhead(config, geometry);
     let counters = Boolean(config.enabled && window.CSSMarginRule);
     let layout = physicalLayout(config, geometry, bands, counters);
     if (layout.margins.top + layout.margins.bottom + Object.values(layout.bandHeights).reduce((a,b)=>a+b,0) + Object.values(layout.bandSpace).reduce((a,b)=>a+b,0) > (geometry.physicalHeight || 297) - 20) {
       // Preserve the original layout if the official content is too large for
       // the paper; never hide the only letterhead in this fallback.
-      for (const {layer} of Object.values(bands)) { layer.remove(); repeatedLayers.delete(layer); }
+      for (const {layer} of Object.values(bands)) { if (layer) { layer.remove(); repeatedLayers.delete(layer); } }
       bands = {};
       layout = physicalLayout(config, geometry, bands, counters);
     }
@@ -740,6 +843,9 @@
         "mm!important;box-sizing:border-box!important;padding-top:" + top +
         "mm!important;padding-bottom:" + bottom + "mm!important;} }";
     }
+    if (single && nativeBuilderFrame(printRoot())) style.textContent +=
+      "@media print{.print-repeating-frame>thead,.print-repeating-frame>tfoot{display:table-row-group!important;}" +
+      ".print-repeating-frame>tfoot>tr>td{visibility:visible!important;}.print-frame-footer{display:none!important;}}";
     if (single) style.textContent += "@media print{[data-qorg-print-flow=hide]{display:none!important;}" +
       "[data-qorg-print-flow=single]{position:static!important;inset:auto!important;transform:none!important;visibility:visible!important;display:block!important;}}";
     activateRepeatedLetterhead(style, bands, layout, {...geometry, footerReserve:config.footer_reserve_height, footerGap:config.footer_gap});

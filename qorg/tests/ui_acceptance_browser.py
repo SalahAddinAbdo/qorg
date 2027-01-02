@@ -188,10 +188,10 @@ def verify_print_presentation(context, output):
             params = urlencode({"doctype": "Task", "name": name, "format": "Standard", "_lang": lang})
             response = page.goto(ORIGIN + "/printview?" + params, wait_until="domcontentloaded")
             assert response.ok, response.status
-            expect(page.locator(".print-format").first).to_be_visible(timeout=60_000)
+            expect(page.locator(".print-format:not(.qorg-repeated-letterhead)").first).to_be_visible(timeout=60_000)
             page.wait_for_function("() => !!window.qorgBrowserPageNumbering", timeout=60_000)
             result = page.evaluate("""(lang) => {
-                const root = document.querySelector(".print-format");
+                const root = document.querySelector(".print-format:not(.qorg-repeated-letterhead)");
                 const sheet = document.createElement("section");
                 sheet.className = "qorg-ci-print-sheet";
                 sheet.style.setProperty("min-height", "85mm");
@@ -207,15 +207,16 @@ def verify_print_presentation(context, output):
                     api.render(config);
                     const number = sheet.querySelector(".qorg-browser-page-number");
                     const result = {label:number.textContent, height:sheet.style.minHeight,
-                        bottom:number.style.bottom, direction:number.dir};
+                        expectedHeight:api.geometry(config).printableHeight+"mm", bottom:number.style.bottom, direction:number.dir};
                     api.render({enabled:false});
                     result.restored = sheet.style.minHeight;
                     result.remaining = sheet.querySelectorAll(".qorg-browser-page-number").length;
                     return result;
                 } finally { sheet.remove(); }
             }""", lang)
+            assert result["height"] == result.pop("expectedHeight"), result
             assert result == {"label": "الصفحة 1 من 1" if lang == "ar" else "Page 1 of 1",
-                              "height": "190mm", "bottom": "15mm", "direction": "rtl" if lang == "ar" else "ltr",
+                              "height": result["height"], "bottom": "15mm", "direction": "rtl" if lang == "ar" else "ltr",
                               "restored": "85mm", "remaining": 0}, result
             page.screenshot(path=str(output / f"native-print-{lang}.png"), full_page=True)
             print(f"PASS: native print view {lang}, page geometry and disabling numbering", flush=True)
@@ -232,6 +233,7 @@ def verify_saved_numbering_policy(context, output):
     settings_page = context.new_page()
     preview = context.new_page()
     original = None
+    generated_formats = []
     try:
         settings_page.goto(ORIGIN + "/desk", wait_until="domcontentloaded")
         settings_page.wait_for_function("() => typeof window.frappe?.call === 'function' && !!frappe.boot && !!frappe.csrf_token", timeout=60_000)
@@ -279,6 +281,67 @@ def verify_saved_numbering_policy(context, output):
             assert response.ok, (response.status,response.text())
             return response.json()["message"]
         assert effective_policy()["repeat_header_footer"] is True
+        # Create formats AFTER saving the rule; no pre-injected QOrg HTML
+        # is necessary. Include the real Frappe classic and visual builders.
+        headers = {"X-Frappe-CSRF-Token": csrf}
+        def create_format(title, values):
+            response = context.request.post(ORIGIN + "/api/resource/Print Format",
+                data={"name":title,"doc_type":"Task","print_format_for":"DocType","standard":"No",**values},
+                headers=headers)
+            assert response.ok, (response.status,response.text())
+            generated_formats.append(response.json()["data"]["name"])
+            return generated_formats[-1]
+        custom = create_format("CI QOrg User Jinja", {"custom_format":1,"print_format_type":"Jinja",
+                "html":"<div>CI USER TEMPLATE {{ doc.subject }}</div>"})
+        classic = create_format("CI QOrg Classic Layout", {"custom_format":0,"print_format_builder":1,
+                "format_data":json.dumps([{"fieldname":"subject","fieldtype":"Data","label":"Subject"}])})
+        response = context.request.post(ORIGIN + "/api/method/frappe.printing.doctype.print_format.print_format.create_custom_format",
+            data={"doctype":"Task","name":"CI QOrg Visual Builder","based_on":"Standard","beta":True},headers=headers)
+        assert response.ok, (response.status,response.text())
+        visual = response.json()["message"]["name"]
+        generated_formats.append(visual)
+        # Force the native builder's own number in a different position. QOrg
+        # must replace it only when enabled, not add a second visible number.
+        response = context.request.put(ORIGIN + "/api/resource/Print Format/" + visual,
+            data={"page_number":"Bottom Right","pdf_generator":"chrome"},headers=headers)
+        assert response.ok,(response.status,response.text())
+        for title in ("Standard", "Q Universal - Task", custom, classic, visual):
+            print_page = context.new_page()
+            try:
+                params = {"doctype":"Task","name":name,"format":title,"_lang":"en"}
+                result = print_page.goto(ORIGIN + "/printview?" + urlencode(params),wait_until="domcontentloaded")
+                assert result.ok,(title,result.status)
+                print_page.wait_for_function("""() => !!window.qorgBrowserPageNumbering &&
+                    !!document.querySelector("#qorg-native-print-page-counters")""",timeout=60000)
+                identity = print_page.evaluate("() => window.qorgBrowserPageNumbering.context()")
+                assert identity["print_format"] == title,(title,identity)
+                css = print_page.locator("#qorg-native-print-page-counters").text_content()
+                assert "@top-left" in css and "font-size:17px" in css,(title,css)
+                assert print_page.get_by_text(SUBJECT,exact=False).count() > 0,title
+                print_page.screenshot(path=str(output / ("print-format-" + title.replace(" ","-") + ".png")),full_page=True)
+                print("PASS: actual standalone format " + title,flush=True)
+            finally:
+                print_page.close()
+        # The Desk iframe uses the native endpoint, which bypasses the
+        # traditional pdf_body_html hook for the visual builder.
+        result = context.request.get(ORIGIN + "/api/method/frappe.www.printview.get_html_and_style",
+            params={"doc":"Task","name":name,"print_format":visual})
+        assert result.ok,(result.status,result.text())
+        builder_html = result.json()["message"]["html"]
+        assert builder_html.lstrip().lower().startswith("<!doctype html>"),builder_html[:120]
+        assert 'data-print-format="' + visual + '"' in builder_html
+        assert 'browser_print_page_numbering_v3.js' in builder_html
+        native_pdf = context.request.get(ORIGIN + "/api/method/frappe.utils.print_format.download_pdf",
+            params={"doctype":"Task","name":name,"format":visual,"language":"en"})
+        assert native_pdf.ok,(native_pdf.status,native_pdf.text())
+        from io import BytesIO
+        from pypdf import PdfReader
+        native_sheets = PdfReader(BytesIO(native_pdf.body())).pages
+        native_text = native_sheets[0].extract_text()
+        assert f"1 / {len(native_sheets)}" in native_text,native_text
+        assert "1 of " not in native_text,native_text
+        (output / "native-builder-download.pdf").write_bytes(native_pdf.body())
+        print("PASS: actual visual builder preview API and native Chrome download",flush=True)
         preview.goto(ORIGIN + "/desk/print/Task/" + name, wait_until="domcontentloaded")
         preview.wait_for_function("""() => [...document.querySelectorAll('.preview-beta-wrapper iframe')].some(
             f => f.contentDocument?.querySelector('#qorg-native-print-page-counters'))""", timeout=90_000)
@@ -318,6 +381,10 @@ def verify_saved_numbering_policy(context, output):
             latest = get_settings()
             original["modified"] = latest["modified"]
             save(original)
+        for title in generated_formats:
+            response = context.request.delete(ORIGIN + "/api/resource/Print Format/" + title,
+                headers={"X-Frappe-CSRF-Token":csrf})
+            assert response.ok,(title,response.status,response.text())
         preview.close()
         settings_page.close()
 

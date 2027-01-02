@@ -59,7 +59,7 @@ def apply_native_pdf_numbering(html, config, language="en"):
     target = soup.find(id=target_id)
     if not target:
         target = soup.new_tag("div", id=target_id)
-        soup.append(target)
+        (soup.body or soup).append(target)
 
     safe = float(config["safe_edge_margin"])
     size = float(config["font_size"])
@@ -116,6 +116,6 @@ def apply_native_pdf_numbering(html, config, language="en"):
     if not config["show_first_page"]:
         style = soup.new_tag("style")
         style.string = ".wrapper:first-child .qorg-native-pdf-hide-first{visibility:hidden!important}"
-        soup.insert(0, style)
+        (soup.head or soup).insert(0, style)
     return str(soup)
 

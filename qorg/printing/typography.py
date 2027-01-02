@@ -70,9 +70,9 @@ def typography_style(doctype=None, print_format=None, *, fonts=None):
     arabic = json.dumps(ar or en or "Arial")
     english = json.dumps(en or ar or "Arial")
     # Restrict changes to print document text; do not touch icons or unrelated Desk UI.
-    css = (".print-format, .official-memo, .universal-print{font-family:" + english + "," + arabic + ",Arial,sans-serif !important;}"
-           ".print-format:lang(ar), .official-memo:lang(ar), .universal-print:lang(ar), .print-format [lang|=ar]{font-family:" + arabic + "," + english + ",Arial,sans-serif !important;}"
-           ".print-format [lang|=en]{font-family:" + english + "," + arabic + ",Arial,sans-serif !important;}"
+    css = (".print-format, .print-format-doc, .official-memo, .universal-print{font-family:" + english + "," + arabic + ",Arial,sans-serif !important;}"
+           ".print-format:lang(ar), .print-format-doc:lang(ar), .print-format-doc [lang|=ar], .official-memo:lang(ar), .universal-print:lang(ar), .print-format [lang|=ar]{font-family:" + arabic + "," + english + ",Arial,sans-serif !important;}"
+           ".print-format [lang|=en], .print-format-doc [lang|=en]{font-family:" + english + "," + arabic + ",Arial,sans-serif !important;}"
            ".official-memo .memo-body p,.official-memo .memo-body div,.official-memo .memo-body li{font-family:inherit !important;}")
     return '<style ' + _MARKER + '>' + '\n'.join(imports) + '\n' + css + '</style>'
 
