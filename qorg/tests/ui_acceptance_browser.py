@@ -101,6 +101,8 @@ def verify_native_theme_contract(page):
             '<input class="form-control" data-probe="field" type="text">' +
             '<div class="input-group"><input class="form-control" data-probe="group" type="text">' +
             '<span class="input-group-btn"><button class="btn btn-default" type="button">Go</button></span></div></div></div>' +
+            '<div class="frappe-control" data-fieldtype="MultiSelectList"><div class="multiselect-list dropdown">' +
+            '<div class="form-control cursor-pointer input-xs" tabindex="0" aria-expanded="false" data-probe="multi"><div class="status-text">Account</div></div></div></div>' +
             '<div class="modal-content" data-probe="dialog"></div>' +
             '<div class="dropdown-menu show" data-probe="menu">' +
             '<button class="dropdown-item active" data-probe="menu-item">Selected</button></div>' +
@@ -130,6 +132,10 @@ def verify_native_theme_contract(page):
         try {
             for (const [key, value] of Object.entries(tokens))
                 html.style.setProperty('--qorg-' + key, value);
+            const normalMulti = [style('multi').backgroundColor, style('multi').color,
+                style('multi').borderTopColor, style('multi').minHeight, style('multi').borderTopLeftRadius];
+            get('multi').focus({preventScroll:true});
+            const focusMulti = style('multi').borderTopColor;
             get('field').focus({preventScroll:true});
             probe.dir = 'ltr';
             const ltr = [style('group').borderTopLeftRadius, style('group').borderTopRightRadius];
@@ -142,7 +148,7 @@ def verify_native_theme_contract(page):
             return {
                 field:[style('field').backgroundColor, style('field').color,
                     style('field').borderTopColor, style('field').minHeight, style('field').borderTopLeftRadius],
-                normalBorder:style('group').borderTopColor,
+                normalBorder:style('group').borderTopColor, normalMulti, focusMulti,
                 corners:{ltr,rtl},
                 dialog:[style('dialog').backgroundColor,style('dialog').borderTopLeftRadius],
                 menu:[style('menu').backgroundColor,style('menu-item').backgroundColor,style('menu-item').color],
@@ -161,6 +167,8 @@ def verify_native_theme_contract(page):
     }""")
     assert checks["field"] == ["rgb(18, 52, 86)", "rgb(242, 195, 69)", "rgb(184, 66, 129)", "43px", "13px"], checks
     assert checks["normalBorder"] == "rgb(40, 84, 113)", checks
+    assert checks["normalMulti"] == ["rgb(18, 52, 86)", "rgb(242, 195, 69)", "rgb(40, 84, 113)", "43px", "13px"], checks
+    assert checks["focusMulti"] == "rgb(184, 66, 129)", checks
     assert checks["corners"] == {"ltr": ["13px", "0px"], "rtl": ["0px", "13px"]}, checks
     assert checks["dialog"] == ["rgb(225, 210, 195)", "11px"], checks
     assert checks["menu"] == ["rgb(193, 210, 227)", "rgb(172, 189, 239)", "rgb(16, 41, 56)"], checks

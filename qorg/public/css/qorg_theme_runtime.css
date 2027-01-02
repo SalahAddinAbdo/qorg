@@ -54,6 +54,7 @@ html[data-qorg-theme-runtime="1"] [data-fieldtype="Link"] .control-input {
 html[data-qorg-theme-runtime="1"] input.form-control:not(:where([type="checkbox"],[type="radio"],[type="file"])),
 html[data-qorg-theme-runtime="1"] textarea.form-control,
 html[data-qorg-theme-runtime="1"] select.form-control,
+html[data-qorg-theme-runtime="1"] .form-control:is(div,button,[role="combobox"]):not(:where(.es-combobox *, .es-combo-box *, .control-value, .like-disabled-input)),
 html[data-qorg-theme-runtime="1"] .awesomplete > input,
 html[data-qorg-theme-runtime="1"] .multiselect-input,
 html[data-qorg-theme-runtime="1"] .control-input :is(input.select-input,select.select-input),
@@ -76,6 +77,7 @@ html[data-qorg-theme-runtime="1"] .grid-heading-row .filter-row .search:not(.row
 html[data-qorg-theme-runtime="1"] input.form-control:not(:where([type="checkbox"],[type="radio"],[type="file"])):not(.input-group *),
 html[data-qorg-theme-runtime="1"] textarea.form-control:not(.input-group *),
 html[data-qorg-theme-runtime="1"] select.form-control:not(.input-group *),
+html[data-qorg-theme-runtime="1"] .form-control:is(div,button,[role="combobox"]):not(:where(.input-group *, .es-combobox *, .es-combo-box *, .control-value, .like-disabled-input)),
 html[data-qorg-theme-runtime="1"] .awesomplete:not(.input-group *) > input,
 html[data-qorg-theme-runtime="1"] .multiselect-input:not(.input-group *),
 html[data-qorg-theme-runtime="1"] .control-input :is(input.select-input,select.select-input):not(.input-group *),
@@ -122,6 +124,12 @@ html[data-qorg-theme-runtime="1"] :is(
     textarea.input-with-feedback, .control-input input.select-input,
     .control-input select.select-input
 ):not(:where([type="checkbox"],[type="radio"],[type="file"],.es-combobox *,.es-combo-box *)):focus {
+    border-color: var(--qorg-field-focus) !important;
+    box-shadow: 0 0 0 2px var(--qorg-control-focus-ring) !important;
+}
+
+/* Native MultiSelectList/Report filters use a focusable div, not an input. */
+html[data-qorg-theme-runtime="1"] .form-control:is(div,button,[role="combobox"]):not(:where(.es-combobox *, .es-combo-box *, .control-value, .like-disabled-input)):is(:focus,[aria-expanded="true"]) {
     border-color: var(--qorg-field-focus) !important;
     box-shadow: 0 0 0 2px var(--qorg-control-focus-ring) !important;
 }

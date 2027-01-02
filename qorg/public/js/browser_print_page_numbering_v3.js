@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const RUNTIME_VERSION = "2.6.0";
+  const RUNTIME_VERSION = "2.7.0";
   if (window.__qorgBrowserPageNumberingVersion === RUNTIME_VERSION) return;
   window.__qorgBrowserPageNumberingVersion = RUNTIME_VERSION;
   window.__qorgBrowserPageNumberingLoaded = true;
@@ -21,6 +21,9 @@
   let nativeFrameFooterMove = null;
   const movedLetterheadRoots = new WeakSet();
   const cache = new Map();
+  const pendingSettings = new Map();
+  const terminalBreaks = new Set();
+  let nativePrintActive = false;
   let bootTimer = null;
   let observer = null;
   let routerBound = false;
@@ -93,29 +96,45 @@
 
   async function requestSettings(context) {
     const key = context.doctype + "::" + context.print_format;
-    // Always read the saved policy; cache is only a synchronous beforeprint fallback.
-
-    let value;
-    if (window.frappe && typeof window.frappe.call === "function") {
-      const response = await window.frappe.call({ method: API, args: context });
-      value = response.message;
-    } else {
-      const params = new URLSearchParams({
-        doctype: context.doctype || "",
-        print_format: context.print_format || "",
-      });
-      const response = await fetch(`/api/method/${API}?${params.toString()}`, {
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-      });
-      if (!response.ok) throw new Error("HTTP " + response.status);
-      const payload = await response.json();
-      value = payload.message;
-    }
-
-    cache.set(key, value);
-    return value;
+    if (pendingSettings.has(key)) return pendingSettings.get(key);
+    const request = (async () => {
+      let value;
+      // A srcdoc preview has no independent network origin. Prefer the
+      // authenticated same-origin Desk API, not a fetch from about:srcdoc.
+      const rpc = window.frappe?.call ? window.frappe :
+        (isDeskPreviewFrame() ? window.parent.frappe : null);
+      if (rpc?.call) {
+        const response = await rpc.call({ method: API, args: context });
+        value = response.message;
+      } else {
+        const params = new URLSearchParams({
+          doctype: context.doctype || "",
+          print_format: context.print_format || "",
+        });
+        const endpoint = `/api/method/${API}?${params.toString()}`;
+        const url = isDeskPreviewFrame() ? window.parent.location.origin + endpoint : endpoint;
+        const response = await fetch(url, {
+          credentials: "same-origin",
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+        });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        const payload = await response.json();
+        value = payload.message;
+      }
+      if (!value || typeof value.enabled !== "boolean") throw new Error("Invalid print policy");
+      cache.set(key, value);
+      return value;
+    })().catch(error => {
+      // Transient fetch cancellation when the print dialog opens must not
+      // discard a valid policy already loaded for THIS document format.
+      if (cache.has(key) && (error?.name === "TypeError" || error?.name === "AbortError" || error?.status === 0))
+        return cache.get(key);
+      throw error;
+    });
+    pendingSettings.set(key, request);
+    try { return await request; }
+    finally { if (pendingSettings.get(key) === request) pendingSettings.delete(key); }
   }
 
   function uniqueElements(elements) {
@@ -209,7 +228,30 @@
     return top ? "Below Header" : "Above Footer";
   }
 
+  function markTerminalBreak(root) {
+    if (!root?.querySelectorAll) return;
+    const pages = [...root.querySelectorAll(".page-break")];
+    if (root.matches?.(".page-break")) pages.unshift(root);
+    const last = pages[pages.length - 1];
+    if (!last) return;
+    const decoration = "script,style,link,[hidden],#footer-html,.letter-head-footer,.print-frame-footer,.print-footer-once,.qorg-repeated-letterhead,.qorg-browser-page-number";
+    // Do not cancel a real explicit break before later fields, signatures,
+    // images or arbitrary user content. Only the terminal marker is redundant.
+    for (let node = last; node && node !== root; node = node.parentNode) {
+      for (let next = node.nextSibling; next; next = next.nextSibling) {
+        if (next.nodeType === 3 && next.textContent.trim()) return;
+        if (next.nodeType !== 1 || next.matches(decoration)) continue;
+        if (next.textContent.trim() || next.matches("img,svg,canvas,table,hr,iframe,object") ||
+            next.querySelector("img,svg,canvas,table,hr,iframe,object")) return;
+      }
+    }
+    last.setAttribute("data-qorg-terminal-break", "1");
+    terminalBreaks.add(last);
+  }
+
   function removeNumbers() {
+    for (const node of terminalBreaks) node.removeAttribute("data-qorg-terminal-break");
+    terminalBreaks.clear();
     document.getElementById?.(NATIVE_STYLE_ID)?.remove();
     document.getElementById?.(LETTERHEAD_STYLE_ID)?.remove();
     document.documentElement.classList?.remove("qorg-repeated-letterhead-active", "qorg-overlay-numbering-active");
@@ -234,7 +276,7 @@
     for (const node of repeatedLayers) node.remove();
     repeatedSources.clear();
     repeatedLayers.clear();
-    document.documentElement.classList?.remove("qorg-native-page-counters");
+    document.documentElement.classList?.remove("qorg-native-page-counters", "qorg-physical-print-layout");
     document.querySelectorAll("." + NUMBER_CLASS).forEach((node) => node.remove());
     for (const [node, saved] of managedPages) {
       node.classList.remove(PAGE_CLASS, PHYSICAL_PAGE_CLASS, FALLBACK_ROOT_CLASS);
@@ -848,6 +890,12 @@
       ".print-repeating-frame>tfoot>tr>td{visibility:visible!important;}.print-frame-footer{display:none!important;}}";
     if (single) style.textContent += "@media print{[data-qorg-print-flow=hide]{display:none!important;}" +
       "[data-qorg-print-flow=single]{position:static!important;inset:auto!important;transform:none!important;visibility:visible!important;display:block!important;}}";
+    document.documentElement.classList.add("qorg-physical-print-layout");
+    markTerminalBreak(printRoot());
+    style.textContent += "@media print{[data-qorg-terminal-break]{break-after:auto!important;page-break-after:auto!important;}" +
+      "html.qorg-physical-print-layout,html.qorg-physical-print-layout body{height:auto!important;min-height:0!important;}" +
+      "html.qorg-physical-print-layout .print-format-gutter{min-height:0!important;height:auto!important;}" +
+      "html.qorg-native-page-counters .qorg-numbered-print-page{min-height:0!important;}}";
     activateRepeatedLetterhead(style, bands, layout, {...geometry, footerReserve:config.footer_reserve_height, footerGap:config.footer_gap});
     if (counters) document.documentElement.classList.add("qorg-native-page-counters");
     return counters;
@@ -855,11 +903,9 @@
 
   function suspendPreviewFloor() {
     if (!document.documentElement.classList?.contains("qorg-native-page-counters")) return;
-    for (const [node, saved] of managedPages) {
-      const [, value, priority] = saved.find(entry => entry[0] === "min-height");
+    for (const node of managedPages.keys()) {
       node.classList.remove(PHYSICAL_PAGE_CLASS, FALLBACK_ROOT_CLASS);
-      if (value) node.style.setProperty("min-height", value, priority);
-      else node.style.removeProperty("min-height");
+      node.style.setProperty("min-height", "0", "important");
     }
   }
 
@@ -910,12 +956,13 @@
 
   async function refresh() {
     const revision = ++refreshRevision;
+    if (nativePrintActive) return 0;
     if (!isPrintView()) { removeNumbers(); return 0; }
     const context = getContext();
     if (!context.doctype || !printRoot()) { removeNumbers(); return 0; }
     const config = await requestSettings(context);
     const current = getContext();
-    if (revision !== refreshRevision || !isPrintView() || current.doctype !== context.doctype ||
+    if (revision !== refreshRevision || nativePrintActive || !isPrintView() || current.doctype !== context.doctype ||
         current.print_format !== context.print_format) return 0;
     return render(config);
   }
@@ -924,7 +971,6 @@
     if (printGateRunning) return;
     printGateRunning = true;
     try {
-      cache.clear();
       await refresh();
       // Letter Head logos and fonts must be measured after they finish loading.
       if (document.fonts?.ready) await Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 1200))]);
@@ -938,6 +984,7 @@
       nativePrint();
     } finally {
       printGateRunning = false;
+      if (!nativePrintActive && isPrintView()) scheduleRefresh(0);
     }
   }
 
@@ -951,9 +998,12 @@
   }
 
   function scheduleRefresh(delay) {
+    if (nativePrintActive || printGateRunning) return;
     clearTimeout(bootTimer);
     bootTimer = setTimeout(() => {
-      refresh().catch((error) => console.error("QOrg page numbering failed", error));
+      refresh().catch((error) => {
+        if (!nativePrintActive && isPrintView() && !document.hidden) console.warn("QOrg print policy unavailable; will retry on next preview refresh", error);
+      });
     }, delay == null ? 100 : delay);
   }
 
@@ -987,7 +1037,7 @@
 
   window.qorgBrowserPageNumbering = {
     render,
-    refresh: () => { cache.clear(); return refresh(); },
+    refresh,
     pages: getPages,
     pageInfo: getPageInfo,
     context: getContext,
@@ -999,6 +1049,9 @@
   };
 
   window.addEventListener("beforeprint", () => {
+    nativePrintActive = true;
+    refreshRevision++;
+    clearTimeout(bootTimer);
     // beforeprint is synchronous. Render cached settings immediately when
     // available; the print gate has already awaited a fresh render.
     const context = getContext();
@@ -1007,6 +1060,7 @@
     suspendPreviewFloor();
   });
   window.addEventListener("afterprint", () => {
+    nativePrintActive = false;
     // Preserve the numbered preview after the native dialog closes.
     if (isPrintView()) scheduleRefresh(0);
     else removeNumbers();

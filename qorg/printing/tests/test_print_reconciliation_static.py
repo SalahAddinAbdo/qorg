@@ -28,7 +28,7 @@ def test_builder_formats_use_desk_runtime_without_rewriting_html():
     assert '[data-fieldname="print_format"]' in runtime
     assert 'frappe.router.on("change", startDeskPrintWhenReady)' in runtime
     assert '[0, 100, 300, 700]' in runtime
-    assert 'const RUNTIME_VERSION = "2.6.0"' in runtime
+    assert 'const RUNTIME_VERSION = "2.7.0"' in runtime
     assert 'function isDeskPreviewFrame()' in runtime
     assert 'pdf_body_html = "qorg.printing.printview_context.pdf_body_html"' in (ROOT / "hooks.py").read_text(encoding="utf-8")
 

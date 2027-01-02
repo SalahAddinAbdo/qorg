@@ -27,7 +27,7 @@ sheet.style.setProperty("min-height", "85mm");
 sheet.style.setProperty("--qorg-letter-footer-height", "9mm", "important");
 const html = {dataset: {}, lang: "en", dir: "ltr"};
 const oldContext = {dataset: {doctype: "Old Type", printFormat: "Old Format"}};
-let route = ["print", "Task", "CI-TASK"], format = "Current Format", printed = 0, pending;
+let route = ["print", "Task", "CI-TASK"], format = "Current Format", printed = 0, pending, rejectRequest;
 const location = {pathname: "/desk/print/Task/CI-TASK", href: "https://test.invalid/desk/print/Task/CI-TASK"};
 const document = {
     documentElement: html, readyState: "loading", styleSheets: [], body: root,
@@ -42,7 +42,7 @@ const document = {
     },
     createElement: node
 };
-const frappe = {get_route: () => route, router: {on() {}}, call: () => new Promise(resolve => pending = resolve)};
+const frappe = {get_route: () => route, router: {on() {}}, call: () => new Promise((resolve, reject) => { pending = resolve; rejectRequest = reject; })};
 const listeners = new Map();
 const window = {frappe, print: () => printed++, addEventListener: (name, cb) => listeners.set(name, cb)};
 const ctx = {window, document, location, console, URL, URLSearchParams, setTimeout:()=>0, clearTimeout(){},
@@ -88,6 +88,11 @@ const config = {enabled: true, show_first_page: true, language:"Arabic", format:
     const second = api.refresh();
     pending({message:config});
     assert.equal(await second, 1);
+    // A cancelled request must keep the exact format's last valid policy.
+    const interrupted = api.refresh();
+    rejectRequest(new TypeError("Failed to fetch"));
+    assert.equal(await interrupted, 1);
+
     const third = api.refresh();
     pending({message:{...config,enabled:false}});
     assert.equal(await third, 0);

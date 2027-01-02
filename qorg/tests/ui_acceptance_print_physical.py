@@ -380,6 +380,52 @@ def verify_native_builder_frame(context, output):
             page.close()
 
 
+def verify_terminal_print_break(context, output):
+    """The Frappe terminal page-break plus repeating footer must not emit an empty sheet."""
+    from io import BytesIO
+    from pypdf import PdfReader
+    url = ORIGIN + "/printview?ci_terminal_break=1"
+    config = {"enabled": True, "show_first_page": True, "position": "Bottom Center",
+              "anchor": "Above Footer", "format": "Page Number of Total", "language": "English",
+              "page_size": "A4", "page_top_margin": 12, "page_bottom_margin": 14,
+              "repeat_header_footer": True}
+    for variant, expected in (("short", 1), ("manual-two", 2), ("real-trailing-content", 2), ("builder-min-height", 1)):
+        page = context.new_page()
+        try:
+            header = '<div class="letter-head-container"><div class="letter-head">TERMINAL HEADER</div></div>'
+            footer = '<div id="footer-html"><div class="letter-head-footer"><div style="position:fixed;bottom:0;height:10mm">TERMINAL FOOTER</div></div></div>'
+            css = """@page{size:A4;margin:12mm}body{margin:0;font:12px Arial}
+            .print-format{width:100%}.letter-head{height:16mm}.page-break{page-break-after:always}
+            .print-page{display:flex;flex-direction:column}.signature{height:45mm;break-inside:avoid}
+            @media print{html,body{height:100%;min-height:100vh}}"""
+            content = '<div class="print-page page-break">' + header + '<div style="height:105mm">CI FIRST CONTENT</div><div class="signature">CI SIGNATURE</div></div>'
+            if variant == "manual-two":
+                content += '<div class="print-page page-break"><div>CI SECOND CONTENT</div></div>'
+            elif variant == "real-trailing-content":
+                content += '<div>CI SECOND CONTENT</div>'
+            if variant == "builder-min-height":
+                body = '<body class="print-format-doc"><div class="signature">CI FIRST CONTENT</div><div class="print-footer-once">TERMINAL FOOTER</div></body>'
+            else:
+                body = '<body><div class="print-format-gutter"><div class="print-format">' + content + footer + '</div></div></body>'
+            fixture = '<!doctype html><html lang="en"><head><style>' + css + '</style></head>' + body + '</html>'
+            page.route(url, lambda route: route.fulfill(content_type="text/html", body=fixture))
+            page.goto(url)
+            page.add_script_tag(path=str(Path(__file__).resolve().parents[1]/"public/js/browser_print_page_numbering_v3.js"))
+            page.wait_for_timeout(150)
+            page.evaluate("(config) => window.qorgBrowserPageNumbering.render(config)", config)
+            pdf = page.pdf(prefer_css_page_size=True, display_header_footer=False)
+            sheets = PdfReader(BytesIO(pdf)).pages
+            texts = [sheet.extract_text() for sheet in sheets]
+            (output / f"terminal-break-{variant}.pdf").write_bytes(pdf)
+            assert len(sheets) == expected, (variant, texts)
+            assert "CI FIRST CONTENT" in texts[0] and f"Page 1 of {expected}" in texts[0], (variant, texts)
+            if expected == 2:
+                assert "CI SECOND CONTENT" in texts[1] and "Page 2 of 2" in texts[1], (variant, texts)
+            print(f"PASS: terminal print break {variant}: {expected} sheets", flush=True)
+        finally:
+            page.close()
+
+
 def main():
     output = Path(os.environ.get("QORG_UI_EVIDENCE_DIR", "print-evidence"))
     output.mkdir(parents=True, exist_ok=True)
@@ -392,6 +438,7 @@ def main():
             verify_numbering_settings_matrix(context, output)
             verify_preview_container_rules(context, output)
             verify_native_builder_frame(context, output)
+            verify_terminal_print_break(context, output)
         finally:
             context.close()
             browser.close()

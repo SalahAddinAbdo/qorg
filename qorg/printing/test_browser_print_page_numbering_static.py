@@ -18,7 +18,7 @@ def test_renderer_policy_safe():
 
 def test_standalone_printview_runtime_support():
     js=(ROOT/'public/js/browser_print_page_numbering_v3.js').read_text()
-    for token in ('requestSettings','fetch(`/api/method/${API}','document.readyState === "loading"','#qorg-browser-print-context','parseSettings'):
+    for token in ('requestSettings','const endpoint = `/api/method/${API}','document.readyState === "loading"','#qorg-browser-print-context','parseSettings'):
         assert token in js
 
 def test_bootstrap_and_grid_reconciliation_are_idempotent():
@@ -64,7 +64,7 @@ def test_versioned_assets_are_used_by_hooks_and_provisioning():
     assert hooks.count('browser_print_page_numbering_v3.css') == 2
     assert 'browser_print_page_numbering_v3.js' in provisioning
     assert 'browser_print_page_numbering_v3.css' in provisioning
-    assert 'RUNTIME_VERSION = "2.6.0"' in js
+    assert 'RUNTIME_VERSION = "2.7.0"' in js
     assert 'version: RUNTIME_VERSION' in js
     assert 'qorgEffectiveBottom' in js
     assert 'qorg-numbered-print-page' in css
