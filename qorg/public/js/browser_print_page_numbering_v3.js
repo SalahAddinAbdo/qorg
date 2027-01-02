@@ -523,34 +523,53 @@
     const anchor = resolveAnchor(config);
     const safe = bounded(config.safe_edge_margin, 3, 0, 15);
     const size = bounded(config.font_size, 10, 8, 24);
-    const gap = Math.max(2, bounded(config.footer_gap, 3, 0, 15));
+    const gap = bounded(config.footer_gap, 3, 0, 15);
     const line = size * 25.4 / 96 * 1.5;
     const limit = config.offset_unit === "%" ? 20 : 30;
     const offset = (value, distance) => bounded(value, 0, -limit, limit) *
       (config.offset_unit === "%" ? distance / 100 : 1);
     const x = offset(config.horizontal_offset, geometry.physicalWidth || 210);
     const y = offset(config.vertical_offset, geometry.physicalHeight || 297);
-    const result = {edge, align, safe, size, x, padding: safe, margins: {}, bandStarts: {}};
+    const result = {edge, align, safe, size, x, padding: safe, margins: {}, bandStarts: {},
+      bandSpace: {}, bandHeights: {}, innerShift: 0};
     for (const side of ["top", "bottom"]) {
       const band = bands[side];
       const h = band ? band.height : 0;
       const bandHeight = side === "bottom" && band ? Math.max(h, bounded(config.footer_reserve_height, 12, 0, 40)) : h;
-      let bandStart = safe;
-      let numberEnd = 0;
-      if (counters && side === edge) {
-        const innerAnchor = anchor !== "Page Edge";
-        const fallbackReserve = side === "bottom" ? bounded(config.footer_reserve_height, 12, 0, 40) : 18;
-        const minPadding = innerAnchor ? safe + (band ? bandHeight : fallbackReserve) + gap : safe;
-        const padding = Math.max(minPadding, minPadding + (side === "top" ? y : -y));
-        result.padding = padding;
-        numberEnd = padding + line;
-        // Page Edge numbering is outside the official band. For the inner
-        // anchors the official band is outside the number. Never overlap.
-        if (band && !innerAnchor) bandStart = numberEnd + gap;
+      result.bandHeights[side] = bandHeight;
+      const configuredMargin = bounded(config[side === "top" ? "page_top_margin" : "page_bottom_margin"], 10, 0, 100);
+      const inner = counters && side === edge && anchor !== "Page Edge";
+      const inwardOffset = Math.max(0, side === "top" ? y : -y);
+      result.bandStarts[side] = safe;
+      if (band) {
+        // Repeating table bands already reserve their own size. Margin boxes
+        // live in the page margin; negative opposite margins move inner
+        // anchors into the reserved gap, supported by Chromium printing.
+        let margin = configuredMargin;
+        result.bandSpace[side] = side === "top" ? Math.max(2, safe) : gap;
+        if (counters && side === edge) {
+          if (inner) {
+            margin = Math.max(margin, safe + line + 2);
+            result.padding = safe;
+            result.innerShift = margin + bandHeight + gap + inwardOffset - safe;
+            result.bandSpace[side] = gap + line + inwardOffset + 2;
+          } else {
+            result.padding = safe + inwardOffset;
+            margin = Math.max(margin, result.padding + line + 2);
+            result.bandStarts[side] = result.padding + line + gap;
+          }
+        }
+        result.margins[side] = margin;
+      } else {
+        let numberEnd = 0;
+        if (counters && side === edge) {
+          const fallbackReserve = side === "bottom" ? bounded(config.footer_reserve_height, 12, 0, 40) : 18;
+          const minPadding = inner ? safe + fallbackReserve + gap : safe;
+          result.padding = minPadding + inwardOffset;
+          numberEnd = result.padding + line;
+        }
+        result.margins[side] = Math.max(configuredMargin, numberEnd ? numberEnd + 2 : 0);
       }
-      result.bandStarts[side] = bandStart;
-      const minimum = Math.max(band ? bandStart + bandHeight + gap : 0, numberEnd ? numberEnd + gap : 0);
-      result.margins[side] = Math.max(bounded(config[side === "top" ? "page_top_margin" : "page_bottom_margin"], 10, 0, 100), minimum);
     }
     return result;
   }
@@ -566,11 +585,6 @@
     // Reserved official bands are a minimum even if the Print Format has
     // previously set a conflicting margin for the first or following pages.
     const priority = Object.keys(bands).length ? "!important" : "";
-    // The repeating table header reserves its own height on every fragment.
-    for (const side of ["top", "bottom"]) {
-      if (bands[side]) margins[side] = Math.max(bounded(config[side === "top" ? "page_top_margin" : "page_bottom_margin"], 10, 0, 100),
-        counters && edge === side ? padding + size * 25.4 / 96 * 1.5 + 2 : 0);
-    }
     const page = "@media print { @page {" + paper + "margin-top:" + margins.top +
       "mm" + priority + ";margin-bottom:" + margins.bottom + "mm" + priority + ";";
     if (!counters) return page + "} }";
@@ -587,7 +601,10 @@
     const box = "@" + edge + "-" + align;
     const left = align === "left" ? Math.max(safe, safe + x) : align === "center" ? Math.max(0, x * 2) : 0;
     const right = align === "right" ? Math.max(safe, safe - x) : align === "center" ? Math.max(0, -x * 2) : 0;
-    return page + box + "{content:" + content + ";font-size:" + size + "px;line-height:1.2;font-weight:600;" +
+    const shift = layout.innerShift ? (edge === "top" ?
+      "margin-top:" + layout.innerShift + "mm;margin-bottom:-" + layout.innerShift + "mm;" :
+      "margin-bottom:" + layout.innerShift + "mm;margin-top:-" + layout.innerShift + "mm;") : "";
+    return page + box + "{content:" + content + ";" + shift + "font-size:" + size + "px;line-height:1.2;font-weight:600;" +
       "color:#111;direction:" + (arabic ? "rtl" : "ltr") + ";text-align:" + align + ";vertical-align:" + edge + ";" +
       "padding-" + edge + ":" + padding + "mm;padding-left:" + left + "mm;padding-right:" + right + "mm;}" +
       "}" + (!config.show_first_page ? "@page :first {" + box + "{content:none;}}" : "") +
@@ -630,9 +647,15 @@
       const bandCell = group.insertRow().insertCell();
       layer.classList.add("print-format");
       layer.style.cssText = "";
-      if (side === "bottom") layer.style.setProperty("min-height",
-        bounded(geometry.footerReserve ?? 0, 0, 0, 40) + "mm");
-      bandCell.appendChild(layer);
+      if (side === "bottom") {
+        // The fixed copy stays INSIDE the printable area, never beyond the
+        // paper margin (which Chromium clips). The repeated tfoot is a
+        // spacer so rows cannot occupy the footer/number area on any sheet.
+        layer.style.setProperty("min-height", layout.bandHeights.bottom + "mm");
+        bandCell.style.setProperty("height", (layout.bandHeights.bottom + layout.bandSpace.bottom) + "mm", "important");
+        bandCell.classList.add("qorg-letterhead-footer-spacer");
+        document.body.insertBefore(layer, document.body.firstChild);
+      } else bandCell.appendChild(layer);
       for (const node of sources) {
         node.setAttribute("data-qorg-repeat-source", side);
         repeatedSources.add(node);
@@ -641,7 +664,7 @@
     style.textContent +=
       "@media screen{.qorg-letterhead-print-frame,.qorg-letterhead-print-frame>tbody," +
       ".qorg-letterhead-print-frame>tbody>tr,.qorg-letterhead-print-frame>tbody>tr>td{display:contents!important;}" +
-      ".qorg-letterhead-print-frame>thead,.qorg-letterhead-print-frame>tfoot{display:none!important;}}" +
+      ".qorg-letterhead-print-frame>thead,.qorg-letterhead-print-frame>tfoot,." + LETTERHEAD_LAYER + "{display:none!important;}}" +
       "@media print{html.qorg-repeated-letterhead-active [data-qorg-repeat-source]{display:none!important;}" +
       ".qorg-letterhead-print-frame{display:table!important;width:100%!important;table-layout:fixed!important;" +
       "border-collapse:collapse!important;border:0!important;margin:0!important;}" +
@@ -651,11 +674,13 @@
       ".qorg-letterhead-print-frame>thead>tr,.qorg-letterhead-print-frame>tfoot>tr,.qorg-letterhead-print-frame>tbody>tr{display:table-row!important;break-inside:auto!important;}" +
       ".qorg-letterhead-print-frame>thead>tr>td,.qorg-letterhead-print-frame>tfoot>tr>td,.qorg-letterhead-print-frame>tbody>tr>td{display:table-cell!important;" +
       "height:auto!important;vertical-align:top!important;border:0!important;padding:0!important;break-inside:auto!important;}" +
-      ".qorg-letterhead-print-frame>thead>tr>td{padding-bottom:" + Math.max(2, bounded(layout.safe, 3, 0, 15)) + "mm!important;}" +
-      ".qorg-letterhead-print-frame>tfoot>tr>td{padding-top:" + Math.max(0, geometry.footerGap || 0) + "mm!important;}" +
+      ".qorg-letterhead-print-frame>thead>tr>td{padding-bottom:" + (layout.bandSpace.top || 0) + "mm!important;}" +
+      ".qorg-letterhead-print-frame>tfoot>tr>td.qorg-letterhead-footer-spacer{padding:0!important;height:" +
+      ((layout.bandHeights.bottom || 0) + (layout.bandSpace.bottom || 0)) + "mm!important;}" +
       "html.qorg-repeated-letterhead-active .print-format{overflow:visible!important;}" +
       "html.qorg-repeated-letterhead-active ." + LETTERHEAD_LAYER + "{display:block!important;visibility:visible!important;" +
-      "position:static!important;width:100%!important;margin:0!important;padding:0!important;box-sizing:border-box!important;}}";
+      "position:static!important;width:100%!important;margin:0!important;padding:0!important;box-sizing:border-box!important;}" +
+      "html.qorg-repeated-letterhead-active .qorg-repeat-bottom{position:fixed!important;bottom:0!important;top:auto!important;left:0!important;right:0!important;z-index:1000!important;break-inside:avoid!important;}}";
     document.documentElement.classList.add("qorg-repeated-letterhead-active");
   }
 
@@ -665,7 +690,7 @@
     let bands = prepareRepeatedLetterhead(config, geometry);
     let counters = Boolean(config.enabled && window.CSSMarginRule);
     let layout = physicalLayout(config, geometry, bands, counters);
-    if (layout.margins.top + layout.margins.bottom > (geometry.physicalHeight || 297) - 20) {
+    if (layout.margins.top + layout.margins.bottom + Object.values(layout.bandHeights).reduce((a,b)=>a+b,0) + Object.values(layout.bandSpace).reduce((a,b)=>a+b,0) > (geometry.physicalHeight || 297) - 20) {
       // Preserve the original layout if the official content is too large for
       // the paper; never hide the only letterhead in this fallback.
       for (const {layer} of Object.values(bands)) { layer.remove(); repeatedLayers.delete(layer); }

@@ -59,12 +59,12 @@ const config = {enabled: true, show_first_page: true, language:"Arabic", format:
     assert.match(css, /@page :first/);
     const bands = {top:{height:25}, bottom:{height:18}};
     const layout = api.physicalLayout(config, api.geometry(config), bands, true);
-    assert.ok(layout.margins.top >= 31, "actual header is reserved");
-    assert.ok(layout.padding >= 24, "the number sits inside the footer, not over it");
+    assert.ok(layout.bandHeights.top + layout.bandSpace.top >= 25, "actual header is reserved");
+    assert.ok(layout.innerShift >= 24 && layout.bandSpace.bottom > 3, "the number sits inside the footer, not over it");
     const outer = api.physicalLayout({...config,anchor:"Page Edge"}, api.geometry(config), bands, true);
     assert.ok(outer.bandStarts.bottom > outer.padding, "edge number is outside footer");
     const noNumber = api.physicalLayout({...config,enabled:false}, api.geometry(config), bands, false);
-    assert.ok(noNumber.margins.top >= 31 && noNumber.margins.bottom >= 24, "letterhead does not depend on numbering");
+    assert.ok(noNumber.bandHeights.top >= 25 && noNumber.bandHeights.bottom >= 18, "letterhead does not depend on numbering");
     assert.match(css, /size:297mm 210mm/);
     assert.match(api.physicalPageCSS({...config, position:"Top Right", anchor:"Above Footer"}, api.geometry(config)), /@top-right/);
     assert.equal(api.context().print_format, "Current Format", "active Desk selection wins over stale markup");

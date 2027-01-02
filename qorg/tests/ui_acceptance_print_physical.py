@@ -171,7 +171,7 @@ def verify_repeated_letterhead(context, output):
               "page_size": "A4", "page_top_margin": 12, "page_bottom_margin": 12,
               "footer_reserve_height": 12, "footer_gap": 3, "safe_edge_margin": 3,
               "repeat_header_footer": True}
-    for variant in ("automatic", "manual-break", "numbering-off", "no-native-counter", "nonfixed-footer", "repeat-off", "repeat-off-manual", "repeat-on-stale-marker"):
+    for variant in ("automatic", "manual-break", "numbering-off", "no-native-counter", "nonfixed-footer", "repeat-off", "repeat-off-manual", "repeat-on-stale-marker", "below-header", "edge-top", "edge-bottom"):
         page = context.new_page()
         url = ORIGIN + "/printview?ci_letterhead_probe=" + variant
         try:
@@ -198,8 +198,12 @@ def verify_repeated_letterhead(context, output):
                 # Deliberately disable the replacement capability. The app
                 # must retain its own visible overlay, never hide it blindly.
                 page.evaluate("() => Object.defineProperty(window,'CSSMarginRule',{value:undefined,configurable:true})")
-            page.evaluate("(config) => window.qorgBrowserPageNumbering.render(config)",
-                          {**config, "enabled": variant != "numbering-off", "repeat_header_footer": repeat})
+            effective = {**config, "enabled": variant != "numbering-off", "repeat_header_footer": repeat}
+            if variant in ("below-header", "edge-top"):
+                effective.update(position="Top Center", anchor="Below Header" if variant == "below-header" else "Page Edge")
+            elif variant == "edge-bottom":
+                effective.update(anchor="Page Edge")
+            page.evaluate("(config) => window.qorgBrowserPageNumbering.render(config)", effective)
             assert page.locator(".qorg-repeated-letterhead").count() == (2 if repeat else 0)
             original_footer = page.locator(".print-format .letter-head-footer").filter(has_text="CI REPEATED FOOTER")
             assert original_footer.count() >= 1
@@ -237,6 +241,25 @@ def verify_repeated_letterhead(context, output):
                     assert content.count("CI REPEATED FOOTER") == 1, (variant, index, content)
                 if variant != "numbering-off":
                     assert content.count(f"Page {index} of {len(sheets)}") == 1, content
+                    if repeat:
+                        coords = {}
+                        def visit(text, cm, tm, font, size):
+                            y = tm[4]*cm[1] + tm[5]*cm[3] + cm[5]
+                            for label in ("CI REPEATED FOOTER", "CI REPEATED HEADER", "Page"):
+                                if label in text:
+                                    coords[label] = y
+                            if "CI-ROW-" in text:
+                                coords.setdefault("rows", []).append(y)
+                        sheet.extract_text(visitor_text=visit)
+                        number, head, foot = (coords[key] for key in ("Page", "CI REPEATED HEADER", "CI REPEATED FOOTER"))
+                        if variant == "below-header":
+                            assert head > number and (not coords.get("rows") or number > max(coords["rows"])), (variant, index, coords)
+                        elif variant == "edge-top":
+                            assert number > head, (variant, index, coords)
+                        elif variant == "edge-bottom":
+                            assert number < foot, (variant, index, coords)
+                        else:
+                            assert number > foot and (not coords.get("rows") or min(coords["rows"]) > number), (variant, index, coords)
                 else:
                     assert not re.search(r"Page \d+ of \d+", content), content
             if not repeat:
