@@ -14,6 +14,7 @@ from ui_acceptance_lifecycle import verify_procurement_method
 from ui_acceptance_roles import verify_roles
 from ui_acceptance_passengers import verify_passenger_feedback
 from ui_acceptance_web_presentation import verify_web_presentation
+from ui_acceptance_print_physical import verify_physical_page_numbers, verify_repeated_letterhead
 
 ORIGIN = "http://qorg-ci.localhost:8000"
 SUBJECT = "CI Browser Acceptance Task"
@@ -305,47 +306,6 @@ def verify_saved_numbering_policy(context, output):
         settings_page.close()
 
 
-def verify_physical_page_numbers(context, output):
-    """Test automatic sheet counting using the real Chromium PDF output."""
-    from io import BytesIO
-    from pypdf import PdfReader
-
-    page = context.new_page()
-    url = ORIGIN + "/printview?ci_numbering_probe=1"
-    fixture = """<!doctype html><html lang="en"><head>
-    <style>@page { size: A4; margin: 12mm; }
-    body { margin: 0; } section:not(:last-child) { break-after: page; }</style>
-    </head><body><div class="print-format">
-    <section>First sheet</section><section>Second sheet</section>
-    <section>Third sheet</section></div></body></html>"""
-    try:
-        page.route(url, lambda route: route.fulfill(content_type="text/html", body=fixture))
-        page.goto(url)
-        page.add_script_tag(path=str(Path(__file__).resolve().parents[1] /
-                                     "public/js/browser_print_page_numbering_v3.js"))
-        page.wait_for_timeout(150)  # Let the initial context-free probe refresh settle.
-        config = {"enabled": True, "show_first_page": True, "position": "Bottom Center",
-                  "anchor": "Page Edge", "format": "Page Number of Total", "language": "English",
-                  "page_size": "A4", "page_top_margin": 12, "page_bottom_margin": 12}
-        for show_first in (True, False):
-            page.wait_for_timeout(150)  # Drain any afterprint refresh from the previous PDF.
-            page.evaluate("(config) => window.qorgBrowserPageNumbering.render(config)",
-                          {**config, "show_first_page": show_first})
-            assert page.locator("#qorg-native-print-page-counters").count() == 1
-            pdf = page.pdf(prefer_css_page_size=True, display_header_footer=False)
-            (output / f"physical-page-numbers-{show_first}.pdf").write_bytes(pdf)
-            sheets = PdfReader(BytesIO(pdf)).pages
-            assert len(sheets) == 3, len(sheets)
-            for index, sheet in enumerate(sheets, 1):
-                content = sheet.extract_text()
-                expected = f"Page {index} of 3"
-                assert (expected in content) == (show_first or index > 1), content
-                assert "Page 1 of 1" not in content, content
-            print(f"PASS: physical Chromium PDF pages, first-page visibility={show_first}", flush=True)
-    finally:
-        page.close()
-
-
 def main():
     output = Path(os.environ.get("QORG_UI_EVIDENCE_DIR", "ui-evidence"))
     output.mkdir(parents=True, exist_ok=True)
@@ -590,14 +550,14 @@ def main():
                 print(f"FAIL: portal presentation: {exc}", flush=True)
                 if lifecycle_error is None:
                     lifecycle_error = exc
-            try:
-                verify_print_presentation(context, output)
-                verify_physical_page_numbers(context, output)
-                verify_saved_numbering_policy(context, output)
-            except Exception as exc:
-                print(f"FAIL: native print presentation: {exc}", flush=True)
-                if lifecycle_error is None:
-                    lifecycle_error = exc
+            for print_test in (verify_print_presentation, verify_physical_page_numbers,
+                               verify_saved_numbering_policy, verify_repeated_letterhead):
+                try:
+                    print_test(context, output)
+                except Exception as exc:
+                    print(f"FAIL: {print_test.__name__}: {exc}", flush=True)
+                    if lifecycle_error is None:
+                        lifecycle_error = exc
             if lifecycle_error is not None:
                 raise lifecycle_error
         except Exception:

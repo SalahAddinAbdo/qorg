@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const RUNTIME_VERSION = "2.5.0";
+  const RUNTIME_VERSION = "2.6.0";
   if (window.__qorgBrowserPageNumberingVersion === RUNTIME_VERSION) return;
   window.__qorgBrowserPageNumberingVersion = RUNTIME_VERSION;
   window.__qorgBrowserPageNumberingLoaded = true;
@@ -12,6 +12,10 @@
   const PHYSICAL_PAGE_CLASS = "qorg-physical-print-page";
   const FALLBACK_ROOT_CLASS = "qorg-fallback-print-root";
   const NATIVE_STYLE_ID = "qorg-native-print-page-counters";
+  const LETTERHEAD_STYLE_ID = "qorg-native-print-letterhead";
+  const LETTERHEAD_LAYER = "qorg-repeated-letterhead";
+  const repeatedSources = new Set();
+  const repeatedLayers = new Set();
   const cache = new Map();
   let bootTimer = null;
   let observer = null;
@@ -202,6 +206,12 @@
 
   function removeNumbers() {
     document.getElementById?.(NATIVE_STYLE_ID)?.remove();
+    document.getElementById?.(LETTERHEAD_STYLE_ID)?.remove();
+    document.documentElement.classList?.remove("qorg-repeated-letterhead-active", "qorg-overlay-numbering-active");
+    for (const node of repeatedSources) node.removeAttribute("data-qorg-repeat-source");
+    for (const node of repeatedLayers) node.remove();
+    repeatedSources.clear();
+    repeatedLayers.clear();
     document.documentElement.classList?.remove("qorg-native-page-counters");
     document.querySelectorAll("." + NUMBER_CLASS).forEach((node) => node.remove());
     for (const [node, saved] of managedPages) {
@@ -374,33 +384,145 @@
   }
 
 
-  // Chromium margin boxes count physical sheets, including automatic breaks
-  // inside a single document container. No DOM total can reliably do that.
-  function physicalPageCSS(config, geometry) {
+  const bounded = (value, fallback, low, high) => {
+    const n = value == null || value === "" ? fallback : Number(value);
+    return Math.min(high, Math.max(low, Number.isFinite(n) ? n : fallback));
+  };
+
+  function shouldRepeatLetterhead(config) {
+    const marker = document.querySelector("#qorg-browser-letterhead-policy");
+    if (marker?.dataset?.noLetterhead === "1") return false;
+    if (marker?.dataset?.repeat !== undefined) return marker.dataset.repeat === "1";
+    return Boolean(config.repeat_header_footer);
+  }
+
+  function nonemptyLetterhead(node) {
+    return Boolean(node?.textContent?.trim() || node?.querySelector?.("img, svg, canvas, object, table"));
+  }
+
+  function prepareRepeatedLetterhead(config, geometry) {
+    const root = printRoot();
+    const bands = {};
+    if (!root?.querySelectorAll || !document.body || !shouldRepeatLetterhead(config)) return bands;
+    // Do not repeat the document heading or a table header. Repeat only the
+    // official Letter Head markup. Fall back to the native wrapper for custom
+    // HTML which has no standard letter-head class.
+    const definitions = [
+      ["top", ".letter-head-container, .letter-head", "#header-html"],
+      ["bottom", ".letter-head-footer", "#footer-html"]
+    ];
+    for (const [edge, selector, fallback] of definitions) {
+      let sources = [...root.querySelectorAll(selector)].filter(nonemptyLetterhead);
+      sources = sources.filter(node => !sources.some(other => other !== node && other.contains(node)));
+      if (!sources.length && getContext().print_format !== "Standard") sources = [...root.querySelectorAll(fallback)].filter(node => {
+        const copy = node.cloneNode(true);
+        copy.querySelectorAll("p.page-number.visible-pdf").forEach(n => n.remove());
+        return nonemptyLetterhead(copy);
+      });
+      if (!sources.length) continue;
+      const source = sources[0];
+      const layer = document.createElement("div");
+      layer.className = LETTERHEAD_LAYER + " qorg-repeat-" + edge;
+      layer.setAttribute("aria-hidden", "true");
+      const clone = source.cloneNode(true);
+      clone.removeAttribute("id");
+      clone.classList.remove("hidden-pdf", "visible-pdf");
+      clone.querySelectorAll("script, p.page-number.visible-pdf").forEach(node => node.remove());
+      // Hide only the original Letter Head wrapper in print. Keep all other
+      // document content (including titles and manual page breaks) intact.
+      layer.appendChild(clone);
+      // Measure before activating print-only positioning. Use a conservative
+      // content width and keep the clone in the same document styling scope.
+      const rootWidth = root.getBoundingClientRect().width;
+      const paperWidth = Math.max(30, (geometry.physicalWidth || 210) - 30) * 96 / 25.4;
+      const width = Math.min(rootWidth || paperWidth, paperWidth);
+      layer.style.cssText = "position:absolute!important;visibility:hidden!important;pointer-events:none!important;" +
+        "left:0!important;top:0!important;width:" + width + "px!important;display:block!important;box-sizing:border-box!important;";
+      root.appendChild(layer);
+      repeatedLayers.add(layer);
+      // Some customer Letter Heads already contain a fixed element. On our
+      // repeating copy it must participate in the band's measured height.
+      for (const node of [clone, ...clone.querySelectorAll("*")]) {
+        if (window.getComputedStyle(node).position === "fixed") {
+          node.style.setProperty("position", "relative", "important");
+          node.style.setProperty("inset", "auto", "important");
+          for (const prop of ["top", "right", "bottom", "left"]) node.style.setProperty(prop, "auto", "important");
+          node.style.setProperty("transform", "none", "important");
+        }
+      }
+      const mm = Math.ceil(Math.max(layer.getBoundingClientRect().height, layer.scrollHeight) * 25.4 / 96 * 10) / 10;
+      if (!Number.isFinite(mm) || mm <= 0 || mm >= (geometry.physicalHeight || 297) / 2) {
+        layer.remove();
+        repeatedLayers.delete(layer);
+        continue;
+      }
+      const originalNodes = sources.map(node => {
+        const wrapper = node.closest(fallback);
+        if (!wrapper || wrapper === node) return node;
+        const rest = wrapper.cloneNode(true);
+        rest.querySelectorAll(selector + ", p.page-number.visible-pdf").forEach(el => el.remove());
+        // Hide a now-empty native wrapper as well, avoiding a blank footer
+        // margin/fixed shell. A standard header may still contain a title.
+        return nonemptyLetterhead(rest) ? node : wrapper;
+      });
+      bands[edge] = {height: mm, layer, sources: originalNodes};
+    }
+    return bands;
+  }
+
+  function physicalLayout(config, geometry, bands = {}, counters = true) {
     const position = /^(Top|Bottom) (Left|Center|Right)$/.test(config.position)
       ? config.position.toLowerCase().split(" ") : ["bottom", "center"];
     const [edge, align] = position;
     const anchor = resolveAnchor(config);
-    const bound = (value, fallback, low, high) => {
-      const n = value == null || value === "" ? fallback : Number(value);
-      return Math.min(high, Math.max(low, Number.isFinite(n) ? n : fallback));
-    };
-    const safe = bound(config.safe_edge_margin, 3, 0, 15);
-    const size = bound(config.font_size, 10, 8, 24);
+    const safe = bounded(config.safe_edge_margin, 3, 0, 15);
+    const size = bounded(config.font_size, 10, 8, 24);
+    const gap = Math.max(2, bounded(config.footer_gap, 3, 0, 15));
+    const line = size * 25.4 / 96 * 1.5;
     const limit = config.offset_unit === "%" ? 20 : 30;
-    const offset = (value, distance) => bound(value, 0, -limit, limit) *
+    const offset = (value, distance) => bounded(value, 0, -limit, limit) *
       (config.offset_unit === "%" ? distance / 100 : 1);
     const x = offset(config.horizontal_offset, geometry.physicalWidth || 210);
     const y = offset(config.vertical_offset, geometry.physicalHeight || 297);
-    const root = printRoot();
-    const header = root?.querySelector?.("#header-html, .letter-head, .letterhead, .document-header-content");
-    const headerHeight = header?.getBoundingClientRect?.().height * 25.4 / 96;
-    const reserve = anchor === "Above Footer"
-      ? bound(config.footer_reserve_height, 12, 0, 40) + bound(config.footer_gap, 3, 0, 15)
-      : anchor === "Below Header" ? (headerHeight || 18) + safe : safe;
-    const padding = Math.max(safe, reserve + (edge === "top" ? y : -y));
-    const margin = Math.max(bound(config[edge === "top" ? "page_top_margin" : "page_bottom_margin"], 10, 0, 100),
-      padding + size * 25.4 / 96 * 1.5);
+    const result = {edge, align, safe, size, x, padding: safe, margins: {}, bandStarts: {}};
+    for (const side of ["top", "bottom"]) {
+      const band = bands[side];
+      const h = band ? band.height : 0;
+      const bandHeight = side === "bottom" && band ? Math.max(h, bounded(config.footer_reserve_height, 12, 0, 40)) : h;
+      let bandStart = safe;
+      let numberEnd = 0;
+      if (counters && side === edge) {
+        const innerAnchor = anchor !== "Page Edge";
+        const fallbackReserve = side === "bottom" ? bounded(config.footer_reserve_height, 12, 0, 40) : 18;
+        const minPadding = innerAnchor ? safe + (band ? bandHeight : fallbackReserve) + gap : safe;
+        const padding = Math.max(minPadding, minPadding + (side === "top" ? y : -y));
+        result.padding = padding;
+        numberEnd = padding + line;
+        // Page Edge numbering is outside the official band. For the inner
+        // anchors the official band is outside the number. Never overlap.
+        if (band && !innerAnchor) bandStart = numberEnd + gap;
+      }
+      result.bandStarts[side] = bandStart;
+      const minimum = Math.max(band ? bandStart + bandHeight + gap : 0, numberEnd ? numberEnd + gap : 0);
+      result.margins[side] = Math.max(bounded(config[side === "top" ? "page_top_margin" : "page_bottom_margin"], 10, 0, 100), minimum);
+    }
+    return result;
+  }
+
+  // Chromium margin boxes count physical sheets, including automatic breaks.
+  // The original QOrg overlay is hidden in print only after CSSOM confirms
+  // that the replacement counter is actually supported.
+  function physicalPageCSS(config, geometry, bands = {}, counters = true) {
+    const layout = physicalLayout(config, geometry, bands, counters);
+    const {edge, align, safe, size, x, padding, margins} = layout;
+    const paper = geometry.source !== "css-page-rule" && geometry.physicalWidth && geometry.physicalHeight
+      ? "size:" + geometry.physicalWidth + "mm " + geometry.physicalHeight + "mm;" : "";
+    // Reserved official bands are a minimum even if the Print Format has
+    // previously set a conflicting margin for the first or following pages.
+    const priority = Object.keys(bands).length ? "!important" : "";
+    const page = "@media print { @page {" + paper + "margin-top:" + margins.top +
+      "mm" + priority + ";margin-bottom:" + margins.bottom + "mm" + priority + ";";
+    if (!counters) return page + "} }";
     const arabic = getLanguage(config) === "ar";
     const counter = "counter(page)";
     const total = "counter(pages)";
@@ -412,31 +534,82 @@
         (arabic ? ' " من " ' : ' " of " ') + total
     }[config.format] || '"Page " ' + counter + ' " of " ' + total;
     const box = "@" + edge + "-" + align;
-    // Preserve the offset direction. At the physical edge the safety
-    // margin is the minimum distance, so an outward move is clamped.
     const left = align === "left" ? Math.max(safe, safe + x) : align === "center" ? Math.max(0, x * 2) : 0;
     const right = align === "right" ? Math.max(safe, safe - x) : align === "center" ? Math.max(0, -x * 2) : 0;
-    const paper = geometry.source !== "css-page-rule" && geometry.physicalWidth && geometry.physicalHeight
-      ? "size:" + geometry.physicalWidth + "mm " + geometry.physicalHeight + "mm;" : "";
-    const otherEdge = edge === "top" ? "bottom" : "top";
-    const otherMargin = bound(config[otherEdge === "top" ? "page_top_margin" : "page_bottom_margin"], 10, 0, 100);
-    return "@media print { @page {" + paper + "margin-" + edge + ":" + margin + "mm;" +
-      "margin-" + otherEdge + ":" + otherMargin + "mm;" +
-      box + "{content:" + content + ";font-size:" + size + "px;line-height:1.2;font-weight:600;" +
+    return page + box + "{content:" + content + ";font-size:" + size + "px;line-height:1.2;font-weight:600;" +
       "color:#111;direction:" + (arabic ? "rtl" : "ltr") + ";text-align:" + align + ";vertical-align:" + edge + ";" +
       "padding-" + edge + ":" + padding + "mm;padding-left:" + left + "mm;padding-right:" + right + "mm;}" +
       "}" + (!config.show_first_page ? "@page :first {" + box + "{content:none;}}" : "") +
-      "html.qorg-native-page-counters ." + NUMBER_CLASS + "{display:none!important;} }";
+      "html.qorg-native-page-counters ." + NUMBER_CLASS + "{display:none!important;}" +
+      "html.qorg-native-page-counters p.text-center.small.page-number.visible-pdf{display:none!important;} }";
+  }
+
+  function hasPhysicalCounter(style) {
+    function contains(rules) {
+      return Array.from(rules || []).some(rule => {
+        const content = rule.style?.getPropertyValue("content") || "";
+        return (content.includes("counter(page)") && /^@(top|bottom)-/.test(String(rule.cssText))) ||
+          (rule.cssRules && contains(rule.cssRules));
+      });
+    }
+    try { return contains(style.sheet?.cssRules); } catch (_) { return false; }
+  }
+
+  function activateRepeatedLetterhead(style, bands, layout) {
+    if (!Object.keys(bands).length) return;
+    const rules = ["@media screen { ." + LETTERHEAD_LAYER + "{display:none!important;} }",
+      "@media print { html.qorg-repeated-letterhead-active [data-qorg-repeat-source]{display:none!important;}" +
+      "html.qorg-repeated-letterhead-active .print-format{overflow:visible!important;}" +
+      "html.qorg-repeated-letterhead-active ." + LETTERHEAD_LAYER + "{display:block!important;visibility:visible!important;" +
+      "position:fixed!important;left:0!important;right:0!important;width:auto!important;margin:0!important;padding:0!important;" +
+      "z-index:1000!important;pointer-events:none!important;box-sizing:border-box!important;break-inside:avoid!important;}"];
+    for (const side of Object.keys(bands)) {
+      const {layer, sources} = bands[side];
+      layer.style.cssText = "";
+      const inset = layout.bandStarts[side] - layout.margins[side];
+      const other = side === "top" ? "bottom" : "top";
+      rules.push("html.qorg-repeated-letterhead-active .qorg-repeat-" + side + "{" + side + ":" + inset +
+        "mm!important;" + other + ":auto!important;}");
+      for (const node of sources) {
+        node.setAttribute("data-qorg-repeat-source", side);
+        repeatedSources.add(node);
+      }
+    }
+    rules.push("}");
+    style.textContent += rules.join("\n");
+    document.documentElement.classList.add("qorg-repeated-letterhead-active");
   }
 
   function installPhysicalCounters(config, geometry) {
-    if (!window.CSSMarginRule || !document.head) return;
-    const style = document.createElement("style");
-    style.id = NATIVE_STYLE_ID;
-    style.textContent = physicalPageCSS(config, geometry);
-    if (isDeskPreviewFrame() && geometry.physicalWidth && geometry.physicalHeight) {
-      // Native Frappe preview CSS sizes the outer body, not the .print-format.
-      // Apply saved fallback paper geometry there in screen media only.
+    if (!document.head) return false;
+    let bands = prepareRepeatedLetterhead(config, geometry);
+    let counters = Boolean(config.enabled && window.CSSMarginRule);
+    let layout = physicalLayout(config, geometry, bands, counters);
+    if (layout.margins.top + layout.margins.bottom > (geometry.physicalHeight || 297) - 20) {
+      // Preserve the original layout if the official content is too large for
+      // the paper; never hide the only letterhead in this fallback.
+      for (const {layer} of Object.values(bands)) { layer.remove(); repeatedLayers.delete(layer); }
+      bands = {};
+      layout = physicalLayout(config, geometry, bands, counters);
+    }
+    if (!counters && !Object.keys(bands).length) return false;
+    let style = document.createElement("style");
+    style.id = counters ? NATIVE_STYLE_ID : LETTERHEAD_STYLE_ID;
+    style.textContent = physicalPageCSS(config, geometry, bands, counters);
+    document.head.appendChild(style);
+    if (counters && !hasPhysicalCounter(style)) {
+      // CSS feature probing must prove a real counter exists before replacing
+      // the app's DOM overlay. Repetition can still work with basic @page.
+      style.remove();
+      counters = false;
+      if (!Object.keys(bands).length) return false;
+      layout = physicalLayout(config, geometry, bands, false);
+      style = document.createElement("style");
+      style.id = LETTERHEAD_STYLE_ID;
+      style.textContent = physicalPageCSS(config, geometry, bands, false);
+      document.head.appendChild(style);
+    }
+    if (counters && isDeskPreviewFrame() && geometry.physicalWidth && geometry.physicalHeight) {
       const top = Math.max(0, Number(config.page_top_margin ?? 10));
       const bottom = Math.max(0, Number(config.page_bottom_margin ?? 10));
       style.textContent += "@media screen { html.qorg-native-page-counters body {" +
@@ -444,8 +617,9 @@
         "mm!important;box-sizing:border-box!important;padding-top:" + top +
         "mm!important;padding-bottom:" + bottom + "mm!important;} }";
     }
-    document.head.appendChild(style);
-    document.documentElement.classList.add("qorg-native-page-counters");
+    activateRepeatedLetterhead(style, bands, layout);
+    if (counters) document.documentElement.classList.add("qorg-native-page-counters");
+    return counters;
   }
 
   function suspendPreviewFloor() {
@@ -460,33 +634,32 @@
 
   function render(config) {
     removeNumbers();
-    if (!config || !config.enabled || !isPrintView()) return 0;
+    if (!config || !isPrintView()) return 0;
 
     const pageInfo = getPageInfo(config);
     const pages = pageInfo.pages;
     const total = pages.length;
     if (!total) return 0;
     const geometry = resolvePageGeometry(config);
-    installPhysicalCounters(config, geometry);
-    // A long logical page is not a reliable physical-page preview. Do not
-    // display a misleading total on screen when the content already exceeds
-    // the configured sheet; native print still generates every page number.
-    const exceedsSheet = document.documentElement.classList?.contains("qorg-native-page-counters") &&
-      pages.some(page => page.scrollHeight > geometry.printableHeight * 96 / 25.4 + 2);
+    const physicalCounters = installPhysicalCounters(config, geometry);
+    if (!config.enabled) return 0;
+    // Keep the application preview number visible. If the logical container
+    // overflows, its exact physical total is unknown until native print.
+    const exceedsSheet = physicalCounters && pages.some(page => page.scrollHeight > geometry.printableHeight * 96 / 25.4 + 2);
 
     pages.forEach((page, index) => {
       page.classList.add(PAGE_CLASS);
       page.classList.add(pageInfo.physicalContainers ? PHYSICAL_PAGE_CLASS : FALLBACK_ROOT_CLASS);
       configurePageGeometry(page, config, geometry);
 
-      if (exceedsSheet || (index === 0 && !config.show_first_page)) return;
+      if (index === 0 && !config.show_first_page) return;
 
       const number = document.createElement("div");
       const position = String(config.position || "Bottom Center").toLowerCase().replace(/\s+/g, "-");
       const anchor = resolveAnchor(config).toLowerCase().replace(/\s+/g, "-");
       number.className = NUMBER_CLASS + " qorg-pos-" + position + " qorg-anchor-" + anchor;
       number.dir = getLanguage(config) === "ar" ? "rtl" : "ltr";
-      number.textContent = getLabel(config, index + 1, total);
+      number.textContent = getLabel(config, index + 1, exceedsSheet ? "…" : total);
       number.style.setProperty("--qorg-pn-size", String(config.font_size || 10) + "px");
       number.style.setProperty("--qorg-pn-safe", String(config.safe_edge_margin == null ? 3 : config.safe_edge_margin) + "mm");
       applyEffectiveAnchor(number, config, position, anchor);
@@ -495,6 +668,7 @@
     });
 
     const count = document.querySelectorAll("." + NUMBER_CLASS).length;
+    if (count && !physicalCounters) document.documentElement.classList?.add("qorg-overlay-numbering-active");
     document.documentElement.dataset.qorgPageNumberCount = String(count);
     document.documentElement.dataset.qorgPageContainerSource = pageInfo.source;
     document.documentElement.dataset.qorgPageGeometrySource = geometry.source;
@@ -521,6 +695,10 @@
     try {
       cache.clear();
       await refresh();
+      // Letter Head logos and fonts must be measured after they finish loading.
+      if (document.fonts?.ready) await Promise.race([document.fonts.ready, new Promise(resolve => setTimeout(resolve, 1200))]);
+      const images = [...(printRoot()?.querySelectorAll?.("img") || [])].filter(img => !img.complete);
+      if (images.length) await Promise.race([Promise.allSettled(images.map(img => img.decode?.())), new Promise(resolve => setTimeout(resolve, 1200))]);
       // Let layout and print CSS settle before Chromium snapshots the page.
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       nativePrint();
@@ -556,7 +734,7 @@
     observer = new MutationObserver(records => {
       // Rendering the numbering itself must not re-trigger the renderer.
       if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(
-        node => node.id !== NATIVE_STYLE_ID && !node.classList?.contains(NUMBER_CLASS)))) scheduleRefresh(80);
+        node => ![NATIVE_STYLE_ID, LETTERHEAD_STYLE_ID].includes(node.id) && !node.classList?.contains(NUMBER_CLASS) && !node.classList?.contains(LETTERHEAD_LAYER)))) scheduleRefresh(80);
     });
     observer.observe(root.parentElement || root, { childList: true, subtree: true });
     // Keep observing for delayed format or language changes. The observer is
@@ -584,6 +762,7 @@
     context: getContext,
     geometry: resolvePageGeometry,
     physicalPageCSS,
+    physicalLayout,
     version: RUNTIME_VERSION,
     prepareAndPrint,
   };

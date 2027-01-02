@@ -2479,7 +2479,7 @@ class TestRuntimeReadiness(IntegrationTestCase):
         self.assertIn("13mm", str(rendered))
         disabled = BeautifulSoup(apply_native_pdf_numbering(html, {**config, "enabled":False}), "html.parser")
         self.assertEqual(len(disabled.select(".qorg-native-pdf-number")), 0)
-        self.assertEqual(disabled.select_one(".page")["style"], "display:none!important")
+        self.assertTrue(disabled.select_one("p.page-number.visible-pdf .page"))  # Native PDF policy is independent.
         custom = '<div id="footer-html"><div class="custom"><span class="page"></span></div></div>'
         self.assertEqual(apply_native_pdf_numbering(custom, config), custom)
 

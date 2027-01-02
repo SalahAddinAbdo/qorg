@@ -26,12 +26,27 @@ def strip_frappe_standard_numbering(html):
 
 
 def apply_native_pdf_numbering(html, config, language="en"):
-    soup = BeautifulSoup(strip_frappe_standard_numbering(html) or "", "html.parser")
+    # Disabling QOrg numbering must not cancel Frappe's separate PDF policy.
+    # Only replace the built-in counter when we actually emit a replacement.
+    if not config["enabled"]:
+        return html
+    stripped = strip_frappe_standard_numbering(html)
+    soup = BeautifulSoup(stripped or "", "html.parser")
     # Respect explicitly authored letterhead page placeholders; do not replace
     # unrelated customized HTML. Frappe already uses these as its source.
     for header in soup.find_all(id=["header-html", "footer-html"]):
-        if header.select_one(".page, .topage"):
-            return html
+        for counter in header.select(".page, .topage"):
+            # Hidden sentinels are not visible numbering.
+            hidden = False
+            for item in [counter, *counter.parents]:
+                if item is header:
+                    break
+                style = "".join(str(item.get("style", "")).lower().split())
+                if item.has_attr("hidden") or "display:none" in style or "visibility:hidden" in style:
+                    hidden = True
+                    break
+            if not hidden:
+                return stripped
 
     position = config["position"].lower().split()
     top = position[0] == "top"
@@ -45,13 +60,6 @@ def apply_native_pdf_numbering(html, config, language="en"):
     if not target:
         target = soup.new_tag("div", id=target_id)
         soup.append(target)
-
-    if not config["enabled"]:
-        # Frappe's _add_page_number skips an existing native counter. A zero
-        # height sentinel suppresses its independent Print Format setting.
-        hidden = soup.new_tag("span", attrs={"class": "page", "style": "display:none!important"})
-        target.append(hidden)
-        return str(soup)
 
     safe = float(config["safe_edge_margin"])
     size = float(config["font_size"])

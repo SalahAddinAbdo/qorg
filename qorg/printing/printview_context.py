@@ -42,11 +42,14 @@ def pdf_body_html(jenv, template, print_format, args):
     # The resolved Print Format document is authoritative, including when
     # Frappe falls back from a restricted or missing requested format.
     name = getattr(print_format, "name", None) or "Standard"
-    request = getattr(frappe.local, "request", None)
-    path = getattr(request, "path", "") or ""
-    generator = frappe.form_dict.get("pdf_generator")
-    if not generator or generator == "chrome" or path.rstrip("/") == "/printview":
-        from qorg.printing.native_pdf_numbering import strip_frappe_standard_numbering
-        html = strip_frappe_standard_numbering(html)
+    # Browser print and native PDF are different paths. Keep Frappe's
+    # PDF-only counter intact here; replace it only in the Chrome PDF renderer
+    # when a real replacement is available.
+    settings = args.get("print_settings") or {}
+    repeat = settings.get("repeat_header_footer")
+    if repeat is not None:
+        from frappe.utils import cint
+        html = (f'<div id="qorg-browser-letterhead-policy" data-repeat="{cint(repeat)}" '
+                f'data-no-letterhead="{cint(args.get("no_letterhead"))}" hidden></div>' + html)
     return inject_typography(_with_browser_numbering(html, doc.doctype, name),
                              doc.doctype, name)

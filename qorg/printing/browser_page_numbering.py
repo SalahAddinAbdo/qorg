@@ -46,6 +46,7 @@ def _row_values(row, defaults):
 
     return {
         "enabled": enabled,
+        "repeat_header_footer": defaults["repeat_header_footer"],
         "position": position,
         "anchor": anchor,
         "format": _value(
@@ -102,6 +103,7 @@ def get_effective_settings(doctype=None, print_format=None):
     settings = frappe.get_single("Print Settings")
     defaults = {
         "enabled": bool(cint(settings.get("qorg_enable_browser_page_numbers"))),
+        "repeat_header_footer": bool(cint(settings.get("repeat_header_footer"))),
         "position": settings.get("qorg_default_page_number_position")
         or "Bottom Center",
         "anchor": settings.get("qorg_default_page_number_anchor") or "Automatic",

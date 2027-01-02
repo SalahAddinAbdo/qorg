@@ -64,7 +64,7 @@ def test_versioned_assets_are_used_by_hooks_and_provisioning():
     assert hooks.count('browser_print_page_numbering_v3.css') == 2
     assert 'browser_print_page_numbering_v3.js' in provisioning
     assert 'browser_print_page_numbering_v3.css' in provisioning
-    assert 'RUNTIME_VERSION = "2.5.0"' in js
+    assert 'RUNTIME_VERSION = "2.6.0"' in js
     assert 'version: RUNTIME_VERSION' in js
     assert 'qorgEffectiveBottom' in js
     assert 'qorg-numbered-print-page' in css

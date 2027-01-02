@@ -1,0 +1,39 @@
+name: QOrg physical browser print
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'qorg/printing/**'
+      - 'qorg/public/js/browser_print_page_numbering_v3.js'
+      - 'qorg/public/css/browser_print_page_numbering_v3.css'
+      - 'qorg/tests/ui_acceptance_print_physical.py'
+      - '.github/workflows/qorg-physical-print.yml'
+  pull_request:
+    paths:
+      - 'qorg/printing/**'
+      - 'qorg/public/js/browser_print_page_numbering_v3.js'
+      - 'qorg/public/css/browser_print_page_numbering_v3.css'
+      - 'qorg/tests/ui_acceptance_print_physical.py'
+      - '.github/workflows/qorg-physical-print.yml'
+permissions:
+  contents: read
+jobs:
+  chromium-physical-print:
+    runs-on: ubuntu-latest
+    env:
+      QORG_UI_EVIDENCE_DIR: print-evidence
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install 'playwright==1.56.0' 'pypdf>=5,<7'
+      - run: python -m playwright install --with-deps chromium
+      - run: python qorg/tests/ui_acceptance_print_physical.py
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: physical-print-evidence
+          path: print-evidence
+          if-no-files-found: ignore
+          retention-days: 7
