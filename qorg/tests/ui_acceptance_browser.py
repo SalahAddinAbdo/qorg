@@ -230,14 +230,19 @@ def verify_saved_numbering_policy(context, output):
         params={"filters": json.dumps([["subject", "=", SUBJECT]]), "fields": '["name"]'})
     assert records.ok, records.status
     name = records.json()["data"][0]["name"]
-    settings_page = context.new_page()
     preview = context.new_page()
     original = None
     generated_formats = []
     try:
-        settings_page.goto(ORIGIN + "/desk", wait_until="domcontentloaded")
-        settings_page.wait_for_function("() => typeof window.frappe?.call === 'function' && !!frappe.boot && !!frappe.csrf_token", timeout=60_000)
-        csrf = settings_page.evaluate("() => frappe.csrf_token")
+        # Read the native authenticated Desk bootstrap without executing its
+        # scripts. Desk can redirect/reload while initializing the workspace,
+        # invalidating a Playwright JavaScript context between two calls.
+        # The session cookie and CSRF token are still checked by Frappe.
+        bootstrap = context.request.get(ORIGIN + "/desk")
+        assert bootstrap.ok, (bootstrap.status, bootstrap.url)
+        token = re.search(r'frappe\.csrf_token\s*=\s*"([^"]+)"', bootstrap.text())
+        assert token, ("Missing native Desk CSRF token", bootstrap.url)
+        csrf = token.group(1)
         def get_settings():
             response = context.request.get(ORIGIN + "/api/method/frappe.client.get",
                 params={"doctype": "Print Settings", "name": "Print Settings"})
@@ -386,7 +391,6 @@ def verify_saved_numbering_policy(context, output):
                 headers={"X-Frappe-CSRF-Token":csrf})
             assert response.ok,(title,response.status,response.text())
         preview.close()
-        settings_page.close()
 
 
 def main():
