@@ -255,6 +255,14 @@ def verify_saved_numbering_policy(context, output):
                 data={"doc": json.dumps(doc)}, headers={"X-Frappe-CSRF-Token": csrf})
             assert response.ok, (response.status, response.text())
             return response.json()["message"]
+        def apply_managed():
+            # Replicate the explicit Apply Managed Print Formats action.
+            # A saved generic rule governs numbering immediately, but the
+            # generated Q Universal Print Format must first be provisioned.
+            response = context.request.post(ORIGIN + "/api/method/qorg.qorg.project_management.print_settings_integration.apply_print_formats",
+                headers={"X-Frappe-CSRF-Token": csrf}, timeout=120_000)
+            assert response.ok, (response.status, response.text())
+            return response.json()["message"]
         original = get_settings()
         import copy
         doc = copy.deepcopy(original)
@@ -286,6 +294,13 @@ def verify_saved_numbering_policy(context, output):
             assert response.ok, (response.status,response.text())
             return response.json()["message"]
         assert effective_policy()["repeat_header_footer"] is True
+        applied = apply_managed()
+        assert applied.get("enabled", 0) > 0, applied
+        doc = get_settings()
+        managed = context.request.get(ORIGIN + "/api/resource/Print Format/Q Universal - Task")
+        assert managed.ok, (managed.status, managed.text())
+        managed = managed.json()["data"]
+        assert managed["doc_type"] == "Task" and not managed["disabled"] and managed["custom_format"], managed["name"]
         # Create formats AFTER saving the rule; no pre-injected QOrg HTML
         # is necessary. Include the real Frappe classic and visual builders.
         headers = {"X-Frappe-CSRF-Token": csrf}
@@ -310,6 +325,7 @@ def verify_saved_numbering_policy(context, output):
         response = context.request.put(ORIGIN + "/api/resource/Print Format/" + visual,
             data={"page_number":"Bottom Right","pdf_generator":"chrome"},headers=headers)
         assert response.ok,(response.status,response.text())
+        failures = []
         for title in ("Standard", "Q Universal - Task", custom, classic, visual):
             print_page = context.new_page()
             try:
@@ -325,67 +341,80 @@ def verify_saved_numbering_policy(context, output):
                 assert print_page.get_by_text(SUBJECT,exact=False).count() > 0,title
                 print_page.screenshot(path=str(output / ("print-format-" + title.replace(" ","-") + ".png")),full_page=True)
                 print("PASS: actual standalone format " + title,flush=True)
+            except Exception as error:
+                failures.append(f"{title}: {error}")
+                print(f"FAIL: actual standalone format {title}: {error}", flush=True)
             finally:
                 print_page.close()
         # The Desk iframe uses the native endpoint, which bypasses the
         # traditional pdf_body_html hook for the visual builder.
-        result = context.request.get(ORIGIN + "/api/method/frappe.www.printview.get_html_and_style",
-            params={"doc":"Task","name":name,"print_format":visual})
-        assert result.ok,(result.status,result.text())
-        builder_html = result.json()["message"]["html"]
-        assert builder_html.lstrip().lower().startswith("<!doctype html>"),builder_html[:120]
-        assert 'data-print-format="' + visual + '"' in builder_html
-        assert 'browser_print_page_numbering_v3.js' in builder_html
-        native_pdf = context.request.get(ORIGIN + "/api/method/frappe.utils.print_format.download_pdf",
-            params={"doctype":"Task","name":name,"format":visual,"language":"en"})
-        assert native_pdf.ok,(native_pdf.status,native_pdf.text())
-        from io import BytesIO
-        from pypdf import PdfReader
-        native_sheets = PdfReader(BytesIO(native_pdf.body())).pages
-        native_text = native_sheets[0].extract_text()
-        assert f"1 / {len(native_sheets)}" in native_text,native_text
-        assert "1 of " not in native_text,native_text
-        (output / "native-builder-download.pdf").write_bytes(native_pdf.body())
-        print("PASS: actual visual builder preview API and native Chrome download",flush=True)
-        preview.goto(ORIGIN + "/desk/print/Task/" + name, wait_until="domcontentloaded")
-        preview.wait_for_function("""() => [...document.querySelectorAll('.preview-beta-wrapper iframe')].some(
-            f => f.contentDocument?.querySelector('#qorg-native-print-page-counters'))""", timeout=90_000)
-        frame = next(f for f in preview.frames if f.url == "about:srcdoc" and
-                     f.locator("#qorg-native-print-page-counters").count())
-        def native_css():
-            return frame.locator("#qorg-native-print-page-counters").text_content()
-        assert "@top-left" in native_css() and "font-size:17px" in native_css(), native_css()
-        assert "margin-bottom:14mm" in native_css(), native_css()
-        generic = next(row for row in doc["qorg_rules"] if row["document_type"] == "Task"
-                       and not row.get("target_print_format"))
-        generic.update(page_number_mode="Show", page_number_position="Bottom Right",
-                       page_number_anchor="Above Footer", page_number_format="Page Number",
-                       page_number_language="Arabic", page_number_font_size=22,
-                       page_number_first_page="No", position_adjustment_mode="Custom",
-                       offset_unit="%", horizontal_offset=-5, vertical_offset=-3, safe_edge_margin=4)
-        doc["repeat_header_footer"] = 0
-        doc = save(doc)
-        assert effective_policy()["repeat_header_footer"] is False
-        # Same loaded iframe, not a new browser or an injected fake config.
-        frame.evaluate("() => window.qorgBrowserPageNumbering.refresh()")
-        css = native_css()
-        assert "@bottom-right" in css and "font-size:22px" in css, css
-        assert "الصفحة" in css and "@page :first" in css and "direction:rtl" in css, css
-        assert "counter(pages)" not in css, css
-        generic = next(row for row in doc["qorg_rules"] if row["document_type"] == "Task"
-                       and not row.get("target_print_format"))
-        generic["page_number_mode"] = "Hide"
-        doc = save(doc)
-        frame.evaluate("() => window.qorgBrowserPageNumbering.refresh()")
-        assert frame.locator("#qorg-native-print-page-counters").count() == 0
-        assert frame.locator(".qorg-browser-page-number").count() == 0
-        preview.screenshot(path=str(output / "saved-numbering-policy.png"), full_page=True)
-        print("PASS: saved global settings, model overrides and disabling in native Desk iframe", flush=True)
+        try:
+            result = context.request.get(ORIGIN + "/api/method/frappe.www.printview.get_html_and_style",
+                params={"doc":"Task","name":name,"print_format":visual})
+            assert result.ok,(result.status,result.text())
+            builder_html = result.json()["message"]["html"]
+            assert builder_html.lstrip().lower().startswith("<!doctype html>"),builder_html[:120]
+            assert 'data-print-format="' + visual + '"' in builder_html
+            assert 'browser_print_page_numbering_v3.js' in builder_html
+            native_pdf = context.request.get(ORIGIN + "/api/method/frappe.utils.print_format.download_pdf",
+                params={"doctype":"Task","name":name,"format":visual,"language":"en"})
+            assert native_pdf.ok,(native_pdf.status,native_pdf.text())
+            from io import BytesIO
+            from pypdf import PdfReader
+            native_sheets = PdfReader(BytesIO(native_pdf.body())).pages
+            native_text = native_sheets[0].extract_text()
+            assert f"1 / {len(native_sheets)}" in native_text,native_text
+            assert "1 of " not in native_text,native_text
+            (output / "native-builder-download.pdf").write_bytes(native_pdf.body())
+            print("PASS: actual visual builder preview API and native Chrome download",flush=True)
+        except Exception as error:
+            failures.append(f"visual builder API and PDF: {error}")
+            print(f"FAIL: visual builder API and PDF: {error}", flush=True)
+        try:
+            preview.goto(ORIGIN + "/desk/print/Task/" + name, wait_until="domcontentloaded")
+            preview.wait_for_function("""() => [...document.querySelectorAll('.preview-beta-wrapper iframe')].some(
+                f => f.contentDocument?.querySelector('#qorg-native-print-page-counters'))""", timeout=90_000)
+            frame = next(f for f in preview.frames if f.url == "about:srcdoc" and
+                         f.locator("#qorg-native-print-page-counters").count())
+            def native_css():
+                return frame.locator("#qorg-native-print-page-counters").text_content()
+            assert "@top-left" in native_css() and "font-size:17px" in native_css(), native_css()
+            assert "margin-bottom:14mm" in native_css(), native_css()
+            generic = next(row for row in doc["qorg_rules"] if row["document_type"] == "Task"
+                           and not row.get("target_print_format"))
+            generic.update(page_number_mode="Show", page_number_position="Bottom Right",
+                           page_number_anchor="Above Footer", page_number_format="Page Number",
+                           page_number_language="Arabic", page_number_font_size=22,
+                           page_number_first_page="No", position_adjustment_mode="Custom",
+                           offset_unit="%", horizontal_offset=-5, vertical_offset=-3, safe_edge_margin=4)
+            doc["repeat_header_footer"] = 0
+            doc = save(doc)
+            assert effective_policy()["repeat_header_footer"] is False
+            # Same loaded iframe, not a new browser or an injected fake config.
+            frame.evaluate("() => window.qorgBrowserPageNumbering.refresh()")
+            css = native_css()
+            assert "@bottom-right" in css and "font-size:22px" in css, css
+            assert "الصفحة" in css and "@page :first" in css and "direction:rtl" in css, css
+            assert "counter(pages)" not in css, css
+            generic = next(row for row in doc["qorg_rules"] if row["document_type"] == "Task"
+                           and not row.get("target_print_format"))
+            generic["page_number_mode"] = "Hide"
+            doc = save(doc)
+            frame.evaluate("() => window.qorgBrowserPageNumbering.refresh()")
+            assert frame.locator("#qorg-native-print-page-counters").count() == 0
+            assert frame.locator(".qorg-browser-page-number").count() == 0
+            preview.screenshot(path=str(output / "saved-numbering-policy.png"), full_page=True)
+            print("PASS: saved global settings, model overrides and disabling in native Desk iframe", flush=True)
+        except Exception as error:
+            failures.append(f"saved policy in Desk iframe: {error}")
+            print(f"FAIL: saved policy in Desk iframe: {error}", flush=True)
+        assert not failures, " | ".join(failures)
     finally:
         if original is not None:
             latest = get_settings()
             original["modified"] = latest["modified"]
             save(original)
+            apply_managed()
         for title in generated_formats:
             response = context.request.delete(ORIGIN + "/api/resource/Print Format/" + title,
                 headers={"X-Frappe-CSRF-Token":csrf})
