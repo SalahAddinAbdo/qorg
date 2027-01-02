@@ -29,12 +29,13 @@ class AllocationClosureTests(Base):
         run = Doc(docstatus=1, run_status="Approved", journal_entry=None, allocation_rule="A", posting_date="2026-12-27")
         rule = Doc(docstatus=1)
         self.f.get_doc.side_effect = [run, rule]
-        for fn in ("_validate_period", "_validate_project_statuses", "_validate_run_sources", "_check_budget", "preview_run"):
+        for fn in ("_validate_period", "_validate_project_statuses", "_validate_approved_targets", "_validate_run_sources", "_check_budget", "preview_run"):
             setattr(self.e, fn, Mock())
         self.e.post_run = Mock(side_effect=lambda doc: doc.set("journal_entry", "J"))
         self.f.has_permission = Mock(return_value=True)
         self.assertEqual(self.e.recreate_allocation_journal("R"), "J")
         self.e.preview_run.assert_not_called()
+        self.e._validate_approved_targets.assert_called_once_with(run, rule)
         self.e._validate_run_sources.assert_called_once_with(run)
         self.e._check_budget.assert_called_once_with(run, rule, lock=True)
         self.e.post_run.assert_called_once_with(run)

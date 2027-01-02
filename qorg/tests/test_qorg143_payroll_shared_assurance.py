@@ -114,11 +114,15 @@ class SharedAllocationTests(Base):
 
     def test_cancel_requires_handling_draft_and_protects_posted_original(self):
         doc=Doc(name="R",journal_entry="J",reversal_journal_entry=None,db_set=Mock())
+        self.f.db.exists.return_value=False
         self.f.db.get_value.return_value=0
         with self.assertRaises(Denied):self.e.reverse_run(doc)
         self.f.db.get_value.return_value=1
         with self.assertRaises(Denied):self.e.reverse_run(doc)
         doc.reversal_journal_entry="REV"
+        self.f.db.exists.return_value=True
+        with self.assertRaises(Denied):self.e.reverse_run(doc)
+        self.f.db.exists.return_value=False
         self.e.reverse_run(doc)
         doc.db_set.assert_any_call("run_status","Reversed",update_modified=False)
 

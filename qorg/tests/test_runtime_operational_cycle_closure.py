@@ -156,7 +156,7 @@ class TestRuntimeOperationalCycleClosure(IntegrationTestCase):
             "indirect_cost_expense_account":expense,"indirect_cost_recovery_account":income,
             "justification":"CI project expense is the recovery base",
             "rate_periods":[{"effective_from":today(),"indirect_cost_rate":10,
-                             "eligible_base_method":"Eligible Direct Expense"}],
+                             "eligible_base_method":"Eligible Direct Expense", "change_reason":"CI initial approved rate"}],
             "targets":[{"project":project,"cost_center":center,"budget_line":leaves[0],
                         "allocation_percentage":100,"allow_allocation":1}]}).insert().submit()
 
