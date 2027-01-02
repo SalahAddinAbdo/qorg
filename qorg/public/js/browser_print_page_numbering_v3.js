@@ -121,7 +121,7 @@
   function printRoot() {
     if (!isDeskPreviewFrame() && /^\/(desk|app)(\/|$)/.test(location.pathname) &&
         document.querySelector(".preview-beta-wrapper iframe")) return null;
-    const roots = [...document.querySelectorAll(".print-format:not(." + LETTERHEAD_LAYER + "), .print-preview")];
+    const roots = [...document.querySelectorAll(".print-format, .print-preview")].filter(node => !node.classList?.contains(LETTERHEAD_LAYER));
     return roots.find(node => node.getClientRects().length) || roots[0] || null;
   }
 
