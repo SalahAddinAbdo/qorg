@@ -2,7 +2,8 @@ import json
 import frappe
 from frappe import _
 from frappe.utils import flt, getdate, now_datetime, add_days, add_months, date_diff, nowdate, cint
-from qorg.qorg.shared_cost_allocation.validation import validate_rule, target_applies, permits_post_closeout_adjustment
+from qorg.qorg.shared_cost_allocation.validation import validate_rule
+from qorg.qorg.shared_cost_allocation.eligibility import target_applies, permits_post_closeout_adjustment
 from qorg.qorg.enterprise_foundation.effective_settings import get_company_effective_setting
 
 PAYROLL_VOUCHERS={"Payroll Entry","Salary Slip"}
