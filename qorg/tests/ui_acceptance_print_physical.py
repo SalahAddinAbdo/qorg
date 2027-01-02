@@ -48,6 +48,85 @@ def verify_physical_page_numbers(context, output):
         page.close()
 
 
+
+def verify_numbering_settings_matrix(context, output):
+    """Validate exact number content + geometry on actual physical PDF sheets."""
+    from io import BytesIO
+    from pypdf import PdfReader
+    page = context.new_page()
+    url = ORIGIN + "/printview?ci_numbering_matrix=1"
+    fixture = """<!doctype html><html lang="en"><head><style>
+    body{margin:0;font:12px Arial}.print-format{width:100%}
+    section:not(:last-child){break-after:page}
+    </style></head><body><div class="print-format"><section>CI FIRST</section>
+    <section>CI SECOND</section></div></body></html>"""
+    base = {"enabled": True, "show_first_page": True, "position": "Bottom Center",
+            "anchor": "Page Edge", "format": "Page Number of Total", "language": "English",
+            "page_size": "A4", "page_orientation": "Portrait", "page_top_margin": 12,
+            "page_bottom_margin": 12, "safe_edge_margin": 3, "font_size": 10,
+            "repeat_header_footer": False}
+    def render(label, **changes):
+        page.wait_for_timeout(120)
+        page.evaluate("(config) => window.qorgBrowserPageNumbering.render(config)", {**base, **changes})
+        pdf = page.pdf(prefer_css_page_size=True, display_header_footer=False)
+        (output / ("numbering-matrix-" + label + ".pdf")).write_bytes(pdf)
+        sheets = PdfReader(BytesIO(pdf)).pages
+        assert len(sheets) == 2, (label, len(sheets))
+        return sheets
+    def positions(sheet, label="Page"):
+        boxes = []
+        def visitor(text, cm, tm, font, size):
+            if label not in text:
+                return
+            x = tm[4]*cm[0] + tm[5]*cm[2] + cm[4]
+            y = tm[4]*cm[1] + tm[5]*cm[3] + cm[5]
+            boxes.append((x, y, size * abs(cm[0])))
+        sheet.extract_text(visitor_text=visitor)
+        assert boxes, (label, sheet.extract_text())
+        return boxes[0]
+    try:
+        page.route(url, lambda route: route.fulfill(content_type="text/html", body=fixture))
+        page.goto(url)
+        page.add_script_tag(path=str(Path(__file__).resolve().parents[1] /
+                                     "public/js/browser_print_page_numbering_v3.js"))
+        points = {}
+        for side in ("Top", "Bottom"):
+            for alignment in ("Left", "Center", "Right"):
+                position = side + " " + alignment
+                sheets = render(position.replace(" ", "-"), position=position)
+                for index, sheet in enumerate(sheets, 1):
+                    assert f"Page {index} of 2" in sheet.extract_text()
+                points[position] = positions(sheets[0])
+            assert points[side+" Left"][0] < points[side+" Center"][0] < points[side+" Right"][0], points
+        assert points["Top Center"][1] > points["Bottom Center"][1], points
+        for fmt, expected in (("Number", "1"), ("Number of Total", "1 / 2"),
+                              ("Page Number", "Page 1"), ("Page Number of Total", "Page 1 of 2")):
+            sheets = render(fmt.replace(" ", "-"), format=fmt)
+            text = sheets[0].extract_text().replace("CI FIRST", "").strip()
+            assert text == expected, (fmt, text)
+        sheets = render("Arabic", language="Arabic")
+        assert "1" in sheets[0].extract_text() and "2" in sheets[0].extract_text()
+        css = page.locator("#qorg-native-print-page-counters").text_content()
+        assert "الصفحة" in css and "direction:rtl" in css, css
+        bigger = positions(render("font-size", font_size=22)[0])
+        assert bigger[2] > points["Bottom Center"][2] * 1.5, (bigger, points)
+        shifted = positions(render("offset-mm", horizontal_offset=15, vertical_offset=-5)[0])
+        assert shifted[0] > points["Bottom Center"][0] + 20 and shifted[1] > points["Bottom Center"][1] + 5, (shifted, points)
+        percent = positions(render("offset-percent", offset_unit="%", horizontal_offset=5, vertical_offset=-3)[0])
+        assert percent[0] > points["Bottom Center"][0] + 10 and percent[1] > points["Bottom Center"][1] + 10, (percent, points)
+        safe = positions(render("safe-edge", safe_edge_margin=9)[0])
+        assert safe[1] > points["Bottom Center"][1] + 10, (safe, points)
+        landscape = render("landscape", page_size="A5", page_orientation="Landscape")[0]
+        assert abs(float(landscape.mediabox.width) - 210*72/25.4) < 3
+        assert abs(float(landscape.mediabox.height) - 148*72/25.4) < 3
+        custom = render("custom", page_size="Custom", custom_page_width=170, printable_page_height=200,
+                        page_top_margin=16, page_bottom_margin=19)[0]
+        assert abs(float(custom.mediabox.width) - 170*72/25.4) < 3
+        assert abs(float(custom.mediabox.height) - 235*72/25.4) < 3
+        print("PASS: physical numbering six positions, four formats, Arabic, font size, mm/percent offsets, safe edge, paper geometry", flush=True)
+    finally:
+        page.close()
+
 def verify_repeated_letterhead(context, output):
     """Real Chromium PDF, automatic table pagination, fixed customer footer."""
     from io import BytesIO
@@ -163,6 +242,7 @@ def main():
         try:
             verify_physical_page_numbers(context, output)
             verify_repeated_letterhead(context, output)
+            verify_numbering_settings_matrix(context, output)
         finally:
             context.close()
             browser.close()
