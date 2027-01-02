@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 
 import frappe
 from frappe import _
@@ -76,7 +77,13 @@ def upgrade_numbering_asset_urls(value):
 def _with_browser_numbering(html, doctype, print_format):
     html = upgrade_numbering_asset_urls(html or "")
     if _BROWSER_NUMBERING_MARKER in html:
-        return html
+        # A copied/renamed Print Format may still carry its old document
+        # marker. Always replace the generated context with the resolved one.
+        marker = _browser_numbering_bootstrap(doctype, print_format).split("\n", 1)[0]
+        context = re.compile(r'<div id="qorg-browser-print-context"[^>]*></div>')
+        if context.search(html):
+            return context.sub(lambda _: marker, html, count=1)
+        return marker + "\n" + html
     return f"{_browser_numbering_bootstrap(doctype, print_format)}\n{html}"
 
 

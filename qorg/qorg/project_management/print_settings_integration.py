@@ -32,7 +32,7 @@ CUSTOM_FIELDS = {
         {"fieldname":"qorg_browser_numbering_section","label":"Browser Print Page Numbering","fieldtype":"Section Break","insert_after":"qorg_print_font_en","is_system_generated":1},
 
         # Column 1: number appearance and content.
-        {"fieldname":"qorg_enable_browser_page_numbers","label":"Enable Browser Page Numbering","fieldtype":"Check","default":"1","insert_after":"qorg_browser_numbering_section","is_system_generated":1},
+        {"fieldname":"qorg_enable_browser_page_numbers","label":"Enable Browser Page Numbering","fieldtype":"Check","default":"1","description":"Default policy. An enabled model rule can override this. Save changes; reopening the preview uses the new policy.","insert_after":"qorg_browser_numbering_section","is_system_generated":1},
         {"fieldname":"qorg_default_page_number_position","label":"Default Position","fieldtype":"Select","options":"Top Left\nTop Center\nTop Right\nBottom Left\nBottom Center\nBottom Right","default":"Bottom Center","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_enable_browser_page_numbers","is_system_generated":1},
         {"fieldname":"qorg_default_page_number_anchor","label":"Default Anchor","fieldtype":"Select","options":"Automatic\nPage Edge\nBelow Header\nAbove Footer","default":"Automatic","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_page_number_position","is_system_generated":1},
         {"fieldname":"qorg_default_page_number_format","label":"Default Format","fieldtype":"Select","options":"Number\nNumber of Total\nPage Number\nPage Number of Total","default":"Page Number of Total","depends_on":"eval:doc.qorg_enable_browser_page_numbers","insert_after":"qorg_default_page_number_anchor","is_system_generated":1},
@@ -349,15 +349,33 @@ def validate_print_settings(doc, method=None):
         frappe.throw(_("Custom printable page height must be between 100 and 500 mm."))
     if not 0 <= top_margin <= 100 or not 0 <= bottom_margin <= 100:
         frappe.throw(_("Default top and bottom print margins must each be between 0 and 100 mm."))
-    if top_margin + bottom_margin >= printable_height:
-        frappe.throw(_("Top and bottom print margins are too large for the configured page height."))
+    sizes = {"A3": (297, 420), "A4": (210, 297), "A5": (148, 210),
+             "Letter": (215.9, 279.4), "Legal": (215.9, 355.6), "Tabloid": (279.4, 431.8)}
+    paper = sizes.get(doc.get("qorg_default_page_size") or "A4")
+    if paper:
+        page_height = paper[0 if doc.get("qorg_default_page_orientation") == "Landscape" else 1]
+        if top_margin + bottom_margin > page_height - 20:
+            frappe.throw(_("Top and bottom print margins leave too little printable space."))
 
+    font_size = flt(doc.get("qorg_default_page_number_font_size") or 10)
+    if not 8 <= font_size <= 24:
+        frappe.throw(_("Default page-number font size must be between 8 and 24 px."))
+    safe_margin = flt(doc.get("qorg_default_safe_edge_margin"))
+    if not 0 <= safe_margin <= 15:
+        frappe.throw(_("Default safe edge margin must be between 0 and 15 mm."))
+    unit = doc.get("qorg_default_offset_unit") or "mm"
+    limit = 20 if unit == "%" else 30
+    if any(abs(flt(doc.get(field))) > limit for field in
+           ("qorg_default_horizontal_offset", "qorg_default_vertical_offset")):
+        frappe.throw(_("Default page-number offsets must be between -{0} and {0} ({1}).").format(limit, unit))
     for row in doc.get("qorg_rules") or []:
         if row.target_print_format and frappe.db.get_value("Print Format", row.target_print_format, "doc_type") != row.document_type:
             frappe.throw(_("Print Format {0} does not belong to DocType {1}.").format(row.target_print_format,row.document_type))
-        if row.offset_unit == "%" and (abs(row.horizontal_offset or 0)>20 or abs(row.vertical_offset or 0)>20): frappe.throw(_("Percentage page-number offsets must be between -20 and 20."))
-        if row.offset_unit == "mm" and (abs(row.horizontal_offset or 0)>30 or abs(row.vertical_offset or 0)>30): frappe.throw(_("Millimetre page-number offsets must be between -30 and 30."))
-        if (row.safe_edge_margin or 0)<0 or (row.safe_edge_margin or 0)>15: frappe.throw(_("Safe edge margin must be between 0 and 15 mm."))
+        if row.page_number_font_size and not 8 <= row.page_number_font_size <= 24:
+            frappe.throw(_("Page-number font size must be between 8 and 24 px."))
+        if row.position_adjustment_mode == "Custom" and row.offset_unit == "%" and (abs(row.horizontal_offset or 0)>20 or abs(row.vertical_offset or 0)>20): frappe.throw(_("Percentage page-number offsets must be between -20 and 20."))
+        if row.position_adjustment_mode == "Custom" and row.offset_unit == "mm" and (abs(row.horizontal_offset or 0)>30 or abs(row.vertical_offset or 0)>30): frappe.throw(_("Millimetre page-number offsets must be between -30 and 30."))
+        if row.position_adjustment_mode == "Custom" and not 0 <= (row.safe_edge_margin or 0) <= 15: frappe.throw(_("Safe edge margin must be between 0 and 15 mm."))
     seen = set()
     for row in doc.get("qorg_rules") or []:
         if not row.get("document_type"):

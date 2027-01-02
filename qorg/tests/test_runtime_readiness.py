@@ -2456,6 +2456,33 @@ class TestRuntimeReadiness(IntegrationTestCase):
         with self.assertRaises(frappe.ValidationError):
             validate_configuration(config)
 
+    def test_native_chrome_page_number_policy_and_standard_counter_replacement(self):
+        from bs4 import BeautifulSoup
+        from qorg.printing.browser_page_numbering import get_effective_settings
+        from qorg.printing.native_pdf_numbering import apply_native_pdf_numbering, strip_frappe_standard_numbering
+        html = ('<div id="footer-html"><div>CI letterhead</div>'
+                '<p class="text-center small page-number visible-pdf">'
+                'Page <span class="page"></span> of <span class="topage"></span></p></div>')
+        config = get_effective_settings("Task", "Standard")
+        config.update(enabled=True, position="Bottom Right", anchor="Above Footer",
+                      format="Page Number of Total", language="Arabic", font_size=18,
+                      show_first_page=False, footer_reserve_height=13)
+        stripped = strip_frappe_standard_numbering(html)
+        self.assertNotIn('page-number visible-pdf', stripped)
+        rendered = BeautifulSoup(apply_native_pdf_numbering(html, config), "html.parser")
+        self.assertEqual(len(rendered.select(".page")), 1)
+        self.assertEqual(len(rendered.select(".topage")), 1)
+        self.assertIn("CI letterhead", rendered.get_text())
+        self.assertIn("الصفحة", rendered.get_text())
+        self.assertIn("18px!important", rendered.select_one(".qorg-native-pdf-number")["style"])
+        self.assertTrue(rendered.select_one(".qorg-native-pdf-hide-first"))
+        self.assertIn("13mm", str(rendered))
+        disabled = BeautifulSoup(apply_native_pdf_numbering(html, {**config, "enabled":False}), "html.parser")
+        self.assertEqual(len(disabled.select(".qorg-native-pdf-number")), 0)
+        self.assertEqual(disabled.select_one(".page")["style"], "display:none!important")
+        custom = '<div id="footer-html"><div class="custom"><span class="page"></span></div></div>'
+        self.assertEqual(apply_native_pdf_numbering(custom, config), custom)
+
     def test_workspace_action_reference_matches_native_child_row(self):
         from qorg.qorg.experience.workspace_presentation import _action, _allowed, get_workspace_presentation
         parent = frappe.new_doc("Workspace Presentation")

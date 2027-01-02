@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const RUNTIME_VERSION = "2.4.0";
+  const RUNTIME_VERSION = "2.5.0";
   if (window.__qorgBrowserPageNumberingVersion === RUNTIME_VERSION) return;
   window.__qorgBrowserPageNumberingVersion = RUNTIME_VERSION;
   window.__qorgBrowserPageNumberingLoaded = true;
@@ -23,9 +23,20 @@
   const nativePrint = window.print.bind(window);
   let printGateRunning = false;
 
+  function isDeskPreviewFrame() {
+    // Frappe v16 renders the actual classic print document in a srcdoc iframe.
+    // The parent route and server-supplied marker must both identify printing.
+    try {
+      return window.parent && window.parent !== window &&
+        location.href === "about:srcdoc" &&
+        window.parent.frappe?.get_route?.()[0] === "print" &&
+        !!document.querySelector("#qorg-browser-print-context");
+    } catch (_) { return false; }
+  }
+
   function isPrintView() {
     const path = location.pathname.replace(/\/+$/, "");
-    if (path === "/printview") return true;
+    if (path === "/printview" || isDeskPreviewFrame()) return true;
     const route = window.frappe?.get_route?.() || [];
     // Desk pages are cached in the DOM even after leaving their route.
     if (/^\/(desk|app)(\/|$)/.test(path)) return route[0] === "print" || (!route.length && /^\/(desk|app)\/print(\/|$)/.test(path));
@@ -67,14 +78,14 @@
     // format selected by the native Desk toolbar.
     if (desk.doctype) return desk;
     return {
-      doctype: (node && node.dataset.doctype) || url.searchParams.get("doctype") || frappeParams.doctype || settings.doctype || desk.doctype || "",
-      print_format: (node && node.dataset.printFormat) || url.searchParams.get("format") || url.searchParams.get("print_format") || frappeParams.format || frappeParams.print_format || settings.print_format || settings.format || desk.print_format || "",
+      doctype: url.searchParams.get("doctype") || (node && node.dataset.doctype) || frappeParams.doctype || settings.doctype || desk.doctype || "",
+      print_format: url.searchParams.get("format") || url.searchParams.get("print_format") || (node && node.dataset.printFormat) || frappeParams.format || frappeParams.print_format || settings.print_format || settings.format || desk.print_format || "",
     };
   }
 
   async function requestSettings(context) {
     const key = context.doctype + "::" + context.print_format;
-    if (cache.has(key)) return cache.get(key);
+    // Always read the saved policy; cache is only a synchronous beforeprint fallback.
 
     let value;
     if (window.frappe && typeof window.frappe.call === "function") {
@@ -104,12 +115,15 @@
   }
 
   function printRoot() {
+    if (!isDeskPreviewFrame() && /^\/(desk|app)(\/|$)/.test(location.pathname) &&
+        document.querySelector(".preview-beta-wrapper iframe")) return null;
     const roots = [...document.querySelectorAll(".print-format, .print-preview")];
     return roots.find(node => node.getClientRects().length) || roots[0] || null;
   }
 
   function getPageInfo(config) {
     const active = printRoot();
+    if (!active) return {pages: [], source: "", physicalContainers: false};
     const candidates = selector => Array.from(document.querySelectorAll(selector)).filter(node =>
       !active || active === node || active.contains(node) || node.contains(active));
     let pages = [];
@@ -122,6 +136,10 @@
       } catch (error) {
         console.warn("QOrg: invalid page selector", config.selector, error);
       }
+    }
+    if (!pages.length && config.interpretation === "Each Page Break Is a Page Container") {
+      pages = candidates(".page-break").filter(node => node.children.length || (node.textContent || "").trim());
+      if (pages.length) source = "page-break";
     }
     if (!pages.length) {
       pages = candidates(".qorg-browser-print-page");
@@ -285,6 +303,9 @@
     } else {
       return {
         printableHeight: Number(config.printable_page_height || 277),
+        physicalHeight: Number(config.printable_page_height || 277) +
+          Number(config.page_top_margin ?? 10) + Number(config.page_bottom_margin ?? 10),
+        physicalWidth: Number(config.custom_page_width || 210),
         source: "custom-fallback",
         size: "Custom",
         orientation,
@@ -371,9 +392,12 @@
       (config.offset_unit === "%" ? distance / 100 : 1);
     const x = offset(config.horizontal_offset, geometry.physicalWidth || 210);
     const y = offset(config.vertical_offset, geometry.physicalHeight || 297);
+    const root = printRoot();
+    const header = root?.querySelector?.("#header-html, .letter-head, .letterhead, .document-header-content");
+    const headerHeight = header?.getBoundingClientRect?.().height * 25.4 / 96;
     const reserve = anchor === "Above Footer"
       ? bound(config.footer_reserve_height, 12, 0, 40) + bound(config.footer_gap, 3, 0, 15)
-      : anchor === "Below Header" ? 18 + safe : safe;
+      : anchor === "Below Header" ? (headerHeight || 18) + safe : safe;
     const padding = Math.max(safe, reserve + (edge === "top" ? y : -y));
     const margin = Math.max(bound(config[edge === "top" ? "page_top_margin" : "page_bottom_margin"], 10, 0, 100),
       padding + size * 25.4 / 96 * 1.5);
@@ -388,11 +412,16 @@
         (arabic ? ' " من " ' : ' " of " ') + total
     }[config.format] || '"Page " ' + counter + ' " of " ' + total;
     const box = "@" + edge + "-" + align;
-    const left = align === "left" ? Math.max(0, safe + x) : align === "center" ? Math.max(0, x * 2) : 0;
-    const right = align === "right" ? Math.max(0, safe - x) : align === "center" ? Math.max(0, -x * 2) : 0;
-    const paper = geometry.source === "settings" && geometry.physicalWidth && geometry.physicalHeight
+    // Preserve the offset direction. At the physical edge the safety
+    // margin is the minimum distance, so an outward move is clamped.
+    const left = align === "left" ? Math.max(safe, safe + x) : align === "center" ? Math.max(0, x * 2) : 0;
+    const right = align === "right" ? Math.max(safe, safe - x) : align === "center" ? Math.max(0, -x * 2) : 0;
+    const paper = geometry.source !== "css-page-rule" && geometry.physicalWidth && geometry.physicalHeight
       ? "size:" + geometry.physicalWidth + "mm " + geometry.physicalHeight + "mm;" : "";
+    const otherEdge = edge === "top" ? "bottom" : "top";
+    const otherMargin = bound(config[otherEdge === "top" ? "page_top_margin" : "page_bottom_margin"], 10, 0, 100);
     return "@media print { @page {" + paper + "margin-" + edge + ":" + margin + "mm;" +
+      "margin-" + otherEdge + ":" + otherMargin + "mm;" +
       box + "{content:" + content + ";font-size:" + size + "px;line-height:1.2;font-weight:600;" +
       "color:#111;direction:" + (arabic ? "rtl" : "ltr") + ";text-align:" + align + ";vertical-align:" + edge + ";" +
       "padding-" + edge + ":" + padding + "mm;padding-left:" + left + "mm;padding-right:" + right + "mm;}" +
@@ -405,6 +434,16 @@
     const style = document.createElement("style");
     style.id = NATIVE_STYLE_ID;
     style.textContent = physicalPageCSS(config, geometry);
+    if (isDeskPreviewFrame() && geometry.physicalWidth && geometry.physicalHeight) {
+      // Native Frappe preview CSS sizes the outer body, not the .print-format.
+      // Apply saved fallback paper geometry there in screen media only.
+      const top = Math.max(0, Number(config.page_top_margin ?? 10));
+      const bottom = Math.max(0, Number(config.page_bottom_margin ?? 10));
+      style.textContent += "@media screen { html.qorg-native-page-counters body {" +
+        "width:" + geometry.physicalWidth + "mm!important;min-height:" + geometry.physicalHeight +
+        "mm!important;box-sizing:border-box!important;padding-top:" + top +
+        "mm!important;padding-bottom:" + bottom + "mm!important;} }";
+    }
     document.head.appendChild(style);
     document.documentElement.classList.add("qorg-native-page-counters");
   }
@@ -468,7 +507,7 @@
     const revision = ++refreshRevision;
     if (!isPrintView()) { removeNumbers(); return 0; }
     const context = getContext();
-    if (!context.doctype) { removeNumbers(); return 0; }
+    if (!context.doctype || !printRoot()) { removeNumbers(); return 0; }
     const config = await requestSettings(context);
     const current = getContext();
     if (revision !== refreshRevision || !isPrintView() || current.doctype !== context.doctype ||
@@ -561,6 +600,10 @@
     // Preserve the numbered preview after the native dialog closes.
     if (isPrintView()) scheduleRefresh(0);
     else removeNumbers();
+  });
+  window.addEventListener("focus", () => { if (isPrintView()) scheduleRefresh(0); });
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && isPrintView()) scheduleRefresh(0);
   });
   document.addEventListener("change", event => {
     if (isPrintView() && event.target.closest?.('[data-fieldname="print_format"],[data-fieldname="language"]')) {

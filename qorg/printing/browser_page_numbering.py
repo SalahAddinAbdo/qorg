@@ -89,6 +89,7 @@ def _row_values(row, defaults):
         "page_top_margin": defaults["page_top_margin"],
         "page_bottom_margin": defaults["page_bottom_margin"],
         "printable_page_height": defaults["printable_page_height"],
+        "custom_page_width": defaults["custom_page_width"],
         "selector": selector,
         "interpretation": row.page_break_interpretation
         if row and row.page_break_interpretation
@@ -132,11 +133,16 @@ def get_effective_settings(doctype=None, print_format=None):
         "page_bottom_margin": _clamp(
             _number_or_default(settings.get("qorg_default_page_bottom_margin"), 10), 0, 100
         ),
+        "custom_page_width": _clamp(_number_or_default(settings.get("pdf_page_width"), 210) or 210, 50, 500),
         "printable_page_height": _clamp(
             _number_or_default(settings.get("qorg_default_printable_page_height"), 277),
             100,
             500,
         ),
     }
+    if doctype and not print_format:
+        # Native preview may omit format when the DocType has a default.
+        # Do not mistake the default format for a generic rule.
+        print_format = frappe.db.get_value("DocType", doctype, "default_print_format") or "Standard"
     row = select_print_rule(settings, doctype, print_format)
     return _row_values(row, defaults)

@@ -20,7 +20,7 @@ class PrintPolicyTest(unittest.TestCase):
         fake = types.ModuleType("frappe")
         fake.whitelist = lambda *a, **kw: lambda fn: fn
         self.settings = Row(qorg_print_font_ar="Almarai", qorg_print_font_en="Inter", qorg_rules=[])
-        fake.db = types.SimpleNamespace(exists=lambda *a: True)
+        fake.db = types.SimpleNamespace(exists=lambda *a: True, get_value=lambda *a: "Custom")
         fake.has_permission = lambda *a: True
         self.requested = []
         def get_single(name):
@@ -109,6 +109,7 @@ class PrintPolicyTest(unittest.TestCase):
         self.assertEqual((exact["horizontal_offset"], exact["vertical_offset"], exact["safe_edge_margin"]),
                          (20, -20, 0))
         self.assertEqual(exact["font_size"], 12)
+        self.assertEqual(service.get_effective_settings("Task"), exact, "default format must resolve exact rule")
         self.assertFalse(service.get_effective_settings("Task", "Standard")["enabled"])
         fallback = service.get_effective_settings("Employee", "Standard")
         self.assertTrue(fallback["enabled"])

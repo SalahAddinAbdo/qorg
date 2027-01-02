@@ -37,4 +37,17 @@ class QOrgPrintViewPage(TemplatePage):
             or frappe.form_dict.get("print_format")
             or ""
         )
+        # get_print(as_pdf=True) renders printview internally with an explicit
+        # renderer. A real browser request to /printview remains browser-owned.
+        request = getattr(frappe.local, "request", None)
+        path = getattr(request, "path", "") or ""
+        if (frappe.form_dict.get("pdf_generator") == "chrome"
+                and path.rstrip("/") != "/printview"
+                and not self.context.get("standalone") and doctype):
+            from qorg.printing.browser_page_numbering import get_effective_settings
+            from qorg.printing.native_pdf_numbering import apply_native_pdf_numbering
+
+            body = apply_native_pdf_numbering(body,
+                get_effective_settings(doctype, print_format),
+                self.context.get("lang") or getattr(frappe.local, "lang", "en"))
         self.context.body = inject_typography(_with_browser_numbering(body, doctype, print_format), doctype, print_format)

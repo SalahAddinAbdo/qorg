@@ -267,7 +267,7 @@
 
     function render(config) {
         if (!config) return;
-        if (config.enable_login_experience === 0) {
+        if (config.enable_login_experience === 0 || config.enable_login_experience === "0" || config.enable_login_experience === false) {
             disableExperience();
             return;
         }
@@ -293,8 +293,14 @@
     let cached = null;
     try { cached = safeJSON(localStorage.getItem(cacheKey), null); } catch (_) { /* native storage is optional */ }
     render(cached || fallback);
-    frappe.call({method: "qorg.qorg.design_system.api.get_login_experience", type: "GET"})
-        .then((response) => {
+    // The public page can mount before frappe.call is initialized. A native
+    // same-origin GET does not depend on the Desk RPC bootstrap.
+    fetch("/api/method/qorg.qorg.design_system.api.get_login_experience", {
+        credentials: "same-origin", cache: "no-store", headers: {Accept:"application/json"}
+    }).then(response => {
+        if (!response.ok) throw new Error("Login presentation HTTP " + response.status);
+        return response.json();
+    }).then((response) => {
             const config = response.message || fallback;
             try { localStorage.setItem(cacheKey, JSON.stringify(config)); } catch (_) { /* apply fresh settings anyway */ }
             render(config);

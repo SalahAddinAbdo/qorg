@@ -222,6 +222,89 @@ def verify_print_presentation(context, output):
             page.close()
 
 
+def verify_saved_numbering_policy(context, output):
+    """Save real Print Settings, then observe the actual Desk preview iframe."""
+    records = context.request.get(ORIGIN + "/api/resource/Task",
+        params={"filters": json.dumps([["subject", "=", SUBJECT]]), "fields": '["name"]'})
+    assert records.ok, records.status
+    name = records.json()["data"][0]["name"]
+    settings_page = context.new_page()
+    preview = context.new_page()
+    original = None
+    try:
+        settings_page.goto(ORIGIN + "/desk", wait_until="domcontentloaded")
+        settings_page.wait_for_function("() => !!window.frappe?.call && !!frappe.boot", timeout=60_000)
+        original = settings_page.evaluate("""async () =>
+            (await frappe.call({method:'frappe.client.get',args:{doctype:'Print Settings',name:'Print Settings'}})).message""")
+        def save(doc):
+            return settings_page.evaluate("""async doc =>
+                (await frappe.call({method:'frappe.client.save', args:{doc:JSON.stringify(doc)}})).message""", doc)
+        import copy
+        doc = copy.deepcopy(original)
+        doc.update(qorg_enable_browser_page_numbers=1, qorg_default_page_number_position="Top Left",
+                   qorg_default_page_number_anchor="Page Edge", qorg_default_page_number_format="Number of Total",
+                   qorg_default_page_number_font_size=17, qorg_default_page_number_first_page=1,
+                   qorg_default_page_number_language="English", qorg_default_offset_unit="mm",
+                   qorg_default_horizontal_offset=4, qorg_default_vertical_offset=2,
+                   qorg_default_safe_edge_margin=2, qorg_default_page_top_margin=12,
+                   qorg_default_page_bottom_margin=14)
+        rows = doc.setdefault("qorg_rules", [])
+        for row in rows:
+            if row["document_type"] == "Task":
+                row["enabled"] = 0
+        generic = next((row for row in rows if row["document_type"] == "Task"
+                        and not row.get("target_print_format")), None)
+        if generic is None:
+            generic = {"doctype":"Managed Print Format Rule", "document_type":"Task",
+                       "print_profile":"Q Universal"}
+            rows.append(generic)
+        generic.update(enabled=1, page_number_mode="Use Global", page_number_position="Use Global",
+                       page_number_anchor="Use Global", page_number_format="Use Global",
+                       page_number_language="Use Global", page_number_font_size=0,
+                       page_number_first_page="Use Global", position_adjustment_mode="Use Global")
+        doc = save(doc)
+        preview.goto(ORIGIN + "/desk/print/Task/" + name, wait_until="domcontentloaded")
+        preview.wait_for_function("""() => [...document.querySelectorAll('.preview-beta-wrapper iframe')].some(
+            f => f.contentDocument?.querySelector('#qorg-native-print-page-counters'))""", timeout=90_000)
+        frame = next(f for f in preview.frames if f.url == "about:srcdoc" and
+                     f.locator("#qorg-native-print-page-counters").count())
+        def native_css():
+            return frame.locator("#qorg-native-print-page-counters").text_content()
+        assert "@top-left" in native_css() and "font-size:17px" in native_css(), native_css()
+        assert "margin-bottom:14mm" in native_css(), native_css()
+        generic = next(row for row in doc["qorg_rules"] if row["document_type"] == "Task"
+                       and not row.get("target_print_format"))
+        generic.update(page_number_mode="Show", page_number_position="Bottom Right",
+                       page_number_anchor="Above Footer", page_number_format="Page Number",
+                       page_number_language="Arabic", page_number_font_size=22,
+                       page_number_first_page="No", position_adjustment_mode="Custom",
+                       offset_unit="%", horizontal_offset=-5, vertical_offset=-3, safe_edge_margin=4)
+        doc = save(doc)
+        # Same loaded iframe, not a new browser or an injected fake config.
+        frame.evaluate("() => window.qorgBrowserPageNumbering.refresh()")
+        css = native_css()
+        assert "@bottom-right" in css and "font-size:22px" in css, css
+        assert "الصفحة" in css and "@page :first" in css and "direction:rtl" in css, css
+        assert "counter(pages)" not in css, css
+        generic = next(row for row in doc["qorg_rules"] if row["document_type"] == "Task"
+                       and not row.get("target_print_format"))
+        generic["page_number_mode"] = "Hide"
+        doc = save(doc)
+        frame.evaluate("() => window.qorgBrowserPageNumbering.refresh()")
+        assert frame.locator("#qorg-native-print-page-counters").count() == 0
+        assert frame.locator(".qorg-browser-page-number").count() == 0
+        preview.screenshot(path=str(output / "saved-numbering-policy.png"), full_page=True)
+        print("PASS: saved global settings, model overrides and disabling in native Desk iframe", flush=True)
+    finally:
+        if original is not None:
+            latest = settings_page.evaluate("""async () =>
+                (await frappe.call({method:'frappe.client.get',args:{doctype:'Print Settings',name:'Print Settings'}})).message""")
+            original["modified"] = latest["modified"]
+            save(original)
+        preview.close()
+        settings_page.close()
+
+
 def verify_physical_page_numbers(context, output):
     """Test automatic sheet counting using the real Chromium PDF output."""
     from io import BytesIO
@@ -510,6 +593,7 @@ def main():
             try:
                 verify_print_presentation(context, output)
                 verify_physical_page_numbers(context, output)
+                verify_saved_numbering_policy(context, output)
             except Exception as exc:
                 print(f"FAIL: native print presentation: {exc}", flush=True)
                 if lifecycle_error is None:

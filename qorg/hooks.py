@@ -140,6 +140,7 @@ web_include_js = ['/assets/qorg/js/browser_print_page_numbering_v3.js','/assets/
 # standalone /printview route. It preserves Frappe's template/controller and
 # augments the completed body with the idempotent QOrg numbering bootstrap.
 page_renderer = ["qorg.printing.printview_renderer.QOrgPrintViewPage"]
+pdf_body_html = "qorg.printing.printview_context.pdf_body_html"
 
 website_route_rules = [{'from_route': '/opportunities/<route>', 'to_route': 'opportunities/detail'},
  {'from_route': '/participation-application/list', 'to_route': 'my-applications'},

@@ -286,7 +286,7 @@
       "fieldname": "page_container_selector",
       "fieldtype": "Data",
       "label": "Page Container Selector",
-      "description": "Optional CSS selector. Default detection uses .qorg-browser-print-page, .print-page, then .page-break."
+      "description": "Optional CSS selector for the HTML preview. Physical Chromium print uses actual printed sheets. Default preview detection uses .qorg-browser-print-page, .print-page, then .page-break."
     },
     {
       "fieldname": "page_break_interpretation",
@@ -294,7 +294,7 @@
       "label": "Page Break Interpretation",
       "options": "Automatic\nEach Page Break Is a Page Container",
       "default": "Automatic",
-      "description": "Automatic uses explicit page containers first, then page-break containers when they contain printable content."
+      "description": "Automatic uses explicit page containers first. Each Page Break Is a Page Container prioritizes nonempty .page-break containers in the HTML preview. Physical print always counts actual sheets."
     }
   ],
   "index_web_pages_for_search": 0,

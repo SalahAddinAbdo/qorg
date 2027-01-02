@@ -7,12 +7,13 @@ def test_rule_fields():
 def test_api_and_assets():
     api=(ROOT/'printing/browser_page_numbering.py').read_text(); ast.parse(api)
     js=(ROOT/'public/js/browser_print_page_numbering_v3.js').read_text(); hooks=(ROOT/'hooks.py').read_text()
-    for token in ('SAFE_SELECTOR','target_print_format == print_format','(-20, 20)','(-30, 30)','footer_reserve_height','printable_page_height','_number_or_default','page_size','page_orientation','page_top_margin','page_bottom_margin'): assert token in api
+    for token in ('SAFE_SELECTOR','(-20, 20)','(-30, 30)','footer_reserve_height','printable_page_height','_number_or_default','page_size','page_orientation','page_top_margin','page_bottom_margin'): assert token in api
     for token in ('.qorg-browser-print-page','.print-page','.page-break','beforeprint','afterprint','qorg-physical-print-page','qorg-fallback-print-root','--qorg-printable-page-height','--qorg-page-number-footer-gap','PAGE_SIZES_MM','readPageRuleSize','resolvePageGeometry','css-page-rule','page_top_margin','page_bottom_margin'): assert token in js
+    assert 'target_print_format == print_format' in (ROOT/'printing/rule_selection.py').read_text()
     assert hooks.count('browser_print_page_numbering_v3.js')==2 and hooks.count('browser_print_page_numbering_v3.css')==2
 def test_renderer_policy_safe():
     s=(ROOT/'printing/provisioning.py').read_text(); ast.parse(s)
-    assert 'meta.has_field("pdf_generator")' in s and '("Chromium", "Chrome")' in s
+    assert 'meta.has_field("pdf_generator")' in s and '("chrome", "Chromium", "Chrome")' in s
 
 
 def test_standalone_printview_runtime_support():
@@ -63,7 +64,7 @@ def test_versioned_assets_are_used_by_hooks_and_provisioning():
     assert hooks.count('browser_print_page_numbering_v3.css') == 2
     assert 'browser_print_page_numbering_v3.js' in provisioning
     assert 'browser_print_page_numbering_v3.css' in provisioning
-    assert 'RUNTIME_VERSION = "2.3.0"' in js
+    assert 'RUNTIME_VERSION = "2.5.0"' in js
     assert 'version: RUNTIME_VERSION' in js
     assert 'qorgEffectiveBottom' in js
     assert 'qorg-numbered-print-page' in css
@@ -83,7 +84,7 @@ def test_print_settings_numbering_layout_is_three_ordered_columns():
     integration=(ROOT/'qorg/project_management/print_settings_integration.py').read_text()
     ast.parse(integration)
     expected=(
-        ('qorg_browser_numbering_section','qorg_rules'),
+        ('qorg_browser_numbering_section','qorg_print_font_en'),
         ('qorg_enable_browser_page_numbers','qorg_browser_numbering_section'),
         ('qorg_default_page_number_font_size','qorg_default_page_number_language'),
         ('qorg_browser_numbering_column','qorg_default_page_number_font_size'),

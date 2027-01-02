@@ -32,7 +32,7 @@ const location = {pathname: "/desk/print/Task/CI-TASK", href: "https://test.inva
 const document = {
     documentElement: html, readyState: "loading", styleSheets: [], body: root,
     addEventListener() {},
-    querySelector(selector) { if (selector === "#qorg-browser-print-context") return oldContext; return root; },
+    querySelector(selector) { if (selector === "#qorg-browser-print-context") return oldContext; if (selector === ".preview-beta-wrapper iframe") return null; return root; },
     querySelectorAll(selector) {
         if (selector === ".print-format, .print-preview") return [root];
         if (selector === '[data-fieldname="print_format"]') return [{getClientRects:()=>[{}], querySelector:()=>({value:format})}];
@@ -76,9 +76,28 @@ const config = {enabled: true, show_first_page: true, language:"Arabic", format:
     format = "Other Format";
     pending({message: config});
     assert.equal(await request, 0, "old asynchronous format response cannot render");
+    // Same format must query the saved settings again on refresh.
+    const second = api.refresh();
+    pending({message:config});
+    assert.equal(await second, 1);
+    const third = api.refresh();
+    pending({message:{...config,enabled:false}});
+    assert.equal(await third, 0);
     route = ["Form","Task","CI-TASK"];
     location.pathname = "/desk/task/CI-TASK";
     window.print();
     assert.equal(printed, 1, "non-print Desk page keeps its native print call");
+    window.parent = {frappe:{get_route:()=>["print","Task","CI-TASK"]}};
+    location.href = "about:srcdoc";
+    location.pathname = "srcdoc";
+    route = []; // Child iframe does not carry the Desk router.
+    assert.equal(api.render(config), 1, "native srcdoc frame receives numbering");
+    assert.equal(api.context().print_format, "Old Format", "real frame uses its server marker");
+    window.parent.frappe.get_route = () => ["Form","Task","CI-TASK"];
+    assert.equal(api.render(config), 0, "non-print srcdoc frame is untouched");
+    const custom = api.geometry({...config,page_size:"Custom",custom_page_width:180,printable_page_height:200});
+    assert.equal(custom.physicalHeight,220);
+    assert.equal(custom.physicalWidth,180);
+    assert.match(api.physicalPageCSS({...config,page_size:"Custom"},custom), /size:180mm 220mm/);
     console.log("Print numbering, active format, stale requests, geometry restoration and native print passed");
 })().catch(error => { console.error(error);process.exitCode=1; });

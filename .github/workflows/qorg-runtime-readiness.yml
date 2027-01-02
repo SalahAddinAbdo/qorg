@@ -99,7 +99,7 @@ jobs:
           if ! bench --site qorg-ci.localhost execute qorg.tests.ui_acceptance_fixture.prepare_web_presentation; then
             echo "::warning::Portal presentation fixture failed; browser checks will report it separately."
           fi
-          python -m pip install 'playwright==1.56.0'
+          python -m pip install 'playwright==1.56.0' 'pypdf>=5,<7'
           python -m playwright install --with-deps chromium
           mkdir -p "$QORG_UI_EVIDENCE_DIR"
           echo "127.0.0.1 qorg-ci.localhost" | sudo tee -a /etc/hosts > /dev/null
@@ -154,3 +154,4 @@ jobs:
           if [ -d bench-qorg-ci/logs ]; then
             find bench-qorg-ci/logs -maxdepth 1 -name '*.log' -print -exec tail -n 100 {} \;
           fi
+
