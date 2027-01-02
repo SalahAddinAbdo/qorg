@@ -98,7 +98,9 @@ def verify_repeated_letterhead(context, output):
                 page.evaluate("() => Object.defineProperty(window,'CSSMarginRule',{value:undefined,configurable:true})")
             page.evaluate("(config) => window.qorgBrowserPageNumbering.render(config)",
                           {**config, "enabled": variant != "numbering-off"})
-            assert page.locator(".qorg-repeated-letterhead").count() == 2
+            assert page.locator(".qorg-repeated-letterhead").count() == 1
+            assert page.locator(".letter-head-footer [style*=fixed]").count() == 1
+            assert page.locator(".letter-head-footer[data-qorg-repeat-source]").count() == 0
             if variant == "no-native-counter":
                 assert page.locator("#qorg-native-print-page-counters").count() == 0
                 assert page.locator(".qorg-browser-page-number").count() > 0
