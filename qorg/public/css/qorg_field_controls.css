@@ -37,12 +37,11 @@ html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(
     color: var(--qorg-field-text, var(--text-color)) !important;
     background: var(--qorg-field-bg, var(--control-bg)) !important;
     border: 1px solid var(--qorg-field-border, var(--border-color)) !important;
-    border-radius: var(--qorg-web-control-radius) !important;
     box-shadow: none !important;
 }
 
 html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(
-    input.form-control,
+    input.form-control:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
     textarea.form-control,
     select.form-control,
     select.input-with-feedback,
@@ -84,14 +83,6 @@ html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(
     cursor: pointer;
 }
 
-html[dir="rtl"][data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(
-    .frappe-control[data-fieldtype="Select"] select.form-control,
-    .frappe-control[data-fieldtype="Select"] select.input-with-feedback,
-    .qorg-filter-card select.form-control
-) {
-    padding-inline: 38px 12px !important;
-}
-
 /* Frappe Web Form Select arrow, aligned at inline-end beside the value. */
 html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] :is(.control-input, .control-input-wrapper) {
     position: relative;
@@ -113,11 +104,6 @@ html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .frappe-control[data-fi
     transform: translateY(-50%) !important;
 }
 
-html[dir="rtl"][data-qorg-scope="web"][data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] .select-icon {
-    inset-inline-end: auto !important;
-    inset-inline-start: 12px !important;
-}
-
 /* Plain Selects on custom portal pages do not have Frappe's select-icon. */
 html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .qorg-filter-card label:has(> select.form-control)::after {
     content: "";
@@ -126,15 +112,10 @@ html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .qorg-filter-card label
     inset-block-end: calc((var(--qorg-web-control-height) / 2) - 3px);
     width: 7px;
     height: 7px;
-    border-inline-end: 2px solid var(--qorg-web-popup-icon);
+    border-right: 2px solid var(--qorg-web-popup-icon);
     border-block-end: 2px solid var(--qorg-web-popup-icon);
     pointer-events: none;
     transform: rotate(45deg);
-}
-
-html[dir="rtl"][data-qorg-scope="web"][data-qorg-theme-runtime="1"] .qorg-filter-card label:has(> select.form-control)::after {
-    inset-inline-end: auto;
-    inset-inline-start: 14px;
 }
 
 /* Native option colors where the browser exposes them. The popup remains a
@@ -279,7 +260,8 @@ html[data-qorg-scope="web"] .qorg-web-select__trigger {
     width: 100%;
     min-height: var(--qorg-web-control-height);
     display: grid;
-    grid-template-columns: 16px minmax(0, 1fr) 16px;
+    grid-template-columns: minmax(0, 1fr) 16px;
+    height: var(--qorg-web-control-height);
     align-items: center;
     gap: 8px;
     padding-block: 0;
@@ -307,20 +289,20 @@ html[data-qorg-scope="web"] .qorg-web-select__trigger:disabled {
 }
 
 html[data-qorg-scope="web"] .qorg-web-select__value {
-    grid-column: 2;
+    grid-column: 1;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    text-align: center;
+    text-align: start;
 }
 
 html[data-qorg-scope="web"] .qorg-web-select__arrow {
     width: 9px;
     height: 9px;
-    grid-column: 3;
+    grid-column: 2;
     justify-self: end;
-    border-inline-end: 2px solid var(--qorg-web-popup-icon);
+    border-right: 2px solid var(--qorg-web-popup-icon);
     border-block-end: 2px solid var(--qorg-web-popup-icon);
     transform: rotate(45deg) translateY(-2px);
     transform-origin: center;
@@ -425,16 +407,195 @@ html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .qorg-web-select > sele
     min-height:0 !important; max-height:1px !important; min-width:0 !important;
     padding:0 !important; border:0 !important; pointer-events:none !important;
 }
-html[data-qorg-scope="web"] .qorg-web-select__trigger {
-    grid-template-columns:minmax(0,1fr) 16px;
-    height:var(--qorg-web-control-height); min-height:var(--qorg-web-control-height);
-}
-html[data-qorg-scope="web"] .qorg-web-select__value {grid-column:1;text-align:start}
-html[data-qorg-scope="web"] .qorg-web-select__arrow {grid-column:2}
 html[data-qorg-scope="web"] .frappe-control[data-fieldtype="Select"]:has(.qorg-web-select) .control-input > .placeholder {
     display:none !important;
 }
 html[data-qorg-scope="web"] .qorg-web-select__option [aria-hidden="true"] {pointer-events:none}
 html[data-qorg-scope="web"] .qorg-web-select__trigger[aria-invalid="true"] {
     border-color:var(--red-500,#c83d3d);
+}
+
+/* Native Web Form controls not covered by the simple-input selectors.
+   Do not replace Frappe's controllers, document state, picker geometry,
+   dialog behavior or author-supplied rich-text formatting. */
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"][data-qorg-theme-mode="light"] { color-scheme: light; }
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"][data-qorg-theme-mode="dark"] { color-scheme: dark; }
+
+/* The logical end is already mirrored by the browser. Match the shared
+   runtime's .xs selector specificity without a second RTL reversal. */
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] :is(select.form-control,select.input-with-feedback) {
+    padding-inline: 12px 38px !important;
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(.frappe-control[data-fieldtype="Select"].form-group,.frappe-control[data-fieldtype="Select"]) .placeholder.xs {
+    inset-inline: 12px 38px !important;
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] :is(.control-input,.form-group) .select-icon.xs,
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"].form-group .select-icon.xs {
+    inset: auto !important;
+    inset-block-start: 50% !important;
+    inset-inline-end: 12px !important;
+    transform: translateY(-50%) !important;
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .frappe-control[data-fieldtype="Select"] .placeholder.xs {
+    text-align: start !important;
+}
+
+/* Field states. Keep readonly values legible and use the configured
+   field/surface colors rather than a fixed gray. */
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(input.form-control,textarea.form-control,select.form-control,.input-with-feedback):is([readonly],:disabled):not([type="checkbox"],[type="radio"],[type="file"],.qorg-web-select__native),
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .frappe-control .like-disabled-input {
+    background: var(--qorg-control-bg) !important;
+    color: var(--qorg-field-text) !important;
+    border-color: var(--qorg-field-border) !important;
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .frappe-control .like-disabled-input {
+    border-radius: var(--qorg-web-control-radius);
+    overflow-wrap: anywhere;
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(input,textarea,select,button):disabled { cursor: not-allowed; }
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(input[type="checkbox"],input[type="radio"]):focus-visible,
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(.btn, .es-button):focus-visible {
+    outline: 2px solid var(--qorg-field-focus);
+    outline-offset: 2px;
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(.frappe-control.has-error,[aria-invalid="true"]):is(input,textarea,select,.form-control),
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .frappe-control.has-error :is(input.form-control,textarea.form-control,select.form-control,.qorg-web-select__trigger):not(.qorg-web-select__native) {
+    border-color: var(--red-500,#dc3545) !important;
+}
+
+/* Frappe's Air Datepicker (including time and datetime). The popup can be
+   mounted under body, so scope by website runtime, not by form ancestry. */
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .datepicker {
+    background: var(--qorg-web-popup-bg) !important;
+    color: var(--qorg-web-popup-text) !important;
+    border-color: var(--qorg-web-popup-border) !important;
+    border-radius: var(--qorg-web-popup-radius) !important;
+    max-inline-size: calc(100vw - 24px);
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .datepicker :is(.datepicker--nav,.datepicker--buttons,.datepicker--time) {
+    border-color: var(--qorg-web-popup-border) !important;
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .datepicker :is(.datepicker--nav-title,.datepicker--nav-action,.datepicker--button,.datepicker--cell,.datepicker--time-current) {
+    color: var(--qorg-web-popup-text);
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .datepicker :is(.datepicker--day-name,.datepicker--cell.-other-month-,.datepicker--cell.-other-decade-,.datepicker--cell.-disabled-) {
+    color: var(--qorg-muted-text) !important;
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .datepicker :is(.datepicker--nav-title,.datepicker--nav-action,.datepicker--button,.datepicker--cell:not(.-disabled-)):is(:hover,.-focus-) {
+    background: var(--qorg-web-popup-hover-bg) !important;
+    color: var(--qorg-web-popup-hover-text) !important;
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .datepicker .datepicker--cell.-selected- {
+    background: var(--qorg-button-bg) !important;
+    color: var(--qorg-button-text) !important;
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .datepicker .datepicker--pointer {
+    background: var(--qorg-web-popup-bg);
+    border-color: var(--qorg-web-popup-border);
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .datepicker input[type="range"] { accent-color: var(--qorg-brand-primary); }
+
+/* MultiSelectList: Frappe's focusable div and dropdown remain intact. */
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .multiselect-list .dropdown-menu {
+    background: var(--qorg-web-popup-bg) !important;
+    color: var(--qorg-web-popup-text) !important;
+    border: 1px solid var(--qorg-web-popup-border) !important;
+    border-radius: var(--qorg-web-popup-radius);
+    max-inline-size: calc(100vw - 24px);
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .multiselect-list .selectable-item {
+    color: var(--qorg-web-popup-text);
+    text-align: start;
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .multiselect-list .selectable-item:is(:hover,.highlighted,.selected) {
+    background: var(--qorg-web-popup-hover-bg) !important;
+    color: var(--qorg-web-popup-hover-text) !important;
+}
+
+/* Quill toolbar and content frame. Preserve inline document formatting,
+   editor focus, native dropdowns and the read-only editor state. */
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(.ql-toolbar.ql-snow,.ql-container.ql-snow) {
+    border-color: var(--qorg-field-border) !important;
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .ql-toolbar.ql-snow {
+    color: var(--qorg-text);
+    background: var(--qorg-control-bg);
+    border-start-start-radius: var(--qorg-web-control-radius);
+    border-start-end-radius: var(--qorg-web-control-radius);
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .ql-container.ql-snow {
+    background: var(--qorg-field-bg);
+    color: var(--qorg-field-text);
+    border-end-start-radius: var(--qorg-web-control-radius);
+    border-end-end-radius: var(--qorg-web-control-radius);
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .ql-snow :is(.ql-picker,.ql-picker-label,.ql-picker-item) { color: var(--qorg-field-text); }
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .ql-snow .ql-picker-options {
+    background: var(--qorg-web-popup-bg);
+    border-color: var(--qorg-web-popup-border) !important;
+    border-radius: var(--qorg-web-popup-radius);
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .ql-snow .ql-stroke { stroke: currentColor; }
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .ql-snow .ql-fill { fill: currentColor; }
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .ql-toolbar :is(button,.ql-picker-label,.ql-picker-item):is(:hover,.ql-active,:focus-visible) {
+    color: var(--qorg-link-hover);
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .ql-editor.ql-blank::before { color: var(--qorg-field-placeholder); }
+
+/* Native file inputs and attachment UI; no changes to upload validation. */
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] input[type="file"] {
+    color: var(--qorg-field-text);
+    max-inline-size: 100%;
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] input[type="file"]::file-selector-button {
+    background: var(--qorg-secondary-button-bg);
+    color: var(--qorg-secondary-button-text);
+    border: 1px solid var(--qorg-field-border);
+    border-radius: var(--qorg-web-button-radius);
+    min-block-size: var(--qorg-web-button-height);
+    margin-inline-end: 8px;
+    padding-inline: 12px;
+    font: inherit;
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] input[type="file"]:not(:disabled):hover::file-selector-button { background: var(--qorg-secondary-button-hover); }
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .frappe-control .attached-file {
+    background: var(--qorg-control-bg);
+    color: var(--qorg-field-text);
+    border-color: var(--qorg-field-border);
+    border-radius: var(--qorg-web-control-radius);
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .modal-content { color: var(--qorg-text); }
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(.modal-header,.modal-footer) { border-color: var(--qorg-border); }
+
+/* Web Form child grids stay native, including hidden/selectable rows and
+   pagination. Only paint their actual surfaces, never change row geometry. */
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .web-form-container .form-grid {
+    background: var(--qorg-surface-bg);
+    color: var(--qorg-text);
+    border-color: var(--qorg-border);
+    border-radius: var(--qorg-web-card-radius);
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .web-form-container .form-grid :is(.grid-heading-row,.grid-footer) {
+    background: var(--qorg-control-bg);
+    color: var(--qorg-text);
+    border-color: var(--qorg-border);
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .web-form-container .form-grid :is(.grid-row,.grid-static-col,.row-index,.row-check) {
+    border-color: var(--qorg-border);
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .web-form-container .form-grid .grid-row:not(.grid-heading-row) {
+    color: var(--qorg-text);
+    background: var(--qorg-surface-bg);
+}
+
+/* Action sizes use existing Web settings. Leave small icon and compact
+   child-grid actions alone, including hidden/disabled states. */
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(.web-form-actions,.web-list-actions,.qorg-card-actions) > :is(.btn,.es-button):not(.btn-xs,.btn-icon),
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .web-form-actions :is(.left-area,.right-area) > :is(.btn,.es-button):not(.btn-xs,.btn-icon) {
+    min-height: var(--qorg-web-button-height) !important;
+    border-radius: var(--qorg-web-button-radius) !important;
+}
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] :is(.btn-primary,.btn-default,.btn-secondary):is(:disabled,.disabled,[aria-disabled="true"]) {
+    opacity: .65;
+    cursor: not-allowed;
 }

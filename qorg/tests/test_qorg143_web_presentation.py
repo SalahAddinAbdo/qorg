@@ -224,3 +224,27 @@ class ExistingWebPresentationTests(Base):
         managed = {row["fieldname"]: row for row in fields["Web Form"]}
         self.assertEqual(managed["qorg_apply_managed_web_form_design"]["hidden"], 1)
 
+
+
+class WebControlScopeTests(unittest.TestCase):
+    def test_web_controls_keep_specialized_surfaces_website_only(self):
+        css = (ROOT / "public/css/qorg_field_controls.css").read_text()
+        marker = "/* Native Web Form controls not covered"
+        self.assertIn(marker, css)
+        specialized = css.split(marker, 1)[1]
+        for selector in (".datepicker", ".multiselect-list", ".ql-toolbar", ".attached-file",
+                         ".form-grid", ".modal-content", "file-selector-button", "[readonly]"):
+            self.assertIn(selector, specialized)
+        import re
+        for selectors in re.findall(r"([^{}]+)\{[^{}]*\}", re.sub(r"/\*.*?\*/", "", specialized, flags=re.S)):
+            # Every rule in the extension must have an explicit Web scope.
+            self.assertIn('html[data-qorg-scope="web"][data-qorg-theme-runtime="1"]', selectors)
+        self.assertNotIn('padding-inline: 38px 12px', css)
+        self.assertNotIn('inset-inline-start: 12px !important', css)
+
+    def test_web_scope_prefers_native_web_markers_over_generic_sidebar(self):
+        js = (ROOT / "public/js/qorg_theme_runtime.js").read_text()
+        scope = js.split("function resolveScope()", 1)[1].split("function syncRuntimeScope", 1)[0]
+        self.assertLess(scope.index('if (deskPath)'), scope.index('data-doctype="Web Form"'))
+        self.assertLess(scope.index('data-doctype="Web Form"'), scope.index('return hasDeskShell()'))
+        self.assertIn('const deskMounted = resolveScope() === "desk"', js)

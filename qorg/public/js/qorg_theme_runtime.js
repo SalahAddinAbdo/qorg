@@ -26,7 +26,11 @@
         const path = window.location.pathname.replace(/\/+$/, "") || "/";
         const deskPath = path === "/app" || path.startsWith("/app/") ||
             path === "/desk" || path.startsWith("/desk/");
-        return deskPath || hasDeskShell() ? "desk" : "web";
+        if (deskPath) return "desk";
+        // Native Website pages can use a layout-side-section for a public
+        // sidebar; it must not turn Web Forms into Desk themed surfaces.
+        if (document.querySelector('[data-doctype="Web Form"], .web-form-container, .web-list-container, .qorg-portal, .qorg-page-shell')) return "web";
+        return hasDeskShell() ? "desk" : "web";
     }
 
     function syncRuntimeScope(config = activeConfig) {
@@ -106,7 +110,7 @@
         document.body.dataset.qorgRuntimeObserver = "1";
 
         new MutationObserver((records) => {
-            const deskMounted = hasDeskShell();
+            const deskMounted = resolveScope() === "desk";
             if (root.dataset.qorgScope !== "desk" && deskMounted) {
                 syncRouteRuntime();
                 return;

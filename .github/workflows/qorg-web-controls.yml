@@ -1,0 +1,43 @@
+name: QOrg Web controls matrix
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'qorg/public/css/qorg_field_controls.css'
+      - 'qorg/public/css/qorg_theme_runtime.css'
+      - 'qorg/public/css/qorg_ui_tokens.css'
+      - 'qorg/public/css/qorg_portal.css'
+      - 'qorg/public/css/web_experience_v2.css'
+      - 'qorg/public/js/qorg_theme_runtime.js'
+      - 'qorg/public/js/qorg_web_select.js'
+      - 'qorg/tests/ui_acceptance_web_controls.py'
+      - '.github/workflows/qorg-web-controls.yml'
+  pull_request:
+    paths:
+      - 'qorg/public/css/**'
+      - 'qorg/public/js/qorg_theme_runtime.js'
+      - 'qorg/public/js/qorg_web_select.js'
+      - 'qorg/tests/ui_acceptance_web_controls.py'
+      - '.github/workflows/qorg-web-controls.yml'
+permissions:
+  contents: read
+jobs:
+  web-controls:
+    runs-on: ubuntu-24.04
+    env:
+      QORG_UI_EVIDENCE_DIR: web-controls-evidence
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install 'playwright==1.56.0'
+      - run: python -m playwright install --with-deps chromium
+      - run: python qorg/tests/ui_acceptance_web_controls.py
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: web-controls-evidence
+          path: web-controls-evidence
+          if-no-files-found: ignore
+          retention-days: 7

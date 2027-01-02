@@ -62,7 +62,7 @@
         trigger.setAttribute('aria-expanded', 'true');
         list.hidden = false;
         sync(wrapper);
-        const selected = list.querySelector('[aria-selected="true"]') || list.querySelector('[role="option"]:not([aria-disabled="true"])');
+        const selected = list.querySelector('[aria-selected="true"]:not([aria-disabled="true"])') || list.querySelector('[role="option"]:not([aria-disabled="true"])');
         setActive(list, selected);
         selected?.scrollIntoView({block: 'nearest'});
     }
@@ -110,8 +110,9 @@
         value.textContent = option?.textContent?.trim() || select.getAttribute('placeholder') || '';
         trigger.setAttribute('aria-required', String(Boolean(select.required || select.closest('.frappe-control')?.classList.contains('required'))));
         trigger.setAttribute('aria-invalid', String(select.getAttribute('aria-invalid') === 'true' || !!select.closest('.has-error')));
-        trigger.disabled = select.disabled;
-        trigger.setAttribute('aria-disabled', String(select.disabled));
+        trigger.disabled = select.matches(':disabled');
+        trigger.setAttribute('aria-disabled', String(trigger.disabled));
+        if (trigger.disabled && wrapper.classList.contains('is-open')) close(wrapper);
         [...list.children].forEach((item) => {
             const selected = Number(item.dataset.optionIndex) === select.selectedIndex;
             item.setAttribute('aria-selected', String(selected));
@@ -227,6 +228,9 @@
             buildOptions(select, list);
             sync(wrapper);
         }).observe(select, {childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'selected', 'required', 'aria-invalid', 'value']});
+        const control = select.closest('.frappe-control');
+        if (control) new MutationObserver(() => sync(wrapper))
+            .observe(control, {attributes: true, attributeFilter: ['class', 'aria-invalid']});
         sync(wrapper);
     }
 
