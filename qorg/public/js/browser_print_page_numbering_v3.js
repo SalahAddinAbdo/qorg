@@ -16,6 +16,7 @@
   const LETTERHEAD_LAYER = "qorg-repeated-letterhead";
   const repeatedSources = new Set();
   const repeatedLayers = new Set();
+  let letterheadFrame = null;
   const cache = new Map();
   let bootTimer = null;
   let observer = null;
@@ -209,6 +210,12 @@
     document.getElementById?.(LETTERHEAD_STYLE_ID)?.remove();
     document.documentElement.classList?.remove("qorg-repeated-letterhead-active", "qorg-overlay-numbering-active");
     for (const node of repeatedSources) node.removeAttribute("data-qorg-repeat-source");
+    if (letterheadFrame) {
+      const {frame, root} = letterheadFrame;
+      if (frame.parentNode) frame.parentNode.insertBefore(root, frame);
+      frame.remove();
+      letterheadFrame = null;
+    }
     for (const node of repeatedLayers) node.remove();
     repeatedSources.clear();
     repeatedLayers.clear();
@@ -522,6 +529,9 @@
     // Reserved official bands are a minimum even if the Print Format has
     // previously set a conflicting margin for the first or following pages.
     const priority = Object.keys(bands).length ? "!important" : "";
+    // The repeating table header reserves its own height on every fragment.
+    if (bands.top) margins.top = Math.max(bounded(config.page_top_margin, 10, 0, 100),
+      counters && edge === "top" ? padding + size * 25.4 / 96 * 1.5 + 2 : 0);
     const page = "@media print { @page {" + paper + "margin-top:" + margins.top +
       "mm" + priority + ";margin-bottom:" + margins.bottom + "mm" + priority + ";";
     if (!counters) return page + "} }";
@@ -558,31 +568,47 @@
   }
 
   function activateRepeatedLetterhead(style, bands, layout, geometry) {
-    if (!Object.keys(bands).length) return;
-    const rules = ["@media screen { ." + LETTERHEAD_LAYER + "{display:none!important;} }",
-      "@media print { html.qorg-repeated-letterhead-active [data-qorg-repeat-source]{display:none!important;}" +
+    if (!bands.top) return;
+    const root = printRoot();
+    if (!root?.parentNode) return;
+    const {layer, sources} = bands.top;
+    // Chromium clips negative-position fixed headers on a short last sheet.
+    // A real table header repeats in the page content area and reserves its
+    // height in each fragment, including automatically split child tables.
+    // Display contents keeps the normal preview layout, without duplicating
+    // the original header. Restore the original DOM on every refresh.
+    const frame = document.createElement("table");
+    frame.className = "qorg-letterhead-print-frame";
+    const head = frame.createTHead();
+    const headCell = head.insertRow().insertCell();
+    const body = frame.createTBody();
+    const cell = body.insertRow().insertCell();
+    layer.classList.add("print-format");
+    layer.style.cssText = "";
+    root.parentNode.insertBefore(frame, root);
+    headCell.appendChild(layer);
+    cell.appendChild(root);
+    letterheadFrame = {frame, root};
+    for (const node of sources) {
+      node.setAttribute("data-qorg-repeat-source", "top");
+      repeatedSources.add(node);
+    }
+    style.textContent +=
+      "@media screen{.qorg-letterhead-print-frame,.qorg-letterhead-print-frame>tbody," +
+      ".qorg-letterhead-print-frame>tbody>tr,.qorg-letterhead-print-frame>tbody>tr>td{display:contents!important;}" +
+      ".qorg-letterhead-print-frame>thead{display:none!important;}}" +
+      "@media print{html.qorg-repeated-letterhead-active [data-qorg-repeat-source]{display:none!important;}" +
+      ".qorg-letterhead-print-frame{display:table!important;width:100%!important;table-layout:fixed!important;" +
+      "border-collapse:collapse!important;border:0!important;margin:0!important;}" +
+      ".qorg-letterhead-print-frame>thead{display:table-header-group!important;break-inside:avoid!important;}" +
+      ".qorg-letterhead-print-frame>tbody{display:table-row-group!important;}" +
+      ".qorg-letterhead-print-frame>thead>tr,.qorg-letterhead-print-frame>tbody>tr{display:table-row!important;break-inside:auto!important;}" +
+      ".qorg-letterhead-print-frame>thead>tr>td,.qorg-letterhead-print-frame>tbody>tr>td{display:table-cell!important;" +
+      "height:auto!important;vertical-align:top!important;border:0!important;padding:0!important;break-inside:auto!important;}" +
+      ".qorg-letterhead-print-frame>thead>tr>td{padding-bottom:" + Math.max(2, bounded(layout.safe, 3, 0, 15)) + "mm!important;}" +
       "html.qorg-repeated-letterhead-active .print-format{overflow:visible!important;}" +
       "html.qorg-repeated-letterhead-active ." + LETTERHEAD_LAYER + "{display:block!important;visibility:visible!important;" +
-      "position:fixed!important;left:0!important;right:0!important;width:auto!important;margin:0!important;padding:0!important;" +
-      "z-index:1000!important;pointer-events:none!important;box-sizing:border-box!important;break-inside:avoid!important;}"];
-    for (const side of Object.keys(bands)) {
-      const {layer, sources} = bands[side];
-      // Fixed print boxes must not live inside a fragmented table/page root:
-      // Chromium can omit them on the final short sheet. Keep the styling
-      // scope, but place the fixed box directly under document.body.
-      layer.classList.add("print-format");
-      document.body.insertBefore(layer, document.body.firstChild);
-      layer.style.cssText = "";
-      const top = layout.bandStarts.top - layout.margins.top;
-      rules.push("html.qorg-repeated-letterhead-active .qorg-repeat-" + side + "{top:" + top +
-        "mm!important;bottom:auto!important;}");
-      for (const node of sources) {
-        node.setAttribute("data-qorg-repeat-source", side);
-        repeatedSources.add(node);
-      }
-    }
-    rules.push("}");
-    style.textContent += rules.join("\n");
+      "position:static!important;width:100%!important;margin:0!important;padding:0!important;box-sizing:border-box!important;}}";
     document.documentElement.classList.add("qorg-repeated-letterhead-active");
   }
 
@@ -740,7 +766,7 @@
     observer = new MutationObserver(records => {
       // Rendering the numbering itself must not re-trigger the renderer.
       if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(
-        node => ![NATIVE_STYLE_ID, LETTERHEAD_STYLE_ID].includes(node.id) && !node.classList?.contains(NUMBER_CLASS) && !node.classList?.contains(LETTERHEAD_LAYER)))) scheduleRefresh(80);
+        node => ![NATIVE_STYLE_ID, LETTERHEAD_STYLE_ID].includes(node.id) && !node.classList?.contains(NUMBER_CLASS) && !node.classList?.contains(LETTERHEAD_LAYER) && !node.classList?.contains("qorg-letterhead-print-frame") && node !== letterheadFrame?.root))) scheduleRefresh(80);
     });
     observer.observe(root.parentElement || root, { childList: true, subtree: true });
     // Keep observing for delayed format or language changes. The observer is
