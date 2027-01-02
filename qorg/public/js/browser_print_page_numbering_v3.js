@@ -17,6 +17,7 @@
   const repeatedSources = new Set();
   const repeatedLayers = new Set();
   let letterheadFrame = null;
+  const movedLetterheadRoots = new WeakSet();
   const cache = new Map();
   let bootTimer = null;
   let observer = null;
@@ -585,6 +586,7 @@
     const cell = body.insertRow().insertCell();
     layer.classList.add("print-format");
     layer.style.cssText = "";
+    movedLetterheadRoots.add(root);
     root.parentNode.insertBefore(frame, root);
     headCell.appendChild(layer);
     cell.appendChild(root);
@@ -766,7 +768,7 @@
     observer = new MutationObserver(records => {
       // Rendering the numbering itself must not re-trigger the renderer.
       if (records.some(record => [...record.addedNodes, ...record.removedNodes].some(
-        node => ![NATIVE_STYLE_ID, LETTERHEAD_STYLE_ID].includes(node.id) && !node.classList?.contains(NUMBER_CLASS) && !node.classList?.contains(LETTERHEAD_LAYER) && !node.classList?.contains("qorg-letterhead-print-frame") && node !== letterheadFrame?.root))) scheduleRefresh(80);
+        node => ![NATIVE_STYLE_ID, LETTERHEAD_STYLE_ID].includes(node.id) && !node.classList?.contains(NUMBER_CLASS) && !node.classList?.contains(LETTERHEAD_LAYER) && !node.classList?.contains("qorg-letterhead-print-frame") && !movedLetterheadRoots.has(node)))) scheduleRefresh(80);
     });
     observer.observe(root.parentElement || root, { childList: true, subtree: true });
     // Keep observing for delayed format or language changes. The observer is
