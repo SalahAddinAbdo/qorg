@@ -2,7 +2,7 @@
   "Web Form": [
     {
       "fieldname": "qorg_web_form_design_section",
-      "label": "Web Form Presentation",
+      "label": "Web Form Appearance",
       "fieldtype": "Section Break",
       "insert_after": "allow_edit",
       "module": "QOrg",
@@ -23,7 +23,7 @@
       "fieldname": "qorg_web_form_header_style_override",
       "label": "Header Style",
       "fieldtype": "Select",
-      "insert_after": "qorg_web_form_design_mode",
+      "insert_after": "qorg_web_form_branding_company",
       "module": "QOrg",
       "is_system_generated": 1,
       "options": "Use Global Setting\nStandard\nHero",
@@ -44,7 +44,7 @@
       "fieldname": "qorg_web_form_privacy_notice_mode",
       "label": "Privacy and Security Notice",
       "fieldtype": "Select",
-      "insert_after": "qorg_web_form_max_content_width_override",
+      "insert_after": "qorg_web_form_appearance_column",
       "module": "QOrg",
       "is_system_generated": 1,
       "options": "Use Global Setting\nShow\nHide",

@@ -58,10 +58,27 @@ def _application_rows(start, page_length):
         "Participation Application",
         or_filters=or_filters,
         fields=["name", "opportunity", "participation_type", "application_date", "status", "modified"],
-        order_by="modified desc",
-        limit_start=start,
-        limit_page_length=page_length + 1,
+        order_by="modified desc, name desc",
+        limit_page_length=start + page_length + 1,
     )
+    for row in rows:
+        row.application_kind = "participation"
+    if frappe.db.exists("DocType", "Job Applicant") and frappe.get_meta("Job Applicant").has_field("qorg_external_opportunity"):
+        job_or_filters = [["Job Applicant", "owner", "=", frappe.session.user]]
+        if person_names:
+            job_or_filters.append(["Job Applicant", "qorg_external_person", "in", person_names])
+        jobs = frappe.get_all("Job Applicant",
+            filters={"qorg_external_opportunity": ["is", "set"]}, or_filters=job_or_filters,
+            fields=["name", "qorg_external_opportunity", "creation", "status", "modified"],
+            order_by="modified desc, name desc", limit_page_length=start + page_length + 1)
+        for row in jobs:
+            row.opportunity = row.qorg_external_opportunity
+            row.application_date = row.creation
+            row.participation_type = _("Employment")
+            row.application_kind = "employment"
+        rows.extend(jobs)
+    rows.sort(key=lambda row: (str(row.modified), row.name, row.application_kind), reverse=True)
+    rows = rows[start:start + page_length + 1]
     opportunity_names = [row.opportunity for row in rows if row.opportunity]
     opportunity_map = {
         row.name: row
@@ -86,7 +103,7 @@ def _application_rows(start, page_length):
             "open_label": _("Open Application"),
             "open_url": (
                 "/api/method/qorg.qorg.people_and_opportunities.web_form_workflow."
-                f"open_participation_application?application={quote(row.name, safe='')}"
+                f"open_{row.application_kind}_application?application={quote(row.name, safe='')}"
             ),
             "source_label": _("View Opportunity"),
             "source_url": f"/opportunities/{quote(opportunity.route, safe='')}" if opportunity and opportunity.route else None,

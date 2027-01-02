@@ -20,3 +20,75 @@
         html[data-experience-web-surface="portal"] .qorg-portal * { scroll-behavior: auto; }
     }
 }
+
+/* Retain Frappe's main.container and Web Form layout selectors. Widen only
+   the content, not the global navbar; the portal bar uses the common tokens. */
+html[data-qorg-scope="web"] main.qorg-form-layout.container,
+html[data-qorg-scope="web"] main.qorg-form-navigation.container {
+    width:100%; max-width:none; padding-inline:var(--qorg-web-content-gutter);
+}
+html[data-qorg-scope="web"] [data-doctype="Web Form"] .page-content-wrapper main.qorg-form-layout > .page_content {
+    width:100%; max-width:var(--qorg-form-width,1180px); padding-inline:0;
+}
+html[data-qorg-scope="web"] .qorg-form-portal-nav {
+    width:100%; max-width:var(--qorg-web-content-width,1180px);
+    margin:clamp(20px,4vw,48px) auto var(--qorg-web-section-gap);
+}
+html[data-qorg-scope="web"] .qorg-form-navigation > .page_content > .web-form-container:not(.qorg-managed-presentation) {
+    padding-block-start:0;
+}
+html[data-qorg-scope="web"] .qorg-form-layout :is(.web-form-container,.web-list-container).qorg-managed-presentation {
+    width:100%; padding-block-start:0; margin-inline:auto;
+}
+html[data-qorg-scope="web"] [data-doctype="Web Form"] .page-content-wrapper .container .page_content .qorg-managed-presentation .qorg-native-form-spacer { display:none; }
+html[data-qorg-scope="web"] :is(.web-form-container,.web-list-container) .frappe-control > .tooltip-content {
+    display:none !important; /* native internal field-name tooltip is Desk-only */
+}
+html[data-qorg-scope="web"] [data-doctype="Web Form"] .page-content-wrapper .container .page_content .qorg-managed-presentation .web-form-header {
+    padding:clamp(16px,3vw,28px); border:1px solid var(--qorg-border,var(--border-color));
+    border-radius:var(--qorg-web-card-radius,var(--border-radius));
+    margin-block-end:var(--qorg-web-section-gap);
+}
+html[data-qorg-scope="web"] [data-doctype="Web Form"] .page-content-wrapper .container .page_content .qorg-managed-presentation .web-form-head {
+    padding:0; border:0;
+}
+html[data-qorg-scope="web"] [data-doctype="Web Form"] .page-content-wrapper .container .page_content .qorg-managed-presentation .web-form {
+    padding:0; border:1px solid var(--qorg-border,var(--border-color));
+    border-radius:var(--qorg-web-card-radius,var(--border-radius)); overflow:visible;
+}
+html[data-qorg-scope="web"] [data-doctype="Web Form"] .page-content-wrapper .container .page_content .qorg-managed-presentation .web-form-body {
+    padding:clamp(16px,2.8vw,30px);
+}
+html[data-qorg-scope="web"] [data-doctype="Web Form"] .page-content-wrapper .container .page_content .qorg-managed-presentation .web-form-stepper:not(:empty) {
+    padding:clamp(12px,2vw,20px) clamp(16px,2.8vw,30px);
+    margin:0; border-block-end:1px solid var(--qorg-border,var(--border-color));
+    border-radius:var(--qorg-web-card-radius,var(--border-radius)) var(--qorg-web-card-radius,var(--border-radius)) 0 0;
+    background:var(--qorg-surface-bg,var(--card-bg));
+    color:var(--qorg-text,var(--text-color));
+    --primary-color:var(--qorg-brand-primary);
+}
+html[data-qorg-scope="web"] [data-doctype="Web Form"] .page-content-wrapper .container .page_content .qorg-managed-presentation .form-section:not(:last-child) {
+    margin-block-end:20px; padding-block-end:16px;
+    border-block-end:1px solid var(--qorg-border,var(--border-color));
+}
+html[data-qorg-scope="web"] [data-doctype="Web Form"] .page-content-wrapper .container .page_content .qorg-managed-presentation .section-head {
+    padding:0; margin-block:0 16px;
+}
+html[data-qorg-scope="web"] [data-doctype="Web Form"] .page-content-wrapper .container .page_content .qorg-managed-presentation .form-column {
+    min-inline-size:0; padding-inline:12px;
+}
+html[data-qorg-scope="web"] [data-doctype="Web Form"] .page-content-wrapper .container .page_content .qorg-managed-presentation .form-column .frappe-control.form-group {
+    margin-block-end:18px;
+}
+html[data-qorg-scope="web"] [data-doctype="Web Form"] .page-content-wrapper .container .page_content .qorg-managed-presentation .web-form-footer {
+    margin:0; padding:14px clamp(16px,2.8vw,30px);
+    border-block-start:1px solid var(--qorg-border,var(--border-color));
+    border-end-start-radius:var(--qorg-web-card-radius,var(--border-radius));
+    border-end-end-radius:var(--qorg-web-card-radius,var(--border-radius));
+}
+@media(max-width:575px) {
+    html[data-qorg-scope="web"] [data-doctype="Web Form"] .page-content-wrapper .container .page_content .qorg-managed-presentation .form-column { padding-inline:0; }
+    html[data-qorg-scope="web"] [data-doctype="Web Form"] .page-content-wrapper .container .page_content .qorg-managed-presentation .web-form-body { padding:16px; }
+}
+
+html[data-qorg-scope="web"] main.qorg-form-layout:not(.qorg-form-navigation) > .page_content > .qorg-managed-presentation { padding-block-start:var(--qorg-web-section-gap); }

@@ -1,6 +1,6 @@
 (() => {
     "use strict";
-    const ROUTES = new Map([["/external-profile-form", "profile"], ["/participation-application", "applications"]]);
+    const ROUTES = new Map([["/external-profile-form", "profile"], ["/participation-application", "applications"], ["/employment-application", "applications"]]);
 
     function redirectUnscopedApplicationRoute() {
         if (location.pathname !== "/participation-application") return false;
@@ -24,7 +24,7 @@
     function mount() {
         const active = matchRoute();
         if (!active || document.querySelector(".qorg-people-nav[data-qorg-injected='1']")) return !!active;
-        const container = document.querySelector(".web-form-container, .web-form-wrapper, main .container");
+        const container = document.querySelector(".web-form-container, .web-list-container");
         if (!container) return false;
         const nav = document.createElement("nav");
         nav.className = "qorg-people-nav";
@@ -44,7 +44,18 @@
             const text = document.createElement("span"); text.textContent = typeof window.__ === "function" ? window.__(textValue) : textValue;
             link.append(icon, text); if (key === active) link.setAttribute("aria-current", "page"); inner.appendChild(link);
         });
-        nav.appendChild(inner); container.prepend(nav); return true;
+        nav.appendChild(inner); const page = container.closest(".page_content");
+        const main = container.closest("main");
+        // Keep the portal bar outside the locally branded form. The website
+        // navbar and footer stay exactly where Frappe rendered them.
+        if (page && main && page.parentElement === main) {
+            main.classList.add("qorg-form-navigation");
+            nav.classList.add("qorg-form-portal-nav");
+            page.before(nav);
+        } else {
+            nav.classList.add("qorg-form-portal-nav");
+            container.before(nav);
+        } return true;
     }
     if (redirectUnscopedApplicationRoute()) return;
 

@@ -418,3 +418,23 @@ html[data-qorg-scope="web"] .text-center > a.btn.btn-new-doc {
     line-height: normal !important;
     vertical-align: middle !important;
 }
+
+/* Keep the real Frappe select available to its controller while only the
+   themed, accessible trigger is visible. Override global native min-height. */
+html[data-qorg-scope="web"][data-qorg-theme-runtime="1"] .qorg-web-select > select.qorg-web-select__native {
+    min-height:0 !important; max-height:1px !important; min-width:0 !important;
+    padding:0 !important; border:0 !important; pointer-events:none !important;
+}
+html[data-qorg-scope="web"] .qorg-web-select__trigger {
+    grid-template-columns:minmax(0,1fr) 16px;
+    height:var(--qorg-web-control-height); min-height:var(--qorg-web-control-height);
+}
+html[data-qorg-scope="web"] .qorg-web-select__value {grid-column:1;text-align:start}
+html[data-qorg-scope="web"] .qorg-web-select__arrow {grid-column:2}
+html[data-qorg-scope="web"] .frappe-control[data-fieldtype="Select"]:has(.qorg-web-select) .control-input > .placeholder {
+    display:none !important;
+}
+html[data-qorg-scope="web"] .qorg-web-select__option [aria-hidden="true"] {pointer-events:none}
+html[data-qorg-scope="web"] .qorg-web-select__trigger[aria-invalid="true"] {
+    border-color:var(--red-500,#c83d3d);
+}

@@ -48,6 +48,7 @@ def resolve_presentation(form, settings):
         "hide_child_name": choice("qorg_web_form_child_name_mode", "qorg_web_form_hide_child_row_name",
                                   "Hide", "Show", True),
         "company": company,
+        "sidebar": bool(cint(form.get("show_sidebar"))),
     }
 
 
@@ -82,9 +83,16 @@ def presentation_for_form(form, *, is_list=False):
                 config.update(primary=primary, button_text=_contrast_text(primary))
             if accent:
                 config["accent"] = accent
-    if not is_list and form.get("route") in {
+    notice_mode = form.get("qorg_web_form_privacy_notice_mode") or "Use Global Setting"
+    is_people_form = form.get("route") in {
         "external-profile-form", "participation-application", "employment-application"
-    } and form.get("qorg_web_form_privacy_notice_mode") != "Hide":
+    }
+    website = frappe.get_single("Website Settings")
+    global_notice = website.get("qorg_web_form_show_privacy_notice")
+    if not is_list and (notice_mode == "Show" or (
+        notice_mode == "Use Global Setting" and is_people_form
+        and (global_notice is None or cint(global_notice))
+    )):
         # Only configured public text, never an invented policy or HTML.
         from qorg.qorg.people_and_opportunities.settings import settings
         notice = settings().get("privacy_notice")
@@ -100,6 +108,8 @@ class WebFormPresentationMixin:
         if context.get("web_form_doc"):
             config = presentation_for_form(self, is_list=bool(frappe.form_dict.is_list))
             context.web_form_doc["qorg_presentation"] = config
-            if config["enhanced"] and not self.show_sidebar:
-                context.full_width = True
+            # Frappe v16's native form stylesheet requires main.container.
+            # Width is applied inside that container, never by removing it.
+            if config["enhanced"]:
+                context.full_width = False
         return result

@@ -2,7 +2,7 @@
     "use strict";
 
     const ROOT_SELECTOR = 'html[data-qorg-scope="web"]';
-    const SELECTOR = 'select.form-control:not([multiple]):not([size]), select.input-with-feedback:not([multiple]):not([size])';
+    const SELECTOR = 'select.form-control:not([multiple]), select.input-with-feedback:not([multiple])';
     let counter = 0;
 
     function hasDeskShell() {
@@ -21,7 +21,7 @@
     }
 
     function isDesk() {
-        return isDeskRoute() || hasDeskShell();
+        return isDeskRoute() || (!document.documentElement.matches(ROOT_SELECTOR) && hasDeskShell());
     }
 
     function isWeb() {
@@ -31,8 +31,7 @@
     function isExcludedSurface(select) {
         return !!select.closest(
             '.modal, .modal-dialog, .frappe-dialog, .msgprint-dialog, [role="dialog"], ' +
-            '.web-form-container, .web-list-container, ' +
-            '#page-desktop, .desktop-page, .desk-page, .layout-side-section, .desk-sidebar, .body-sidebar'
+            '#page-desktop, .desktop-page, .desk-page, .desk-sidebar'
         );
     }
 
@@ -49,6 +48,7 @@
         wrapper.classList.remove('is-open');
         trigger.setAttribute('aria-expanded', 'false');
         list.hidden = true;
+        trigger.removeAttribute('aria-activedescendant');
         list.querySelectorAll('[data-active="1"]').forEach((item) => delete item.dataset.active);
         if (restoreFocus) trigger.focus();
     }
@@ -61,6 +61,7 @@
         wrapper.classList.add('is-open');
         trigger.setAttribute('aria-expanded', 'true');
         list.hidden = false;
+        sync(wrapper);
         const selected = list.querySelector('[aria-selected="true"]') || list.querySelector('[role="option"]:not([aria-disabled="true"])');
         setActive(list, selected);
         selected?.scrollIntoView({block: 'nearest'});
@@ -70,7 +71,7 @@
         list.querySelectorAll('[data-active="1"]').forEach((node) => delete node.dataset.active);
         if (!item || item.getAttribute('aria-disabled') === 'true') return;
         item.dataset.active = '1';
-        list.setAttribute('aria-activedescendant', item.id);
+        list.closest('.qorg-web-select')?.querySelector('.qorg-web-select__trigger')?.setAttribute('aria-activedescendant', item.id);
     }
 
     function enabledItems(list) {
@@ -107,6 +108,8 @@
         if (!select || !trigger || !value || !list) return;
         const option = select.options[select.selectedIndex];
         value.textContent = option?.textContent?.trim() || select.getAttribute('placeholder') || '';
+        trigger.setAttribute('aria-required', String(Boolean(select.required || select.closest('.frappe-control')?.classList.contains('required'))));
+        trigger.setAttribute('aria-invalid', String(select.getAttribute('aria-invalid') === 'true' || !!select.closest('.has-error')));
         trigger.disabled = select.disabled;
         trigger.setAttribute('aria-disabled', String(select.disabled));
         [...list.children].forEach((item) => {
@@ -123,7 +126,7 @@
             item.className = 'qorg-web-select__option';
             item.setAttribute('role', 'option');
             item.setAttribute('aria-selected', String(index === select.selectedIndex));
-            item.setAttribute('aria-disabled', String(option.disabled));
+            item.setAttribute('aria-disabled', String(option.disabled || !!option.closest('optgroup')?.disabled));
             item.dataset.optionIndex = String(index);
 
             const check = document.createElement('span');
@@ -158,12 +161,18 @@
         wrapper.append(select);
         select.classList.add('qorg-web-select__native');
         select.dataset.qorgWebSelect = '1';
+        // Native control remains the single source of truth for Frappe and validation.
+        select.tabIndex = -1;
+        select.setAttribute('aria-hidden', 'true');
 
         const id = `qorg-web-select-${++counter}`;
         const trigger = document.createElement('button');
         trigger.type = 'button';
         trigger.className = 'qorg-web-select__trigger';
+        trigger.setAttribute('role', 'combobox');
         trigger.setAttribute('aria-haspopup', 'listbox');
+        const label = select.closest('.frappe-control')?.querySelector('.control-label')?.textContent?.trim() || select.closest('label')?.querySelector('span')?.textContent?.trim() || select.getAttribute('aria-label') || select.name || '';
+        if (label) trigger.setAttribute('aria-label', label);
         trigger.setAttribute('aria-expanded', 'false');
         trigger.setAttribute('aria-controls', `${id}-list`);
 
@@ -183,7 +192,9 @@
         buildOptions(select, list);
         wrapper.append(trigger, list);
 
-        trigger.addEventListener('click', () => wrapper.classList.contains('is-open') ? close(wrapper) : open(wrapper));
+        trigger.addEventListener('click', (event) => {event.preventDefault(); event.stopPropagation(); wrapper.classList.contains('is-open') ? close(wrapper) : open(wrapper);});
+        /* keyboard handling stays independent of Frappe's input */
+
         trigger.addEventListener('keydown', (event) => {
             if (['ArrowDown', 'ArrowUp'].includes(event.key)) {
                 event.preventDefault();
@@ -193,6 +204,8 @@
                 event.preventDefault();
                 if (!wrapper.classList.contains('is-open')) open(wrapper);
                 else choose(wrapper, list.querySelector('[data-active="1"]'));
+            } else if (event.key === 'Tab') {
+                close(wrapper);
             } else if (event.key === 'Escape') {
                 event.preventDefault();
                 close(wrapper, true);
@@ -205,10 +218,15 @@
         });
 
         select.addEventListener('change', () => sync(wrapper));
+        select.addEventListener('input', () => sync(wrapper));
+        select.addEventListener('focus', () => { if (!trigger.disabled) trigger.focus(); });
+        // Frappe's ControlSelect changes values via jQuery.val and emits
+        // select-change even when there is no ordinary DOM change event.
+        if (window.jQuery) window.jQuery(select).on('select-change.qorgWebSelect change.qorgWebSelect', () => sync(wrapper));
         new MutationObserver(() => {
             buildOptions(select, list);
             sync(wrapper);
-        }).observe(select, {childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'selected']});
+        }).observe(select, {childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'selected', 'required', 'aria-invalid', 'value']});
         sync(wrapper);
     }
 

@@ -1,6 +1,8 @@
 """Account-bound request keys for QOrg-managed portal forms (Frappe v16)."""
 from __future__ import annotations
 
+from urllib.parse import quote
+
 import frappe
 from frappe import _
 from frappe.utils import get_datetime, now_datetime
@@ -75,6 +77,28 @@ def validate_web_form_request(doc, method=None):
 
 
 class ManagedPortalWebFormMixin:
+    def get_context(self, context):
+        # Native v16 intentionally rejects key-required routes before rendering.
+        # Existing bookmarks and bare portal links must first go through the
+        # account-bound request workflow, not be granted unscoped permissions.
+        if self.route in {"employment-application", "participation-application"} and not frappe.form_dict.get("web_form_request_key"):
+            kind = "employment" if self.route == "employment-application" else "participation"
+            prefix = "/api/method/qorg.qorg.people_and_opportunities.web_form_workflow."
+            if frappe.session.user == "Guest":
+                target = "/" + self.route
+                frappe.redirect("/login?redirect-to=" + quote(target, safe=""))
+            elif frappe.form_dict.get("name"):
+                name = quote(str(frappe.form_dict.get("name")), safe="")
+                frappe.redirect(f"{prefix}open_{kind}_application?application={name}")
+            elif frappe.form_dict.get("is_new"):
+                opportunity = frappe.form_dict.get("qorg_external_opportunity") or frappe.form_dict.get("opportunity")
+                if opportunity:
+                    frappe.redirect(f"{prefix}start_{kind}_application?opportunity={quote(str(opportunity), safe='')}")
+                frappe.redirect("/opportunities")
+            else:
+                frappe.redirect("/my-applications")
+        return super().get_context(context)
+
     def get_web_form_request(self, key, *, docname=None, for_update=False, allow_used=False):
         doctype = managed_type(self)
         if not doctype:

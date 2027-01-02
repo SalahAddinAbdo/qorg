@@ -151,6 +151,7 @@ pdf_body_html = "qorg.printing.printview_context.pdf_body_html"
 
 website_route_rules = [{'from_route': '/opportunities/<route>', 'to_route': 'opportunities/detail'},
  {'from_route': '/participation-application/list', 'to_route': 'my-applications'},
+ {'from_route': '/employment-application/list', 'to_route': 'my-applications'},
  {'from_route': '/tender-submission/list', 'to_route': 'my-bids'}]
 
 website_redirects = [{'source': '/external-profile', 'target': '/external-profile-form'}]
@@ -1499,6 +1500,13 @@ _versioned_experience_assets = {
     "/assets/qorg/css/qorg_theme_runtime.css",
     "/assets/qorg/css/qorg_ui_tokens.css",
     "/assets/qorg/css/qorg_native_workspace_experience.css",
+    "/assets/qorg/css/qorg_portal.css",
+    "/assets/qorg/css/web_experience_v2.css",
+    "/assets/qorg/css/qorg_field_controls.css",
+    "/assets/qorg/js/qorg_web_select.js",
+    "/assets/qorg/js/web_surface_runtime.js",
+    "/assets/qorg/js/qorg_people_portal_nav.js",
+    "/assets/qorg/js/qorg_supplier_portal_nav.js",
 }
 app_include_js = [_experience_asset_version(asset) if asset in _versioned_experience_assets else asset for asset in app_include_js]
 app_include_css = [_experience_asset_version(asset) if asset in _versioned_experience_assets else asset for asset in app_include_css]

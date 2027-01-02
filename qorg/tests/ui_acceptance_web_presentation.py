@@ -97,7 +97,19 @@ def verify_web_presentation(browser, admin_context, origin, output):
             expect(form.locator(".web-form-stepper")).to_be_visible()
             expect(form.locator(".btn-next:visible")).to_have_count(1)
             expect(form.locator(".experience-webform-steps")).to_have_count(0)
-            expect(form.locator(".qorg-web-select__trigger")).to_have_count(0)
+            expect(page.locator("main.container")).to_be_visible()
+            expect(form.locator(".tooltip-content:visible")).to_have_count(0)
+            expect(page.locator(".qorg-people-nav")).to_have_count(1)
+            expect(form.locator(".qorg-people-nav")).to_have_count(0)
+            if language == "en":
+                control = form.locator(".frappe-control[data-fieldname='preferred_contact_method']")
+                trigger = control.locator(".qorg-web-select__trigger")
+                expect(trigger).to_be_visible(timeout=60_000)
+                trigger.click()
+                choices = control.locator(".qorg-web-select__option:not([aria-disabled='true'])")
+                expect(choices.first).to_be_visible()
+                trigger.press("Escape")
+                expect(trigger).to_have_attribute("aria-expanded", "false")
             assert form.evaluate("(el) => el.getBoundingClientRect().width") <= min(size["width"], 980) + 1
             assert form.locator(".web-form-footer").evaluate("(el) => getComputedStyle(el).position") == "sticky"
             if language == "ar":

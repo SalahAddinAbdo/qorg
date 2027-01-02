@@ -89,6 +89,8 @@ def start_employment_application(opportunity: str):
         frappe.throw(_("Please sign in before applying."), frappe.PermissionError)
     opportunity_doc = frappe.get_doc("External Opportunity", opportunity)
     assert_public_application(opportunity_doc, {"Employment"})
+    if not opportunity_doc.get("job_opening"):
+        frappe.throw(_("The employment opportunity is not linked to a Job Opening."))
     person = get_external_person_for_user()
     if not person:
         frappe.local.response.update(type="redirect", location="/external-profile-form")
@@ -238,3 +240,14 @@ def open_participation_application(application: str | None = None):
         reference_docname=application_doc.name,
     )
     _redirect_to_participation_form(request, application_doc.name)
+
+
+@frappe.whitelist()
+def open_employment_application(application: str):
+    """Issue an account-bound key for an existing portal employment application."""
+    if frappe.session.user == "Guest" or not portal_owned_reference("Job Applicant", application):
+        frappe.throw(_("You are not permitted to open this application."), frappe.PermissionError)
+    if not frappe.db.get_value("Job Applicant", application, "qorg_external_opportunity"):
+        frappe.throw(_("This application is not linked to an external opportunity."), frappe.PermissionError)
+    request = _create_web_form_request({}, "Job Applicant", application, route="employment-application")
+    _redirect_to_participation_form(request, application, route="employment-application")

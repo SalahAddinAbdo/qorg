@@ -24,7 +24,7 @@
     function mount() {
         const path = basePath();
         if (!path || document.querySelector(".qorg-supplier-nav[data-qorg-injected='1']")) return true;
-        const container = document.querySelector(".web-form-container, .web-form-wrapper, main .container");
+        const container = document.querySelector(".web-form-container, .web-list-container");
         if (!container) return false;
 
         const nav = document.createElement("nav");
@@ -59,7 +59,18 @@
             inner.appendChild(link);
         });
         nav.appendChild(inner);
-        container.prepend(nav);
+        const page = container.closest(".page_content");
+        const main = container.closest("main");
+        // Keep the portal bar outside the locally branded form. The website
+        // navbar and footer stay exactly where Frappe rendered them.
+        if (page && main && page.parentElement === main) {
+            main.classList.add("qorg-form-navigation");
+            nav.classList.add("qorg-form-portal-nav");
+            page.before(nav);
+        } else {
+            nav.classList.add("qorg-form-portal-nav");
+            container.before(nav);
+        }
         return true;
     }
 
