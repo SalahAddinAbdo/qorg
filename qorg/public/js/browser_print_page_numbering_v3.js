@@ -86,8 +86,8 @@
     // format selected by the native Desk toolbar.
     if (desk.doctype) return desk;
     return {
-      doctype: url.searchParams.get("doctype") || (node && node.dataset.doctype) || frappeParams.doctype || settings.doctype || desk.doctype || "",
-      print_format: url.searchParams.get("format") || url.searchParams.get("print_format") || (node && node.dataset.printFormat) || frappeParams.format || frappeParams.print_format || settings.print_format || settings.format || desk.print_format || "",
+      doctype: (node && node.dataset.doctype) || url.searchParams.get("doctype") || frappeParams.doctype || settings.doctype || desk.doctype || "",
+      print_format: (node && node.dataset.printFormat) || url.searchParams.get("format") || url.searchParams.get("print_format") || frappeParams.format || frappeParams.print_format || settings.print_format || settings.format || desk.print_format || "",
     };
   }
 

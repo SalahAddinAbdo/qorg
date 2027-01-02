@@ -46,6 +46,29 @@ def attach_browser_policy(html, doctype, print_format, *, repeat=None, no_letter
     return html
 
 
+def update_printview_context(context):
+    """Handle the standalone web renderer after Frappe has authorized it.
+
+    Frappe's visual builder calls its own get_html directly from get_context,
+    bypassing both the classic body hook and the whitelisted Desk preview.
+    The website context hook runs before Jinja returns the complete document.
+    """
+    if str(context.get("path") or context.get("route") or "").strip("/") != "printview":
+        return
+    if not context.get("standalone") or not context.get("doctype") or not context.get("body"):
+        return
+    body = context["body"]
+    # Limit the integration to HTML documents; other providers retain their
+    # independent rendering behavior.
+    if not _BODY.search(body):
+        return
+    repeat = frappe.db.get_single_value("Print Settings", "repeat_header_footer")
+    context["body"] = attach_browser_policy(
+        body, context["doctype"], context.get("print_format") or "Standard",
+        repeat=repeat, no_letterhead=context.get("no_letterhead"),
+    )
+
+
 @frappe.whitelist()
 def get_html_and_style(doc: str | dict, name: str | None = None, print_format: str | None = None,
                        no_letterhead: bool | None = None, letterhead: str | None = None,

@@ -49,6 +49,34 @@ class PrintPolicyTest(unittest.TestCase):
         spec.loader.exec_module(module)
         return module
 
+    def test_standalone_website_context_is_scoped_and_idempotent(self):
+        provision = types.ModuleType("qorg.printing.provisioning")
+        provision.upgrade_numbering_asset_urls = lambda html: html
+        provision._with_browser_numbering = lambda html, *args: html
+        provision._browser_numbering_bootstrap = lambda dt, fmt: (
+            f'<div id="qorg-browser-print-context" data-doctype="{dt}" data-print-format="{fmt}" hidden></div>\n'
+            '<script src="browser_print_page_numbering_v3.js"></script>')
+        fake = sys.modules["frappe"]
+        fake.db.get_single_value = lambda *args: 1
+        with patch.dict(sys.modules, {provision.__name__: provision,
+                                     "qorg.printing.typography": self.typography}):
+            integration = self.load("browser_integration")
+            original = '<!DOCTYPE html><html><head></head><body class="print-format-doc">Record</body></html>'
+            ctx = dict(path="printview", standalone=True, doctype="Task", print_format="Visual",
+                       body=original, no_letterhead=0)
+            integration.update_printview_context(ctx)
+            rendered = ctx["body"]
+            self.assertTrue(rendered.startswith("<!DOCTYPE html>"))
+            self.assertIn('data-print-format="Visual"', rendered)
+            self.assertIn('data-repeat="1"', rendered)
+            self.assertIn('data-no-letterhead="0"', rendered)
+            integration.update_printview_context(ctx)
+            self.assertEqual(rendered, ctx["body"])
+            for unrelated in (dict(ctx, path="other", body=original),
+                              dict(ctx, standalone=False, body=original)):
+                integration.update_printview_context(unrelated)
+                self.assertEqual(original, unrelated["body"])
+
     def test_font_options_use_current_settings_and_packaged_families(self):
         options = self.options.get_print_font_options()
         self.assertEqual(self.requested, ["Print Settings", "Design System Settings"])

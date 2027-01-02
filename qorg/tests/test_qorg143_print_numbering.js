@@ -101,6 +101,12 @@ const config = {enabled: true, show_first_page: true, language:"Arabic", format:
     route = []; // Child iframe does not carry the Desk router.
     assert.equal(api.render(config), 1, "native srcdoc frame receives numbering");
     assert.equal(api.context().print_format, "Old Format", "real frame uses its server marker");
+    location.href = "https://test.invalid/printview?doctype=Other&format=Missing";
+    location.pathname = "/printview";
+    assert.equal(api.context().print_format, "Old Format", "resolved server format wins over missing requested format");
+    assert.equal(api.context().doctype, "Old Type", "resolved server doctype wins over URL");
+    location.href = "about:srcdoc";
+    location.pathname = "srcdoc";
     window.parent.frappe.get_route = () => ["Form","Task","CI-TASK"];
     assert.equal(api.render(config), 0, "non-print srcdoc frame is untouched");
     const custom = api.geometry({...config,page_size:"Custom",custom_page_width:180,printable_page_height:200});

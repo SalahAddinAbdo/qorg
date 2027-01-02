@@ -44,6 +44,8 @@ required_apps = ['erpnext', 'hrms']
 
 extend_bootinfo = 'qorg.qorg.enterprise_foundation.boot.extend_bootinfo'
 
+update_website_context = "qorg.printing.browser_integration.update_printview_context"
+
 override_whitelisted_methods = {'frappe.model.rename_doc.update_document_title': 'qorg.qorg.enterprise_foundation.overrides.update_document_title',
  'frappe.handler.upload_file': 'qorg.qorg.attachment_policy.upload.upload_file',
  'frappe.www.printview.get_html_and_style': 'qorg.printing.browser_integration.get_html_and_style',
