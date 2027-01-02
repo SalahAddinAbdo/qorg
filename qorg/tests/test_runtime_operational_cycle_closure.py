@@ -119,3 +119,72 @@ class TestRuntimeOperationalCycleClosure(IntegrationTestCase):
         readiness.TestRuntimeReadiness._assert_linked_journey(
             self, "participation_lifecycle", application, engagement, first, evaluation,
             frappe.get_doc("Participation Certificate", replacement))
+
+    def test_project_based_indirect_recovery_and_no_duplicate_closeout(self):
+        """Use posted ERPNext GL, not synthetic source rows or a shared cost pool."""
+        from qorg.qorg.shared_cost_allocation.engine import create_draft_reversal_entry
+        from qorg.qorg.finance_period_control.budget_position import get_budget_position
+
+        # Reuse the established real company/project/period/budget fixtures.
+        self._prepare_stock_company = lambda: readiness.TestRuntimeReadiness._prepare_stock_company(self)
+        self._active_employee = lambda company: readiness.TestRuntimeReadiness._active_employee(self, company)
+        company, project, employee, department, period, root, leaves = readiness.TestRuntimeReadiness._ci_change_project(
+            self, "Indirect Cycle", "CIIC")
+        settings_name = frappe.db.get_value("Company Feature Settings", {"company":company}, "name")
+        settings = frappe.get_doc("Company Feature Settings", settings_name) if settings_name else frappe.new_doc("Company Feature Settings")
+        settings.update({"company":company,"enabled":1,"enable_shared_cost_allocation":1})
+        settings.save()
+        currency = frappe.db.get_value("Company",company,"default_currency")
+        expense = frappe.db.get_value("Account",{"company":company,"root_type":"Expense","is_group":0,
+            "account_currency":currency,"account_type":["not in",["Tax","Depreciation","Round Off"]]},"name")
+        income = frappe.db.get_value("Account",{"company":company,"root_type":"Income","is_group":0,
+            "account_currency":currency},"name")
+        bank = frappe.db.get_value("Account",{"company":company,"account_type":"Cash","is_group":0,
+            "account_currency":currency},"name")
+        center = frappe.db.get_value("Cost Center",{"company":company,"is_group":0},"name")
+        self.assertTrue(expense and income and bank and center)
+        source = frappe.get_doc({"doctype":"Journal Entry","company":company,"posting_date":today(),
+            "voucher_type":"Journal Entry","accounts":[
+                {"account":expense,"debit_in_account_currency":50,"project":project,
+                 "budget_line":leaves[0],"cost_center":center},
+                {"account":bank,"credit_in_account_currency":50,"cost_center":center}]}).insert().submit()
+        rule = frappe.get_doc({"doctype":"Shared Cost Allocation Rule","rule_name":"CI project-based recovery",
+            "company":company,"effective_from":today(),"frequency":"On Demand",
+            "allocation_category":"Indirect Cost Recovery","allocation_method":"Fixed Percentage",
+            "indirect_base_method":"Eligible Direct Expense","source_cost_center":center,
+            "source_selection_mode":"Filtered GL Entries","require_unassigned_project":1,
+            "indirect_cost_expense_account":expense,"indirect_cost_recovery_account":income,
+            "justification":"CI project expense is the recovery base",
+            "rate_periods":[{"effective_from":today(),"indirect_cost_rate":10,
+                             "eligible_base_method":"Eligible Direct Expense"}],
+            "targets":[{"project":project,"cost_center":center,"budget_line":leaves[0],
+                        "allocation_percentage":100,"allow_allocation":1}]}).insert().submit()
+
+        def new_run(kind="Regular"):
+            return frappe.get_doc({"doctype":"Shared Cost Allocation Run","allocation_rule":rule.name,
+                "company":company,"period_start":today(),"period_end":today(),"posting_date":today(),"run_type":kind})
+
+        run = new_run().insert()
+        self.assertEqual(float(run.eligible_base_amount),50)
+        self.assertEqual(float(run.allocated_amount),5)
+        self.assertEqual(run.source_entry_count,1)
+        run.submit()
+        self.assertEqual(run.reload().run_status,"Journal Draft Created")
+        self.assertEqual(get_budget_position(leaves[0])["pending_shared_costs"],5)
+        frappe.get_doc("Journal Entry",run.journal_entry).submit()
+        self.assertEqual(run.reload().run_status,"Posted")
+        self.assertEqual(get_budget_position(leaves[0])["posted_actual"],55)
+        # Even though the indirect journal does not consume a source GL row,
+        # final closeout may not repeat the same regular recovery.
+        duplicate = new_run("Final Closeout").insert()
+        self.assertEqual(float(duplicate.eligible_base_amount),50)
+        with self.assertRaisesRegex(frappe.ValidationError,"already covers"):
+            duplicate.submit()
+        duplicate.reload()
+        frappe.delete_doc(duplicate.doctype,duplicate.name)
+        reversal = create_draft_reversal_entry(run.name,posting_date=today(),reason="CI reverse indirect recovery")
+        frappe.get_doc("Journal Entry",reversal).submit()
+        self.assertEqual(run.reload().run_status,"Reversed")
+        self.assertEqual(get_budget_position(leaves[0])["posted_actual"],50)
+        self.assertEqual(get_budget_position(leaves[0])["pending_shared_costs"],0)
+        self.assertEqual(source.reload().docstatus,1)

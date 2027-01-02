@@ -54,7 +54,25 @@ function clear_target_from_budget_line(cdt,cdn){["funding_agreement","donor","el
 function clear_target_from_agreement(cdt,cdn){["donor","eligibility_start_date","eligibility_end_date","indirect_rate_override","donor_approval_reference"].forEach(f=>frappe.model.set_value(cdt,cdn,f,null));}
 function apply_rule_visibility(frm){frm.toggle_display("rate_periods",frm.doc.allocation_category==="Indirect Cost Recovery");}
 function validate_client_totals(frm){const active=(frm.doc.targets||[]).filter(r=>r.allow_allocation);if(frm.doc.allocation_method==="Fixed Percentage"){const total=active.reduce((s,r)=>s+flt(r.allocation_percentage),0);if(Math.abs(total-100)>.0001)frappe.throw(__("Allocation percentages must equal 100%. Current total: {0}%. Difference: {1}%.",[total,100-total]));}if(frm.doc.allocation_method==="Composite Driver"){const fields=["direct_expenditure_weight","budget_weight","headcount_weight","beneficiary_weight","manual_weight"];const total=fields.reduce((s,f)=>s+flt(frm.doc[f]),0);if(Math.abs(total-100)>.0001)frappe.throw(__("Composite driver weights must equal 100%. Current total: {0}%.",[total]));}}
-function open_change_dialog(frm){frappe.prompt([{fieldname:"change_type",label:__("Change Type"),fieldtype:"Select",options:["Prospective Change","Donor Approved Increase","Donor Approved Reduction","Correction"].join("\n"),reqd:1},{fieldname:"change_effective_date",label:__("Change Effective Date"),fieldtype:"Date",reqd:1},{fieldname:"change_reason",label:__("Change Reason"),fieldtype:"Small Text",reqd:1},{fieldname:"donor_approval_reference",label:__("Donor Approval Reference"),fieldtype:"Data",mandatory_depends_on:"eval:['Donor Approved Increase','Donor Approved Reduction'].includes(doc.change_type)"}],v=>frappe.call({method:"qorg.qorg.shared_cost_allocation.engine.create_changed_rule",args:{source_rule:frm.doc.name,change_type:v.change_type,change_effective_date:v.change_effective_date,change_reason:v.change_reason,donor_approval_reference:v.donor_approval_reference},callback:r=>frappe.set_route("Form","Shared Cost Allocation Rule",r.message)}),__("Create Changed Rule"));}
+frappe.ui.form.on("Indirect Cost Rate Period",{
+ rate_periods_add(frm,cdt,cdn){
+  if(frm.doc.indirect_base_method)frappe.model.set_value(cdt,cdn,"eligible_base_method",frm.doc.indirect_base_method);
+ }
+});
+function open_change_dialog(frm){
+ const donorTypes=["Donor Approved Increase","Donor Approved Reduction"];
+ const dialog=new frappe.ui.Dialog({title:__("Create Changed Rule"),fields:[
+  {fieldname:"change_type",label:__("Change Type"),fieldtype:"Select",options:["Prospective Change",...donorTypes,"Correction"].join("\n"),reqd:1,default:"Prospective Change"},
+  {fieldname:"change_effective_date",label:__("Change Effective Date"),fieldtype:"Date",reqd:1,default:frappe.datetime.get_today()},
+  {fieldname:"change_reason",label:__("Change Reason"),fieldtype:"Small Text",reqd:1},
+  {fieldname:"donor_approval_reference",label:__("Donor Approval Reference"),fieldtype:"Data",depends_on:'eval:["Donor Approved Increase","Donor Approved Reduction"].includes(doc.change_type)',mandatory_depends_on:'eval:["Donor Approved Increase","Donor Approved Reduction"].includes(doc.change_type)'}
+ ],primary_action_label:__("Create"),primary_action(values){
+  if(donorTypes.includes(values.change_type)&&!String(values.donor_approval_reference||"").trim()){
+   frappe.msgprint(__("Donor Approval Reference is required for a donor-approved change."));return;
+  }
+  frappe.call({method:"qorg.qorg.shared_cost_allocation.engine.create_changed_rule",args:{source_rule:frm.doc.name,...values},freeze:true,callback:r=>{if(r.message){dialog.hide();frappe.set_route("Form","Shared Cost Allocation Rule",r.message);}}});
+ }});dialog.show();
+}
 
 
 function open_run_dialog(frm){

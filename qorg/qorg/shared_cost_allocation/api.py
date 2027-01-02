@@ -38,6 +38,7 @@ def get_target_defaults(project=None,budget_line=None,funding_agreement=None,com
     if company:
         require_rule_company(company)
     result={"project":project,"budget_line":budget_line,"funding_agreement":funding_agreement}
+    bl=None
     if project:
         p=_read_values("Project",project,["company","cost_center","status"])
         if company and p.get("company")!=company:frappe.throw(_("Project {0} does not belong to Company {1}.").format(project,company))
@@ -52,6 +53,7 @@ def get_target_defaults(project=None,budget_line=None,funding_agreement=None,com
             if company and target_project.get("company") != company:
                 frappe.throw(_("Budget Line does not belong to the selected Company."))
         if bl.get("is_group"):frappe.throw(_("A group Budget Line cannot receive an allocation."))
+        if funding_agreement and funding_agreement!=bl.get("funding_agreement"):frappe.throw(_("Target Funding Agreement must match the Budget Line."))
         result.update({"budget_line_project":bl.get("project"),"funding_agreement":funding_agreement or bl.get("funding_agreement"),"budget_line_status":bl.get("status"),"budget_amount":bl.get("line_cost"),"eligibility_start_date":bl.get("eligibility_start_date"),"eligibility_end_date":bl.get("eligibility_end_date")})
     agreement=result.get("funding_agreement")
     if agreement:
@@ -60,7 +62,9 @@ def get_target_defaults(project=None,budget_line=None,funding_agreement=None,com
         if effective_project and fa.get("project")!=effective_project:frappe.throw(_("Funding Agreement does not belong to the selected Project."))
         require_rule_company(fa.get("company"))
         if company and fa.get("company")!=company:frappe.throw(_("Funding Agreement does not belong to the selected Company."))
-        result.update({"donor":fa.get("donor"),"donor_currency":fa.get("agreement_currency"),"indirect_rate_override":fa.get("indirect_cost_percent"),"eligibility_start_date":fa.get("eligibility_start_date") or result.get("eligibility_start_date"),"eligibility_end_date":fa.get("eligibility_end_date") or result.get("eligibility_end_date"),"agreement_status":fa.get("status"),"donor_exchange_rate":fa.get("exchange_rate"),"exchange_rate_date":fa.get("exchange_rate_date"),"exchange_rate_source":fa.get("exchange_rate_source")})
+        from qorg.qorg.shared_cost_allocation.validation import eligibility_window
+        eligible_from,eligible_to=eligibility_window(bl,fa)
+        result.update({"donor":fa.get("donor"),"donor_currency":fa.get("agreement_currency"),"indirect_rate_override":fa.get("indirect_cost_percent"),"eligibility_start_date":eligible_from,"eligibility_end_date":eligible_to,"agreement_status":fa.get("status"),"donor_exchange_rate":fa.get("exchange_rate"),"exchange_rate_date":fa.get("exchange_rate_date"),"exchange_rate_source":fa.get("exchange_rate_source")})
     return result
 
 @frappe.whitelist()
@@ -106,6 +110,7 @@ def search_eligible_source_vouchers(doctype, txt, searchfield, start, page_len, 
         "gle.voucher_type = %(voucher_type)s",
         "gle.cost_center = %(source_cost_center)s",
         "gle.is_cancelled = 0",
+        "gle.docstatus = 1",
         "(gle.debit - gle.credit) > 0.005",
         "acc.root_type = 'Expense'",
         "acc.is_group = 0",
@@ -125,10 +130,26 @@ def search_eligible_source_vouchers(doctype, txt, searchfield, start, page_len, 
         values["source_project"] = source_project
     elif require_unassigned:
         conditions.append("coalesce(gle.project, '') = ''")
-    if finance_book:
-        conditions.append("coalesce(gle.finance_book, '') = %(finance_book)s")
-        values["finance_book"] = finance_book
+    conditions.append("coalesce(gle.finance_book, '') = %(finance_book)s")
+    values["finance_book"] = finance_book or ""
 
+    # Reservations in approved runs (including draft journals) also consume
+    # the allocable GL balance. Reversed and cancelled allocations release it.
+    remaining="""(gle.debit-gle.credit-coalesce((select sum(e.allocated_amount)
+        from `tabShared Cost Allocation Entry` e join `tabShared Cost Allocation Run` r on r.name=e.parent
+        where e.parenttype='Shared Cost Allocation Run' and e.source_gl_entry=gle.name
+          and r.docstatus=1 and r.run_status not in ('Reversed','Failed','Cancelled')),0))"""
+    conditions.append(f"{remaining} > 0.005")
+    if frappe.db.exists("DocType","Cost Distribution Ledger"):
+        conditions.append("""not exists (select 1 from `tabCost Distribution Ledger` d
+          where d.status='Active' and d.allocation_mode='Direct'
+            and (d.source_gl_entry=gle.name or
+            (d.source_doctype=gle.voucher_type and d.source_document=gle.voucher_no
+             and d.source_row=gle.voucher_detail_no)))""")
+    if voucher_type in ("Payroll Entry","Salary Slip"):
+        return []
+    if voucher_type=="Journal Entry" and frappe.get_meta("Journal Entry").has_field("payroll_entry"):
+        conditions.append("not exists (select 1 from `tabJournal Entry` j where j.name=gle.voucher_no and coalesce(j.payroll_entry,'')!='')")
     # Exclude allocation-generated and reversal journals to prevent circular allocation.
     conditions.append("not exists (select 1 from `tabShared Cost Allocation Run` r where r.docstatus = 1 and (r.journal_entry = gle.voucher_no or r.reversal_journal_entry = gle.voucher_no))")
     sql = f"""
@@ -136,7 +157,7 @@ def search_eligible_source_vouchers(doctype, txt, searchfield, start, page_len, 
             gle.voucher_no,
             max(gle.posting_date) as posting_date,
             group_concat(distinct gle.account order by gle.account separator ', ') as accounts,
-            round(sum(gle.debit - gle.credit), 2) as eligible_amount
+            round(sum({remaining}), 2) as eligible_amount
         from `tabGL Entry` gle
         inner join `tabAccount` acc on acc.name = gle.account and acc.company = gle.company
         where {' and '.join(conditions)}

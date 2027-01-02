@@ -2,7 +2,7 @@ import json
 import frappe
 from frappe import _
 from frappe.utils import flt, getdate, now_datetime, add_days, add_months, date_diff, nowdate, cint
-from qorg.qorg.shared_cost_allocation.validation import validate_rule
+from qorg.qorg.shared_cost_allocation.validation import validate_rule, target_applies, permits_post_closeout_adjustment
 from qorg.qorg.enterprise_foundation.effective_settings import get_company_effective_setting
 
 PAYROLL_VOUCHERS={"Payroll Entry","Salary Slip"}
@@ -10,21 +10,31 @@ PAYROLL_VOUCHERS={"Payroll Entry","Salary Slip"}
 def preview_run(doc):
     if not doc.allocation_rule:return
     rule=frappe.get_doc("Shared Cost Allocation Rule",doc.allocation_rule)
+    rule.check_permission("read")
     enabled=get_company_effective_setting("enable_shared_cost_allocation", rule.company, default=0)
     if not frappe.utils.cint(enabled):frappe.throw(_("Shared Cost Allocation is not enabled for Company {0}.").format(rule.company))
     if rule.docstatus!=1 or rule.status!="Active":frappe.throw(_("A submitted active allocation rule is required."))
-    validate_rule(rule);rule._allocation_date=doc.posting_date;_apply_header(doc,rule);_validate_period(doc,rule);_validate_project_statuses(doc,rule)
-    sources=_source_rows(doc,rule);doc.set("entries",[]);doc.source_entry_count=len(sources)
-    total=_round(sum(flt(x.available_amount) for x in sources));doc.source_amount=total;doc.eligible_amount=total;doc.excluded_amount=0
-    if rule.minimum_source_amount and total<flt(rule.minimum_source_amount):frappe.throw(_("Source amount is below the rule minimum source amount."))
+    validate_rule(rule,run=doc);rule._allocation_date=doc.posting_date;_apply_header(doc,rule);_validate_period(doc,rule);_validate_project_statuses(doc,rule)
+    _validate_adjustment(doc,rule)
+    # Project-based indirect recovery must use project expenditure rather
+    # than requiring an unrelated shared-cost-centre debit as a prerequisite.
+    base_method=_rate_base_method(rule,_rate_for(rule,doc.posting_date)) if rule.allocation_category=="Indirect Cost Recovery" else None
+    project_base=base_method is not None and base_method!="Selected Accounts and Budget Lines"
+    if not doc.source_cost_center or frappe.db.get_value("Cost Center",doc.source_cost_center,"company")!=rule.company:
+        frappe.throw(_("The source Cost Center must belong to the allocation Company."))
+    sources=[] if project_base else _source_rows(doc,rule)
+    doc.set("entries",[]);doc.source_entry_count=len(sources)
+    total=max(_indirect_base(rule,doc,sources,0,method=base_method),0) if project_base else _round(sum(flt(x.available_amount) for x in sources))
+    doc.source_amount=total;doc.eligible_amount=total;doc.excluded_amount=0
+    if doc.run_type!="Adjustment" and rule.minimum_source_amount and total<flt(rule.minimum_source_amount):frappe.throw(_("Source amount is below the rule minimum source amount."))
     if rule.maximum_run_amount and total>flt(rule.maximum_run_amount):frappe.throw(_("Source amount exceeds the rule maximum run amount."))
-    if rule.allocation_category=="Indirect Cost Recovery":_preview_indirect(doc,rule,sources,total)
+    if rule.allocation_category=="Indirect Cost Recovery":_preview_indirect(doc,rule,sources,total,base=total if project_base else None)
     else:_preview_shared(doc,rule,sources,total)
     _enrich_currency_and_budget(doc,rule);doc.rule_snapshot=json.dumps(_snapshot(rule),default=str,sort_keys=True);doc.run_status="Previewed"
 
 def _active_targets(rule):
     date=getdate(getattr(rule,"_allocation_date",rule.effective_from))
-    return [r for r in rule.targets if r.allow_allocation and (not r.target_effective_from or getdate(r.target_effective_from)<=date) and (not r.target_effective_to or getdate(r.target_effective_to)>=date)]
+    return [r for r in rule.targets if r.allow_allocation and target_applies(r,date)]
 
 def _rounded_parts(raw, rule, source_amount):
     amounts=[_round(value) for value in raw]
@@ -53,7 +63,7 @@ def _preview_shared(doc,rule,sources,total):
         source_amount=_round(source.available_amount)
         parts=[]
         for target,target_total,basis,value in targets:
-            status,message=_eligibility(target,doc.posting_date)
+            status,message=_target_eligibility(target,doc)
             raw=source_amount*target_total/total if total and status=="Eligible" else 0
             parts.append((target,target_total,basis,value,status,message,raw))
         amounts=_rounded_parts([part[-1] for part in parts],rule,source_amount)
@@ -62,15 +72,10 @@ def _preview_shared(doc,rule,sources,total):
             allocated+=amount
     _finish(doc,rule,total,allocated)
 
-def _preview_indirect(doc,rule,sources,total):
-    rate_row=_rate_for(rule,doc.posting_date);rate=flt(rate_row.indirect_cost_rate);base=_indirect_base(rule,doc,sources,total);gross=_round(base*rate/100);cap=flt(rate_row.period_cap)
+def _preview_indirect(doc,rule,sources,total,base=None):
+    rate_row=_rate_for(rule,doc.posting_date);rate=flt(rate_row.indirect_cost_rate);base=max(_indirect_base(rule,doc,sources,total),0) if base is None else base;gross=_round(base*rate/100);cap=flt(rate_row.period_cap)
     if cap:gross=min(gross,cap)
     prior=_prior_recovery(rule,doc,rate_row);desired=_round(gross-prior) if doc.run_type=="Adjustment" else gross
-    if doc.run_type=="Adjustment":
-        if not doc.adjustment_of:frappe.throw(_("Adjustment Of is required for an adjustment run."))
-        original=frappe.get_doc("Shared Cost Allocation Run",doc.adjustment_of)
-        if original.docstatus!=1 or original.run_status!="Posted" or original.allocation_rule!=rule.name or str(original.period_start)!=str(doc.period_start) or str(original.period_end)!=str(doc.period_end):
-            frappe.throw(_("Adjustment must reference a posted allocation of the same rule and period."))
     # Period ceiling and lifetime ceiling are independent; a successor rule
     # inherits recovery already consumed by its predecessor versions.
     remaining=_remaining_total_recovery(rule,doc)
@@ -81,37 +86,55 @@ def _preview_indirect(doc,rule,sources,total):
     sign=1 if desired>=0 else -1
     for target,amount,basis,value in targets:
         amount=_round(amount*sign);effective_rate=flt(target.indirect_rate_override) or rate
-        if target.indirect_rate_override:amount=_round(base*effective_rate/100*(abs(amount)/abs(desired) if desired else 0))*sign
-        target_cap=flt(target.target_cap) or flt(target.maximum_amount)
+        if target.indirect_rate_override:
+            # Apply the rate ratio to the already-capped amount / adjustment,
+            # not to the entire direct cost base again.
+            if rate<=0:frappe.throw(_("The base indirect rate must be positive when a target override is used."))
+            amount=_round(amount*effective_rate/rate)
+        caps=[v for v in (flt(target.target_cap),flt(target.maximum_amount)) if v>0]
+        target_cap=min(caps) if caps else 0
         if target_cap:amount=min(abs(amount),target_cap)*sign
-        status,message=_eligibility(target,doc.posting_date)
-        if target.donor_approval_required and not (target.donor_approval_reference or doc.donor_approval_reference):status,message="Ineligible",_("Donor approval reference is required.")
+        status,message=_target_eligibility(target,doc)
         if status!="Eligible":amount=0
         _append(doc,synthetic,target,amount,abs(amount)/abs(desired)*100 if desired else 0,status,message,basis,value);allocated+=amount
     if abs(_round(allocated))>abs(desired)+0.005:
         frappe.throw(_("Target recovery rates exceed the approved recovery amount or cap."))
     doc.eligible_amount=desired;_finish(doc,rule,desired,allocated)
 
-def _indirect_base(rule,doc,sources,total):
-    if rule.indirect_base_method=="Selected Accounts and Budget Lines":return total
+def _rate_base_method(rule,rate_row):
+    return rate_row.get("eligible_base_method") or rule.indirect_base_method
+
+
+def _indirect_base(rule,doc,sources,total,method=None):
+    method=method or _rate_base_method(rule,_rate_for(rule,doc.posting_date))
+    if method=="Selected Accounts and Budget Lines":return total
     base=0
     exclude_types=["Indirect Cost Recovery"]
     if rule.exclude_shared_cost_allocations_from_base:
-        exclude_types.extend(frappe.get_all("Shared Cost Allocation Run",filters={"company":rule.company,"allocation_category":["!=","Indirect Cost Recovery"]},pluck="allocation_category"))
+        exclude_types.append("Shared Operating Cost")
     excluded=set()
     for run in frappe.get_all("Shared Cost Allocation Run",filters={"company":rule.company,"allocation_category":["in",list(set(exclude_types))]},fields=["journal_entry","reversal_journal_entry"]):
         excluded.update(x for x in (run.journal_entry,run.reversal_journal_entry) if x)
-    seen=set()
+    seen=set();eligible_count=0
+    if not frappe.get_meta("GL Entry").has_field("budget_line"):
+        frappe.throw(_("Budget Line accounting dimension is required for project-based indirect recovery."))
     for target in _active_targets(rule):
         filters={"company":rule.company,"project":target.project,"posting_date":["between",[doc.period_start,doc.period_end]],"is_cancelled":0,"docstatus":1}
-        if frappe.get_meta("GL Entry").has_field("budget_line"):filters["budget_line"]=target.budget_line
+        filters["finance_book"]=rule.finance_book or ["is","not set"]
+        filters["budget_line"]=target.budget_line
+        start=max(getdate(doc.period_start),getdate(target.eligibility_start_date)) if target.eligibility_start_date else getdate(doc.period_start)
+        end=min(getdate(doc.period_end),getdate(target.eligibility_end_date)) if target.eligibility_end_date else getdate(doc.period_end)
+        if start>end:continue
+        filters["posting_date"]=["between",[start,end]]
         rows=frappe.get_all("GL Entry",filters=filters,fields=["name","debit","credit","account","voucher_type","voucher_no"])
         for row in rows:
             if row.name in seen or (row.voucher_type=="Journal Entry" and row.voucher_no in excluded):continue
             seen.add(row.name)
             if frappe.db.get_value("Account",row.account,"root_type")!="Expense":continue
-            if rule.indirect_base_method=="Modified Total Direct Cost" and _is_excluded_mtdc_account(row.account):continue
+            if method=="Modified Total Direct Cost" and _is_excluded_mtdc_account(row.account):continue
+            eligible_count+=1
             base+=flt(row.debit)-flt(row.credit)
+    doc.source_entry_count=eligible_count
     return _round(base)
 
 def _is_excluded_mtdc_account(account):
@@ -181,13 +204,15 @@ def _apply_header(doc,rule):
 
 def _validate_period(doc,rule):
     if getdate(doc.period_end)<getdate(doc.period_start):frappe.throw(_("Period End cannot be before Period Start."))
+    if getdate(doc.posting_date)<getdate(doc.period_end):frappe.throw(_("Posting Date cannot be before Period End."))
+    if doc.run_type=="Regular":_validate_frequency_period(rule.frequency,getdate(doc.period_start),getdate(doc.period_end))
     if getdate(doc.period_start)<getdate(rule.effective_from) or (rule.effective_to and getdate(doc.period_end)>getdate(rule.effective_to)):frappe.throw(_("The allocation period is outside the rule validity period."))
 
 def _validate_project_statuses(doc,rule):
-    allow_adjustment = cint(get_company_effective_setting("allow_post_closeout_adjustment", rule.company, default=0))
+    allow_adjustment = permits_post_closeout_adjustment(doc,rule.company)
     for target in _active_targets(rule):
         closed=frappe.db.exists("Project Closure",{"project":target.project,"docstatus":1}) or frappe.db.get_value("Project",target.project,"status") in ("Completed","Cancelled")
-        if closed and not (doc.run_type=="Adjustment" and allow_adjustment and doc.donor_approval_reference):frappe.throw(_("Project {0} is closed. Only a donor-approved post-closeout adjustment is permitted by Company settings.").format(target.project))
+        if closed and not allow_adjustment:frappe.throw(_("Project {0} is closed. Only a donor-approved post-closeout adjustment is permitted by Company settings.").format(target.project))
 
 def _accounts(rule):
     include=[];exclude=[]
@@ -202,12 +227,13 @@ def _source_rows(doc,rule):
     if not source_cost_center:frappe.throw(_("Set a Source Cost Center on the rule or a Default Shared Cost Center on Company."))
     filters={"company":doc.company,"posting_date":["between",[doc.period_start,doc.period_end]],"cost_center":source_cost_center,"is_cancelled":0,"docstatus":1}
     if rule.source_project:filters["project"]=rule.source_project
-    elif rule.require_unassigned_project:filters["project"]=["in",["",None]]
-    if rule.finance_book:filters["finance_book"]=rule.finance_book
+    elif rule.require_unassigned_project:filters["project"]=["is","not set"]
+    filters["finance_book"]=rule.finance_book or ["is","not set"]
     if not include:
         include=frappe.get_all("Account",filters={"company":rule.company,"root_type":"Expense","is_group":0},pluck="name")
     if include:filters["account"]=["in",include]
-    if rule.voucher_types:filters["voucher_type"]=["in",[x.strip() for x in rule.voucher_types.split(",") if x.strip()]]
+    voucher_types={x.strip() for x in (rule.voucher_types or "").split(",") if x.strip()}
+    if voucher_types:filters["voucher_type"]=["in",sorted(voucher_types)]
     source_fields=["name","account","cost_center","project","finance_book","voucher_type","voucher_no","voucher_detail_no","posting_date","debit","credit"]
     rows=[] if rule.source_selection_mode=="Selected Vouchers Only" else frappe.get_all("GL Entry",filters=filters,fields=source_fields,order_by="posting_date,name")
     selected={(r.voucher_type,r.voucher_no) for r in rule.selected_vouchers if r.include}
@@ -216,6 +242,7 @@ def _source_rows(doc,rule):
         # Selected vouchers narrow the source population but never bypass the rule's
         # company, period, cost center, project, finance book or account safeguards.
         for voucher_type,voucher_no in selected:
+            if voucher_types and voucher_type not in voucher_types:continue
             selected_filters=dict(filters)
             selected_filters["voucher_type"]=voucher_type
             selected_filters["voucher_no"]=voucher_no
@@ -243,7 +270,8 @@ def _source_rows(doc,rule):
         prior=_previously_allocated(row.name,submitted)
         available=_round(original-prior)
         if available>0.005:row.available_amount=available;unique[row.name]=row
-    if not unique:frappe.throw(_("No eligible General Ledger entries or remaining unallocated balances were found."))
+    if not unique and not (rule.allocation_category=="Indirect Cost Recovery" and doc.run_type=="Adjustment"):
+        frappe.throw(_("No eligible General Ledger entries or remaining unallocated balances were found."))
     return list(unique.values())
 
 def _previously_allocated(gl_entry,submitted_runs):
@@ -303,6 +331,37 @@ def _prior_recovery(rule,doc,rate_row):
     return _recovery_usage(rule,doc,period_only=True)
 
 
+def _validate_adjustment(doc,rule):
+    if doc.run_type!="Adjustment":
+        if doc.adjustment_of:frappe.throw(_("Adjustment Of is only allowed for adjustment runs."))
+        return
+    if not doc.adjustment_of:frappe.throw(_("Adjustment Of is required for an adjustment run."))
+    original=frappe.get_doc("Shared Cost Allocation Run",doc.adjustment_of)
+    original.check_permission("read")
+    if (original.docstatus!=1 or original.run_status!="Posted" or original.company!=rule.company or
+        original.allocation_rule!=rule.name or getdate(original.period_start)!=getdate(doc.period_start) or
+        getdate(original.period_end)!=getdate(doc.period_end)):
+        frappe.throw(_("Adjustment must reference a posted allocation of the same rule and period."))
+    if not (doc.adjustment_reason or "").strip():frappe.throw(_("Adjustment Reason is required."))
+
+
+def _target_eligibility(target,doc):
+    status,message=_eligibility(target,doc.posting_date)
+    if status=="Eligible" and target.donor_approval_required and not (target.donor_approval_reference or doc.donor_approval_reference):
+        return "Ineligible",_("Donor approval reference is required.")
+    return status,message
+
+
+def _validate_approved_targets(doc,rule):
+    targets={(r.project,r.cost_center,r.budget_line,r.funding_agreement or ""):r for r in _active_targets(rule)}
+    for entry in doc.entries:
+        if not flt(entry.allocated_amount):continue
+        target=targets.get((entry.project,entry.cost_center,entry.budget_line,entry.funding_agreement or ""))
+        if not target:frappe.throw(_("An approved allocation target is no longer available. Cancel and recalculate the run."))
+        status,message=_target_eligibility(target,doc)
+        if status!="Eligible":frappe.throw(message)
+
+
 def _eligibility(target,date):
     if target.eligibility_start_date and getdate(date)<getdate(target.eligibility_start_date):return "Ineligible",_("Posting date is before funding eligibility.")
     if target.eligibility_end_date and getdate(date)>getdate(target.eligibility_end_date):return "Ineligible",_("Posting date is after funding eligibility.")
@@ -356,15 +415,17 @@ def _enrich_currency_and_budget(doc,rule):
     _check_budget(doc,rule)
 
 def _round(value):return flt(value,2)
-def _snapshot(rule):return {"rule":rule.name,"version":rule.rule_version,"category":rule.allocation_category,"method":rule.allocation_method,"source_mode":rule.source_selection_mode,"effective_from":rule.effective_from,"effective_to":rule.effective_to,"targets":[{"project":r.project,"budget_line":r.budget_line,"funding_agreement":r.funding_agreement,"percentage":r.allocation_percentage,"fixed_amount":r.fixed_amount,"driver":r.driver_quantity,"from":r.target_effective_from,"to":r.target_effective_to} for r in rule.targets if r.allow_allocation],"rates":[{"from":r.effective_from,"to":r.effective_to,"rate":r.indirect_cost_rate,"cap":r.period_cap,"approval":r.donor_approval_reference} for r in rule.rate_periods]}
+def _snapshot(rule):return {"rule":rule.name,"version":rule.rule_version,"category":rule.allocation_category,"method":rule.allocation_method,"source_mode":rule.source_selection_mode,"effective_from":rule.effective_from,"effective_to":rule.effective_to,"targets":[{"project":r.project,"budget_line":r.budget_line,"funding_agreement":r.funding_agreement,"percentage":r.allocation_percentage,"fixed_amount":r.fixed_amount,"driver":r.driver_quantity,"from":r.target_effective_from,"to":r.target_effective_to} for r in rule.targets if r.allow_allocation],"rates":[{"from":r.effective_from,"to":r.effective_to,"rate":r.indirect_cost_rate,"cap":r.period_cap,"base_method":_rate_base_method(rule,r),"approval":r.donor_approval_reference} for r in rule.rate_periods]}
 
 def prepare_submission(doc):
     # Serialize source consumption across rules in the same Company, including
     # regular runs created directly rather than through the convenience button.
     company=frappe.db.get_value("Shared Cost Allocation Rule",doc.allocation_rule,"company")
     frappe.db.get_value("Company",company,"name",for_update=True)
-    if doc.run_type=="Regular":
-        conflict=frappe.db.exists("Shared Cost Allocation Run",{"allocation_rule":doc.allocation_rule,"run_type":"Regular",
+    rule=frappe.get_doc("Shared Cost Allocation Rule",doc.allocation_rule)
+    if doc.run_type=="Regular" or (rule.allocation_category=="Indirect Cost Recovery" and doc.run_type=="Final Closeout"):
+        run_type_filter=["in",["Regular","Final Closeout"]] if rule.allocation_category=="Indirect Cost Recovery" else "Regular"
+        conflict=frappe.db.exists("Shared Cost Allocation Run",{"allocation_rule":doc.allocation_rule,"run_type":run_type_filter,
             "name":["!=",doc.name],"docstatus":1,"run_status":["not in",["Failed","Reversed"]],
             "period_start":["<=",doc.period_end],"period_end":[">=",doc.period_start]})
         if conflict:frappe.throw(_("A submitted allocation run already covers this period: {0}.").format(conflict))
@@ -464,6 +525,7 @@ def validate_linked_journal(doc,method=None):
     if run.docstatus!=1 or run.company!=doc.company:
         frappe.throw(_("The allocation run must be submitted in the same Company."))
     if reversal_run:
+        _check_dependent_adjustments(run)
         original=frappe.get_doc("Journal Entry",run.journal_entry)
         if run.run_status!="Reversal Draft Created" or original.docstatus!=1 or doc.get("finance_book")!=original.get("finance_book") or _journal_vector(doc)!=_journal_vector(original,reverse=True):
             frappe.throw(_("The reversal Journal Entry must exactly reverse the posted allocation."))
@@ -478,15 +540,27 @@ def validate_linked_journal(doc,method=None):
     if str(doc.posting_date)!=str(expected.posting_date) or (doc.get("finance_book") or "")!=(expected.get("finance_book") or "") or _journal_vector(doc)!=_journal_vector(expected):
         frappe.throw(_("The allocation Journal Entry differs from its approved allocation. Recreate it."))
     # Recheck approved destination eligibility and source balances at actual posting.
-    validate_rule(rule)
+    validate_rule(rule,run=run)
     rule._allocation_date=run.posting_date
     _validate_project_statuses(run,rule)
+    _validate_approved_targets(run,rule)
+    _validate_adjustment(run,rule)
     _check_budget(run,rule,lock=True)
     if rule.allocation_category=="Indirect Cost Recovery":
+        _validate_indirect_base_at_posting(run,rule)
         remaining=_remaining_total_recovery(rule,run)
         if remaining is not None and flt(run.allocated_amount)>remaining+0.005:
             frappe.throw(_("The approved indirect recovery exceeds the remaining total recovery cap."))
     _validate_run_sources(run)
+
+
+def _validate_indirect_base_at_posting(run,rule):
+    rate=_rate_for(rule,run.posting_date)
+    method=_rate_base_method(rule,rate)
+    sources=_source_rows(run,rule) if method=="Selected Accounts and Budget Lines" else []
+    base=max(_indirect_base(rule,run,sources,_round(sum(flt(r.available_amount) for r in sources)),method=method),0)
+    if abs(base-flt(run.eligible_base_amount))>0.005:
+        frappe.throw(_("The eligible indirect cost base has changed. Cancel and recalculate the approved allocation before posting."))
 
 
 def _validate_run_sources(run):
@@ -498,8 +572,15 @@ def _validate_run_sources(run):
             amounts[row.source_gl_entry]=amounts.get(row.source_gl_entry,0)+flt(row.allocated_amount)
     for name,amount in amounts.items():
         source=frappe.get_doc("GL Entry",name,for_update=True)
-        if source.is_cancelled or source.company!=run.company or amount>_round(flt(source.debit)-flt(source.credit)-_previously_allocated(name,submitted))+0.005:
+        if source.is_cancelled or source.docstatus!=1 or source.company!=run.company or amount>_round(flt(source.debit)-flt(source.credit)-_previously_allocated(name,submitted))+0.005:
             frappe.throw(_("The source GL Entry {0} no longer has sufficient allocable balance.").format(name))
+        if frappe.db.exists("DocType","Cost Distribution Ledger"):
+            scope={"status":"Active","allocation_mode":"Direct"}
+            direct=frappe.db.exists("Cost Distribution Ledger",{**scope,"source_gl_entry":name})
+            if not direct and source.voucher_detail_no:
+                direct=frappe.db.exists("Cost Distribution Ledger",{**scope,"source_doctype":source.voucher_type,
+                    "source_document":source.voucher_no,"source_row":source.voucher_detail_no})
+            if direct:frappe.throw(_("Source GL Entry {0} has been directly distributed. Cancel and recalculate this allocation.").format(name))
 
 
 def before_cancel_linked_journal(doc,method=None):
@@ -514,7 +595,14 @@ def before_cancel_linked_journal(doc,method=None):
         frappe.throw(_("A posted allocation reversal is final. Create a new allocation run if the expense must be allocated again."))
 
 
+def _check_dependent_adjustments(run):
+    if frappe.db.exists("Shared Cost Allocation Run",{"adjustment_of":run.name,"docstatus":1,
+            "run_status":["not in",["Reversed","Failed","Cancelled"]]}):
+        frappe.throw(_("Reverse or cancel the dependent adjustments before reversing the original allocation."))
+
+
 def reverse_run(doc):
+    _check_dependent_adjustments(doc)
     if doc.journal_entry and frappe.db.get_value("Journal Entry",doc.journal_entry,"docstatus") == 0:
         frappe.throw(_("Delete the linked draft Journal Entry before cancelling the allocation run."))
     if doc.journal_entry and frappe.db.get_value("Journal Entry",doc.journal_entry,"docstatus") == 1 and not (
@@ -525,7 +613,10 @@ def reverse_run(doc):
 
 @frappe.whitelist(methods=["POST"])
 def create_draft_reversal_entry(run_name, posting_date=None, reason=None):
+    company=frappe.db.get_value("Shared Cost Allocation Run",run_name,"company")
+    frappe.db.get_value("Company",company,"name",for_update=True)
     run=frappe.get_doc("Shared Cost Allocation Run",run_name,for_update=True);run.check_permission("write")
+    _check_dependent_adjustments(run)
     if run.docstatus != 1 or run.run_status != "Posted":frappe.throw(_("Only a posted allocation run can create a reversal entry."))
     if not run.journal_entry:frappe.throw(_("No posted Journal Entry is linked to this run."))
     original=frappe.get_doc("Journal Entry",run.journal_entry)
@@ -609,6 +700,7 @@ def create_allocation_run(source_rule, period_start, period_end, posting_date):
     if not frappe.has_permission("Shared Cost Allocation Run", "create"):
         frappe.throw(_("Not permitted to create a Shared Cost Allocation Run."), frappe.PermissionError)
 
+    frappe.db.get_value("Company",source.company,"name",for_update=True)
     start, end, posting = getdate(period_start), getdate(period_end), getdate(posting_date)
     if end < start:
         frappe.throw(_("Period End cannot be before Period Start."))
@@ -632,7 +724,8 @@ def create_allocation_run(source_rule, period_start, period_end, posting_date):
     )
     if overlapping:
         row = overlapping[0]
-        if row.docstatus == 0 and row.period_start == start and row.period_end == end:
+        if row.docstatus == 0 and getdate(row.period_start) == start and getdate(row.period_end) == end:
+            frappe.get_doc("Shared Cost Allocation Run",row.name).check_permission("read")
             return {"name": row.name, "existing": 1, "message": _("The existing draft run was opened.")}
         frappe.throw(_("Run {0} already overlaps this period ({1} to {2}). Open the existing run or create an Adjustment from the posted run.").format(
             frappe.bold(row.name), row.period_start, row.period_end
@@ -729,6 +822,7 @@ def controlled_cancel_allocation_run(run_name,reason):
     if not journal or not journal.has_permission("cancel"):frappe.throw(_("Not permitted to cancel the linked Journal Entry."),frappe.PermissionError)
     policy=get_company_effective_setting("posted_allocation_rollback_policy", run.company) or "Reversal Entry Only"
     _controlled_cancellation_eligibility(run,policy,throw=True)
+    _check_dependent_adjustments(run)
     require_reason=cint(get_company_effective_setting("require_allocation_cancellation_reason", run.company))
     if require_reason and not (reason or "").strip():frappe.throw(_("Rollback Reason is required."))
     original_journal=run.journal_entry
@@ -800,9 +894,11 @@ def recreate_allocation_journal(run_name):
     if rule.docstatus != 1:
         frappe.throw(_("The allocation rule is no longer submitted."))
     _validate_period(run, rule)
-    validate_rule(rule)
+    validate_rule(rule,run=run)
     rule._allocation_date = run.posting_date
     _validate_project_statuses(run, rule)
+    _validate_approved_targets(run,rule)
+    _validate_adjustment(run,rule)
     _validate_run_sources(run)
     _check_budget(run, rule, lock=True)
     post_run(run)
